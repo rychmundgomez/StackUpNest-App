@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StackUp Nest — Admin Dashboard</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<style>
+  html,body{margin:0;height:100%;background:#ffffff;overflow:hidden}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+  noscript{font:16px/1.5 system-ui,sans-serif;display:block;padding:24px}
+</style>
+</head>
+<body>
+<iframe id="app" title="StackUp Nest — Admin Dashboard" allow="clipboard-write; clipboard-read; fullscreen"></iframe>
+<noscript>Please enable JavaScript, or open the app directly: <a href="PASTE_ADMIN_EXEC_URL_HERE">PASTE_ADMIN_EXEC_URL_HERE</a></noscript>
+<script>
+  // Keeps any ?query from this address (e.g. email links) when loading the app.
+  var APP_URL = "https://script.google.com/macros/s/AKfycbyKaT-L6-4VHJEZpIdhiWdUEJLhI6RDMi3nQPE64aR3iQ2TztkczuNRiVWYSccLAbM1/exec";
+  document.getElementById("app").src = APP_URL + window.location.search;
+</script>
+</body>
+</html>
