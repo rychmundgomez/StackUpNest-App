@@ -1,0 +1,17 @@
+# clasp login credentials (these give access to your Google account — never commit)
+.clasprc.json
+# per-machine link to the Apps Script project
+.clasp.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/
+
+# anything with real secrets or member data
+*.env
+.env*
+*.csv
+*.xlsx
+*backup*
