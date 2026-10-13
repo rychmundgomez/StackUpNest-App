@@ -247,7 +247,7 @@
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 28;
       background: #15152a;
       border-top: 0.5px solid rgba(255,255,255,0.08);
-      padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+      padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px) * 0.5);
     }
     .bottom-nav-item {
       flex: 1; min-height: 48px;
@@ -1542,7 +1542,7 @@
   @media (max-width: 860px) {
     .bottom-nav-mobile {
       background: var(--nav-bg); border-top: 1px solid var(--hairline);
-      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px) * 0.5);
     }
     .bottom-nav-item { color: var(--muted); font-size: 10.5px; }
     .bottom-nav-item.active { color: var(--text); font-weight: 700; }
