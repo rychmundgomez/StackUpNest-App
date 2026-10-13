@@ -10,6 +10,15 @@
   try { t = localStorage.getItem('sun_theme'); } catch (e) {}
   if (t !== 'light' && t !== 'dark') t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', t);
+  // Tell the page that frames this app (the Cloudflare home-screen wrapper)
+  // which theme is active, so the strips behind the status bar and home bar
+  // match. Harmless when the app is opened directly.
+  function say() {
+    try { window.top.postMessage({ snTheme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light' }, '*'); } catch (e) {}
+  }
+  say();
+  try { new MutationObserver(say).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) {}
+  window.addEventListener('load', say);
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover" />
