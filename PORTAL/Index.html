@@ -1691,6 +1691,89 @@
 
   /* Savings table: numbers line up on the right */
   .tab-panel table th:nth-child(3), .tab-panel table td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ═══ Profile page (centered hero, tap-to-edit photo, view/edit details) ═══ */
+  #panel-profile .profile-hero {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 34px 20px 26px; margin-bottom: 14px; color: var(--text);
+    background: radial-gradient(120% 90% at 50% 0%, rgba(240,194,51,0.16), rgba(240,194,51,0) 62%), var(--surface);
+    border: 1px solid var(--hairline); border-radius: 24px; box-shadow: none;
+  }
+  .pf-avatar-wrap { position: relative; width: 112px; height: 112px; margin-bottom: 16px; }
+  #panel-profile .profile-avatar {
+    width: 112px; height: 112px; margin: 0; padding: 0; border: 0; border-radius: 50%;
+    background: var(--gold); color: var(--gold-ink); font-family: 'DM Sans', sans-serif;
+    font-size: 40px; font-weight: 600; letter-spacing: -0.02em; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px var(--gold), 0 14px 32px rgba(0,0,0,0.22);
+    transition: transform 220ms cubic-bezier(.34,1.56,.64,1); -webkit-tap-highlight-color: transparent;
+  }
+  #panel-profile .profile-avatar:active { transform: scale(0.96); }
+  .pf-edit-badge {
+    position: absolute; right: -2px; bottom: -2px; width: 38px; height: 38px; border-radius: 50%;
+    border: 3px solid var(--surface); background: var(--text); color: var(--surface);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+    opacity: 0; transform: scale(0.4); pointer-events: none;
+    transition: opacity 160ms ease, transform 280ms cubic-bezier(.34,1.56,.64,1);
+  }
+  .pf-edit-badge .ms { font-size: 18px; }
+  .pf-edit-badge.show { opacity: 1; transform: scale(1); pointer-events: auto; }
+  .pf-edit-badge:active { transform: scale(0.92); }
+  .pf-uploading { position: absolute; inset: 0; border-radius: 50%; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; }
+  .pf-uploading::after { content: ''; width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.35); border-top-color: #fff; animation: pfSpin 700ms linear infinite; }
+  .pf-avatar-wrap.uploading .pf-uploading { display: flex; }
+  @keyframes pfSpin { to { transform: rotate(360deg); } }
+  #panel-profile .profile-name { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 8px; color: var(--text); }
+  #panel-profile .profile-id {
+    display: inline-block; font-size: 12px; color: var(--muted); background: var(--chip);
+    padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; letter-spacing: 0.02em;
+  }
+  #panel-profile #profile-badge { margin-bottom: 16px; }
+  .pf-edit-profile {
+    display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--hairline); background: var(--chip); color: var(--text);
+    border-radius: 999px; padding: 10px 18px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: transform 140ms cubic-bezier(.34,1.56,.64,1), background-color 140ms;
+  }
+  .pf-edit-profile .ms { font-size: 17px; }
+  .pf-edit-profile:active { transform: scale(0.96); }
+
+  .pf-card .card-title { margin-bottom: 6px; }
+  .pf-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+  .pf-row + .pf-row { border-top: 1px solid var(--hairline); }
+  .pf-ico { flex: none; width: 38px; height: 38px; border-radius: 12px; background: var(--chip); color: var(--muted); display: flex; align-items: center; justify-content: center; }
+  .pf-ico .ms { font-size: 19px; }
+  .pf-txt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+  .pf-lbl { font-size: 12px; color: var(--muted); }
+  .pf-val { font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+
+  .pd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .pd-edit-btn {
+    display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 999px; padding: 8px 14px;
+    background: var(--gold); color: var(--gold-ink); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: transform 140ms cubic-bezier(.34,1.56,.64,1), opacity 140ms;
+  }
+  .pd-edit-btn .ms { font-size: 16px; }
+  .pd-edit-btn:active { transform: scale(0.95); }
+  .pd-edit-btn:disabled { opacity: 0.45; cursor: default; }
+  .pd-view-sec { margin-top: 18px; padding-top: 0; border-top: 0; }
+  .pd-view-sec:first-child { margin-top: 14px; }
+  .pd-kv { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 11px 0; }
+  .pd-kv + .pd-kv { border-top: 1px solid var(--hairline); }
+  .pd-k { flex: none; font-size: 13px; color: var(--muted); }
+  .pd-v { font-size: 14px; font-weight: 600; color: var(--text); text-align: right; overflow-wrap: anywhere; }
+  .pd-v.empty { font-weight: 400; color: var(--muted); font-style: italic; opacity: 0.8; }
+  .pd-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .pd-actions .btn-cancel { flex: 0 0 auto; width: auto; padding-left: 20px; padding-right: 20px; }
+  .pd-actions .btn-primary { flex: 1; margin: 0; }
+  #pd-form { margin-top: 14px; }
+  #pd-card { scroll-margin-top: 76px; }
+  .pd-in { animation: pdIn 260ms cubic-bezier(.22,1,.36,1); }
+  @keyframes pdIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .pd-in { animation: none; }
+    .pf-edit-badge, #panel-profile .profile-avatar { transition: opacity 120ms ease; }
+    .pf-edit-badge { transform: none; }
+  }
 </style>
 </head>
 <body>
@@ -1938,14 +2021,16 @@
       <!-- Profile / Account Tab (reached via sidebar avatar, not a primary nav item) -->
       <div class="tab-panel" id="panel-profile">
         <div class="profile-hero">
-          <div class="profile-avatar" id="profile-avatar">?</div>
+          <div class="pf-avatar-wrap" id="pf-avatar-wrap">
+            <button type="button" class="profile-avatar" id="profile-avatar" aria-label="Your profile photo. Tap to change it" onclick="pfAvatarTap(event)">?</button>
+            <button type="button" class="pf-edit-badge" id="pf-edit-badge" aria-label="Choose a new profile photo" tabindex="-1" onclick="pfPickPhoto(event)"><span class="ms">edit</span></button>
+            <span class="pf-uploading" aria-hidden="true"></span>
+            <input type="file" id="pd-photo-input" accept="image/*" style="display:none" onchange="changeProfilePhoto(this)" />
+          </div>
           <div class="profile-name"   id="profile-name">—</div>
           <div class="profile-id"     id="profile-id">—</div>
           <div id="profile-badge"></div>
-          <div class="pd-photo-row">
-            <button type="button" class="pd-photo-btn" id="pd-photo-btn" onclick="document.getElementById('pd-photo-input').click()"><span class="ms" style="font-size:16px;">photo_camera</span><span id="pd-photo-label">Change photo</span></button>
-            <input type="file" id="pd-photo-input" accept="image/*" style="display:none" onchange="changeProfilePhoto(this)" />
-          </div>
+          <button type="button" class="pf-edit-profile" onclick="pdEdit()"><span class="ms">edit</span>Edit profile</button>
         </div>
         <div class="stat-grid">
           <div class="stat-card">
@@ -1957,17 +2042,21 @@
             <div class="stat-value red" id="profile-balance">GHS 0.00</div>
           </div>
         </div>
-        <div class="card" style="margin-top:14px;">
-          <div class="card-title">Account Details</div>
-          <div class="info-row"><span class="info-label">Phone</span><span class="info-value" id="profile-phone">—</span></div>
-          <div class="info-row"><span class="info-label">Email</span><span class="info-value" id="profile-email" style="font-size:12px;">—</span></div>
-          <div class="info-row"><span class="info-label">Join Date</span><span class="info-value" id="profile-join">—</span></div>
-          <div class="info-row"><span class="info-label">Monthly Target</span><span class="info-value" id="profile-target">—</span></div>
+        <div class="card pf-card" style="margin-top:14px;">
+          <div class="card-title">Account</div>
+          <div class="pf-row"><span class="pf-ico"><span class="ms">call</span></span><span class="pf-txt"><span class="pf-lbl">Phone</span><span class="pf-val" id="profile-phone">—</span></span></div>
+          <div class="pf-row"><span class="pf-ico"><span class="ms">mail</span></span><span class="pf-txt"><span class="pf-lbl">Email</span><span class="pf-val" id="profile-email">—</span></span></div>
+          <div class="pf-row"><span class="pf-ico"><span class="ms">calendar_month</span></span><span class="pf-txt"><span class="pf-lbl">Member since</span><span class="pf-val" id="profile-join">—</span></span></div>
+          <div class="pf-row"><span class="pf-ico"><span class="ms">flag</span></span><span class="pf-txt"><span class="pf-lbl">Monthly target</span><span class="pf-val" id="profile-target">—</span></span></div>
         </div>
 
         <div class="card" id="pd-card" style="margin-top:14px;">
-          <div class="card-title">Personal Details</div>
-          <div id="pd-loading"><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div></div>
+          <div class="pd-head">
+            <div class="card-title" style="margin:0;">Personal Details</div>
+            <button type="button" class="pd-edit-btn" id="pd-edit-btn" onclick="pdEdit()" disabled><span class="ms">edit</span>Edit</button>
+          </div>
+          <div id="pd-loading" style="margin-top:14px;"><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div></div>
+          <div id="pd-summary" style="display:none;"></div>
           <form id="pd-form" style="display:none;" onsubmit="savePersonalDetails();return false;" autocomplete="on" novalidate>
             <div class="pd-section" style="margin-top:0;padding-top:0;border-top:0;">General Information</div>
           <div class="field-group"><label class="field-label" for="pd-first">First Name</label><input type="text" class="field-input" id="pd-first" placeholder="First name" maxlength="60" autocomplete="given-name" /></div>
@@ -1988,7 +2077,10 @@
           <div class="field-group"><label class="field-label" for="pd-nok-rel">Next of Kin Relationship</label><select class="field-input" id="pd-nok-rel" ><option value="">Select relationship</option><option>Spouse</option><option>Parent</option><option>Child</option><option>Sibling</option><option>Other Relative</option><option>Friend</option><option>Guardian</option></select></div>
           <div class="field-group"><label class="field-label" for="pd-nok-phone">Next of Kin Phone Number</label><input type="tel" class="field-input" id="pd-nok-phone" placeholder="e.g. 024XXXXXXX" maxlength="20" inputmode="tel" /></div>
           <div class="field-group"><label class="field-label" for="pd-nok-address">Next of Kin Address</label><input type="text" class="field-input" id="pd-nok-address" placeholder="House no., street, town" maxlength="200" /></div>
-            <button type="submit" class="btn-primary" id="pd-save"><span class="btn-spinner"></span><span class="btn-label-text">Save changes</span></button>
+            <div class="pd-actions">
+              <button type="button" class="btn-cancel" onclick="pdCancel()">Cancel</button>
+              <button type="submit" class="btn-primary" id="pd-save"><span class="btn-spinner"></span><span class="btn-label-text">Save changes</span></button>
+            </div>
           </form>
           <div id="pd-msg" role="status" style="margin-top:10px;font-size:12.5px;"></div>
         </div>
@@ -2784,7 +2876,10 @@ function loadPersonalDetails() {
       _pdEl('pd-nok-name').value = d.nokName; _pdSetSelect('pd-nok-rel', d.nokRelationship);
       _pdEl('pd-nok-phone').value = d.nokPhone; _pdEl('pd-nok-address').value = d.nokAddress;
       _pdEl('pd-msg').textContent = '';
-      _pdEl('pd-form').style.display = '';
+      _pdData = d;
+      pdRenderSummary(d);
+      _pdEl('pd-edit-btn').disabled = false;
+      if (!_pdEditing) _pdEl('pd-summary').style.display = '';
     })
     .withFailureHandler(function() {
       _pdEl('pd-loading').style.display = 'none';
@@ -2812,6 +2907,7 @@ function savePersonalDetails() {
       if (res && res.sessionExpired) { _handleSessionExpired(); return; }
       if (!res || !res.success) { msg.style.color = 'var(--red)'; msg.textContent = (res && res.error) || 'Could not save. Please try again.'; return; }
       _pdDirty = false;
+      _pdData = d; pdRenderSummary(d); pdShowView();
       currentMember.name = res.name; currentMember.email = res.email;
       _pdEl('hdr-greeting').textContent = res.name.split(' ')[0];
       _pdEl('profile-name').textContent = res.name;
@@ -2832,15 +2928,92 @@ document.addEventListener('change', function(e) {
   if (e.target && e.target.closest && e.target.closest('#pd-form')) _pdDirty = true;
 });
 
+// ── Profile page: view / edit, avatar tap ────────────────────────────
+var _pdData = null, _pdEditing = false, _pfBadgeTimer = null;
+var _PD_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function _pdFmtDob(iso) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  return m ? (parseInt(m[3], 10) + ' ' + _PD_MONTHS[parseInt(m[2], 10) - 1] + ' ' + m[1]) : '';
+}
+function pdRenderSummary(d) {
+  var fullName = [d.firstName, d.otherNames, d.lastName].filter(Boolean).join(' ');
+  var idLine = d.idNumber ? ((d.idType ? d.idType + ' · ' : '') + d.idNumber) : '';
+  function group(title, rows) {
+    return '<div class="pd-section pd-view-sec">' + title + '</div>' + rows.map(function(r) {
+      return '<div class="pd-kv"><span class="pd-k">' + r[0] + '</span><span class="pd-v' + (r[1] ? '' : ' empty') + '">' + (r[1] ? esc(r[1]) : 'Not added') + '</span></div>';
+    }).join('');
+  }
+  _pdEl('pd-summary').innerHTML =
+    group('General information', [
+      ['Full name', fullName], ['Date of birth', _pdFmtDob(d.dob)], ['Gender', d.gender], ['Email', d.email],
+      ['Address', d.address], ['Region', d.region], ['Nationality', d.nationality], ['Occupation', d.occupation], ['ID', idLine]
+    ]) +
+    group('Next of kin', [
+      ['Name', d.nokName], ['Relationship', d.nokRelationship], ['Phone', d.nokPhone], ['Address', d.nokAddress]
+    ]);
+}
+function pdFillForm(d) {
+  _pdEl('pd-first').value = d.firstName; _pdEl('pd-other').value = d.otherNames; _pdEl('pd-last').value = d.lastName;
+  _pdEl('pd-dob').value = d.dob; _pdSetSelect('pd-gender', d.gender); _pdEl('pd-email').value = d.email;
+  _pdEl('pd-address').value = d.address; _pdSetSelect('pd-region', d.region);
+  var natKnown = _pdSetSelect('pd-nationality', d.nationality);
+  if (d.nationality && !natKnown) { _pdEl('pd-nationality').value = 'Other'; _pdEl('pd-nat-other').value = d.nationality; }
+  pdNationalityChange();
+  _pdEl('pd-occupation').value = d.occupation; _pdSetSelect('pd-idtype', d.idType); _pdEl('pd-idnumber').value = d.idNumber;
+  _pdEl('pd-nok-name').value = d.nokName; _pdSetSelect('pd-nok-rel', d.nokRelationship);
+  _pdEl('pd-nok-phone').value = d.nokPhone; _pdEl('pd-nok-address').value = d.nokAddress;
+}
+function pdEdit() {
+  if (!_pdData) { showToast('Still loading your details…', 'info'); return; }
+  _pdEditing = true;
+  _pdEl('pd-summary').style.display = 'none';
+  var f = _pdEl('pd-form'); f.style.display = ''; f.classList.remove('pd-in'); void f.offsetWidth; f.classList.add('pd-in');
+  _pdEl('pd-edit-btn').style.display = 'none';
+  _pdEl('pd-msg').textContent = '';
+  _pdEl('pd-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function pdShowView() {
+  _pdEditing = false; _pdDirty = false;
+  _pdEl('pd-form').style.display = 'none';
+  var v = _pdEl('pd-summary'); v.style.display = ''; v.classList.remove('pd-in'); void v.offsetWidth; v.classList.add('pd-in');
+  _pdEl('pd-edit-btn').style.display = '';
+  _pdEl('pd-msg').textContent = '';
+}
+function pdCancel() {
+  if (_pdData) pdFillForm(_pdData);
+  pdShowView();
+  _pdEl('pd-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function pfHideBadge() {
+  clearTimeout(_pfBadgeTimer);
+  var b = _pdEl('pf-edit-badge'); if (b) { b.classList.remove('show'); b.tabIndex = -1; }
+}
+function pfAvatarTap(e) {
+  if (e) e.stopPropagation();
+  var b = _pdEl('pf-edit-badge');
+  if (b.classList.contains('show')) { pfHideBadge(); return; }
+  b.classList.add('show'); b.tabIndex = 0;
+  clearTimeout(_pfBadgeTimer);
+  _pfBadgeTimer = setTimeout(pfHideBadge, 5000);
+}
+function pfPickPhoto(e) {
+  if (e) e.stopPropagation();
+  pfHideBadge();
+  _pdEl('pd-photo-input').click();
+}
+document.addEventListener('click', function(e) {
+  if (!e.target.closest || !e.target.closest('#pf-avatar-wrap')) pfHideBadge();
+});
+
 // Shrinks the chosen photo to a 400px square JPEG before upload.
 function changeProfilePhoto(input) {
   var file = input.files && input.files[0];
   input.value = '';
   if (!file) return;
   if (!/^image\//.test(file.type)) { showToast('Please choose a photo.', 'error'); return; }
-  var btn = _pdEl('pd-photo-btn'), label = _pdEl('pd-photo-label');
-  btn.disabled = true; label.textContent = 'Uploading…';
-  function done() { btn.disabled = false; label.textContent = 'Change photo'; }
+  var wrap = _pdEl('pf-avatar-wrap');
+  wrap.classList.add('uploading'); pfHideBadge();
+  function done() { wrap.classList.remove('uploading'); }
   var reader = new FileReader();
   reader.onerror = function() { done(); showToast('Could not read that photo.', 'error'); };
   reader.onload = function() {
