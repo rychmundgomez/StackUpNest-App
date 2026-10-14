@@ -403,7 +403,7 @@ function _profileSheet(ss) {
     hr.setValues([_PROFILE_HEADERS]);
     hr.setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
     sheet.setFrozenRows(1);
-    sheet.getRange(1, 1, sheet.getMaxRows(), _PROFILE_HEADERS.length).setNumberFormat('@');
+    try { sheet.getRange(1, 1, sheet.getMaxRows(), _PROFILE_HEADERS.length).setNumberFormat('@'); } catch (e) {}
   }
   return sheet;
 }
@@ -559,10 +559,18 @@ function saveMemberPersonalDetails(sessionToken, memberId, d) {
     var target = -1;
     for (var r = 1; r < p.length; r++) { if (String(p[r][0]).trim() === verifiedId) { target = r + 1; break; } }
     if (target < 0) target = pSheet.getLastRow() + 1;
-    // Plain text, so phone and ID numbers keep leading zeros and the date stays as typed.
+    // Plain text where the sheet allows it, so phone and ID numbers keep leading zeros.
+    // Columns turned into a Sheets "table" with a column type refuse number formats,
+    // so that step is optional; the read-back check below protects the digits instead.
     var rowRange = pSheet.getRange(target, 1, 1, rowVals.length);
-    rowRange.setNumberFormat('@');
+    try { rowRange.setNumberFormat('@'); } catch (fmtErr) { /* typed column: ignore */ }
     rowRange.setValues([rowVals]);
+    [12, 15].forEach(function(col) {            // ID Number, Next of Kin Phone
+      var want = rowVals[col - 1];
+      if (!want) return;
+      var cell = pSheet.getRange(target, col);
+      if (typeof cell.getValue() !== 'string') cell.setValue("'" + want);
+    });
 
     // Keep MEMBERS in sync (name, email, Ghana Card number)
     var mSheet = ss.getSheetByName('MEMBERS');

@@ -532,7 +532,7 @@ function addMemberProfilesSheet() {
   sheet.setColumnWidths(1, headers.length, 150);
   sheet.setColumnWidth(7, 240);
   sheet.setColumnWidth(16, 240);
-  sheet.getRange(1, 1, sheet.getMaxRows(), headers.length).setNumberFormat('@');
+  try { sheet.getRange(1, 1, sheet.getMaxRows(), headers.length).setNumberFormat('@'); } catch (e) { /* typed table columns refuse formats; fine */ }
   Logger.log('MEMBER_PROFILES sheet is ready (' + headers.length + ' columns).');
 }
 
