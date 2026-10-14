@@ -2388,108 +2388,49 @@ function getProjectedEarningsSettings(sessionToken) {
 // the Auto Anchor Date. Empty string clears the cutoff (compounding never
 // freezes).
 // ── Projected Earnings liability report ──────────────────────────────────
-// Total accrued earnings across all members is real, growing exposure for
-// the pool — this surfaces it so it's never just implicit in individual
-// member figures nobody's aggregating. Duplicates the time-weighted
-// earnings model in MemberPortal.gs's _peComputeAsOf (separate Apps Script
-// projects, no shared library) — keep both in sync if the model ever changes.
-// Rules are documented above that function in MemberPortal.gs.
-function _peFreezeMonthDayAdmin() {
-  var raw = _getSetting('Projected Earnings Stop Date');
-  if (!raw) return null;
-  var d = raw instanceof Date ? raw : new Date(raw);
-  if (isNaN(d.getTime())) return null;
-  return { month: d.getMonth(), day: d.getDate() };
-}
-function _peYearWindowAdmin(year, freeze) {
-  var start = new Date(year, 0, 1);
-  var end = freeze ? new Date(year, freeze.month, freeze.day - 1) : new Date(year, 11, 31);
-  end.setHours(0, 0, 0, 0);
-  return { start: start, end: end };
-}
+// Revenue sharing by savings. Duplicates the model in MemberPortal.gs
+// (_peRevenue / _peSavingsByMember) - separate Apps Script projects, no shared
+// library - keep both in sync if the rules ever change:
+//   total revenue = interest on fully repaid loans + penalties paid
+//   revenue is split in two equal halves: one kept for other purposes, one
+//   shared among members
+//   member earnings = (member savings / total savings of all members) x shared half
+var PE_SHARE_OF_REVENUE = 0.5;
 
-// Runs the model up to `asOf`. `contribs` = this member's non-voided deposits sorted
-// by date ascending. Only deposits dated on/before asOf exist as of that day, which
-// keeps the historical trend points honest. Returns:
-//   principal              savings counted so far + all earnings so far
-//   includedContributions  the savings part of that (earnings = principal - this)
-//   yearTarget             what today's money will have earned by the window close
-//                          if nothing more is added (a projection)
-//   pctThisYear            share of yearTarget already earned
-function _peComputeAsOfAdmin(contribs, rate, freeze, asOf) {
-  var present = [];
-  for (var k = 0; k < contribs.length; k++) if (contribs[k].date <= asOf) present.push(contribs[k]);
-  contribs = present;
-  var totalContributions = 0;
-  for (var j = 0; j < contribs.length; j++) totalContributions += contribs[j].amount;
-  if (!contribs.length) return { totalContributions: 0, includedContributions: 0, principal: 0, yearTarget: 0, pctThisYear: 0, frozen: false };
-
-  var firstYear = contribs[0].date.getFullYear();
-  var currentYear = asOf.getFullYear();
-  var principal = 0, idx = 0, includedContributions = 0;
-  var yearTarget = 0, pctThisYear = 0, frozen = false;
-
-  for (var year = firstYear; year <= currentYear; year++) {
-    var win = _peYearWindowAdmin(year, freeze);
-    var span = win.end - win.start; if (span <= 0) span = 1;
-
-    // Already in the pool when the window opens: earns the full window.
-    while (idx < contribs.length && contribs[idx].date < win.start) {
-      principal += contribs[idx].amount;
-      includedContributions += contribs[idx].amount;
-      idx++;
-    }
-    var opening = principal;
-
-    // Deposits inside the window: each earns from its own date to the close.
-    var winTotal = 0, toClose = 0, heldSoFar = 0;
-    var upTo = asOf < win.end ? asOf : win.end;
-    while (idx < contribs.length && contribs[idx].date <= win.end) {
-      var c = contribs[idx];
-      winTotal  += c.amount;
-      toClose   += c.amount * (win.end - c.date) / span;
-      heldSoFar += c.amount * Math.max(0, upTo - c.date) / span;
-      idx++;
-    }
-    includedContributions += winTotal;
-    var fullYear = rate * (opening + toClose);
-
-    if (year < currentYear) {
-      principal += winTotal + fullYear;                       // year finished: locked in, compounds from 1 Jan
-    } else if (asOf <= win.end) {
-      var openFrac = Math.max(0, Math.min(1, (asOf - win.start) / span));
-      var accrued = rate * (opening * openFrac + heldSoFar);  // earned so far
-      yearTarget = fullYear;
-      pctThisYear = fullYear > 0 ? Math.min(100, Math.round(accrued / fullYear * 1000) / 10) : 0;
-      principal += winTotal + accrued;
-    } else {
-      yearTarget = fullYear; pctThisYear = 100; frozen = true; // window closed: locked in, paused until 1 Jan
-      principal += winTotal + fullYear;
-    }
+function _peModelAdmin(ss) {
+  var interest = 0, penalties = 0;
+  var loanSheet = ss.getSheetByName('LOANS');
+  var loans = loanSheet ? loanSheet.getDataRange().getValues() : [];
+  for (var i = 1; i < loans.length; i++) {
+    if (loans[i][11] === 'Paid') interest += parseFloat(loans[i][6]) || 0;
   }
-  return { totalContributions: totalContributions, includedContributions: includedContributions, principal: principal, yearTarget: yearTarget, pctThisYear: pctThisYear, frozen: frozen };
-}
-
-function _peAllMembersContribsAdmin(ss) {
+  var penSheet = ss.getSheetByName('PENALTIES');
+  var pens = penSheet ? penSheet.getDataRange().getValues() : [];
+  for (var p = 1; p < pens.length; p++) {
+    if (pens[p][6] === 'Paid') penalties += parseFloat(pens[p][5]) || 0;
+  }
   var contribSheet = ss.getSheetByName('CONTRIBUTIONS');
   var data = contribSheet ? contribSheet.getDataRange().getValues() : [];
-  var byMember = {};
-  for (var i = 1; i < data.length; i++) {
-    var row = data[i];
-    if (row[8] === true || row[8] === 'TRUE') continue;
+  var byMember = {}, totalSavings = 0;
+  for (var c = 1; c < data.length; c++) {
+    var row = data[c];
+    if (row[8] === true || row[8] === 'TRUE') continue; // voided
     var amount = parseFloat(row[4]) || 0;
-    if (amount <= 0) continue;
     var mid = String(row[2]).trim();
-    if (!mid) continue;
-    var d = new Date(row[1]); d.setHours(0, 0, 0, 0);
-    if (!byMember[mid]) byMember[mid] = [];
-    byMember[mid].push({ date: d, amount: amount });
+    if (amount <= 0 || !mid) continue;
+    byMember[mid] = (byMember[mid] || 0) + amount;
+    totalSavings += amount;
   }
-  Object.keys(byMember).forEach(function(mid) {
-    byMember[mid].sort(function(a, b) { return a.date - b.date; });
-  });
-  return byMember;
+  var revenue = interest + penalties;
+  return { revenue: revenue, sharedPool: revenue * PE_SHARE_OF_REVENUE, byMember: byMember, totalSavings: totalSavings };
 }
+
+function _peEarningFor(model, memberId) {
+  var mine = model.byMember[memberId] || 0;
+  if (model.totalSavings <= 0) return 0;
+  return Math.round(model.sharedPool * (mine / model.totalSavings) * 100) / 100;
+}
+
 
 // Same visibility gate as the Overview tab — any logged-in admin, no extra
 // permission — since this is informational and non-destructive.
@@ -2498,66 +2439,38 @@ function getProjectedEarningsLiabilityReport(sessionToken) {
   if (!_admin) return { success: false, sessionExpired: true };
   try {
     var ss = _ss();
-    var raw = parseFloat(_getSetting('Projected Earnings Rate %'));
-    var rate = (isNaN(raw) ? 10 : raw) / 100;
-    var freeze = _peFreezeMonthDayAdmin();
-    var byMember = _peAllMembersContribsAdmin(ss);
+    var model = _peModelAdmin(ss);
 
     var membersSheet = ss.getSheetByName('MEMBERS');
     var mData = membersSheet ? membersSheet.getDataRange().getValues() : [];
     var nameById = {};
     for (var i = 1; i < mData.length; i++) nameById[String(mData[i][0]).trim()] = mData[i][1];
 
-    var today = new Date(); today.setHours(0, 0, 0, 0);
     var rows = [];
-    var totalLiability = 0, totalContributionsAll = 0;
-    Object.keys(byMember).forEach(function(mid) {
-      var r = _peComputeAsOfAdmin(byMember[mid], rate, freeze, today);
-      var earnings = Math.round((r.principal - r.includedContributions) * 100) / 100;
+    var totalLiability = 0;
+    Object.keys(model.byMember).forEach(function(mid) {
+      var earnings = _peEarningFor(model, mid);
       totalLiability += earnings;
-      totalContributionsAll += r.totalContributions;
       rows.push({
         memberId: mid,
         name: nameById[mid] || mid,
-        totalContributions: Math.round(r.totalContributions * 100) / 100,
+        totalContributions: Math.round(model.byMember[mid] * 100) / 100,
+        sharePct: model.totalSavings > 0 ? Math.round(model.byMember[mid] / model.totalSavings * 1000) / 10 : 0,
         accruedEarnings: earnings
       });
     });
     rows.sort(function(a, b) { return b.accruedEarnings - a.accruedEarnings; });
 
-    // Trend: liability growth PER MONTH (not the running cumulative total —
-    // a cumulative liability total only ever goes up, which visually looks
-    // like a chart that just always increases and says little. The
-    // month-over-month increase is more informative: it visibly drops
-    // during the Nov/Dec freeze and jumps again when a year's interest
-    // compounds in each January, which is the whole shape of this feature.
-    var rawTotals = [];
-    for (var m = 6; m >= 0; m--) {
-      var asOf = new Date(today.getFullYear(), today.getMonth() - m + 1, 0);
-      if (asOf > today) asOf = today;
-      var sum = 0;
-      Object.keys(byMember).forEach(function(mid) {
-        var r2 = _peComputeAsOfAdmin(byMember[mid], rate, freeze, asOf);
-        sum += (r2.principal - r2.includedContributions);
-      });
-      rawTotals.push({ label: Utilities.formatDate(asOf, Session.getScriptTimeZone(), 'MMM yyyy'), total: sum });
-    }
-    var trend = [];
-    for (var t = 1; t < rawTotals.length; t++) {
-      trend.push({
-        label: rawTotals[t].label,
-        total: Math.round(Math.max(0, rawTotals[t].total - rawTotals[t - 1].total) * 100) / 100
-      });
-    }
-
     return {
       success:             true,
       totalLiability:      Math.round(totalLiability * 100) / 100,
-      totalContributions:  Math.round(totalContributionsAll * 100) / 100,
+      totalContributions:  Math.round(model.totalSavings * 100) / 100,
+      totalRevenue:        Math.round(model.revenue * 100) / 100,
+      sharedPool:          Math.round(model.sharedPool * 100) / 100,
+      keptBack:            Math.round((model.revenue - model.sharedPool) * 100) / 100,
       memberCount:         rows.length,
-      rate:                rate * 100,
       members:             rows,
-      trend:               trend
+      trend:               []
     };
   } catch (err) {
     return { success: false, error: err.message };
@@ -4079,15 +3992,10 @@ function _previewYearEndCashoutData(year) {
     });
 
     // Members receive their Projected Earnings together with their savings
-    // at cashout, so it's folded into netPayout below — same engine as the
-    // Projected Earnings Liability report (_peComputeAsOfAdmin), evaluated
-    // as of today.
-    var _ss2 = _ss();
-    var peRaw = parseFloat(_getSetting('Projected Earnings Rate %'));
-    var peRate = (isNaN(peRaw) ? 10 : peRaw) / 100;
-    var peFreeze = _peFreezeMonthDayAdmin();
-    var peByMember = _peAllMembersContribsAdmin(_ss2);
-    var peToday = new Date(); peToday.setHours(0, 0, 0, 0);
+    // at cashout, so it's folded into netPayout below - same model as the
+    // Projected Earnings Liability report (_peModelAdmin): half of total
+    // revenue, shared by each member's savings relative to everyone's.
+    var peModel = _peModelAdmin(_ss());
 
     var preview = members
       .filter(function(m){ return m[8]==='Active'; })
@@ -4097,8 +4005,7 @@ function _previewYearEndCashoutData(year) {
         var yearContrib     = Math.round((contribByMember[mKey] || 0) * 100) / 100;
         var loanBalance     = parseFloat(m[7]) || 0;
         var unpaidPenalties = Math.round((penaltyByMember[mKey] || 0) * 100) / 100;
-        var peResult = peByMember[mKey] ? _peComputeAsOfAdmin(peByMember[mKey], peRate, peFreeze, peToday) : null;
-        var projectedEarnings = peResult ? Math.round((peResult.principal - peResult.includedContributions) * 100) / 100 : 0;
+        var projectedEarnings = _peEarningFor(peModel, mKey);
         var netPayout = yearContrib - loanBalance - unpaidPenalties + projectedEarnings;
         return { memberId:memberId, name:m[1], yearContrib:yearContrib,
           loanBalance:loanBalance, unpaidPenalties:unpaidPenalties,

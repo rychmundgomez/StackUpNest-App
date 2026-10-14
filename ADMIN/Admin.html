@@ -2951,18 +2951,23 @@
               <div id="pe-liab-body" style="display:none;">
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
                   <div style="flex:1;min-width:160px;padding:14px 16px;border-radius:12px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);">
-                    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Total Liability</div>
+                    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Shared With Members</div>
                     <div style="font-size:23px;font-weight:700;margin-top:4px;" id="pe-liab-total">—</div>
                   </div>
                   <div style="flex:1;min-width:160px;padding:14px 16px;border-radius:12px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);">
                     <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Members Earning</div>
                     <div style="font-size:23px;font-weight:700;margin-top:4px;" id="pe-liab-count">—</div>
                   </div>
+                  <div style="flex:1;min-width:160px;padding:14px 16px;border-radius:12px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);">
+                    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Total Revenue</div>
+                    <div style="font-size:23px;font-weight:700;margin-top:4px;" id="pe-liab-revenue">—</div>
+                  </div>
+                  <div style="flex:1;min-width:160px;padding:14px 16px;border-radius:12px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);">
+                    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Kept for Other Purposes</div>
+                    <div style="font-size:23px;font-weight:700;margin-top:4px;" id="pe-liab-kept">—</div>
+                  </div>
                 </div>
-                <div class="sc-title" style="font-size:13px;margin-bottom:10px;">Monthly Growth</div>
-                <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px;">How much total liability grew each month — watch it flatten during the Nov/Dec freeze.</p>
-                <div id="pe-liab-bars" class="gr-list" role="list"></div>
-                <div id="pe-liab-bar-labels" hidden></div>
+                <p style="font-size:11.5px;color:var(--muted);margin:0 0 14px;">Total revenue (loan interest on fully repaid loans + penalties paid) is split in two equal halves. One half is kept for other purposes; the other is shared by members in proportion to their savings.</p>
                 <div class="sc-title" style="font-size:13px;margin:20px 0 6px;">By Member</div>
                 <div class="table-wrap responsiveCards" id="pe-liab-table"></div>
               </div>
@@ -5953,14 +5958,16 @@ function loadProjectedEarningsLiabilityReport(){
       if(!res.success){ msgEl.style.color = 'var(--red)'; msgEl.textContent = ' ' + (res.error || 'Could not load the report.'); return; }
       document.getElementById('pe-liab-total').textContent = _fmt(res.totalLiability);
       document.getElementById('pe-liab-count').textContent = res.memberCount;
-      _renderPeLiabilityBars(res.trend);
+      document.getElementById('pe-liab-revenue').textContent = _fmt(res.totalRevenue);
+      document.getElementById('pe-liab-kept').textContent = _fmt(res.keptBack);
       if (!res.members.length) {
         document.getElementById('pe-liab-table').innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted);font-size:12.5px;">No members with recognized savings yet.</div>';
       } else {
-        var tableHtml = '<table><thead><tr><th scope="col">Member</th><th scope="col">Total Contributions</th><th scope="col">Accrued Earnings</th></tr></thead><tbody>';
+        var tableHtml = '<table><thead><tr><th scope="col">Member</th><th scope="col">Total Contributions</th><th scope="col">Share of Savings</th><th scope="col">Earnings</th></tr></thead><tbody>';
         res.members.forEach(function(m){
           tableHtml += '<tr><td style="font-weight:600;">' + esc(m.name) + '<br><span style="font-size:11px;color:var(--muted)">' + esc(m.memberId) + '</span></td>'
             + '<td>' + _fmt(m.totalContributions) + '</td>'
+            + '<td>' + m.sharePct + '%</td>'
             + '<td class="amount-pos">' + _fmt(m.accruedEarnings) + '</td></tr>';
         });
         tableHtml += '</tbody></table>';
@@ -5969,7 +5976,8 @@ function loadProjectedEarningsLiabilityReport(){
             + '<div class="rcTop"><span class="rcTitle">' + esc(m.name) + '</span></div>'
             + '<div class="rcSub"><span class="mono">' + esc(m.memberId) + '</span></div>'
             + '<div class="rcRow"><span>Total Contributions</span><b>' + _fmt(m.totalContributions) + '</b></div>'
-            + '<div class="rcRow"><span>Accrued Earnings</span><b>' + _fmt(m.accruedEarnings) + '</b></div>'
+            + '<div class="rcRow"><span>Share of Savings</span><b>' + m.sharePct + '%</b></div>'
+            + '<div class="rcRow"><span>Earnings</span><b>' + _fmt(m.accruedEarnings) + '</b></div>'
             + '</div>';
         }).join('') + '</div>';
         document.getElementById('pe-liab-table').innerHTML = tableHtml + cardsHtml;

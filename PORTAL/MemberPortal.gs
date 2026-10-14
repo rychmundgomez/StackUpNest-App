@@ -1239,10 +1239,9 @@ function getNotificationCounts(sessionToken, memberId) {
   }
 }
 // ── Projected Earnings ───────────────────────────────────────────────────────
-// Members earn a fixed yearly rate on their savings, credited gradually (like
-// bank interest) and weighted by time: the earlier a deposit enters the pool,
-// the more of the year's rate it earns. See "Earnings model" below for the
-// exact rules. New deposits join automatically from the date they're recorded.
+// Members share half of the pool's total revenue in proportion to their
+// savings. See "Earnings model" below for the exact rules. Every new deposit,
+// repaid loan or paid penalty is picked up automatically.
 //
 // Visibility (ON/OFF/AUTO) is an Admin Dashboard setting — see
 // _projectedEarningsVisibleNow() in AdminPortal.gs for the mirrored
@@ -1276,162 +1275,69 @@ function _peVisibleNow(ss) {
 }
 
 // ── Earnings model ───────────────────────────────────────────────────────
-// Time-weighted accrual: every cedi earns the annual rate for the time it has
-// actually been held inside the earning window, so earlier money earns more.
-//   - The window runs from 1 Jan to the day before the freeze date (default 31 Oct).
-//   - A deposit made on day d earns  rate x amount x (windowEnd - d) / windowLength
-//     by the time the window closes, building up a little each day from d.
-//     1 Jan = the full rate for the window; the last day = nothing for that year.
-//   - Money already held when the window opens (earlier years' savings, the
-//     earnings on them, and deposits that waited through the freeze) earns the
-//     full rate for the window.
-//   - When the window closes the year's earnings are locked in and growth pauses
-//     (no loans are issued Nov/Dec, so no income funds more growth). Deposits
-//     made during the freeze wait and join on 1 Jan.
-//   - Each 1 Jan, savings + every earning so far start earning again (annual compounding).
-//
-// Only the month/day of "Projected Earnings Stop Date" is used - the year is
-// ignored, so this recurs yearly. Blank = no freeze (window = whole calendar year).
-// A duplicate of this engine lives in AdminPortal.gs (_peComputeAsOfAdmin) for the
+// Revenue sharing by savings (ratio and proportion):
+//   1. Total revenue = interest on fully repaid loans + penalties paid. This is
+//      the same "Total Revenue" figure the Admin Dashboard shows.
+//   2. Revenue is split into two equal parts. One half is kept for other
+//      purposes; the other half is the pool shared among members.
+//   3. A member's earnings = (their savings / total savings of all members)
+//      x the shared half.
+// Savings = every non-voided contribution on record. Nothing else (time held,
+// rates, compounding, freeze dates) affects the figure any more.
+// A duplicate of this model lives in AdminPortal.gs (_peModelAdmin) for the
 // liability report and cashout - the two projects share no library, keep them in sync.
-function _peFreezeMonthDay(ss) {
-  var raw = _peGetSetting(ss, 'Projected Earnings Stop Date');
-  if (!raw) return null;
-  var d = raw instanceof Date ? raw : new Date(raw);
-  if (isNaN(d.getTime())) return null;
-  return { month: d.getMonth(), day: d.getDate() };
-}
-function _peYearWindow(year, freeze) {
-  var start = new Date(year, 0, 1);
-  var end = freeze ? new Date(year, freeze.month, freeze.day - 1) : new Date(year, 11, 31);
-  end.setHours(0, 0, 0, 0);
-  return { start: start, end: end };
-}
+var PE_SHARE_OF_REVENUE = 0.5;
 
-// Runs the model up to `asOf`. `contribs` = this member's non-voided deposits sorted
-// by date ascending. Only deposits dated on/before asOf exist as of that day, which
-// keeps the historical trend points honest. Returns:
-//   principal              savings counted so far + all earnings so far
-//   includedContributions  the savings part of that (earnings = principal - this)
-//   yearTarget             what today's money will have earned by the window close
-//                          if nothing more is added (a projection)
-//   pctThisYear            share of yearTarget already earned
-function _peComputeAsOf(contribs, rate, freeze, asOf) {
-  var present = [];
-  for (var k = 0; k < contribs.length; k++) if (contribs[k].date <= asOf) present.push(contribs[k]);
-  contribs = present;
-  var totalContributions = 0;
-  for (var j = 0; j < contribs.length; j++) totalContributions += contribs[j].amount;
-  if (!contribs.length) return { totalContributions: 0, includedContributions: 0, principal: 0, yearTarget: 0, pctThisYear: 0, frozen: false };
-
-  var firstYear = contribs[0].date.getFullYear();
-  var currentYear = asOf.getFullYear();
-  var principal = 0, idx = 0, includedContributions = 0;
-  var yearTarget = 0, pctThisYear = 0, frozen = false;
-
-  for (var year = firstYear; year <= currentYear; year++) {
-    var win = _peYearWindow(year, freeze);
-    var span = win.end - win.start; if (span <= 0) span = 1;
-
-    // Already in the pool when the window opens: earns the full window.
-    while (idx < contribs.length && contribs[idx].date < win.start) {
-      principal += contribs[idx].amount;
-      includedContributions += contribs[idx].amount;
-      idx++;
-    }
-    var opening = principal;
-
-    // Deposits inside the window: each earns from its own date to the close.
-    var winTotal = 0, toClose = 0, heldSoFar = 0;
-    var upTo = asOf < win.end ? asOf : win.end;
-    while (idx < contribs.length && contribs[idx].date <= win.end) {
-      var c = contribs[idx];
-      winTotal  += c.amount;
-      toClose   += c.amount * (win.end - c.date) / span;
-      heldSoFar += c.amount * Math.max(0, upTo - c.date) / span;
-      idx++;
-    }
-    includedContributions += winTotal;
-    var fullYear = rate * (opening + toClose);
-
-    if (year < currentYear) {
-      principal += winTotal + fullYear;                       // year finished: locked in, compounds from 1 Jan
-    } else if (asOf <= win.end) {
-      var openFrac = Math.max(0, Math.min(1, (asOf - win.start) / span));
-      var accrued = rate * (opening * openFrac + heldSoFar);  // earned so far
-      yearTarget = fullYear;
-      pctThisYear = fullYear > 0 ? Math.min(100, Math.round(accrued / fullYear * 1000) / 10) : 0;
-      principal += winTotal + accrued;
-    } else {
-      yearTarget = fullYear; pctThisYear = 100; frozen = true; // window closed: locked in, paused until 1 Jan
-      principal += winTotal + fullYear;
-    }
+function _peRevenue(ss) {
+  var interest = 0, penalties = 0;
+  var loanSheet = ss.getSheetByName('LOANS');
+  var loans = loanSheet ? loanSheet.getDataRange().getValues() : [];
+  for (var i = 1; i < loans.length; i++) {
+    if (loans[i][11] === 'Paid') interest += parseFloat(loans[i][6]) || 0;   // col G interest, col L status
   }
-  return { totalContributions: totalContributions, includedContributions: includedContributions, principal: principal, yearTarget: yearTarget, pctThisYear: pctThisYear, frozen: frozen };
+  var penSheet = ss.getSheetByName('PENALTIES');
+  var pens = penSheet ? penSheet.getDataRange().getValues() : [];
+  for (var p = 1; p < pens.length; p++) {
+    if (pens[p][6] === 'Paid') penalties += parseFloat(pens[p][5]) || 0;     // col F amount, col G status
+  }
+  return interest + penalties;
 }
 
-function _peContributionsForMember(ss, memberId) {
-  var contribSheet = ss.getSheetByName('CONTRIBUTIONS');
-  var contribData  = contribSheet ? contribSheet.getDataRange().getValues() : [];
-  var contribs = [];
-  for (var i = 1; i < contribData.length; i++) {
-    var row = contribData[i];
-    if (String(row[2]).trim() !== memberId) continue;
+function _peSavingsByMember(ss) {
+  var sheet = ss.getSheetByName('CONTRIBUTIONS');
+  var data = sheet ? sheet.getDataRange().getValues() : [];
+  var byMember = {}, total = 0;
+  for (var i = 1; i < data.length; i++) {
+    var row = data[i];
     if (row[8] === true || row[8] === 'TRUE') continue; // voided
     var amount = parseFloat(row[4]) || 0;
-    if (amount <= 0) continue;
-    var d = new Date(row[1]); d.setHours(0, 0, 0, 0);
-    contribs.push({ date: d, amount: amount });
+    var mid = String(row[2]).trim();
+    if (amount <= 0 || !mid) continue;
+    byMember[mid] = (byMember[mid] || 0) + amount;
+    total += amount;
   }
-  contribs.sort(function(a, b) { return a.date - b.date; });
-  return contribs;
-}
-
-function _peRate(ss) {
-  var rate = parseFloat(_peGetSetting(ss, 'Projected Earnings Rate %'));
-  if (isNaN(rate)) rate = 10;
-  return rate / 100;
+  return { byMember: byMember, total: total };
 }
 
 function _peAccruedForMember(ss, memberId) {
-  var rate      = _peRate(ss);
-  var freeze    = _peFreezeMonthDay(ss);
-  var contribs  = _peContributionsForMember(ss, memberId);
-  var today     = new Date(); today.setHours(0, 0, 0, 0);
-  var r = _peComputeAsOf(contribs, rate, freeze, today);
+  var revenue = _peRevenue(ss);
+  var sharedPool = revenue * PE_SHARE_OF_REVENUE;
+  var savings = _peSavingsByMember(ss);
+  var mine = savings.byMember[memberId] || 0;
+  var sharePct = savings.total > 0 ? mine / savings.total * 100 : 0;
   return {
-    totalContributions: Math.round(r.totalContributions * 100) / 100,
-    yearTarget:      Math.round(r.yearTarget * 100) / 100,
-    accruedEarnings: Math.round((r.principal - r.includedContributions) * 100) / 100,
-    pctThisYear:     r.pctThisYear,
-    rate:   rate * 100,
-    frozen: r.frozen
+    totalContributions: Math.round(mine * 100) / 100,
+    accruedEarnings:    Math.round(sharedPool * (savings.total > 0 ? mine / savings.total : 0) * 100) / 100,
+    sharePct:           Math.round(sharePct * 10) / 10,
+    sharedPool:         Math.round(sharedPool * 100) / 100,
+    totalRevenue:       Math.round(revenue * 100) / 100,
+    totalSavings:       Math.round(savings.total * 100) / 100
   };
 }
 
-// Accrued earnings at the end of each of the last N months, for a simple
-// trend line on the member's Projected Earnings tab. Skips months before
-// the member's first contribution.
-function _peHistoryForMember(ss, memberId, months) {
-  var rate     = _peRate(ss);
-  var freeze   = _peFreezeMonthDay(ss);
-  var contribs = _peContributionsForMember(ss, memberId);
-  if (!contribs.length) return [];
-
-  var out = [];
-  var now = new Date(); now.setHours(0, 0, 0, 0);
-  for (var m = months - 1; m >= 0; m--) {
-    var asOf = new Date(now.getFullYear(), now.getMonth() - m + 1, 0); // last day of that month
-    if (asOf < contribs[0].date) continue;
-    if (asOf > now) asOf = now;
-    var r = _peComputeAsOf(contribs, rate, freeze, asOf);
-    out.push({
-      label:           Utilities.formatDate(asOf, Session.getScriptTimeZone(), 'MMM yyyy'),
-      accruedEarnings: Math.round((r.principal - r.includedContributions) * 100) / 100
-    });
-  }
-  return out;
-}
+// The old month-by-month trend came from the time-weighted model. Revenue has no
+// per-day history under the sharing model, so there is no trend to draw.
+function _peHistoryForMember(ss, memberId, months) { return []; }
 
 function getProjectedEarnings(sessionToken, memberId) {
   try {
@@ -1455,11 +1361,11 @@ function getProjectedEarnings(sessionToken, memberId) {
       success: true,
       visible: true,
       totalContributions: figures.totalContributions,
-      yearTarget:          figures.yearTarget,
       accruedEarnings:     figures.accruedEarnings,
-      pctThisYear:         figures.pctThisYear,
-      rate:                figures.rate,
-      frozen:              figures.frozen
+      sharePct:            figures.sharePct,
+      sharedPool:          figures.sharedPool,
+      totalRevenue:        figures.totalRevenue,
+      totalSavings:        figures.totalSavings
     };
   } catch (err) {
     return { success: false, error: err.message };
