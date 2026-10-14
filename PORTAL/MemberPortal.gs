@@ -605,7 +605,9 @@ function updateMemberPhoto(sessionToken, memberId, base64, mime) {
     }
     if (String(base64).length > 1500000) return { success: false, error: 'That photo is too large. Try a smaller one.' };
 
-    var rootId = PropertiesService.getScriptProperties().getProperty('DOCS_FOLDER_ID');
+    // Same folder the admin dashboard uses: <root>/Member Photos, file "<memberId>_photo".
+    var props = PropertiesService.getScriptProperties();
+    var rootId = props.getProperty('DOCS_FOLDER_ID') || props.getProperty('ROOT_FOLDER_ID');
     if (!rootId) return { success: false, error: 'Photo storage is not set up yet. Please contact the admin.' };
     var root = DriveApp.getFolderById(rootId);
     var it = root.getFoldersByName('Member Photos');
