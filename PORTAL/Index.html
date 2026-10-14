@@ -724,6 +724,13 @@
   .profile-name { font-size: 21px; font-weight: 600; font-family: 'DM Sans', sans-serif; margin-bottom: 4px; letter-spacing: -0.01em; }
   .profile-id { font-size: 12px; font-family: 'DM Mono', monospace; color: #8b93b0; }
 
+  /* Personal details form + photo change */
+  #pd-form .field-input { font-size: 16px; }
+  .pd-photo-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .pd-photo-btn { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 8px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .pd-photo-btn:disabled { opacity: .6; cursor: default; }
+  .pd-section { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 22px 0 12px; padding-top: 16px; border-top: 1px solid var(--glass-border-soft); }
+
   .badge {
     display: inline-block; padding: 4px 12px; border-radius: var(--radius-pill);
     font-size: 11px; font-weight: 700; text-transform: uppercase;
@@ -1935,6 +1942,10 @@
           <div class="profile-name"   id="profile-name">—</div>
           <div class="profile-id"     id="profile-id">—</div>
           <div id="profile-badge"></div>
+          <div class="pd-photo-row">
+            <button type="button" class="pd-photo-btn" id="pd-photo-btn" onclick="document.getElementById('pd-photo-input').click()"><span class="ms" style="font-size:16px;">photo_camera</span><span id="pd-photo-label">Change photo</span></button>
+            <input type="file" id="pd-photo-input" accept="image/*" style="display:none" onchange="changeProfilePhoto(this)" />
+          </div>
         </div>
         <div class="stat-grid">
           <div class="stat-card">
@@ -1952,6 +1963,34 @@
           <div class="info-row"><span class="info-label">Email</span><span class="info-value" id="profile-email" style="font-size:12px;">—</span></div>
           <div class="info-row"><span class="info-label">Join Date</span><span class="info-value" id="profile-join">—</span></div>
           <div class="info-row"><span class="info-label">Monthly Target</span><span class="info-value" id="profile-target">—</span></div>
+        </div>
+
+        <div class="card" id="pd-card" style="margin-top:14px;">
+          <div class="card-title">Personal Details</div>
+          <div id="pd-loading"><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div></div>
+          <form id="pd-form" style="display:none;" onsubmit="savePersonalDetails();return false;" autocomplete="on" novalidate>
+            <div class="pd-section" style="margin-top:0;padding-top:0;border-top:0;">General Information</div>
+          <div class="field-group"><label class="field-label" for="pd-first">First Name</label><input type="text" class="field-input" id="pd-first" placeholder="First name" maxlength="60" autocomplete="given-name" /></div>
+          <div class="field-group"><label class="field-label" for="pd-other">Other Name(s)</label><input type="text" class="field-input" id="pd-other" placeholder="Middle name(s), if any" maxlength="80" autocomplete="additional-name" /></div>
+          <div class="field-group"><label class="field-label" for="pd-last">Last Name</label><input type="text" class="field-input" id="pd-last" placeholder="Last name" maxlength="60" autocomplete="family-name" /></div>
+          <div class="field-group"><label class="field-label" for="pd-dob">Date of Birth</label><input type="date" class="field-input" id="pd-dob" placeholder="" autocomplete="bday" /></div>
+          <div class="field-group"><label class="field-label" for="pd-gender">Gender</label><select class="field-input" id="pd-gender" ><option value="">Select gender</option><option>Male</option><option>Female</option></select></div>
+          <div class="field-group"><label class="field-label" for="pd-email">Email Address</label><input type="email" class="field-input" id="pd-email" placeholder="you@example.com" maxlength="120" autocomplete="email" inputmode="email" /></div>
+          <div class="field-group"><label class="field-label" for="pd-address">Residential Address</label><input type="text" class="field-input" id="pd-address" placeholder="House no., street, town" maxlength="200" autocomplete="street-address" /></div>
+          <div class="field-group"><label class="field-label" for="pd-region">Region</label><select class="field-input" id="pd-region" ><option value="">Select region</option><option>Greater Accra</option><option>Ashanti</option><option>Central</option><option>Eastern</option><option>Western</option><option>Western North</option><option>Volta</option><option>Oti</option><option>Northern</option><option>Savannah</option><option>North East</option><option>Upper East</option><option>Upper West</option><option>Bono</option><option>Bono East</option><option>Ahafo</option></select></div>
+          <div class="field-group"><label class="field-label" for="pd-nationality">Nationality</label><select class="field-input" id="pd-nationality" onchange="pdNationalityChange()"><option value="">Select nationality</option><option>Ghanaian</option><option>Nigerian</option><option>Togolese</option><option>Ivorian</option><option>Burkinabe</option><option>Beninese</option><option>Other</option></select></div>
+          <div class="field-group" id="pd-nat-other-wrap" style="display:none;"><label class="field-label" for="pd-nat-other">Your Nationality</label><input type="text" class="field-input" id="pd-nat-other" placeholder="Type your nationality" maxlength="60" /></div>
+          <div class="field-group"><label class="field-label" for="pd-occupation">Occupation</label><input type="text" class="field-input" id="pd-occupation" placeholder="e.g. Teacher, Trader" maxlength="80" /></div>
+          <div class="field-group"><label class="field-label" for="pd-idtype">ID Type</label><select class="field-input" id="pd-idtype" ><option value="">Select ID type</option><option>Ghana Card</option><option>Passport</option><option>Driver's Licence</option><option>Voter's ID</option><option>SSNIT Card</option></select></div>
+          <div class="field-group"><label class="field-label" for="pd-idnumber">ID Number</label><input type="text" class="field-input" id="pd-idnumber" placeholder="e.g. GHA-123456789-0" maxlength="40" autocapitalize="characters" /></div>
+            <div class="pd-section">Next of Kin</div>
+          <div class="field-group"><label class="field-label" for="pd-nok-name">Next of Kin Name</label><input type="text" class="field-input" id="pd-nok-name" placeholder="Full name" maxlength="100" /></div>
+          <div class="field-group"><label class="field-label" for="pd-nok-rel">Next of Kin Relationship</label><select class="field-input" id="pd-nok-rel" ><option value="">Select relationship</option><option>Spouse</option><option>Parent</option><option>Child</option><option>Sibling</option><option>Other Relative</option><option>Friend</option><option>Guardian</option></select></div>
+          <div class="field-group"><label class="field-label" for="pd-nok-phone">Next of Kin Phone Number</label><input type="tel" class="field-input" id="pd-nok-phone" placeholder="e.g. 024XXXXXXX" maxlength="20" inputmode="tel" /></div>
+          <div class="field-group"><label class="field-label" for="pd-nok-address">Next of Kin Address</label><input type="text" class="field-input" id="pd-nok-address" placeholder="House no., street, town" maxlength="200" /></div>
+            <button type="submit" class="btn-primary" id="pd-save"><span class="btn-spinner"></span><span class="btn-label-text">Save changes</span></button>
+          </form>
+          <div id="pd-msg" role="status" style="margin-top:10px;font-size:12.5px;"></div>
         </div>
       </div>
 
@@ -2665,7 +2704,7 @@ function switchTab(name) {
   // reload. The old content stays on screen until the new response
   // arrives, so this doesn't flash a loading spinner on revisits.
   if (name === 'overview')  { loadOverview(); return; }
-  if (name === 'profile')   { refreshProfile(); return; }
+  if (name === 'profile')   { refreshProfile(); loadPersonalDetails(); return; }
   if (name === 'loans')     { loadLoans(); return; }
   if (name === 'savings')   { loadSavings(); loadNotificationCounts(); return; }
   if (name === 'penalties') { loadPenalties(); return; }
@@ -2707,6 +2746,128 @@ function toggleLoanAcc(key) {
   if (!header || !panel) return;
   var open = panel.classList.toggle('open');
   header.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+
+// ── Personal details + profile photo ────────────────────────────────────────
+var _pdDirty = false;
+var _PD_NATIONALITIES = ['Ghanaian','Nigerian','Togolese','Ivorian','Burkinabe','Beninese'];
+function _pdEl(id) { return document.getElementById(id); }
+function _pdSetSelect(id, value) {
+  var el = _pdEl(id), v = String(value || '').toLowerCase();
+  el.value = '';
+  for (var i = 0; i < el.options.length; i++) {
+    if (el.options[i].value.toLowerCase() === v && v) { el.selectedIndex = i; return true; }
+  }
+  return false;
+}
+function pdNationalityChange() {
+  var other = _pdEl('pd-nationality').value === 'Other';
+  _pdEl('pd-nat-other-wrap').style.display = other ? '' : 'none';
+}
+function loadPersonalDetails() {
+  if (!currentSession || !_pdEl('pd-form')) return;
+  if (_pdDirty) return; // don't overwrite edits in progress
+  google.script.run
+    .withSuccessHandler(function(res) {
+      _pdEl('pd-loading').style.display = 'none';
+      if (!res || res.sessionExpired) { _handleSessionExpired(); return; }
+      if (!res.success) { _pdEl('pd-msg').style.color = 'var(--red)'; _pdEl('pd-msg').textContent = res.error || 'Could not load your details.'; return; }
+      var d = res.details;
+      _pdEl('pd-first').value = d.firstName; _pdEl('pd-other').value = d.otherNames; _pdEl('pd-last').value = d.lastName;
+      _pdEl('pd-dob').value = d.dob; _pdSetSelect('pd-gender', d.gender); _pdEl('pd-email').value = d.email;
+      _pdEl('pd-address').value = d.address; _pdSetSelect('pd-region', d.region);
+      var natKnown = _pdSetSelect('pd-nationality', d.nationality);
+      if (d.nationality && !natKnown) { _pdEl('pd-nationality').value = 'Other'; _pdEl('pd-nat-other').value = d.nationality; }
+      pdNationalityChange();
+      _pdEl('pd-occupation').value = d.occupation; _pdSetSelect('pd-idtype', d.idType); _pdEl('pd-idnumber').value = d.idNumber;
+      _pdEl('pd-nok-name').value = d.nokName; _pdSetSelect('pd-nok-rel', d.nokRelationship);
+      _pdEl('pd-nok-phone').value = d.nokPhone; _pdEl('pd-nok-address').value = d.nokAddress;
+      _pdEl('pd-msg').textContent = '';
+      _pdEl('pd-form').style.display = '';
+    })
+    .withFailureHandler(function() {
+      _pdEl('pd-loading').style.display = 'none';
+      _pdEl('pd-msg').style.color = 'var(--red)'; _pdEl('pd-msg').textContent = 'Could not load your details. Refresh and try again.';
+    })
+    .getMemberPersonalDetails(currentSession, currentMember.memberId);
+}
+function savePersonalDetails() {
+  if (!currentSession) { _handleSessionExpired(); return; }
+  var nat = _pdEl('pd-nationality').value;
+  if (nat === 'Other') nat = _pdEl('pd-nat-other').value.trim();
+  var d = {
+    firstName: _pdEl('pd-first').value, otherNames: _pdEl('pd-other').value, lastName: _pdEl('pd-last').value,
+    dob: _pdEl('pd-dob').value, gender: _pdEl('pd-gender').value, email: _pdEl('pd-email').value,
+    address: _pdEl('pd-address').value, region: _pdEl('pd-region').value, nationality: nat,
+    occupation: _pdEl('pd-occupation').value, idType: _pdEl('pd-idtype').value, idNumber: _pdEl('pd-idnumber').value,
+    nokName: _pdEl('pd-nok-name').value, nokRelationship: _pdEl('pd-nok-rel').value,
+    nokPhone: _pdEl('pd-nok-phone').value, nokAddress: _pdEl('pd-nok-address').value
+  };
+  var btn = _pdEl('pd-save'), msg = _pdEl('pd-msg');
+  btn.disabled = true; btn.classList.add('loading'); msg.textContent = '';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false; btn.classList.remove('loading');
+      if (res && res.sessionExpired) { _handleSessionExpired(); return; }
+      if (!res || !res.success) { msg.style.color = 'var(--red)'; msg.textContent = (res && res.error) || 'Could not save. Please try again.'; return; }
+      _pdDirty = false;
+      currentMember.name = res.name; currentMember.email = res.email;
+      _pdEl('hdr-greeting').textContent = res.name.split(' ')[0];
+      _pdEl('profile-name').textContent = res.name;
+      _pdEl('profile-email').textContent = res.email;
+      _renderAvatar(currentMember);
+      showToast('Your details have been saved.', 'success');
+    })
+    .withFailureHandler(function() {
+      btn.disabled = false; btn.classList.remove('loading');
+      msg.style.color = 'var(--red)'; msg.textContent = 'Connection problem. Please try again.';
+    })
+    .saveMemberPersonalDetails(currentSession, currentMember.memberId, d);
+}
+document.addEventListener('input', function(e) {
+  if (e.target && e.target.closest && e.target.closest('#pd-form')) _pdDirty = true;
+});
+document.addEventListener('change', function(e) {
+  if (e.target && e.target.closest && e.target.closest('#pd-form')) _pdDirty = true;
+});
+
+// Shrinks the chosen photo to a 400px square JPEG before upload.
+function changeProfilePhoto(input) {
+  var file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { showToast('Please choose a photo.', 'error'); return; }
+  var btn = _pdEl('pd-photo-btn'), label = _pdEl('pd-photo-label');
+  btn.disabled = true; label.textContent = 'Uploading…';
+  function done() { btn.disabled = false; label.textContent = 'Change photo'; }
+  var reader = new FileReader();
+  reader.onerror = function() { done(); showToast('Could not read that photo.', 'error'); };
+  reader.onload = function() {
+    var img = new Image();
+    img.onerror = function() { done(); showToast('That photo could not be opened. Try another.', 'error'); };
+    img.onload = function() {
+      var size = 400, side = Math.min(img.width, img.height);
+      var c = document.createElement('canvas'); c.width = size; c.height = size;
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      var b64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+      google.script.run
+        .withSuccessHandler(function(res) {
+          done();
+          if (res && res.sessionExpired) { _handleSessionExpired(); return; }
+          if (!res || !res.success) { showToast((res && res.error) || 'Could not update your photo.', 'error'); return; }
+          currentMember.photoUrl = res.photoUrl;
+          _renderAvatar(currentMember);
+          showToast('Profile photo updated.', 'success');
+        })
+        .withFailureHandler(function() { done(); showToast('Upload failed. Check your connection and try again.', 'error'); })
+        .updateMemberPhoto(currentSession, currentMember.memberId, b64, 'image/jpeg');
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
 }
 
 function refreshProfile() {

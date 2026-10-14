@@ -317,6 +317,10 @@ function addNewFeatureSheets() {
     ml.setColumnWidths(1, 5, 180);
   }
 
+  // ── v6: MEMBER_PROFILES sheet ─────────────────────────────
+  // Personal details members edit themselves on the portal's Profile tab.
+  addMemberProfilesSheet();
+
   // ── v4: APPLICATIONS sheet ────────────────────────────────
   // Member onboarding applications from the marketing site's "Apply Now"
   // section, distinct from LOAN APPLICATIONS. Approve runs addMember()
@@ -500,13 +504,36 @@ function addNewFeatureSheets() {
     'new SETTINGS rows, Voided/Void Reason columns on CONTRIBUTIONS, ' +
     'REPAYMENTS, PENALTIES and LOANS, an EMAIL_FAILURES sheet, a ' +
     'LOGIN_LOCKOUTS sheet, an APPLICATIONS sheet, a Ghana Card column ' +
-    'on MEMBERS, a NON_MEMBERS sheet, and a MEMBER_LOGS sheet.\n\n' +
+    'on MEMBERS, a NON_MEMBERS sheet, a MEMBER_LOGS sheet and a MEMBER_PROFILES sheet.\n\n' +
     'The old shared "Admin PIN" was copied into the ADMINS sheet as the first ' +
     'admin (named "Admin") so login keeps working immediately. Go to the ' +
     'ADMINS sheet to rename that row and add a separate PIN for each real admin.\n\n' +
     'No existing data was changed. Safe to re-run any time — it only adds ' +
     'what is missing.'
   );
+}
+
+// ── MEMBER_PROFILES sheet ───────────────────────────────────────────────
+// One row per member: the personal details they edit on the portal's Profile
+// tab. Safe to run any time (also called by addNewFeatureSheets): creates the
+// sheet if missing, adds any missing header columns, never touches data rows.
+// Columns are formatted as plain text so phone numbers and ID numbers keep
+// their leading zeros and dates are not reformatted by Sheets.
+function addMemberProfilesSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var headers = ['Member ID', 'First Name', 'Other Name(s)', 'Last Name', 'Date of Birth',
+    'Gender', 'Residential Address', 'Region', 'Nationality', 'Occupation', 'ID Type', 'ID Number',
+    'Next of Kin Name', 'Next of Kin Relationship', 'Next of Kin Phone', 'Next of Kin Address', 'Last Updated'];
+  var sheet = ss.getSheetByName('MEMBER_PROFILES') || ss.insertSheet('MEMBER_PROFILES');
+  var hr = sheet.getRange(1, 1, 1, headers.length);
+  hr.setValues([headers]);
+  hr.setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
+  sheet.setFrozenRows(1);
+  sheet.setColumnWidths(1, headers.length, 150);
+  sheet.setColumnWidth(7, 240);
+  sheet.setColumnWidth(16, 240);
+  sheet.getRange(1, 1, sheet.getMaxRows(), headers.length).setNumberFormat('@');
+  Logger.log('MEMBER_PROFILES sheet is ready (' + headers.length + ' columns).');
 }
 
 // ── One-time backfill: NON_MEMBERS from existing LOANS rows ─────────────

@@ -379,6 +379,262 @@ function getMemberProfile(sessionToken, memberId) {
 }
 
 
+// ── Member personal details (editable profile) ───────────────────────────────
+// Extra personal details live in a MEMBER_PROFILES sheet (created on first use),
+// one row per member, so the MEMBERS column layout used by both projects is not
+// touched. Name, email and (Ghana Card) ID number are also written back to MEMBERS
+// so the admin side stays in sync. Existing details are prefilled from
+// MEMBER_PROFILES first, then the member's original APPLICATIONS row, then MEMBERS.
+//
+// MEMBER_PROFILES columns: A Member ID, B First Name, C Other Name(s), D Last Name,
+// E Date of Birth, F Gender, G Residential Address, H Region, I Nationality,
+// J Occupation, K ID Type, L ID Number, M Next of Kin Name, N Next of Kin Relationship,
+// O Next of Kin Phone, P Next of Kin Address, Q Last Updated
+
+var _PROFILE_HEADERS = ['Member ID', 'First Name', 'Other Name(s)', 'Last Name', 'Date of Birth',
+  'Gender', 'Residential Address', 'Region', 'Nationality', 'Occupation', 'ID Type', 'ID Number',
+  'Next of Kin Name', 'Next of Kin Relationship', 'Next of Kin Phone', 'Next of Kin Address', 'Last Updated'];
+
+function _profileSheet(ss) {
+  var sheet = ss.getSheetByName('MEMBER_PROFILES');
+  if (!sheet) {
+    sheet = ss.insertSheet('MEMBER_PROFILES');
+    var hr = sheet.getRange(1, 1, 1, _PROFILE_HEADERS.length);
+    hr.setValues([_PROFILE_HEADERS]);
+    hr.setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, sheet.getMaxRows(), _PROFILE_HEADERS.length).setNumberFormat('@');
+  }
+  return sheet;
+}
+
+function _cleanText(v, max) {
+  return String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max || 120);
+}
+
+function _isoDate(v) {
+  if (!v) return '';
+  var d = v instanceof Date ? v : new Date(v);
+  if (isNaN(d.getTime())) return '';
+  return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+}
+
+function _splitName(full) {
+  var parts = String(full || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { first: '', other: '', last: '' };
+  if (parts.length === 1) return { first: parts[0], other: '', last: '' };
+  return { first: parts[0], other: parts.slice(1, -1).join(' '), last: parts[parts.length - 1] };
+}
+
+function getMemberPersonalDetails(sessionToken, memberId) {
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var mData = ss.getSheetByName('MEMBERS').getDataRange().getValues();
+    var mRow = null;
+    for (var i = 1; i < mData.length; i++) {
+      if (String(mData[i][0]).trim() === verifiedId) { mRow = mData[i]; break; }
+    }
+    if (!mRow) return { success: false, error: 'Member not found.' };
+
+    var nm = _splitName(mRow[1]);
+    var d = {
+      firstName: nm.first, otherNames: nm.other, lastName: nm.last,
+      dob: '', gender: '', email: String(mRow[4] || ''), address: '', region: '', nationality: '',
+      occupation: '', idType: '', idNumber: '', nokName: '', nokRelationship: '', nokPhone: '', nokAddress: ''
+    };
+    var ghanaCard = String(mRow[11] || '').trim();
+    if (ghanaCard) { d.idType = 'Ghana Card'; d.idNumber = ghanaCard; }
+
+    // Original application: DOB, gender, location, occupation, next of kin.
+    var appSheet = ss.getSheetByName('APPLICATIONS');
+    if (appSheet) {
+      var a = appSheet.getDataRange().getValues();
+      var phoneNorm = _normalizePhone(String(mRow[2]));
+      var found = null;
+      for (var j = 1; j < a.length; j++) {
+        if (String(a[j][10] || '').indexOf('Created as ' + verifiedId) === 0) { found = a[j]; break; }
+      }
+      if (!found) {
+        for (var k = a.length - 1; k >= 1; k--) {
+          if (String(a[k][7]) === 'Approved' && _normalizePhone(String(a[k][3])) === phoneNorm) { found = a[k]; break; }
+        }
+      }
+      if (found) {
+        d.dob         = _isoDate(found[11]);
+        d.gender      = String(found[12] || '');
+        d.address     = String(found[13] || '');
+        d.occupation  = String(found[14] || '');
+        d.nokName     = String(found[15] || '');
+        d.nokPhone    = String(found[16] || '');
+        if (!d.idNumber && found[6]) { d.idType = 'Ghana Card'; d.idNumber = String(found[6]); }
+      }
+    }
+
+    // Saved profile wins over everything above.
+    var pSheet = ss.getSheetByName('MEMBER_PROFILES');
+    if (pSheet) {
+      var p = pSheet.getDataRange().getValues();
+      for (var r = 1; r < p.length; r++) {
+        if (String(p[r][0]).trim() === verifiedId) {
+          var row = p[r];
+          d.firstName = String(row[1] || ''); d.otherNames = String(row[2] || ''); d.lastName = String(row[3] || '');
+          d.dob = _isoDate(row[4]); d.gender = String(row[5] || ''); d.address = String(row[6] || '');
+          d.region = String(row[7] || ''); d.nationality = String(row[8] || ''); d.occupation = String(row[9] || '');
+          d.idType = String(row[10] || ''); d.idNumber = String(row[11] || '');
+          d.nokName = String(row[12] || ''); d.nokRelationship = String(row[13] || '');
+          d.nokPhone = String(row[14] || ''); d.nokAddress = String(row[15] || '');
+          break;
+        }
+      }
+    }
+    return { success: true, details: d, photoUrl: String(mRow[10] || '') };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+var _PROFILE_GENDERS = ['Male', 'Female'];
+var _PROFILE_ID_TYPES = ['Ghana Card', 'Passport', "Driver's Licence", "Voter's ID", 'SSNIT Card'];
+var _PROFILE_RELATIONSHIPS = ['Spouse', 'Parent', 'Child', 'Sibling', 'Other Relative', 'Friend', 'Guardian'];
+var _PROFILE_REGIONS = ['Greater Accra', 'Ashanti', 'Central', 'Eastern', 'Western', 'Western North', 'Volta', 'Oti',
+  'Northern', 'Savannah', 'North East', 'Upper East', 'Upper West', 'Bono', 'Bono East', 'Ahafo'];
+
+function saveMemberPersonalDetails(sessionToken, memberId, d) {
+  var lock = LockService.getScriptLock();
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+    d = d || {};
+
+    var first = _cleanText(d.firstName, 60), other = _cleanText(d.otherNames, 80), last = _cleanText(d.lastName, 60);
+    if (!first || !last) return { success: false, error: 'First name and last name are required.' };
+
+    var email = _cleanText(d.email, 120).toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { success: false, error: 'Enter a valid email address.' };
+
+    var dob = _cleanText(d.dob, 10);
+    if (dob) {
+      var dobDate = new Date(dob + 'T00:00:00');
+      var now = new Date();
+      var age = (now - dobDate) / (365.25 * 86400000);
+      if (isNaN(dobDate.getTime()) || age < 16 || age > 110) return { success: false, error: 'Check the date of birth.' };
+    }
+
+    var gender = _cleanText(d.gender, 20);
+    if (gender && _PROFILE_GENDERS.indexOf(gender) < 0) return { success: false, error: 'Choose a gender from the list.' };
+    var region = _cleanText(d.region, 40);
+    if (region && _PROFILE_REGIONS.indexOf(region) < 0) return { success: false, error: 'Choose a region from the list.' };
+    var idType = _cleanText(d.idType, 40);
+    if (idType && _PROFILE_ID_TYPES.indexOf(idType) < 0) return { success: false, error: 'Choose an ID type from the list.' };
+    var rel = _cleanText(d.nokRelationship, 40);
+    if (rel && _PROFILE_RELATIONSHIPS.indexOf(rel) < 0) return { success: false, error: 'Choose a relationship from the list.' };
+
+    var idNumber = _cleanText(d.idNumber, 40).toUpperCase();
+    if (idNumber && !idType) return { success: false, error: 'Choose the ID type for your ID number.' };
+    if (idType === 'Ghana Card' && idNumber && !/^GHA-?\d{9}-?\d$/.test(idNumber)) {
+      return { success: false, error: 'Ghana Card numbers look like GHA-123456789-0.' };
+    }
+
+    var nokPhone = _cleanText(d.nokPhone, 20);
+    if (nokPhone && !/^[+\d][\d\s-]{8,16}$/.test(nokPhone)) return { success: false, error: "Enter a valid phone number for your next of kin." };
+
+    var rowVals = [
+      verifiedId, first, other, last, dob, gender, _cleanText(d.address, 200), region,
+      _cleanText(d.nationality, 60), _cleanText(d.occupation, 80), idType, idNumber,
+      _cleanText(d.nokName, 100), rel, nokPhone, _cleanText(d.nokAddress, 200),
+      Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss')
+    ];
+
+    lock.waitLock(15000);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    // Profile row (insert or replace)
+    var pSheet = _profileSheet(ss);
+    var p = pSheet.getDataRange().getValues();
+    var target = -1;
+    for (var r = 1; r < p.length; r++) { if (String(p[r][0]).trim() === verifiedId) { target = r + 1; break; } }
+    if (target < 0) target = pSheet.getLastRow() + 1;
+    // Plain text, so phone and ID numbers keep leading zeros and the date stays as typed.
+    var rowRange = pSheet.getRange(target, 1, 1, rowVals.length);
+    rowRange.setNumberFormat('@');
+    rowRange.setValues([rowVals]);
+
+    // Keep MEMBERS in sync (name, email, Ghana Card number)
+    var mSheet = ss.getSheetByName('MEMBERS');
+    var m = mSheet.getDataRange().getValues();
+    var fullName = [first, other, last].filter(Boolean).join(' ');
+    var oldName = '', oldEmail = '';
+    for (var i = 1; i < m.length; i++) {
+      if (String(m[i][0]).trim() === verifiedId) {
+        oldName = String(m[i][1]); oldEmail = String(m[i][4]);
+        mSheet.getRange(i + 1, 2).setValue(fullName);
+        mSheet.getRange(i + 1, 5).setValue(email);
+        if (idType === 'Ghana Card' && idNumber) mSheet.getRange(i + 1, 12).setValue(idNumber);
+        break;
+      }
+    }
+    SpreadsheetApp.flush();
+
+    var changes = [];
+    if (oldName && oldName !== fullName) changes.push('name');
+    if (oldEmail && oldEmail.toLowerCase() !== email) changes.push('email');
+    _logMemberAction(verifiedId, fullName, 'Profile Updated', changes.length ? 'Changed: ' + changes.join(', ') : 'Details saved');
+
+    return { success: true, name: fullName, email: email };
+  } catch (err) {
+    return { success: false, error: err.message };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+// Member changes their own profile picture. The browser shrinks the photo first
+// (about 400px square JPEG), so the upload stays small even on slow connections.
+function updateMemberPhoto(sessionToken, memberId, base64, mime) {
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+    if (!base64 || ['image/jpeg', 'image/png', 'image/webp'].indexOf(mime) < 0) {
+      return { success: false, error: 'Please choose a JPG or PNG photo.' };
+    }
+    if (String(base64).length > 1500000) return { success: false, error: 'That photo is too large. Try a smaller one.' };
+
+    var rootId = PropertiesService.getScriptProperties().getProperty('DOCS_FOLDER_ID');
+    if (!rootId) return { success: false, error: 'Photo storage is not set up yet. Please contact the admin.' };
+    var root = DriveApp.getFolderById(rootId);
+    var it = root.getFoldersByName('Member Photos');
+    var folder = it.hasNext() ? it.next() : root.createFolder('Member Photos');
+
+    var old = folder.getFilesByName(verifiedId + '_photo');
+    while (old.hasNext()) old.next().setTrashed(true);
+
+    var blob = Utilities.newBlob(Utilities.base64Decode(base64), mime, verifiedId + '_photo');
+    var file = folder.createFile(blob);
+    file.setName(verifiedId + '_photo');
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    var url = 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w300';
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var mSheet = ss.getSheetByName('MEMBERS');
+    var m = mSheet.getDataRange().getValues();
+    var name = '';
+    for (var i = 1; i < m.length; i++) {
+      if (String(m[i][0]).trim() === verifiedId) { name = m[i][1]; mSheet.getRange(i + 1, 11).setValue(url); break; }
+    }
+    _logMemberAction(verifiedId, name, 'Profile Photo Updated', '');
+    return { success: true, photoUrl: url };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+
 // ── Auth: Login lockout ──────────────────────────────────────────────────────
 // Previously the only failed-attempt counter was client-side JS, reset by
 // reloading the page — no real protection against brute-forcing a phone
