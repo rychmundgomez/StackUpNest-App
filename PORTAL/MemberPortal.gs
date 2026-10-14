@@ -1362,10 +1362,7 @@ function getProjectedEarnings(sessionToken, memberId) {
       visible: true,
       totalContributions: figures.totalContributions,
       accruedEarnings:     figures.accruedEarnings,
-      sharePct:            figures.sharePct,
-      sharedPool:          figures.sharedPool,
-      totalRevenue:        figures.totalRevenue,
-      totalSavings:        figures.totalSavings
+      sharePct:            figures.sharePct
     };
   } catch (err) {
     return { success: false, error: err.message };

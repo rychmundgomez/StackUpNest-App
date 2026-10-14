@@ -2072,7 +2072,6 @@
             </div>
             <div style="font-size:14px;font-weight:700;color:var(--text);margin-top:6px;" id="pe-ring-pct">0%</div>
             <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="earnings-rate-label">of the total savings pool is yours</div>
-            <div style="font-size:11.5px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--glass-border-soft);" id="earnings-footnote">Shared by savings</div>
           </div>
           <div class="card" id="pe-history-wrap" style="display:none;margin-top:12px;">
             <div class="card-title" style="text-align:left;">Earnings Over Time</div>
@@ -3139,7 +3138,6 @@ function loadProjectedEarnings() {
       document.getElementById('earnings-accrued').textContent = _fmt(res.accruedEarnings);
       document.getElementById('pe-ring-pct').textContent = res.sharePct + '%';
       document.getElementById('earnings-rate-label').textContent = 'of the total savings pool is yours';
-      document.getElementById('earnings-footnote').textContent = 'Half of all revenue (' + _fmt(res.totalRevenue) + ') is shared by savings · ' + _fmt(res.sharedPool) + ' to share';
       _peRenderRing(res.sharePct);
       document.getElementById('earnings-content').style.display = 'block';
       _loadProjectedEarningsHistory();
