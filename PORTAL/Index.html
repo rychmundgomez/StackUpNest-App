@@ -1832,6 +1832,24 @@
   .pe-note { font-size: 13px; line-height: 1.55; color: var(--muted); padding: 14px 0 6px; }
   .pe-note b { color: var(--text); font-weight: 600; }
   .pe-h { font-size: 13px; font-weight: 600; margin: 4px 2px 10px; color: var(--text-secondary); }
+
+  /* Loans: one clear "total you owe" card */
+  .lo-owed { background: var(--surface); border: 1px solid var(--hairline); border-radius: 20px; padding: 18px 16px 16px; margin-bottom: 12px; }
+  .lo-owed.late { border-color: rgba(255,77,79,0.45); }
+  .lo-owed-label { font-size: 12.5px; color: var(--muted); }
+  .lo-owed-amt { font-size: clamp(28px, 8.4vw, 34px); font-weight: 700; letter-spacing: -0.02em; margin: 6px 0 12px; }
+  .lo-owed-rows { border-top: 1px solid var(--hairline); padding-top: 4px; }
+  .lo-owed-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13.5px; }
+  .lo-owed-row span:first-child { color: var(--muted); }
+  .lo-owed-row span:last-child { font-weight: 600; }
+  .lo-owed-row.bad span:last-child { color: var(--red); }
+  .lo-due { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 11px 13px; border-radius: 14px; background: var(--chip); font-size: 13px; }
+  .lo-due .ms { font-size: 18px; width: 18px; overflow: hidden; flex: none; }
+  .lo-due b { font-weight: 600; }
+  .lo-due.late { background: rgba(255,77,79,0.12); color: var(--red); }
+  .lo-owed-btn { width: 100%; margin-top: 12px; padding: 14px; border: 0; border-radius: 14px; background: var(--gold); color: var(--gold-ink); font: 600 15px 'DM Sans', sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .lo-owed-btn:active { transform: scale(0.98); }
+  .lo-owed-hint { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: center; }
 </style>
 </head>
 <body>
@@ -2380,6 +2398,8 @@
         </div>
         <div id="loans-content" style="display:none;">
 
+          <div id="loans-owed"></div>
+
           <div class="sv-card sv-limit">
             <div class="sv-limit-top">
               <div>
@@ -2767,7 +2787,11 @@ function onMemberIdInput() {
 function handleLogin() {
   var memberId = document.getElementById('input-member-id').value.trim().toUpperCase();
   var phone    = document.getElementById('input-phone').value.trim();
-  if (!memberId || !phone) { showLoginError('Please enter both Member ID and phone number.'); return; }
+  if (!memberId) { showLoginError('Enter your Member ID, for example SUN-1234.'); document.getElementById('input-member-id').focus(); return; }
+  if (!/^[A-Z]{2,5}-?\d{3,6}$/.test(memberId)) { showLoginError('That Member ID does not look right. It looks like SUN-1234.'); document.getElementById('input-member-id').focus(); return; }
+  var phoneDigits = phone.replace(/\D/g, '');
+  if (!phoneDigits) { showLoginError('Enter the phone number registered with StackUp Nest.'); document.getElementById('input-phone').focus(); return; }
+  if (phoneDigits.length < 9) { showLoginError('That phone number is too short. Use the number you registered with, for example 0241234567.'); document.getElementById('input-phone').focus(); return; }
 
   var btn = document.getElementById('btn-login');
   btn.disabled = true;
@@ -2801,13 +2825,13 @@ function handleLogin() {
         hideLoginError();
         setTimeout(function() { showPortal(); }, 150);
 
-      } else if (res.lockedOut) {
+      } else if (res.lockedOut || res.locked) {
         showLoginError('' + res.error);
         btn.disabled = true;
         btn.querySelector('.btn-label-text').textContent = 'Locked';
       } else {
         loginAttempts++;
-        showLoginError(res.error || 'Incorrect Member ID or phone number.');
+        showLoginError(res.error || 'Member ID and phone number do not match. Check both and try again.');
         // Shake animation on card
         var card = document.querySelector('.login-card');
         card.style.animation = 'none';
@@ -2820,7 +2844,7 @@ function handleLogin() {
       btn.disabled = false;
       btn.classList.remove('loading');
       btn.querySelector('.btn-label-text').textContent = 'Sign In';
-      showLoginError('Connection error. Please try again.');
+      showLoginError('Could not reach the server. Check your internet connection and try again.');
     })
     .memberLogin(memberId, phone);
 }
@@ -3292,7 +3316,35 @@ function _ovRenderLoanCard() {
   var has = bal > 0;
   document.getElementById('ov-loan-card').style.display = has ? '' : 'none';
   document.getElementById('ov-mini-row').classList.toggle('solo', !has);
-  if (has) document.getElementById('ov-loan-amount').innerHTML = _fmtHtml(bal);
+  if (has) {
+    document.getElementById('ov-loan-amount').innerHTML = _fmtHtml(bal);
+    if (_memberLoanCache) _ovLoanDue(_memberLoanCache);
+    else {
+      google.script.run
+        .withSuccessHandler(function(res) { if (res && res.success) { _memberLoanCache = res.loans || []; _ovLoanDue(_memberLoanCache); } })
+        .withFailureHandler(function() {})
+        .getMemberLoanData(currentSession, currentMember.memberId);
+    }
+  }
+}
+
+// Shows the nearest due date under the loan balance, so what is due next is
+// visible on the home screen without opening the Loans tab.
+function _ovLoanDue(loans) {
+  var sub = document.querySelector('#ov-loan-card .ov-mini-sub');
+  if (!sub) return;
+  var nearest = null;
+  (loans || []).forEach(function(l) {
+    if (l.status === 'Paid' || l.status === 'Voided') return;
+    var d = new Date(l.dueDate);
+    if (!isNaN(d.getTime()) && (!nearest || d < nearest)) nearest = d;
+  });
+  if (!nearest) return;
+  var today = new Date(); today.setHours(0,0,0,0);
+  var days = Math.round((nearest.getTime() - today.getTime()) / 86400000);
+  var txt = days < 0 ? 'Overdue by ' + (-days) + ' day' + (days === -1 ? '' : 's') : days === 0 ? 'Due today' : 'Due in ' + days + ' day' + (days === 1 ? '' : 's');
+  sub.innerHTML = _esc(txt) + ' <span class="ms">chevron_right</span>';
+  sub.style.color = days < 0 ? 'var(--red)' : '';
 }
 
 // Monthly-target card: this month vs the member's monthly target, plus this
@@ -3936,6 +3988,7 @@ function loadLoans() {
       var activeLoans  = allLoans.filter(function(l){ return l.status !== 'Paid'; });
       var historyLoans = allLoans.filter(function(l){ return l.status === 'Paid'; });
       _memberLoanCache = allLoans;
+      _renderLoansOwed(activeLoans);
 
       function _renderLoanList(list) {
         return '<div class="loan-list">' + list.map(function(l) {
@@ -4010,6 +4063,39 @@ function loadLoans() {
       document.getElementById('loans-loading').innerHTML = '<span style="color:var(--red)">Failed to load loans.</span>';
     })
     .getMemberLoanData(currentSession, currentMember.memberId);
+}
+
+// "Total you owe": balance + unpaid penalty + unpaid default interest across
+// active loans, with the nearest due date and (when enabled) a Pay button.
+function _renderLoansOwed(active) {
+  var box = document.getElementById('loans-owed');
+  if (!box) return;
+  if (!active || !active.length) { box.innerHTML = ''; return; }
+  var bal = 0, pen = 0, intr = 0, nearest = null;
+  active.forEach(function(l) {
+    bal += l.balance || 0; pen += l.defaultPenalty || 0; intr += l.defaultInterest || 0;
+    var d = new Date(l.dueDate);
+    if (!isNaN(d.getTime()) && (!nearest || d < nearest)) nearest = d;
+  });
+  var total = bal + pen + intr;
+  var today = new Date(); today.setHours(0,0,0,0);
+  var days = nearest ? Math.round((nearest.getTime() - today.getTime()) / 86400000) : null;
+  var late = days !== null && days < 0;
+  var dueText = days === null ? '' : (late ? 'Overdue by <b>' + (-days) + ' day' + (days === -1 ? '' : 's') + '</b>'
+    : days === 0 ? '<b>Due today</b>' : 'Next due in <b>' + days + ' day' + (days === 1 ? '' : 's') + '</b>');
+  var rows = '<div class="lo-owed-row"><span>Loan balance</span><span>' + _fmt(bal) + '</span></div>' +
+    (pen > 0 ? '<div class="lo-owed-row bad"><span>Late penalty</span><span>' + _fmt(pen) + '</span></div>' : '') +
+    (intr > 0 ? '<div class="lo-owed-row bad"><span>Default interest</span><span>' + _fmt(intr) + '</span></div>' : '');
+  var single = active.length === 1 && active[0].repaymentMethod !== 'Monthly Split' ? active[0] : null;
+  var action = (MOMO_REPAYMENT_ENABLED && single && single.balance > 0)
+    ? '<button class="lo-owed-btn" onclick="openMomoRepayPrompt(\'' + _esc(single.loanId) + '\', null, ' + single.balance + ', \'Loan ' + _esc(single.loanId) + '\')"><span class="ms">phone_android</span>Pay now</button>'
+    : '<div class="lo-owed-hint">To pay, contact your admin.</div>';
+  box.innerHTML = '<div class="lo-owed' + (late ? ' late' : '') + '">' +
+    '<div class="lo-owed-label">Total you owe</div><div class="lo-owed-amt">' + _fmt(total) + '</div>' +
+    '<div class="lo-owed-rows">' + rows + '</div>' +
+    (dueText ? '<div class="lo-due' + (late ? ' late' : '') + '"><span class="ms">' + (late ? 'error' : 'event') + '</span><span>' + dueText +
+      (nearest ? ' · ' + _esc(nearest.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })) : '') + '</span></div>' : '') +
+    action + '</div>';
 }
 
 // ── My Repayment Schedule (Monthly Split Payment loans) ──────────────────────

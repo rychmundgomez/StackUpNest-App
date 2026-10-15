@@ -1430,6 +1430,15 @@
        across rows). Under 640px the table hides and a purpose-built list
        of cards takes over — each card shows the couple of fields that
        actually matter at a glance, no tap needed to see them. */
+    .fchips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; margin: 0 -2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .fchips::-webkit-scrollbar { display: none; }
+    .fchip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--glass-border-soft); background: transparent; color: var(--text-secondary); font: 600 12.5px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; transition: transform 120ms ease, background-color 120ms ease, color 120ms ease; }
+    .fchip:active { transform: scale(0.96); }
+    .fchip i { font-style: normal; font-weight: 700; opacity: 0.65; font-size: 11.5px; }
+    .fchip.on { background: var(--text); color: var(--bg-solid, #fff); border-color: transparent; }
+    :root:not([data-theme="dark"]) .fchip.on { color: #fff; }
+    :root[data-theme="dark"] .fchip.on { color: #11131f; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fchip.on { color: #11131f; } }
     .cardList { display: none; flex-direction: column; gap: 10px; }
     @media (max-width: 640px) {
       .table-wrap.responsiveCards table { display: none; }
@@ -3640,6 +3649,27 @@ if(window.matchMedia){
   });
 }
 
+// ── Status filter chips (Members / Contributions / Loans) ────────────────────
+var _chipFilter={members:'All',contributions:'All',loans:'All'};
+function _chipsHTML(tk,rows,keyFn){
+  var counts={},order=[];
+  rows.forEach(function(r){var k=keyFn(r);if(!k)return;if(!(k in counts)){counts[k]=0;order.push(k);}counts[k]++;});
+  if(order.length<2)return '';
+  var cur=_chipFilter[tk]||'All';
+  var h='<div class="fchips" role="group" aria-label="Filter">';
+  [['All',rows.length]].concat(order.map(function(k){return [k,counts[k]];})).forEach(function(o){
+    h+='<button type="button" class="fchip'+(cur===o[0]?' on':'')+'" aria-pressed="'+(cur===o[0])+'" onclick="_setChip(\''+tk+'\',\''+escJs(o[0])+'\')">'+esc(o[0])+' <i>'+o[1]+'</i></button>';
+  });
+  return h+'</div>';
+}
+function _setChip(tk,v){_chipFilter[tk]=v;_pages[tk]=1;if(_dataRenderers[tk])_dataRenderers[tk]();}
+function _applyChip(tk,rows,keyFn){
+  var cur=_chipFilter[tk]||'All';
+  if(cur==='All')return rows;
+  var out=rows.filter(function(r){return keyFn(r)===cur;});
+  if(!out.length){_chipFilter[tk]='All';return rows;} // filter value vanished after a refresh
+  return out;
+}
 function _visible(arr){
   if(!_searchTerm)return arr;
   return arr.filter(function(row){
@@ -4073,7 +4103,10 @@ function _hexToRgba(hex,alpha){
 }
 
 function renderMembersTab(){
-  var rows=_visible(D.members);
+  var _mKey=function(m){return m.status;};
+  var _allM=_visible(D.members);
+  var _chips=_chipsHTML('members',_allM,_mKey);
+  var rows=_applyChip('members',_allM,_mKey);
   var _cEl=document.getElementById('members-search-count'); if(_cEl)_cEl.innerHTML=_searchCountHTML(rows.length,D.members.length);
   var _tk='members',_pg=_pages[_tk]||1,_tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages[_tk]=_pg;var _pgRows=rows.slice((_pg-1)*_PAGE_SIZE,_pg*_PAGE_SIZE);
   var html='';
@@ -4101,7 +4134,7 @@ function renderMembersTab(){
         +'</div>';
     }).join('')+'</div>';
   }
-  html+=_pagerHTML(_tk,rows.length,_pg,_tp);
+  html=_chips+html+_pagerHTML(_tk,rows.length,_pg,_tp);
   document.getElementById('members-table-wrap').innerHTML=html;
 }
 
@@ -4279,7 +4312,10 @@ function toggleGenericRow(key, prefix){
   header.setAttribute('aria-expanded',open?'true':'false');
 }
 function renderContributionsTab(){
-  var rows=_visible(D.contributions);
+  var _cKey=function(c){return c.voided?'Voided':c.paymentMethod;};
+  var _allC=_visible(D.contributions);
+  var _chips=_chipsHTML('contributions',_allC,_cKey);
+  var rows=_applyChip('contributions',_allC,_cKey);
   var _cEl=document.getElementById('contribs-search-count'); if(_cEl)_cEl.innerHTML=_searchCountHTML(rows.length,D.contributions.length);
   var _tk='contributions',_pg=_pages[_tk]||1,_tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages[_tk]=_pg;var _pgRows=rows.slice((_pg-1)*_PAGE_SIZE,_pg*_PAGE_SIZE);
   var html='';
@@ -4307,7 +4343,7 @@ function renderContributionsTab(){
         +'</div>';
     }).join('')+'</div>';
   }
-  html+=_pagerHTML(_tk,rows.length,_pg,_tp);document.getElementById('contribs-table-wrap').innerHTML=html;
+  html=_chips+html+_pagerHTML(_tk,rows.length,_pg,_tp);document.getElementById('contribs-table-wrap').innerHTML=html;
 }
 
 function confirmVoidContribution(contributionId, memberName){
@@ -4361,7 +4397,10 @@ function submitBulkContribution(){
 }
 
 function renderLoansTab(){
-  var rows=_visible(D.loans);
+  var _lKey=function(l){return l.status;};
+  var _allL=_visible(D.loans);
+  var _chips=_chipsHTML('loans',_allL,_lKey);
+  var rows=_applyChip('loans',_allL,_lKey);
   var _cEl=document.getElementById('loans-search-count'); if(_cEl)_cEl.innerHTML=_searchCountHTML(rows.length,D.loans.length);
   var _tk='loans',_pg=_pages[_tk]||1,_tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages[_tk]=_pg;var _pgRows=rows.slice((_pg-1)*_PAGE_SIZE,_pg*_PAGE_SIZE);
   var html='';
@@ -4395,7 +4434,7 @@ function renderLoansTab(){
         +'</div>';
     }).join('')+'</div>';
   }
-  html+=_pagerHTML(_tk,rows.length,_pg,_tp);document.getElementById('loans-table-wrap').innerHTML=html;
+  html=_chips+html+_pagerHTML(_tk,rows.length,_pg,_tp);document.getElementById('loans-table-wrap').innerHTML=html;
   google.script.run.withSuccessHandler(function(res){setVal('l-rate',res.rate);}).withFailureHandler(function(err){console.warn('rate load failed',err);}).getDefaultInterestRate(currentAdminSessionToken);
 }
 

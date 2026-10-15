@@ -907,6 +907,19 @@ function getMemberLoanData(sessionToken, memberId) {
       }
       return Math.round(total * 100) / 100;
     }
+    // Unpaid one-time "Loan Default" penalty per loan (matched by its notes
+    // text, same convention as the admin overdue job) so the Loans tab can show
+    // one honest "total you owe" figure.
+    var penSheetL = ss.getSheetByName('PENALTIES');
+    var penDataL  = penSheetL ? penSheetL.getDataRange().getValues() : [];
+    function unpaidPenaltyFor(loanId) {
+      var t = 0;
+      for (var p = 1; p < penDataL.length; p++) {
+        if (penDataL[p][4] === 'Loan Default' && penDataL[p][6] === 'Unpaid' &&
+            String(penDataL[p][7]) === ('Auto-applied: Loan ' + loanId + ' overdue')) t += parseFloat(penDataL[p][5]) || 0;
+      }
+      return Math.round(t * 100) / 100;
+    }
     var loans      = [];
     for (var i = 1; i < loanData.length; i++) {
       var row = loanData[i];
@@ -925,7 +938,8 @@ function getMemberLoanData(sessionToken, memberId) {
         status:        row[11],
         repaymentMethod: row[17] || 'One-Time',
         tenureMonths:  row[18] ? parseInt(row[18], 10) : 0,
-        defaultInterest: defaultInterestFor(row[0])
+        defaultInterest: defaultInterestFor(row[0]),
+        defaultPenalty:  unpaidPenaltyFor(row[0])
       });
     }
     var repayments = [];
