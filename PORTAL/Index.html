@@ -1695,7 +1695,7 @@
   /* ═══ Profile page (centered hero, tap-to-edit photo, view/edit details) ═══ */
   #panel-profile .profile-hero {
     display: flex; flex-direction: column; align-items: center; text-align: center;
-    padding: 34px 20px 26px; margin-bottom: 14px; color: var(--text);
+    padding: 32px 20px 24px; margin-bottom: 14px; color: var(--text);
     background: radial-gradient(120% 90% at 50% 0%, rgba(240,194,51,0.16), rgba(240,194,51,0) 62%), var(--surface);
     border: 1px solid var(--hairline); border-radius: 24px; box-shadow: none;
   }
@@ -1728,7 +1728,7 @@
     display: inline-block; font-size: 12px; color: var(--muted); background: var(--chip);
     padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; letter-spacing: 0.02em;
   }
-  #panel-profile #profile-badge { margin-bottom: 16px; }
+  #panel-profile #profile-badge { margin-bottom: 0; }
   .pf-edit-profile {
     display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--hairline); background: var(--chip); color: var(--text);
     border-radius: 999px; padding: 10px 18px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer;
@@ -1774,6 +1774,26 @@
     .pf-edit-badge, #panel-profile .profile-avatar { transition: opacity 120ms ease; }
     .pf-edit-badge { transform: none; }
   }
+
+  /* Profile sections (tap to expand, same idea as the Loans tab) */
+  .pf-sec { background: var(--surface); border: 1px solid var(--hairline); border-radius: 20px; margin-bottom: 10px; overflow: hidden; transition: border-color 160ms; }
+  .pf-sec:has(.pf-sec-head[aria-expanded="true"]) { border-color: var(--gold); }
+  .pf-sec-head { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; background: transparent; border: 0; font-family: inherit; color: var(--text); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 140ms cubic-bezier(.34,1.56,.64,1); }
+  .pf-sec-head:active { transform: scale(0.985); }
+  .pf-sec-ic { flex: none; width: 42px; height: 42px; overflow: hidden; border-radius: 14px; background: var(--chip); color: var(--text); display: flex; align-items: center; justify-content: center; }
+  .pf-sec-ic .ms { font-size: 21px; }
+  .pf-sec-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .pf-sec-title { font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; }
+  .pf-sec-sub { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pf-sec-chev { flex: none; width: 22px; overflow: hidden; font-size: 22px; color: var(--muted); transition: transform var(--t-mid) var(--ease-spring); }
+  .pf-sec-head[aria-expanded="true"] .pf-sec-chev { transform: rotate(180deg); color: var(--gold); }
+  .pf-sec-body { padding: 0 16px 8px; border-top: 1px solid var(--hairline); }
+  .pf-sec-body .pd-kv:first-child { padding-top: 14px; }
+  .pf-chip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .pf-chip.ok { background: rgba(61,220,132,0.14); color: var(--green-2); }
+  .pf-chip.warn { background: rgba(255,159,10,0.15); color: #e08a00; }
+  .pf-hint { font-size: 12.5px; color: var(--muted); padding: 4px 0 12px; }
+  @media (prefers-reduced-motion: reduce) { .pf-sec-chev, .pf-sec-head { transition: none; } }
 </style>
 </head>
 <body>
@@ -2020,6 +2040,13 @@
 
       <!-- Profile / Account Tab (reached via sidebar avatar, not a primary nav item) -->
       <div class="tab-panel" id="panel-profile">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Profile</div>
+            <div class="panel-sub">Your account and personal details</div>
+          </div>
+          <button type="button" class="header-action-btn" id="pf-header-edit" onclick="pdEdit()" disabled><span class="ms" style="font-size:16px;">edit</span>Edit profile</button>
+        </div>
         <div class="profile-hero">
           <div class="pf-avatar-wrap" id="pf-avatar-wrap">
             <button type="button" class="profile-avatar" id="profile-avatar" aria-label="Your profile photo. Tap to change it" onclick="pfAvatarTap(event)">?</button>
@@ -2030,7 +2057,6 @@
           <div class="profile-name"   id="profile-name">—</div>
           <div class="profile-id"     id="profile-id">—</div>
           <div id="profile-badge"></div>
-          <button type="button" class="pf-edit-profile" onclick="pdEdit()"><span class="ms">edit</span>Edit profile</button>
         </div>
         <div class="stat-grid">
           <div class="stat-card">
@@ -2042,22 +2068,56 @@
             <div class="stat-value red" id="profile-balance">GHS 0.00</div>
           </div>
         </div>
-        <div class="card pf-card" style="margin-top:14px;">
-          <div class="card-title">Account</div>
-          <div class="pf-row"><span class="pf-ico"><span class="ms">call</span></span><span class="pf-txt"><span class="pf-lbl">Phone</span><span class="pf-val" id="profile-phone">—</span></span></div>
-          <div class="pf-row"><span class="pf-ico"><span class="ms">mail</span></span><span class="pf-txt"><span class="pf-lbl">Email</span><span class="pf-val" id="profile-email">—</span></span></div>
-          <div class="pf-row"><span class="pf-ico"><span class="ms">calendar_month</span></span><span class="pf-txt"><span class="pf-lbl">Member since</span><span class="pf-val" id="profile-join">—</span></span></div>
-          <div class="pf-row"><span class="pf-ico"><span class="ms">flag</span></span><span class="pf-txt"><span class="pf-lbl">Monthly target</span><span class="pf-val" id="profile-target">—</span></span></div>
+        <div id="pf-view" style="margin-top:14px;">
+          <div class="pf-sec" id="pfsec-account">
+            <button type="button" class="pf-sec-head" id="pfacc-header-account" onclick="toggleProfileAcc('account')" aria-expanded="false" aria-controls="pfacc-panel-account">
+              <span class="pf-sec-ic"><span class="ms">account_circle</span></span>
+              <span class="pf-sec-txt"><span class="pf-sec-title">Account details</span><span class="pf-sec-sub" id="pf-sub-account">Phone, email, membership</span></span>
+              <span class="ms pf-sec-chev">expand_more</span>
+            </button>
+            <div class="acc-panel" id="pfacc-panel-account"><div class="acc-panel-inner"><div class="pf-sec-body">
+              <div class="pd-kv"><span class="pd-k">Phone</span><span class="pd-v" id="profile-phone">—</span></div>
+              <div class="pd-kv"><span class="pd-k">Email</span><span class="pd-v" id="profile-email">—</span></div>
+              <div class="pd-kv"><span class="pd-k">Member since</span><span class="pd-v" id="profile-join">—</span></div>
+              <div class="pd-kv"><span class="pd-k">Monthly target</span><span class="pd-v" id="profile-target">—</span></div>
+              <div class="pd-kv"><span class="pd-k">Status</span><span class="pd-v" id="pf-member-status">—</span></div>
+            </div></div></div>
+          </div>
+          <div class="pf-sec" id="pfsec-personal">
+            <button type="button" class="pf-sec-head" id="pfacc-header-personal" onclick="toggleProfileAcc('personal')" aria-expanded="false" aria-controls="pfacc-panel-personal">
+              <span class="pf-sec-ic"><span class="ms">person</span></span>
+              <span class="pf-sec-txt"><span class="pf-sec-title">Personal information</span><span class="pf-sec-sub" id="pf-sub-personal">Name, birthday, address</span></span>
+              <span class="ms pf-sec-chev">expand_more</span>
+            </button>
+            <div class="acc-panel" id="pfacc-panel-personal"><div class="acc-panel-inner"><div class="pf-sec-body">
+              <div id="pd-sum-personal"><div class="skeleton" style="height:16px;border-radius:8px;margin:16px 0;"></div><div class="skeleton" style="height:16px;border-radius:8px;margin:16px 0;width:80%;"></div><div class="skeleton" style="height:16px;border-radius:8px;margin:16px 0;width:60%;"></div></div>
+            </div></div></div>
+          </div>
+          <div class="pf-sec" id="pfsec-verify">
+            <button type="button" class="pf-sec-head" id="pfacc-header-verify" onclick="toggleProfileAcc('verify')" aria-expanded="false" aria-controls="pfacc-panel-verify">
+              <span class="pf-sec-ic"><span class="ms">verified_user</span></span>
+              <span class="pf-sec-txt"><span class="pf-sec-title">Verification status</span><span class="pf-sec-sub" id="pf-sub-verify">Checking…</span></span>
+              <span class="ms pf-sec-chev">expand_more</span>
+            </button>
+            <div class="acc-panel" id="pfacc-panel-verify"><div class="acc-panel-inner"><div class="pf-sec-body">
+              <div id="pd-sum-verify"><div class="skeleton" style="height:16px;border-radius:8px;margin:16px 0;"></div><div class="skeleton" style="height:16px;border-radius:8px;margin:16px 0;width:80%;"></div><div class="skeleton" style="height:16px;border-radius:8px;margin:16px 0;width:60%;"></div></div>
+            </div></div></div>
+          </div>
+          <div class="pf-sec" id="pfsec-kin">
+            <button type="button" class="pf-sec-head" id="pfacc-header-kin" onclick="toggleProfileAcc('kin')" aria-expanded="false" aria-controls="pfacc-panel-kin">
+              <span class="pf-sec-ic"><span class="ms">group</span></span>
+              <span class="pf-sec-txt"><span class="pf-sec-title">Next of kin</span><span class="pf-sec-sub" id="pf-sub-kin">Checking…</span></span>
+              <span class="ms pf-sec-chev">expand_more</span>
+            </button>
+            <div class="acc-panel" id="pfacc-panel-kin"><div class="acc-panel-inner"><div class="pf-sec-body">
+              <div id="pd-sum-kin"><div class="skeleton" style="height:16px;border-radius:8px;margin:16px 0;"></div><div class="skeleton" style="height:16px;border-radius:8px;margin:16px 0;width:80%;"></div><div class="skeleton" style="height:16px;border-radius:8px;margin:16px 0;width:60%;"></div></div>
+            </div></div></div>
+          </div>
         </div>
 
-        <div class="card" id="pd-card" style="margin-top:14px;">
-          <div class="pd-head">
-            <div class="card-title" style="margin:0;">Personal Details</div>
-            <button type="button" class="pd-edit-btn" id="pd-edit-btn" onclick="pdEdit()" disabled><span class="ms">edit</span>Edit</button>
-          </div>
-          <div id="pd-loading" style="margin-top:14px;"><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div><div class="skeleton" style="height:42px;border-radius:12px;margin-bottom:12px;"></div></div>
-          <div id="pd-summary" style="display:none;"></div>
-          <form id="pd-form" style="display:none;" onsubmit="savePersonalDetails();return false;" autocomplete="on" novalidate>
+        <div class="card" id="pd-card" style="margin-top:14px;display:none;">
+          <div class="card-title">Edit profile</div>
+          <form id="pd-form" onsubmit="savePersonalDetails();return false;" autocomplete="on" novalidate>
             <div class="pd-section" style="margin-top:0;padding-top:0;border-top:0;">General Information</div>
           <div class="field-group"><label class="field-label" for="pd-first">First Name</label><input type="text" class="field-input" id="pd-first" placeholder="First name" maxlength="60" autocomplete="given-name" /></div>
           <div class="field-group"><label class="field-label" for="pd-other">Other Name(s)</label><input type="text" class="field-input" id="pd-other" placeholder="Middle name(s), if any" maxlength="80" autocomplete="additional-name" /></div>
@@ -2862,9 +2922,8 @@ function loadPersonalDetails() {
   if (_pdDirty) return; // don't overwrite edits in progress
   google.script.run
     .withSuccessHandler(function(res) {
-      _pdEl('pd-loading').style.display = 'none';
       if (!res || res.sessionExpired) { _handleSessionExpired(); return; }
-      if (!res.success) { _pdEl('pd-msg').style.color = 'var(--red)'; _pdEl('pd-msg').textContent = res.error || 'Could not load your details.'; return; }
+      if (!res.success) { pdLoadError(res.error || 'Could not load your details.'); return; }
       var d = res.details;
       _pdEl('pd-first').value = d.firstName; _pdEl('pd-other').value = d.otherNames; _pdEl('pd-last').value = d.lastName;
       _pdEl('pd-dob').value = d.dob; _pdSetSelect('pd-gender', d.gender); _pdEl('pd-email').value = d.email;
@@ -2878,12 +2937,10 @@ function loadPersonalDetails() {
       _pdEl('pd-msg').textContent = '';
       _pdData = d;
       pdRenderSummary(d);
-      _pdEl('pd-edit-btn').disabled = false;
-      if (!_pdEditing) _pdEl('pd-summary').style.display = '';
+      _pdEl('pf-header-edit').disabled = false;
     })
     .withFailureHandler(function() {
-      _pdEl('pd-loading').style.display = 'none';
-      _pdEl('pd-msg').style.color = 'var(--red)'; _pdEl('pd-msg').textContent = 'Could not load your details. Refresh and try again.';
+      pdLoadError('Could not load your details. Refresh and try again.');
     })
     .getMemberPersonalDetails(currentSession, currentMember.memberId);
 }
@@ -2935,22 +2992,50 @@ function _pdFmtDob(iso) {
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
   return m ? (parseInt(m[3], 10) + ' ' + _PD_MONTHS[parseInt(m[2], 10) - 1] + ' ' + m[1]) : '';
 }
+function _pdKv(rows) {
+  return rows.map(function(r) {
+    return '<div class="pd-kv"><span class="pd-k">' + r[0] + '</span><span class="pd-v' + (r[1] ? '' : ' empty') + '">' + (r[1] ? esc(r[1]) : 'Not added') + '</span></div>';
+  }).join('');
+}
+function _pdMask(id) {
+  id = String(id || '');
+  if (!id) return '';
+  if (id.length <= 6) return id.slice(0, 1) + new Array(id.length).join('•');
+  return id.slice(0, 4) + '••••••' + id.slice(-2);
+}
+function pdLoadError(msg) {
+  ['pd-sum-personal', 'pd-sum-verify', 'pd-sum-kin'].forEach(function(id) {
+    var el = _pdEl(id); if (el) el.innerHTML = '<div class="pf-hint" style="color:var(--red);">' + esc(msg) + '</div>';
+  });
+  _pdEl('pf-sub-verify').textContent = 'Unavailable'; _pdEl('pf-sub-kin').textContent = 'Unavailable';
+}
 function pdRenderSummary(d) {
   var fullName = [d.firstName, d.otherNames, d.lastName].filter(Boolean).join(' ');
-  var idLine = d.idNumber ? ((d.idType ? d.idType + ' · ' : '') + d.idNumber) : '';
-  function group(title, rows) {
-    return '<div class="pd-section pd-view-sec">' + title + '</div>' + rows.map(function(r) {
-      return '<div class="pd-kv"><span class="pd-k">' + r[0] + '</span><span class="pd-v' + (r[1] ? '' : ' empty') + '">' + (r[1] ? esc(r[1]) : 'Not added') + '</span></div>';
-    }).join('');
-  }
-  _pdEl('pd-summary').innerHTML =
-    group('General information', [
-      ['Full name', fullName], ['Date of birth', _pdFmtDob(d.dob)], ['Gender', d.gender], ['Email', d.email],
-      ['Address', d.address], ['Region', d.region], ['Nationality', d.nationality], ['Occupation', d.occupation], ['ID', idLine]
-    ]) +
-    group('Next of kin', [
-      ['Name', d.nokName], ['Relationship', d.nokRelationship], ['Phone', d.nokPhone], ['Address', d.nokAddress]
-    ]);
+  var hasId = !!(d.idType && d.idNumber);
+  _pdEl('pd-sum-personal').innerHTML = _pdKv([
+    ['Full name', fullName], ['Date of birth', _pdFmtDob(d.dob)], ['Gender', d.gender], ['Address', d.address],
+    ['Region', d.region], ['Nationality', d.nationality], ['Occupation', d.occupation]
+  ]);
+  _pdEl('pd-sum-verify').innerHTML = _pdKv([['ID type', d.idType], ['ID number', _pdMask(d.idNumber)]]) +
+    '<div class="pd-kv"><span class="pd-k">Status</span><span class="pf-chip ' + (hasId ? 'ok' : 'warn') + '">' + (hasId ? 'ID on file' : 'ID not added') + '</span></div>' +
+    (hasId ? '' : '<div class="pf-hint">Tap Edit profile to add your ID details.</div>');
+  _pdEl('pd-sum-kin').innerHTML = _pdKv([
+    ['Name', d.nokName], ['Relationship', d.nokRelationship], ['Phone', d.nokPhone], ['Address', d.nokAddress]
+  ]);
+  _pdEl('pf-sub-personal').textContent = fullName || 'Name, birthday, address';
+  _pdEl('pf-sub-verify').textContent = hasId ? 'ID on file' : 'ID not added';
+  _pdEl('pf-sub-kin').textContent = d.nokName || 'Not added';
+  var st = _pdEl('pf-member-status');
+  if (st && currentMember && currentMember.status) st.innerHTML = '<span class="badge badge-' + String(currentMember.status).toLowerCase() + '">' + esc(currentMember.status) + '</span>';
+}
+function toggleProfileAcc(key) {
+  ['account', 'personal', 'verify', 'kin'].forEach(function(k) {
+    var h = _pdEl('pfacc-header-' + k), p = _pdEl('pfacc-panel-' + k);
+    if (!h || !p) return;
+    var open = (k === key) && !p.classList.contains('open');
+    p.classList.toggle('open', open);
+    h.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
 }
 function pdFillForm(d) {
   _pdEl('pd-first').value = d.firstName; _pdEl('pd-other').value = d.otherNames; _pdEl('pd-last').value = d.lastName;
@@ -2966,23 +3051,23 @@ function pdFillForm(d) {
 function pdEdit() {
   if (!_pdData) { showToast('Still loading your details…', 'info'); return; }
   _pdEditing = true;
-  _pdEl('pd-summary').style.display = 'none';
-  var f = _pdEl('pd-form'); f.style.display = ''; f.classList.remove('pd-in'); void f.offsetWidth; f.classList.add('pd-in');
-  _pdEl('pd-edit-btn').style.display = 'none';
+  _pdEl('pf-view').style.display = 'none';
+  _pdEl('pf-header-edit').style.display = 'none';
+  var c = _pdEl('pd-card'); c.style.display = ''; c.classList.remove('pd-in'); void c.offsetWidth; c.classList.add('pd-in');
   _pdEl('pd-msg').textContent = '';
-  _pdEl('pd-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  c.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function pdShowView() {
   _pdEditing = false; _pdDirty = false;
-  _pdEl('pd-form').style.display = 'none';
-  var v = _pdEl('pd-summary'); v.style.display = ''; v.classList.remove('pd-in'); void v.offsetWidth; v.classList.add('pd-in');
-  _pdEl('pd-edit-btn').style.display = '';
+  _pdEl('pd-card').style.display = 'none';
+  var v = _pdEl('pf-view'); v.style.display = ''; v.classList.remove('pd-in'); void v.offsetWidth; v.classList.add('pd-in');
+  _pdEl('pf-header-edit').style.display = '';
   _pdEl('pd-msg').textContent = '';
 }
 function pdCancel() {
   if (_pdData) pdFillForm(_pdData);
   pdShowView();
-  _pdEl('pd-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  _pdEl('panel-profile').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function pfHideBadge() {
   clearTimeout(_pfBadgeTimer);
