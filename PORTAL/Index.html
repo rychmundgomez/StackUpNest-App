@@ -1827,8 +1827,8 @@
   .pe-total-v { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; color: var(--green-2); }
   .pe-eq { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--hairline); font-size: 13.5px; }
   .pe-eq:last-child { border-bottom: 0; }
-  .pe-eq b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: var(--gold-ink); font-size: 12.5px; display: flex; align-items: center; justify-content: center; }
-  .pe-eq span { flex: 1; line-height: 1.45; color: var(--text); }
+  .pe-eq > b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: var(--gold-ink); font-size: 12.5px; display: flex; align-items: center; justify-content: center; }
+  .pe-eq > span { flex: 1; line-height: 1.45; color: var(--text); }
   .pe-note { font-size: 13px; line-height: 1.55; color: var(--muted); padding: 14px 0 6px; }
   .pe-note b { color: var(--text); font-weight: 600; }
   .pe-h { font-size: 13px; font-weight: 600; margin: 4px 2px 10px; color: var(--text-secondary); }
@@ -2250,7 +2250,10 @@
         <div class="sv-card sv-table-card">
           <div id="savings-loading" class="sk-stack sk-table"><div class="sk-trow"><span class="sk sk-line" style="width:100%"></span></div><div class="sk-trow"><span class="sk sk-line" style="width:100%"></span></div><div class="sk-trow"><span class="sk sk-line" style="width:100%"></span></div><div class="sk-trow"><span class="sk sk-line" style="width:100%"></span></div><div class="sk-trow"><span class="sk sk-line" style="width:100%"></span></div></div>
           <div id="savings-table-wrap" class="table-wrap" style="display:none;">
-            <div class="sv-list" id="savings-list"></div>
+            <table>
+              <thead><tr><th>ID</th><th>Date</th><th>Amount</th><th>Method</th></tr></thead>
+              <tbody id="savings-tbody"></tbody>
+            </table>
             <div class="pagination-row" id="savings-pagination" style="display:none;">
               <button class="pagination-btn" id="savings-prev" onclick="_savingsPage(-1)">
                 <span class="ms" style="font-size:16px;">chevron_left</span> Previous
@@ -2324,9 +2327,9 @@
             </button>
             <div class="acc-panel" id="peacc-panel-how"><div class="acc-panel-inner"><div class="pf-sec-body">
               <div style="padding-top:6px;">
-                <div class="pe-eq"><b>1</b><span>The group's earnings come from loan interest and penalties that have been paid.</span></div>
-                <div class="pe-eq"><b>2</b><span>Those earnings are split into two equal halves. One half is kept for running the group. The other half is shared among members.</span></div>
-                <div class="pe-eq"><b>3</b><span>The shared half is divided by savings. Your slice is <b style="font-weight:700;">your savings ÷ everyone's savings</b>.</span></div>
+                <div class="pe-eq"><b>1</b><span>The group earns revenue from loan interest and penalties that have been paid.</span></div>
+                <div class="pe-eq"><b>2</b><span>A portion of the revenue generated is distributed among members based on their respective savings.</span></div>
+                <div class="pe-eq"><b>3</b><span>Each member’s share is calculated proportionally, based on their individual savings relative to the total savings of all members.</span></div>
               </div>
             </div></div></div>
           </div>
@@ -3714,14 +3717,17 @@ function _renderSavingsPage() {
     ? list.slice(_savingsPageIndex * SAVINGS_PAGE_SIZE, (_savingsPageIndex + 1) * SAVINGS_PAGE_SIZE)
     : list.slice(0, SAVINGS_PREVIEW);
 
-  var listEl = document.getElementById('savings-list');
-  listEl.innerHTML = pageItems.map(function(c) {
-    return '<div class="sv-row">' +
-      '<span class="sv-row-ic"><span class="ms">savings</span></span>' +
-      '<div class="sv-row-main"><div class="sv-row-title">' + _esc(c.date) + '</div>' +
-      '<div class="sv-row-sub">' + _esc(c.paymentMethod) + ' · ' + _esc(c.contributionId) + '</div></div>' +
-      '<div class="sv-row-amt">' + _fmt(c.amount) + '</div></div>';
-  }).join('');
+  var tbody = document.getElementById('savings-tbody');
+  tbody.innerHTML = '';
+  pageItems.forEach(function(c) {
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><span style="font-family:\'DM Mono\',monospace;font-size:11px;color:var(--muted)">' + _esc(c.contributionId) + '</span></td>' +
+      '<td style="font-size:12px;">' + _esc(c.date) + '</td>' +
+      '<td class="amount-cell">' + _fmt(c.amount) + '</td>' +
+      '<td style="font-size:12px;">' + _esc(c.paymentMethod) + '</td>';
+    tbody.appendChild(tr);
+  });
 
   var btn = document.getElementById('savings-viewall');
   if (list.length > SAVINGS_PREVIEW) {
