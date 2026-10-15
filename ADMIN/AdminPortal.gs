@@ -2548,6 +2548,20 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
     var PENALTY_TIME_BUDGET_MS = 240000;
     var penStartedAt = Date.now();
 
+    // Default-interest picture for the escalation SMS: what interest is still
+    // unpaid per loan, and when the next charge lands. Built once per run from
+    // the same traversal the charging engine uses, so the figures can't drift.
+    // If the default-interest sheets aren't set up, the SMS simply omits them.
+    var escDiData = null, escTargets = [];
+    try {
+      var _escDiSheet = _getSheet('LOAN_DEFAULT_INTEREST');
+      var _escMspSheet = _getSheet('MONTHLY_SPLIT_PAYMENTS');
+      if (_escDiSheet && _escMspSheet) {
+        escDiData = _escDiSheet.getDataRange().getValues();
+        escTargets = _collectDefaultInterestTargets(loansData, _escMspSheet.getDataRange().getValues(), escDiData, today);
+      }
+    } catch (escErr) { escDiData = null; escTargets = []; }
+
     // No dedicated LOANS column for this — every column A-T is already
     // claimed by something (two collisions found doing this the column-FK
     // way: column P turned out to be the Member Portal's reminder flag, and
@@ -2663,26 +2677,50 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
       if (daysOverdue > GRACE_DAYS + 1 && daysSinceNotice >= 3) {
         if (mi && mi.phone) {
           var escPen = _findAutoPenaltyForLoan(loanId);
-          var escPenAmt = escPen ? (parseFloat(escPen[5]) || 0) : 0;
-          var escTotal  = balance + escPenAmt;
-          _sendSms(mi.phone, _pickVariant([
-            'Loan ' + loanId + ' is now ' + daysOverdue + ' days overdue. Loan outstanding: GHS ' + balance.toFixed(2) +
-              ', penalty accrued: GHS ' + escPenAmt.toFixed(2) + ' — total owed: GHS ' + escTotal.toFixed(2) + '. Please settle this as soon as possible.',
-            'This is a follow-up on loan ' + loanId + ', now ' + daysOverdue + ' days overdue. Outstanding: GHS ' + balance.toFixed(2) +
-              ' plus GHS ' + escPenAmt.toFixed(2) + ' in penalties (GHS ' + escTotal.toFixed(2) + ' total). Please make arrangements to repay immediately.',
-            'Urgent: loan ' + loanId + ' remains unpaid ' + daysOverdue + ' days after its due date. Balance GHS ' + balance.toFixed(2) +
-              ' + penalty GHS ' + escPenAmt.toFixed(2) + ' = GHS ' + escTotal.toFixed(2) + ' owed. Please contact us to settle this without further delay.',
-            'Loan ' + loanId + ' remains unsettled at ' + daysOverdue + ' days past due. You currently owe GHS ' + balance.toFixed(2) +
-              ' in principal and GHS ' + escPenAmt.toFixed(2) + ' in penalties — GHS ' + escTotal.toFixed(2) + ' altogether. Kindly clear this at your earliest convenience.',
-            'Please note: loan ' + loanId + ' has been overdue for ' + daysOverdue + ' days. Total amount due is GHS ' + escTotal.toFixed(2) +
-              ' (GHS ' + balance.toFixed(2) + ' balance + GHS ' + escPenAmt.toFixed(2) + ' penalty). We\'d appreciate prompt settlement.',
-            'Loan ' + loanId + ' is ' + daysOverdue + ' days past its due date. Amount owed: GHS ' + balance.toFixed(2) +
-              ' (loan) + GHS ' + escPenAmt.toFixed(2) + ' (penalty) = GHS ' + escTotal.toFixed(2) + '. Please reach out if you\'d like to discuss a repayment plan.',
-            'Second follow-up: loan ' + loanId + ' is still unpaid after ' + daysOverdue + ' days. Combined balance and penalty now stand at GHS ' + escTotal.toFixed(2) +
-              ' (GHS ' + balance.toFixed(2) + ' + GHS ' + escPenAmt.toFixed(2) + '). Please settle soon to avoid further delay.',
-            'Loan ' + loanId + ' — ' + daysOverdue + ' days overdue. You owe GHS ' + balance.toFixed(2) + ' on the loan plus GHS ' + escPenAmt.toFixed(2) +
-              ' in accrued penalties (GHS ' + escTotal.toFixed(2) + ' total). Please make payment as soon as you can.'
-          ]), 'Overdue Escalation Reminder', row[2]);
+          var escPenAmt = (escPen && escPen[6] !== 'Paid') ? (parseFloat(escPen[5]) || 0) : 0; // unpaid penalty only
+
+          // Unpaid default interest: charges already posted (and not marked
+          // Paid) plus any cycle that has fallen due but isn't posted yet.
+          var escInt = 0, escNextDate = null, escNextAmt = 0, escRate = 0, escPrincipal = 0;
+          if (escDiData) {
+            escInt = _sumLoanDefaultInterest(escDiData, loanId, null);
+            for (var et = 0; et < escTargets.length; et++) {
+              var etg = escTargets[et];
+              if (String(etg.loanId) !== String(loanId)) continue;
+              var pendingCycles = Math.max(0, etg.cyclesElapsed - etg.cyclesCharged);
+              escInt += pendingCycles * Math.round(etg.principal * (etg.rate / 100) * 100) / 100;
+              // Next charge = the first cycle boundary still ahead of today.
+              var nd = new Date(etg.dueDate.getTime() + (Math.max(etg.cyclesElapsed, etg.cyclesCharged) + 1) * etg.cycleDays * 86400000);
+              if (!escNextDate || nd < escNextDate) {
+                escNextDate = nd; escRate = etg.rate; escPrincipal = etg.principal;
+                escNextAmt = Math.round(etg.principal * (etg.rate / 100) * 100) / 100;
+              }
+            }
+            escInt = Math.round(escInt * 100) / 100;
+          }
+          var escTotal = Math.round((balance + escPenAmt + escInt) * 100) / 100;
+
+          var escOwed = 'Loan balance GHS ' + balance.toFixed(2) +
+            (escPenAmt > 0 ? ' + penalty GHS ' + escPenAmt.toFixed(2) : '') +
+            (escInt > 0 ? ' + unpaid interest GHS ' + escInt.toFixed(2) : '') +
+            ' = GHS ' + escTotal.toFixed(2) + ' total owed.';
+          var escNext = escNextDate
+            ? ' Another ' + escRate + '% interest (GHS ' + escNextAmt.toFixed(2) + ' on the outstanding loan amount of GHS ' + escPrincipal.toFixed(2) +
+              ') will be added on ' + _fmtDate(escNextDate) + ' if unpaid.'
+            : '';
+          var escTail = _pickVariant([
+            ' Please settle as soon as possible.',
+            ' Please make arrangements to repay immediately.',
+            ' Kindly clear this at your earliest convenience.',
+            ' Please contact us if you would like to discuss a repayment plan.'
+          ]);
+          var escLead = _pickVariant([
+            'Loan ' + loanId + ' is now ' + daysOverdue + ' days overdue. ',
+            'Follow-up on loan ' + loanId + ', ' + daysOverdue + ' days past its due date. ',
+            'Urgent: loan ' + loanId + ' remains unpaid ' + daysOverdue + ' days after its due date. ',
+            'Reminder: loan ' + loanId + ' has been overdue for ' + daysOverdue + ' days. '
+          ]);
+          _sendSms(mi.phone, escLead + escOwed + escNext + escTail, 'Overdue Escalation Reminder', row[2]);
         }
         loansSheet.getRange(i + 1, 17).setValue(todayStr);
       }
