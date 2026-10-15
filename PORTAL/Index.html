@@ -1794,6 +1794,44 @@
   .pf-chip.warn { background: rgba(255,159,10,0.15); color: #e08a00; }
   .pf-hint { font-size: 12.5px; color: var(--muted); padding: 4px 0 12px; }
   @media (prefers-reduced-motion: reduce) { .pf-sec-chev, .pf-sec-head { transition: none; } }
+
+  /* Statements, Savings list and Earnings share the Profile card language */
+  .statement-card { background: var(--surface); border: 1px solid var(--hairline); border-radius: 20px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 20px 16px; }
+  .btn-download { background: var(--gold); color: var(--gold-ink); box-shadow: none; }
+  .btn-download:disabled { background: var(--chip); color: var(--muted); }
+  .sv-list { padding: 0 16px; }
+  .sv-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--hairline); }
+  .sv-row:last-child { border-bottom: 0; }
+  .sv-row-ic { flex: none; width: 38px; height: 38px; overflow: hidden; border-radius: 13px; background: var(--chip); color: var(--text); display: flex; align-items: center; justify-content: center; }
+  .sv-row-ic .ms { font-size: 19px; }
+  .sv-row-main { flex: 1; min-width: 0; }
+  .sv-row-title { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+  .sv-row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sv-row-amt { font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+
+  .pe-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .pe-stat { background: var(--surface); border: 1px solid var(--hairline); border-radius: 20px; padding: 14px 16px; min-width: 0; }
+  .pe-stat-k { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .pe-stat-k .ms { font-size: 16px; width: 16px; overflow: hidden; }
+  .pe-stat-v { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; margin-top: 6px; white-space: nowrap; }
+  .pe-share { display: flex; align-items: center; gap: 18px; background: var(--surface); border: 1px solid var(--hairline); border-radius: 20px; padding: 16px; margin-bottom: 10px; }
+  .pe-ring { position: relative; flex: none; width: 104px; height: 104px; }
+  .pe-ring svg { display: block; }
+  .pe-ring-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+  .pe-share-txt { min-width: 0; }
+  .pe-share-title { font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; }
+  .pe-share-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+  .pe-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border: 1px solid var(--hairline); border-radius: 20px; padding: 16px; margin-bottom: 18px; }
+  .pe-total-k { font-size: 13px; color: var(--muted); }
+  .pe-total-note { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .pe-total-v { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; color: var(--green-2); }
+  .pe-eq { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--hairline); font-size: 13.5px; }
+  .pe-eq:last-child { border-bottom: 0; }
+  .pe-eq b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: var(--gold-ink); font-size: 12.5px; display: flex; align-items: center; justify-content: center; }
+  .pe-eq span { flex: 1; line-height: 1.45; color: var(--text); }
+  .pe-note { font-size: 13px; line-height: 1.55; color: var(--muted); padding: 14px 0 6px; }
+  .pe-note b { color: var(--text); font-weight: 600; }
+  .pe-h { font-size: 13px; font-weight: 600; margin: 4px 2px 10px; color: var(--text-secondary); }
 </style>
 </head>
 <body>
@@ -2212,10 +2250,7 @@
         <div class="sv-card sv-table-card">
           <div id="savings-loading" class="sk-stack sk-table"><div class="sk-trow"><span class="sk sk-line" style="width:100%"></span></div><div class="sk-trow"><span class="sk sk-line" style="width:100%"></span></div><div class="sk-trow"><span class="sk sk-line" style="width:100%"></span></div><div class="sk-trow"><span class="sk sk-line" style="width:100%"></span></div><div class="sk-trow"><span class="sk sk-line" style="width:100%"></span></div></div>
           <div id="savings-table-wrap" class="table-wrap" style="display:none;">
-            <table>
-              <thead><tr><th>ID</th><th>Date</th><th>Amount</th><th>Method</th></tr></thead>
-              <tbody id="savings-tbody"></tbody>
-            </table>
+            <div class="sv-list" id="savings-list"></div>
             <div class="pagination-row" id="savings-pagination" style="display:none;">
               <button class="pagination-btn" id="savings-prev" onclick="_savingsPage(-1)">
                 <span class="ms" style="font-size:16px;">chevron_left</span> Previous
@@ -2241,36 +2276,79 @@
             <div class="panel-sub">Earnings accrued on your savings so far</div>
           </div>
         </div>
-        <div id="earnings-loading" class="sk-stack"><span class="sk sk-card" style="height:250px;"></span><div class="sk-panel"><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div></div></div>
+        <div id="earnings-loading" class="sk-stack"><span class="sk sk-card" style="height:124px;"></span><div class="sk-grid2"><span class="sk sk-card" style="height:78px;"></span><span class="sk sk-card" style="height:78px;"></span></div><span class="sk sk-card" style="height:128px;"></span><div class="sk-panel"><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div></div></div>
         <div id="earnings-hidden" class="empty-state" style="display:none;">
           <div class="empty-icon"><span class="ms">visibility_off</span></div>
           <span id="earnings-hidden-msg">Projected Earnings are currently unavailable.</span>
         </div>
         <div id="earnings-content" style="display:none;">
-          <div class="card" style="text-align:center;padding-top:18px;padding-bottom:20px;">
-            <div class="card-title" style="text-align:left;">Accrued Earnings</div>
-            <div style="position:relative;width:190px;height:190px;margin:10px auto 6px;">
-              <svg viewBox="0 0 190 190" width="190" height="190">
-                <circle cx="95" cy="95" r="78" fill="none" stroke="var(--glass-border-soft)" stroke-width="14"></circle>
-                <circle cx="95" cy="95" r="78" fill="none" stroke="#F0C233" stroke-width="14" stroke-linecap="round"
-                        transform="rotate(-90 95 95)" id="pe-ring-progress"
-                        style="transition:stroke-dashoffset 600ms cubic-bezier(.4,0,.2,1);"></circle>
-              </svg>
-              <div style="position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 22px;">
-                <div style="font-size:10.5px;letter-spacing:.06em;color:var(--muted);font-weight:700;text-transform:uppercase;">Accrued</div>
-                <div class="stat-value green" id="earnings-accrued" style="font-size:19px;margin-top:2px;white-space:nowrap;">GHS 0.00</div>
-              </div>
-            </div>
-            <div style="font-size:14px;font-weight:700;color:var(--text);margin-top:6px;" id="pe-ring-pct">0%</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="earnings-rate-label">of the total savings pool is yours</div>
+          <div class="ov-hero sv-hero">
+            <div class="ov-hero-label">Projected earnings so far</div>
+            <div class="ov-hero-amount" id="earnings-accrued">GHS 0.00</div>
+            <div class="ov-hero-delta" id="pe-hero-sub">Your share of this year's group earnings</div>
           </div>
-          <div class="card" id="pe-history-wrap" style="display:none;margin-top:12px;">
-            <div class="card-title" style="text-align:left;">Earnings Over Time</div>
-            <svg id="pe-history-svg" viewBox="0 0 300 60" preserveAspectRatio="none" style="width:100%;height:60px;display:block;margin-top:6px;"></svg>
-            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;">
-              <span id="pe-history-from">—</span>
-              <span id="pe-history-to">—</span>
+
+          <div class="pe-stats">
+            <div class="pe-stat"><div class="pe-stat-k"><span class="ms">savings</span>Your savings</div><div class="pe-stat-v" id="pe-savings">GHS 0.00</div></div>
+            <div class="pe-stat"><div class="pe-stat-k"><span class="ms">percent</span>Your share</div><div class="pe-stat-v" id="pe-share">0%</div></div>
+          </div>
+
+          <div class="pe-share">
+            <div class="pe-ring">
+              <svg viewBox="0 0 104 104" width="104" height="104" aria-hidden="true">
+                <circle cx="52" cy="52" r="44" fill="none" stroke="var(--chip)" stroke-width="10"></circle>
+                <circle cx="52" cy="52" r="44" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 52 52)" id="pe-ring-progress" style="transition:stroke-dashoffset 600ms cubic-bezier(.4,0,.2,1);"></circle>
+              </svg>
+              <div class="pe-ring-num" id="pe-ring-pct">0%</div>
             </div>
+            <div class="pe-share-txt">
+              <div class="pe-share-title">Your slice of the pool</div>
+              <div class="pe-share-sub" id="earnings-rate-label">of everyone's savings is yours, so you receive that share of the amount set aside for members.</div>
+            </div>
+          </div>
+
+          <div class="pe-total">
+            <div>
+              <div class="pe-total-k">Savings + earnings</div>
+              <div class="pe-total-note">Before any loan balance is deducted</div>
+            </div>
+            <div class="pe-total-v" id="pe-total">GHS 0.00</div>
+          </div>
+
+          <div class="pe-h">Good to know</div>
+          <div class="pf-sec" id="pesec-how">
+            <button type="button" class="pf-sec-head" id="peacc-header-how" onclick="togglePeAcc('how')" aria-expanded="false" aria-controls="peacc-panel-how">
+              <span class="pf-sec-ic"><span class="ms">calculate</span></span>
+              <span class="pf-sec-txt"><span class="pf-sec-title">How it is worked out</span><span class="pf-sec-sub">Three simple steps</span></span>
+              <span class="ms pf-sec-chev">expand_more</span>
+            </button>
+            <div class="acc-panel" id="peacc-panel-how"><div class="acc-panel-inner"><div class="pf-sec-body">
+              <div style="padding-top:6px;">
+                <div class="pe-eq"><b>1</b><span>The group's earnings come from loan interest and penalties that have been paid.</span></div>
+                <div class="pe-eq"><b>2</b><span>Those earnings are split into two equal halves. One half is kept for running the group. The other half is shared among members.</span></div>
+                <div class="pe-eq"><b>3</b><span>The shared half is divided by savings. Your slice is <b style="font-weight:700;">your savings ÷ everyone's savings</b>.</span></div>
+              </div>
+            </div></div></div>
+          </div>
+          <div class="pf-sec" id="pesec-change">
+            <button type="button" class="pf-sec-head" id="peacc-header-change" onclick="togglePeAcc('change')" aria-expanded="false" aria-controls="peacc-panel-change">
+              <span class="pf-sec-ic"><span class="ms">trending_up</span></span>
+              <span class="pf-sec-txt"><span class="pf-sec-title">Why the figure moves</span><span class="pf-sec-sub">It is a live projection</span></span>
+              <span class="ms pf-sec-chev">expand_more</span>
+            </button>
+            <div class="acc-panel" id="peacc-panel-change"><div class="acc-panel-inner"><div class="pf-sec-body">
+              <div class="pe-note">This is a projection, not a fixed amount. It <b>grows</b> when loans are repaid with interest, and your share <b>shifts</b> as you and other members save more or less. Saving steadily keeps your slice healthy.</div>
+            </div></div></div>
+          </div>
+          <div class="pf-sec" id="pesec-paid">
+            <button type="button" class="pf-sec-head" id="peacc-header-paid" onclick="togglePeAcc('paid')" aria-expanded="false" aria-controls="peacc-panel-paid">
+              <span class="pf-sec-ic"><span class="ms">event</span></span>
+              <span class="pf-sec-txt"><span class="pf-sec-title">When it is paid</span><span class="pf-sec-sub">At year-end cashout</span></span>
+              <span class="ms pf-sec-chev">expand_more</span>
+            </button>
+            <div class="acc-panel" id="peacc-panel-paid"><div class="acc-panel-inner"><div class="pf-sec-body">
+              <div class="pe-note">Earnings are paid together with your savings at the <b>year-end cashout</b>. Any outstanding loan balance is deducted from the total before you are paid, and your admin confirms the final figures first.</div>
+            </div></div></div>
           </div>
         </div>
       </div>
@@ -3554,12 +3632,15 @@ function loadProjectedEarnings() {
         document.getElementById('earnings-hidden').style.display = 'block';
         return;
       }
-      document.getElementById('earnings-accrued').textContent = _fmt(res.accruedEarnings);
-      document.getElementById('pe-ring-pct').textContent = res.sharePct + '%';
-      document.getElementById('earnings-rate-label').textContent = 'of the total savings pool is yours';
-      _peRenderRing(res.sharePct);
+      var pct = (parseFloat(res.sharePct) || 0);
+      var savings = parseFloat(res.totalContributions) || 0, earned = parseFloat(res.accruedEarnings) || 0;
+      document.getElementById('earnings-accrued').textContent = _fmt(earned);
+      document.getElementById('pe-savings').textContent = _fmt(savings);
+      document.getElementById('pe-share').textContent = pct + '%';
+      document.getElementById('pe-ring-pct').textContent = pct + '%';
+      document.getElementById('pe-total').textContent = _fmt(savings + earned);
+      _peRenderRing(pct);
       document.getElementById('earnings-content').style.display = 'block';
-      _loadProjectedEarningsHistory();
     })
     .withFailureHandler(function() {
       document.getElementById('earnings-loading').style.display = 'none';
@@ -3569,38 +3650,16 @@ function loadProjectedEarnings() {
     .getProjectedEarnings(currentSession, currentMember.memberId);
 }
 
-function _loadProjectedEarningsHistory() {
-  var svg = document.getElementById('pe-history-svg');
-  var wrap = document.getElementById('pe-history-wrap');
-  if (!svg || !wrap) return;
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (!res.success || !res.visible || !res.history || res.history.length < 2) { wrap.style.display = 'none'; return; }
-      var values = res.history.map(function(h){ return h.accruedEarnings; });
-      var w = 300, h = 60, pad = 4;
-      var max = Math.max.apply(null, values), min = Math.min.apply(null, values);
-      var range = (max - min) || 1;
-      var stepX = (w - pad * 2) / (values.length - 1);
-      var pts = values.map(function(v, i) {
-        var x = pad + i * stepX;
-        var y = pad + (h - pad * 2) * (1 - ((v - min) / range));
-        return [x, y];
-      });
-      var linePath = pts.map(function(p, i) { return (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
-      var areaPath = linePath + ' L' + pts[pts.length - 1][0].toFixed(1) + ',' + (h - pad) + ' L' + pts[0][0].toFixed(1) + ',' + (h - pad) + ' Z';
-      var color = getComputedStyle(document.documentElement).getPropertyValue('--green-2').trim() || '#34c77b';
-      svg.innerHTML = '<defs><linearGradient id="peHistFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + color + '" stop-opacity="0.3"/><stop offset="100%" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>'
-        + '<path d="' + areaPath + '" fill="url(#peHistFade)" stroke="none"/>'
-        + '<path d="' + linePath + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-        + '<circle cx="' + pts[pts.length - 1][0].toFixed(1) + '" cy="' + pts[pts.length - 1][1].toFixed(1) + '" r="3" fill="' + color + '"/>';
-      document.getElementById('pe-history-from').textContent = res.history[0].label;
-      document.getElementById('pe-history-to').textContent = res.history[res.history.length - 1].label;
-      wrap.style.display = 'block';
-    })
-    .withFailureHandler(function() { wrap.style.display = 'none'; })
-    .getProjectedEarningsHistory(currentSession, currentMember.memberId);
+function togglePeAcc(key) {
+  ['how', 'change', 'paid'].forEach(function(k) {
+    var h = document.getElementById('peacc-header-' + k), p = document.getElementById('peacc-panel-' + k);
+    if (!h || !p) return;
+    var open = (k === key) && !p.classList.contains('open');
+    p.classList.toggle('open', open);
+    h.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
 }
-var PE_RING_CIRCUMFERENCE = 2 * Math.PI * 78;
+var PE_RING_CIRCUMFERENCE = 2 * Math.PI * 44;
 function _peRenderRing(pct) {
   var clamped = Math.max(0, Math.min(100, pct));
   var el = document.getElementById('pe-ring-progress');
@@ -3655,17 +3714,14 @@ function _renderSavingsPage() {
     ? list.slice(_savingsPageIndex * SAVINGS_PAGE_SIZE, (_savingsPageIndex + 1) * SAVINGS_PAGE_SIZE)
     : list.slice(0, SAVINGS_PREVIEW);
 
-  var tbody = document.getElementById('savings-tbody');
-  tbody.innerHTML = '';
-  pageItems.forEach(function(c) {
-    var tr = document.createElement('tr');
-    tr.innerHTML =
-      '<td><span style="font-family:\'DM Mono\',monospace;font-size:11px;color:var(--muted)">' + _esc(c.contributionId) + '</span></td>' +
-      '<td style="font-size:12px;">' + _esc(c.date) + '</td>' +
-      '<td class="amount-cell">' + _fmt(c.amount) + '</td>' +
-      '<td style="font-size:12px;">' + _esc(c.paymentMethod) + '</td>';
-    tbody.appendChild(tr);
-  });
+  var listEl = document.getElementById('savings-list');
+  listEl.innerHTML = pageItems.map(function(c) {
+    return '<div class="sv-row">' +
+      '<span class="sv-row-ic"><span class="ms">savings</span></span>' +
+      '<div class="sv-row-main"><div class="sv-row-title">' + _esc(c.date) + '</div>' +
+      '<div class="sv-row-sub">' + _esc(c.paymentMethod) + ' · ' + _esc(c.contributionId) + '</div></div>' +
+      '<div class="sv-row-amt">' + _fmt(c.amount) + '</div></div>';
+  }).join('');
 
   var btn = document.getElementById('savings-viewall');
   if (list.length > SAVINGS_PREVIEW) {
