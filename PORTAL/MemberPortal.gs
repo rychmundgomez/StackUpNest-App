@@ -1359,6 +1359,98 @@ function generateMemberStatement(sessionToken, memberId, fromDate, toDate) {
 }
 
 
+// ── Payment receipts (PDF) ───────────────────────────────────────────────────
+// kind: 'contribution' | 'repayment'. Looks the record up server-side by id and
+// checks it belongs to the signed-in member, so a receipt can't be pulled for
+// someone else's payment by guessing an id. Voided records get no receipt.
+function _rcEsc(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function generateMemberReceipt(sessionToken, memberId, kind, recordId) {
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    var memberName = memberId;
+    var mData = ss.getSheetByName('MEMBERS').getDataRange().getValues();
+    for (var m = 1; m < mData.length; m++) {
+      if (String(mData[m][0]).trim() === memberId) { memberName = mData[m][1]; break; }
+    }
+
+    var rows = [], title = 'Payment Receipt', receiptNo = String(recordId);
+    if (kind === 'contribution') {
+      var cData = ss.getSheetByName('CONTRIBUTIONS').getDataRange().getValues();
+      var found = null;
+      for (var i = 1; i < cData.length; i++) {
+        if (String(cData[i][0]) === String(recordId) && String(cData[i][2]).trim() === memberId) { found = cData[i]; break; }
+      }
+      if (!found) return { success: false, error: 'Receipt not found.' };
+      if (found[8] === true || found[8] === 'TRUE') return { success: false, error: 'This payment was voided, so no receipt is available.' };
+      title = 'Savings Contribution Receipt';
+      rows = [['Receipt no.', found[0]], ['Date', _formatDate(found[1])], ['Member', memberName + ' (' + memberId + ')'],
+              ['Payment method', found[5] || '—'], ['Amount received', 'GHS ' + (parseFloat(found[4]) || 0).toFixed(2)]];
+      if (found[6]) rows.push(['Notes', found[6]]);
+    } else if (kind === 'repayment') {
+      var rData = ss.getSheetByName('REPAYMENTS').getDataRange().getValues();
+      var rf = null;
+      for (var j = 1; j < rData.length; j++) {
+        if (String(rData[j][0]) === String(recordId) && String(rData[j][3]).trim() === memberId) { rf = rData[j]; break; }
+      }
+      if (!rf) return { success: false, error: 'Receipt not found.' };
+      if (rf[8] === true || rf[8] === 'TRUE') return { success: false, error: 'This payment was voided, so no receipt is available.' };
+      title = 'Loan Repayment Receipt';
+      rows = [['Receipt no.', rf[0]], ['Date', _formatDate(rf[1])], ['Member', memberName + ' (' + memberId + ')'],
+              ['Loan', rf[2]], ['Payment method', rf[6] || '—'], ['Amount received', 'GHS ' + (parseFloat(rf[5]) || 0).toFixed(2)]];
+      if (rf[7]) rows.push(['Notes', rf[7]]);
+    } else {
+      return { success: false, error: 'Unknown receipt type.' };
+    }
+
+    var body = rows.map(function(r) {
+      return '<tr><td style="padding:10px 0;color:#6b7280;width:38%;border-bottom:1px solid #eee;">' + _rcEsc(r[0]) +
+        '</td><td style="padding:10px 0;font-weight:600;border-bottom:1px solid #eee;">' + _rcEsc(r[1]) + '</td></tr>';
+    }).join('');
+    var html = '<html><body style="font-family:Arial,Helvetica,sans-serif;color:#111;padding:36px;">' +
+      '<div style="font-size:22px;font-weight:700;color:#1a7f4b;">StackUp Nest</div>' +
+      '<div style="font-size:15px;margin:6px 0 24px;color:#374151;">' + _rcEsc(title) + '</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:14px;">' + body + '</table>' +
+      '<div style="margin-top:28px;font-size:12px;color:#6b7280;">Generated ' + _rcEsc(_formatDate(new Date())) +
+      '. This receipt was produced from the StackUp Nest records and needs no signature.</div></body></html>';
+    var pdf = Utilities.newBlob(html, 'text/html', 'receipt.html').getAs('application/pdf');
+    return { success: true, base64: Utilities.base64Encode(pdf.getBytes()), filename: 'StackUp_Nest_Receipt_' + receiptNo + '.pdf' };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+// ── Savings goal (year-end target a member sets for themselves) ──────────────
+// Kept in Script Properties (one small key per member) so no sheet migration is
+// needed. 0 clears the goal.
+function getSavingsGoal(sessionToken, memberId) {
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+    var v = PropertiesService.getScriptProperties().getProperty('GOAL_' + memberId);
+    return { success: true, goal: v ? (parseFloat(v) || 0) : 0 };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function saveSavingsGoal(sessionToken, memberId, amount) {
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+    var a = parseFloat(amount);
+    if (isNaN(a) || a < 0 || a > 10000000) return { success: false, error: 'Enter an amount between 0 and 10,000,000.' };
+    var props = PropertiesService.getScriptProperties();
+    if (a === 0) props.deleteProperty('GOAL_' + memberId);
+    else props.setProperty('GOAL_' + memberId, String(Math.round(a * 100) / 100));
+    return { success: true, goal: Math.round(a * 100) / 100 };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
 // ── Shared utilities ─────────────────────────────────────────────────────────
 // _formatDate, _getSetting, _autoGenerateId are declared in EmailService.gs.
 

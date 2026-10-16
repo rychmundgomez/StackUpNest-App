@@ -1430,6 +1430,39 @@
        across rows). Under 640px the table hides and a purpose-built list
        of cards takes over — each card shows the couple of fields that
        actually matter at a glance, no tap needed to see them. */
+    .at-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+    @media (max-width: 560px) { .at-stats { grid-template-columns: 1fr; } }
+    .at-stat { border: 1px solid var(--glass-border-soft); background: var(--glass-fill); border-radius: 16px; padding: 14px 16px; }
+    .at-stat-k { font-size: 12px; color: var(--muted); }
+    .at-stat-v { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
+    .at-stat-v.bad { color: var(--red); }
+    .at-h { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 10px; font-size: 14px; font-weight: 700; }
+    .at-h small { font-weight: 500; color: var(--muted); font-size: 12px; }
+    .at-card { border: 1px solid var(--glass-border-soft); background: var(--glass-fill); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
+    .at-card.late { border-color: rgba(255,77,79,0.4); }
+    .at-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .at-name { font-weight: 700; font-size: 14px; }
+    .at-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .at-total { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; text-align: right; white-space: nowrap; }
+    .at-total small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+    .at-rows { margin-top: 10px; border-top: 1px solid var(--glass-border-soft); padding-top: 6px; }
+    .at-row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 4px 0; color: var(--muted); }
+    .at-row b { color: var(--text); font-weight: 600; }
+    .at-row.bad b { color: var(--red); }
+    .at-next { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,159,10,0.12); color: var(--orange); font-size: 12px; font-weight: 600; }
+    .at-actions { margin-top: 10px; display: flex; gap: 8px; }
+    .at-call { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--glass-border-soft); color: var(--text); text-decoration: none; font-size: 12.5px; font-weight: 600; }
+    .at-empty { padding: 22px; text-align: center; color: var(--muted); font-size: 13px; border: 1px dashed var(--glass-border-soft); border-radius: 16px; }
+    .at-bar { height: 8px; border-radius: 999px; background: var(--glass-border-soft); overflow: hidden; margin-top: 8px; }
+    .at-bar > i { display: block; height: 100%; background: var(--green-2); border-radius: 999px; }
+    .sortbar { display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:12px; color:var(--muted); }
+    .sortbar select { padding:6px 10px; border-radius:10px; border:1px solid var(--glass-border-soft); background:var(--glass-fill); color:var(--text); font-size:12.5px; font-family:inherit; }
+    .kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:0 0 16px; }
+    @media (max-width:760px) { .kpi-row { grid-template-columns:repeat(2,1fr); } }
+    .kpi { border:1px solid var(--glass-border-soft); background:var(--glass-fill); border-radius:16px; padding:12px 14px; min-width:0; }
+    .kpi-k { font-size:11.5px; color:var(--muted); }
+    .kpi-v { font-size:18px; font-weight:700; letter-spacing:-0.02em; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .kpi-v.bad { color:var(--red); }
     .fchips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; margin: 0 -2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .fchips::-webkit-scrollbar { display: none; }
     .fchip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--glass-border-soft); background: transparent; color: var(--text-secondary); font: 600 12.5px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; transition: transform 120ms ease, background-color 120ms ease, color 120ms ease; }
@@ -2213,6 +2246,7 @@
         <div class="side-group" role="presentation"><span>People</span></div>
         <button class="side-tab" data-tab="members" onclick="switchAdminTab('members');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">group</span><span class="side-tab-label">Members</span></button>
         <button class="side-tab" data-tab="memberapps" onclick="switchAdminTab('memberapps');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">person_add</span><span class="side-tab-label">New Members</span><span class="side-tab-badge" id="memberapps-badge" style="display:none"></span></button>
+        <button class="side-tab" data-tab="attention" onclick="switchAdminTab('attention');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">notification_important</span><span class="side-tab-label">Attention</span></button>
         <div class="side-group" role="presentation"><span>Money</span></div>
         <button class="side-tab" data-tab="contributions" onclick="switchAdminTab('contributions');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">savings</span><span class="side-tab-label">Contributions</span></button>
         <button class="side-tab" data-tab="loans" onclick="switchAdminTab('loans');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">account_balance</span><span class="side-tab-label">Loans</span></button>
@@ -2284,6 +2318,7 @@
             <button class="mobile-nav-tab active" data-tab="overview" onclick="switchAdminTab('overview')">Overview</button>
             <button class="mobile-nav-tab" data-tab="members" onclick="switchAdminTab('members')">Members</button>
             <button class="mobile-nav-tab" data-tab="memberapps" onclick="switchAdminTab('memberapps')">New Members <span id="memberapps-badge-mobile" style="display:none;background:var(--risk);color:#fff;font-size:11px;font-weight:700;padding:1px 5px;border-radius:999px;vertical-align:middle;"></span></button>
+            <button class="mobile-nav-tab" data-tab="attention" onclick="switchAdminTab('attention')">Attention</button>
             <button class="mobile-nav-tab" data-tab="contributions" onclick="switchAdminTab('contributions')">Contributions</button>
             <button class="mobile-nav-tab" data-tab="loans" onclick="switchAdminTab('loans')">Loans</button>
             <button class="mobile-nav-tab" data-tab="requests" onclick="switchAdminTab('requests')">Loan Requests</button>
@@ -2320,6 +2355,7 @@
                 </div>
               </div>
             </div>
+            <div class="kpi-row" id="kpi-row"></div>
             <div class="attention-card" id="attention-card"></div>
             <!-- Hero Bento -->
             <div class="hero-bento">
@@ -2887,6 +2923,20 @@
               </div>
 
               <div class="table-wrap responsiveCards" id="di-table-wrap"></div>
+            </div>
+          </div>
+
+          <!-- ── Attention: who needs chasing ── -->
+          <div class="tab-pane" id="tab-attention">
+            <div class="section-card">
+              <div class="sc-header">
+                <div>
+                  <h2 class="sc-title">Attention</h2>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Overdue loans, members who have stopped saving, and profiles still to be completed.</div>
+                </div>
+                <button class="btn btn-grey btn-sm" onclick="loadAttention()">Refresh</button>
+              </div>
+              <div id="attention-body"></div>
             </div>
           </div>
 
@@ -3649,6 +3699,55 @@ if(window.matchMedia){
   });
 }
 
+// ── Attention tab ─────────────────────────────────────────────────────────────
+function loadAttention(){
+  var box=document.getElementById('attention-body');
+  if(!box)return;
+  box.innerHTML=_skeletonRows(5);
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load this report.')+'</div>';return;}
+      box.innerHTML=renderAttentionReport(res);
+    })
+    .withFailureHandler(function(err){box.innerHTML='<div class="at-empty">Connection error: '+esc(err&&err.message?err.message:'please retry')+'</div>';})
+    .getAttentionReport(currentAdminSessionToken);
+}
+function renderAttentionReport(r){
+  var pf=r.profiles||{complete:0,total:0,incomplete:[]};
+  var pct=pf.total?Math.round(pf.complete/pf.total*100):0;
+  var h='<div class="at-stats">'
+    +'<div class="at-stat"><div class="at-stat-k">Total owed on overdue loans</div><div class="at-stat-v'+(r.overdueTotal>0?' bad':'')+'">'+_fmt(r.overdueTotal)+'</div></div>'
+    +'<div class="at-stat"><div class="at-stat-k">Inactive savers (60+ days)</div><div class="at-stat-v">'+(r.inactive||[]).length+'</div></div>'
+    +'<div class="at-stat"><div class="at-stat-k">Profiles completed</div><div class="at-stat-v">'+pf.complete+' of '+pf.total+'</div><div class="at-bar"><i style="width:'+pct+'%"></i></div></div>'
+    +'</div>';
+  function call(phone){return phone?'<div class="at-actions"><a class="at-call" href="tel:'+esc(String(phone).replace(/[^+\d]/g,''))+'">Call '+esc(phone)+'</a></div>':'';}
+  h+='<div class="at-h">Overdue loans <small>highest first</small></div>';
+  if(!(r.overdue||[]).length)h+='<div class="at-empty">No overdue loans right now.</div>';
+  (r.overdue||[]).forEach(function(o){
+    h+='<div class="at-card late"><div class="at-top"><div><div class="at-name">'+esc(o.memberName)+'</div><div class="at-sub">'+esc(o.loanId)+' · due '+esc(o.dueDate)+' · '+o.daysOverdue+' day'+(o.daysOverdue===1?'':'s')+' overdue</div></div>'
+      +'<div class="at-total">'+_fmt(o.total)+'<small>total owed</small></div></div>'
+      +'<div class="at-rows"><div class="at-row"><span>Loan balance</span><b>'+_fmt(o.balance)+'</b></div>'
+      +(o.penalty>0?'<div class="at-row bad"><span>Late penalty</span><b>'+_fmt(o.penalty)+'</b></div>':'')
+      +(o.interest>0?'<div class="at-row bad"><span>Unpaid default interest</span><b>'+_fmt(o.interest)+'</b></div>':'')+'</div>'
+      +(o.nextInterestDate?'<div class="at-next">Next interest of '+_fmt(o.nextInterestAmount)+' lands on '+esc(o.nextInterestDate)+'</div>':'')
+      +call(o.phone)+'</div>';
+  });
+  h+='<div class="at-h">Inactive savers <small>no contribution in 60+ days</small></div>';
+  if(!(r.inactive||[]).length)h+='<div class="at-empty">Everyone has contributed recently.</div>';
+  (r.inactive||[]).forEach(function(m){
+    h+='<div class="at-card"><div class="at-top"><div><div class="at-name">'+esc(m.memberName)+'</div><div class="at-sub">'+esc(m.memberId)+' · last contribution: '+esc(m.lastContribution)+'</div></div>'
+      +'<div class="at-total">'+m.daysSince+'<small>days ago</small></div></div>'+call(m.phone)+'</div>';
+  });
+  h+='<div class="at-h">Incomplete profiles <small>most missing first</small></div>';
+  if(!(pf.incomplete||[]).length)h+='<div class="at-empty">Every active member has completed their profile.</div>';
+  (pf.incomplete||[]).forEach(function(m){
+    h+='<div class="at-card"><div class="at-top"><div><div class="at-name">'+esc(m.memberName)+'</div><div class="at-sub">'+esc(m.memberId)+'</div></div>'
+      +'<div class="at-total">'+m.missing+'<small>field'+(m.missing===1?'':'s')+' missing</small></div></div></div>';
+  });
+  return h;
+}
+
 // ── Status filter chips (Members / Contributions / Loans) ────────────────────
 var _chipFilter={members:'All',contributions:'All',loans:'All'};
 function _chipsHTML(tk,rows,keyFn){
@@ -3661,6 +3760,27 @@ function _chipsHTML(tk,rows,keyFn){
     h+='<button type="button" class="fchip'+(cur===o[0]?' on':'')+'" aria-pressed="'+(cur===o[0])+'" onclick="_setChip(\''+tk+'\',\''+escJs(o[0])+'\')">'+esc(o[0])+' <i>'+o[1]+'</i></button>';
   });
   return h+'</div>';
+}
+var _sortBy={};
+var _SORTS={
+  members:[['name','Name'],['loan','Loan balance'],['saved','Contributions']],
+  loans:[['balance','Balance'],['due','Due date'],['name','Member']]
+};
+function _dnum(v){var t=new Date(v).getTime();return isNaN(t)?0:t;}
+var _SORTFN={
+  members:{name:function(a,b){return String(a.name).localeCompare(String(b.name));},loan:function(a,b){return (b.loanBalance||0)-(a.loanBalance||0);},saved:function(a,b){return (b.totalContributions||0)-(a.totalContributions||0);}},
+  loans:{balance:function(a,b){return (b.balance||0)-(a.balance||0);},due:function(a,b){return (_dnum(a.dueDate)||9e15)-(_dnum(b.dueDate)||9e15);},name:function(a,b){return String(a.memberName).localeCompare(String(b.memberName));}}
+};
+function _sortHTML(tk){
+  var o=_SORTS[tk];if(!o)return '';
+  var cur=_sortBy[tk]||'';
+  return '<div class="sortbar"><label>Sort by</label><select onchange="_setSort(\''+tk+'\',this.value)" aria-label="Sort"><option value="">Default</option>'
+    +o.map(function(x){return '<option value="'+x[0]+'"'+(cur===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></div>';
+}
+function _setSort(tk,v){_sortBy[tk]=v;_pages[tk]=1;if(_dataRenderers[tk])_dataRenderers[tk]();}
+function _applySort(tk,rows){
+  var f=_sortBy[tk]&&_SORTFN[tk]&&_SORTFN[tk][_sortBy[tk]];
+  return f?rows.slice().sort(f):rows;
 }
 function _setChip(tk,v){_chipFilter[tk]=v;_pages[tk]=1;if(_dataRenderers[tk])_dataRenderers[tk]();}
 function _applyChip(tk,rows,keyFn){
@@ -4106,7 +4226,7 @@ function renderMembersTab(){
   var _mKey=function(m){return m.status;};
   var _allM=_visible(D.members);
   var _chips=_chipsHTML('members',_allM,_mKey);
-  var rows=_applyChip('members',_allM,_mKey);
+  var rows=_applySort('members',_applyChip('members',_allM,_mKey));_chips+=_sortHTML('members');
   var _cEl=document.getElementById('members-search-count'); if(_cEl)_cEl.innerHTML=_searchCountHTML(rows.length,D.members.length);
   var _tk='members',_pg=_pages[_tk]||1,_tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages[_tk]=_pg;var _pgRows=rows.slice((_pg-1)*_PAGE_SIZE,_pg*_PAGE_SIZE);
   var html='';
@@ -4400,7 +4520,7 @@ function renderLoansTab(){
   var _lKey=function(l){return l.status;};
   var _allL=_visible(D.loans);
   var _chips=_chipsHTML('loans',_allL,_lKey);
-  var rows=_applyChip('loans',_allL,_lKey);
+  var rows=_applySort('loans',_applyChip('loans',_allL,_lKey));_chips+=_sortHTML('loans');
   var _cEl=document.getElementById('loans-search-count'); if(_cEl)_cEl.innerHTML=_searchCountHTML(rows.length,D.loans.length);
   var _tk='loans',_pg=_pages[_tk]||1,_tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages[_tk]=_pg;var _pgRows=rows.slice((_pg-1)*_PAGE_SIZE,_pg*_PAGE_SIZE);
   var html='';
@@ -6259,6 +6379,7 @@ function switchAdminTab(name){
   if(name==='admins'){/* tool grid only — each tile loads its own modal content on click */}
   if(name==='installments')loadInstallments();
   if(name==='defaultinterest'){loadDefaultInterest();}
+  if(name==='attention')loadAttention();
   if(name==='projectedearnings'){loadProjectedEarningsSettings();loadProjectedEarningsLiabilityReport();}
 }
 
@@ -6275,6 +6396,7 @@ var _TAB_PERMISSIONS = {
   admins:     'ADMIN_MANAGEMENT',
   installments:'LOANS',
   defaultinterest:'LOANS',
+  attention:'LOANS',
   projectedearnings: 'ADMIN_MANAGEMENT'
 };
 
@@ -6596,7 +6718,17 @@ function runExport(){
     .exportData(currentAdminSessionToken, type, from || null, to || null, memberId || null);
 }
 
+function renderKpiRow(){
+  var el=document.getElementById('kpi-row');if(!el||typeof D==='undefined'||!D)return;
+  var loans=D.loans||[];
+  var active=loans.filter(function(l){return l.status!=='Paid'&&l.status!=='Voided';});
+  var od=loans.filter(function(l){return l.status==='Overdue';}).reduce(function(s,l){return s+(l.balance||0);},0);
+  var items=[['Total savings',_fmt(typeof D.totalSavingsAllTime==='number'?D.totalSavingsAllTime:D.totalSavingsYear),''],
+    ['Active loans',String(active.length),''],['Overdue amount',_fmt(od),od>0?' bad':''],['This month',_fmt(D.thisMonth),'']];
+  el.innerHTML=items.map(function(i){return '<div class="kpi"><div class="kpi-k">'+i[0]+'</div><div class="kpi-v'+i[2]+'">'+i[1]+'</div></div>';}).join('');
+}
 function renderAttention(){
+  try{renderKpiRow();}catch(e){}
   var card=document.getElementById('attention-card'); if(!card||typeof D==='undefined'||!D)return;
   var overdue=(D.loans||[]).filter(function(l){return l.status==='Overdue';}).length;
   var loanReq=(D.applications||[]).filter(function(a){return a.status==='Pending';}).length;

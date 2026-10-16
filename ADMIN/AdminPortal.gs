@@ -3108,6 +3108,131 @@ function previewDefaultInterestReminders() {
   return would;
 }
 
+// ── Attention report: who needs chasing ─────────────────────────────────────
+// One call feeding the admin "Attention" tab:
+//   - overdue: every overdue loan with the same total the escalation SMS uses
+//     (balance + unpaid penalty + unpaid default interest, including cycles
+//     that have fallen due but are not posted yet) and the next interest date.
+//   - inactive: active members with no contribution for 60+ days.
+//   - profiles: how many active members have completed their profile.
+function getAttentionReport(sessionToken) {
+  var _admin = _requirePermission(sessionToken, 'LOANS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  if (!_admin) return { success: false, sessionExpired: true };
+  try {
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var tz = Session.getScriptTimeZone();
+    var loansData = _getSheet('LOANS').getDataRange().getValues();
+    var penData = _getSheet('PENALTIES').getDataRange().getValues();
+    function optSheet(n) { try { return _getSheet(n); } catch (e) { return null; } } // optional sheets: missing = treat as empty
+    var diSheet = optSheet('LOAN_DEFAULT_INTEREST');
+    var mspSheet = optSheet('MONTHLY_SPLIT_PAYMENTS');
+    var diData = diSheet ? diSheet.getDataRange().getValues() : [['h']];
+    var targets = [];
+    try { if (diSheet && mspSheet) targets = _collectDefaultInterestTargets(loansData, mspSheet.getDataRange().getValues(), diData, today); } catch (e0) { targets = []; }
+
+    function unpaidPenalty(loanId) {
+      var t = 0;
+      for (var p = 1; p < penData.length; p++) {
+        if (penData[p][4] === 'Loan Default' && penData[p][6] === 'Unpaid' &&
+            String(penData[p][7]) === ('Auto-applied: Loan ' + loanId + ' overdue')) t += parseFloat(penData[p][5]) || 0;
+      }
+      return Math.round(t * 100) / 100;
+    }
+
+    var overdue = [];
+    for (var i = 1; i < loansData.length; i++) {
+      var row = loansData[i];
+      if (row[11] === 'Paid' || row[11] === 'Voided') continue;
+      var due = _safeDate(row[10]);
+      if (!due) continue;
+      due.setHours(0, 0, 0, 0);
+      if (due >= today) continue;
+      var balance = parseFloat(row[9]) || 0;
+      if (balance <= 0) continue;
+      var loanId = row[0];
+      var interest = _sumLoanDefaultInterest(diData, loanId, null);
+      var nextDate = null, nextAmt = 0;
+      for (var t = 0; t < targets.length; t++) {
+        var tg = targets[t];
+        if (String(tg.loanId) !== String(loanId)) continue;
+        var pending = Math.max(0, tg.cyclesElapsed - tg.cyclesCharged);
+        interest += pending * Math.round(tg.principal * (tg.rate / 100) * 100) / 100;
+        var nd = new Date(tg.dueDate.getTime() + (Math.max(tg.cyclesElapsed, tg.cyclesCharged) + 1) * tg.cycleDays * 86400000);
+        if (!nextDate || nd < nextDate) { nextDate = nd; nextAmt = Math.round(tg.principal * (tg.rate / 100) * 100) / 100; }
+      }
+      interest = Math.round(interest * 100) / 100;
+      var pen = unpaidPenalty(loanId);
+      var mi = _getLoanContactInfo(row[2]);
+      overdue.push({
+        loanId: loanId, memberId: row[2], memberName: mi ? mi.name : row[3], phone: mi ? mi.phone : '',
+        balance: balance, penalty: pen, interest: interest,
+        total: Math.round((balance + pen + interest) * 100) / 100,
+        dueDate: Utilities.formatDate(due, tz, 'dd MMM yyyy'),
+        daysOverdue: Math.round((today.getTime() - due.getTime()) / 86400000),
+        nextInterestDate: nextDate ? Utilities.formatDate(nextDate, tz, 'dd MMM yyyy') : '',
+        nextInterestAmount: nextAmt
+      });
+    }
+    overdue.sort(function(a, b) { return b.total - a.total; });
+
+    // Members + last contribution
+    var memData = _getSheet('MEMBERS').getDataRange().getValues();
+    var conData = _getSheet('CONTRIBUTIONS').getDataRange().getValues();
+    var lastContribution = {};
+    for (var c = 1; c < conData.length; c++) {
+      if (conData[c][8] === true || conData[c][8] === 'TRUE') continue;
+      var cd = _safeDate(conData[c][1]);
+      if (!cd) continue;
+      var mid = String(conData[c][2]).trim();
+      if (!lastContribution[mid] || cd > lastContribution[mid]) lastContribution[mid] = cd;
+    }
+    var inactive = [];
+    var activeMembers = [];
+    for (var m = 1; m < memData.length; m++) {
+      var mr = memData[m];
+      if (mr[8] !== 'Active') continue;
+      var id = String(mr[0]).trim();
+      activeMembers.push({ id: id, name: mr[1], email: mr[4] });
+      var joined = _safeDate(mr[5]);
+      var last = lastContribution[id] || null;
+      var ref = last || joined;
+      if (!ref) continue;
+      var days = Math.round((today.getTime() - ref.getTime()) / 86400000);
+      if (days >= 60) {
+        inactive.push({ memberId: id, memberName: mr[1], phone: mr[2],
+          lastContribution: last ? Utilities.formatDate(last, tz, 'dd MMM yyyy') : 'Never',
+          daysSince: days });
+      }
+    }
+    inactive.sort(function(a, b) { return b.daysSince - a.daysSince; });
+
+    // Profile completion (MEMBER_PROFILES; email lives in MEMBERS)
+    var profSheet = optSheet('MEMBER_PROFILES');
+    var profData = profSheet ? profSheet.getDataRange().getValues() : [['h']];
+    var profById = {};
+    for (var pr = 1; pr < profData.length; pr++) profById[String(profData[pr][0]).trim()] = profData[pr];
+    var requiredIdx = [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]; // every field except Other Name(s) and Last Updated
+    var incomplete = [], completeCount = 0;
+    activeMembers.forEach(function(am) {
+      var rowP = profById[am.id];
+      var missing = 0;
+      requiredIdx.forEach(function(ix) { if (!rowP || String(rowP[ix] == null ? '' : rowP[ix]).trim() === '') missing++; });
+      if (!am.email || String(am.email).trim() === '') missing++;
+      if (missing === 0) completeCount++; else incomplete.push({ memberId: am.id, memberName: am.name, missing: missing });
+    });
+    incomplete.sort(function(a, b) { return b.missing - a.missing; });
+
+    return {
+      success: true,
+      overdue: overdue,
+      overdueTotal: Math.round(overdue.reduce(function(s, o) { return s + o.total; }, 0) * 100) / 100,
+      inactive: inactive,
+      profiles: { complete: completeCount, total: activeMembers.length, incomplete: incomplete }
+    };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
 // Automated entry point for the daily trigger — no admin session to check.
 function scheduledLoanDefaultInterestCheck(e) {
   _assertTriggerContext(e, 'scheduledLoanDefaultInterestCheck');
