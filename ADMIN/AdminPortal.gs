@@ -526,19 +526,6 @@ function _logCommunication(channel, recipientName, recipientType, recipientConta
   }
 }
 
-// Resolves a name/type for logging from whatever's available at the call
-// site — a member/non-member ID when threaded through, otherwise falls back
-// to the contact itself so the send is still recorded, just less precisely.
-function _resolveRecipientForLog(memberId, fallbackContact) {
-  if (memberId) {
-    var info = _getLoanContactInfo(memberId);
-    if (info) {
-      return { name: info.name, type: String(memberId).indexOf('NM-') === 0 ? 'Non-Member' : 'Member' };
-    }
-  }
-  return { name: fallbackContact || 'Unknown', type: 'Unknown' };
-}
-
 // ── Email failure tracking ───────────────────────────────────────────────────
 
 function _logEmailFailure(emailType, recipient, memberId, errorMessage) {
@@ -550,14 +537,6 @@ function _logEmailFailure(emailType, recipient, memberId, errorMessage) {
   } catch (e) {
     Logger.log('_logEmailFailure error: ' + e.message);
   }
-}
-
-// Public, session-gated wrapper — dashboard building calls the internal
-// version directly since it's already session-checked.
-function getEmailFailureStatus(sessionToken) {
-  var _admin = _requireAdminSession(sessionToken);
-  if (!_admin) return { success: false, sessionExpired: true, count: 0, recent: [] };
-  return _getEmailFailureStatusData();
 }
 
 function _getEmailFailureStatusData() {
@@ -1642,7 +1621,7 @@ function recordContribution(sessionToken, formData) {
   return r;
 }
 
-// Core logic, reused by recordBulkContribution() per member without
+// Core logic, reused by recordContributionList() per member without
 // re-checking the session token each time.
 function _recordContributionCore(formData, adminName) {
   try {
@@ -1688,58 +1667,6 @@ function _recordContributionCore(formData, adminName) {
       _invalidateDashboardCache();
       return { success: true, contributionId: contribId };
     });
-  } catch (err) { return { success: false, error: err.message }; }
-}
-
-function recordBulkContribution(sessionToken, formData) {
-  try {
-    var _admin = _requirePermission(sessionToken, 'BULK_ENTRY');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('BULK_ENTRY') };
-    if (!_admin) return { success: false, sessionExpired: true };
-    var adminName = _admin.name;
-
-    // Validate the shared amount/date once, before looping every member -
-    // otherwise one bad value produced N identical per-member failures.
-    var bulkAmount;
-    try {
-      bulkAmount = _money(formData.amount, 'Contribution amount');
-      _ledgerDate(formData.date, 'Contribution date');
-    } catch (ve) { return { success: false, error: ve.message }; }
-    if (!formData.memberIds || !formData.memberIds.length) {
-      return { success: false, error: 'Select at least one member.' };
-    }
-
-    var recorded = [];
-    var errors   = [];
-    var mData    = _getSheet('MEMBERS').getDataRange().getValues();
-
-    formData.memberIds.forEach(function(memberId) {
-      try {
-        var memberRow = null;
-        for (var i = 1; i < mData.length; i++) {
-          if (mData[i][0] === memberId) { memberRow = mData[i]; break; }
-        }
-        if (!memberRow) { errors.push(memberId + ': not found'); return; }
-        if (!formData.allowDuplicates && _findDuplicate('contribution', { memberId: memberId, amount: formData.amount, date: formData.date })) {
-          errors.push(memberRow[1] + ': skipped, same amount already recorded for that date'); return;
-        }
-        var r = _recordContributionCore({
-          memberId:      memberId,
-          memberName:    memberRow[1],
-          date:          formData.date,
-          amount:        formData.amount,
-          paymentMethod: formData.paymentMethod,
-          notes:         formData.notes || 'Bulk contribution'
-        }, adminName);
-        if (r.success) recorded.push(r.contributionId);
-        else errors.push(memberRow[1] + ': ' + r.error);
-      } catch(e) { errors.push(memberId + ': ' + e.message); }
-    });
-
-    _logAction('BULK_CONTRIBUTION',
-      'GHS ' + bulkAmount.toFixed(2) + ' × ' + recorded.length + ' members recorded', adminName);
-    if (recorded.length) _pushUndo(adminName, 'bulk', recorded, 'Bulk contribution of GHS ' + bulkAmount.toFixed(2) + ' for ' + recorded.length + ' members');
-    return { success: true, recorded: recorded.length, errors: errors };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
@@ -3077,14 +3004,7 @@ function _sendDefaultInterestAdvanceReminders(targets, today, adminNameForLog) {
   _getSheet('LOANS').getDataRange().getValues().forEach(function(r, ix) { if (ix) loanById[r[0]] = r; });
   var penData = _getSheet('PENALTIES').getDataRange().getValues();
   var diAll = _getSheet('LOAN_DEFAULT_INTEREST').getDataRange().getValues();
-  function unpaidPenalty(loanId) {
-    var t = 0;
-    for (var p = 1; p < penData.length; p++) {
-      if (penData[p][4] === 'Loan Default' && penData[p][6] === 'Unpaid' &&
-          String(penData[p][7]) === ('Auto-applied: Loan ' + loanId + ' overdue')) t += parseFloat(penData[p][5]) || 0;
-    }
-    return Math.round(t * 100) / 100;
-  }
+  function unpaidPenalty(loanId) { return _unpaidPenaltyFor(penData, loanId); }
 
   targets.forEach(function(tg) {
     var mi = _getLoanContactInfo(tg.memberId);
@@ -3180,14 +3100,7 @@ function getAttentionReport(sessionToken) {
     var targets = [];
     try { if (diSheet && mspSheet) targets = _collectDefaultInterestTargets(loansData, mspSheet.getDataRange().getValues(), diData, today); } catch (e0) { targets = []; }
 
-    function unpaidPenalty(loanId) {
-      var t = 0;
-      for (var p = 1; p < penData.length; p++) {
-        if (penData[p][4] === 'Loan Default' && penData[p][6] === 'Unpaid' &&
-            String(penData[p][7]) === ('Auto-applied: Loan ' + loanId + ' overdue')) t += parseFloat(penData[p][5]) || 0;
-      }
-      return Math.round(t * 100) / 100;
-    }
+    function unpaidPenalty(loanId) { return _unpaidPenaltyFor(penData, loanId); }
 
     var overdue = [];
     for (var i = 1; i < loansData.length; i++) {
@@ -4795,20 +4708,8 @@ function exportFullBackup(sessionToken) {
     var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HH-mm');
     var backupName = 'StackUp Nest Backup — ' + timestamp;
 
-    var folder = _getOrCreateSubfolder('Backups');
-
-    var copiedFile = DriveApp.getFileById(ss.getId()).makeCopy(backupName, folder);
-    // Was ANYONE_WITH_LINK: anyone holding the URL could open a full copy of the
-    // member database, including Ghana Card numbers. Now locked to explicit
-    // viewers; if Drive refuses PRIVATE (the parent folder is link-shared) we
-    // fall back to domain-restricted rather than fully public.
-    _restrictFileSharing(copiedFile);
-    try {
-      var _viewers = (typeof ADMIN_EMAIL !== 'undefined' && ADMIN_EMAIL) ? [ADMIN_EMAIL] : [];
-      var _owner = Session.getEffectiveUser().getEmail();
-      if (_owner && _viewers.indexOf(_owner) === -1) _viewers.push(_owner);
-      _viewers.forEach(function(em){ if (em) { try { copiedFile.addViewer(em); } catch (e) {} } });
-    } catch (e) {}
+    var _bk = _makeBackupCopy(backupName);
+    var folder = _bk.folder, copiedFile = _bk.file;
 
     _logAction('BACKUP_EXPORTED', backupName, adminName);
     return { success: true, url: copiedFile.getUrl(), name: backupName };
@@ -4875,6 +4776,35 @@ function getLoanAgreements(sessionToken, loanId) {
 // ── Scheduled Backup (automatic, time-driven) ──────────────────────────────
 // Runs daily via a time-driven trigger (setupBackupTrigger() installs it
 // once). Keeps the most recent KEEP_BACKUPS_COUNT backups, deletes older.
+// Unpaid auto-applied overdue penalty for one loan, from PENALTIES rows.
+function _unpaidPenaltyFor(penData, loanId) {
+  var t = 0;
+  for (var p = 1; p < penData.length; p++) {
+    if (penData[p][4] === 'Loan Default' && penData[p][6] === 'Unpaid' &&
+        String(penData[p][7]) === ('Auto-applied: Loan ' + loanId + ' overdue')) t += parseFloat(penData[p][5]) || 0;
+  }
+  return Math.round(t * 100) / 100;
+}
+
+// One spreadsheet copy in Drive/Backups, shared only with the owner and admin.
+// Used by both the manual and the scheduled backup.
+function _makeBackupCopy(backupName) {
+  var folder = _getOrCreateSubfolder('Backups');
+  var copiedFile = DriveApp.getFileById(_ss().getId()).makeCopy(backupName, folder);
+  // Was ANYONE_WITH_LINK: anyone holding the URL could open a full copy of the
+  // member database, including Ghana Card numbers. Now locked to explicit
+  // viewers; if Drive refuses PRIVATE (the parent folder is link-shared) we
+  // fall back to domain-restricted rather than fully public.
+  _restrictFileSharing(copiedFile);
+  try {
+    var _viewers = (typeof ADMIN_EMAIL !== 'undefined' && ADMIN_EMAIL) ? [ADMIN_EMAIL] : [];
+    var _owner = Session.getEffectiveUser().getEmail();
+    if (_owner && _viewers.indexOf(_owner) === -1) _viewers.push(_owner);
+    _viewers.forEach(function(em){ if (em) { try { copiedFile.addViewer(em); } catch (e) {} } });
+  } catch (e) {}
+  return { file: copiedFile, folder: folder };
+}
+
 var KEEP_BACKUPS_COUNT = 14; // keep the last 14 daily backups (~2 weeks)
 
 function scheduledBackup(e) {
@@ -4883,20 +4813,8 @@ function scheduledBackup(e) {
     var ss = _ss();
     var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HH-mm');
     var backupName = 'StackUp Nest Backup (Auto) — ' + timestamp;
-    var folder = _getOrCreateSubfolder('Backups');
-
-    var copiedFile = DriveApp.getFileById(ss.getId()).makeCopy(backupName, folder);
-    // Was ANYONE_WITH_LINK: anyone holding the URL could open a full copy of the
-    // member database, including Ghana Card numbers. Now locked to explicit
-    // viewers; if Drive refuses PRIVATE (the parent folder is link-shared) we
-    // fall back to domain-restricted rather than fully public.
-    _restrictFileSharing(copiedFile);
-    try {
-      var _viewers = (typeof ADMIN_EMAIL !== 'undefined' && ADMIN_EMAIL) ? [ADMIN_EMAIL] : [];
-      var _owner = Session.getEffectiveUser().getEmail();
-      if (_owner && _viewers.indexOf(_owner) === -1) _viewers.push(_owner);
-      _viewers.forEach(function(em){ if (em) { try { copiedFile.addViewer(em); } catch (e) {} } });
-    } catch (e) {}
+    var _bk = _makeBackupCopy(backupName);
+    var folder = _bk.folder, copiedFile = _bk.file;
 
     _logAction('BACKUP_EXPORTED_AUTO', backupName);
     _pruneOldBackups(folder);
@@ -5636,5 +5554,76 @@ function sendDueRemindersNow(sessionToken) {
     var r = _withLock(function() { return _runDueReminders(false, _admin.name); });
     _logAction('DUE_REMINDERS', r.sent + ' reminder(s) sent', _admin.name);
     return { success: true, sent: r.sent };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+
+// ── Group settings (the SETTINGS sheet, edited from the dashboard) ───────────
+// Whitelist only: the Admin PIN and any other key never leave the sheet.
+var _GROUP_SETTINGS = [
+  { key: 'Group Name',                    type: 'text' },
+  { key: 'Monthly Contribution Target',   type: 'num',  min: 0 },
+  { key: 'Loan Limit %',                  type: 'num',  min: 1, max: 100 },
+  { key: 'Interest Rate Default %',       type: 'num',  min: 0, max: 100 },
+  { key: 'Penalty Rate %',                type: 'num',  min: 0, max: 100 },
+  { key: 'Projected Earnings Rate %',     type: 'num',  min: 0, max: 100 },
+  { key: 'Projected Earnings Stop Date',  type: 'date' }
+];
+
+function getGroupSettings(sessionToken) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var tz = Session.getScriptTimeZone(), values = {};
+    _GROUP_SETTINGS.forEach(function(f) {
+      var v = _getSetting(f.key);
+      if (v instanceof Date) v = Utilities.formatDate(v, tz, 'yyyy-MM-dd');
+      values[f.key] = v === null ? '' : v;
+    });
+    return { success: true, values: values };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function saveGroupSettings(sessionToken, values) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    values = values || {};
+    var clean = {};
+    for (var i = 0; i < _GROUP_SETTINGS.length; i++) {
+      var f = _GROUP_SETTINGS[i];
+      if (!Object.prototype.hasOwnProperty.call(values, f.key)) continue;
+      var raw = String(values[f.key] == null ? '' : values[f.key]).trim();
+      if (f.type === 'text') {
+        if (!raw) return { success: false, error: f.key + ' cannot be empty.' };
+        clean[f.key] = raw.slice(0, 80);
+      } else if (f.type === 'num') {
+        var n = parseFloat(raw);
+        if (isNaN(n) || n < f.min || (f.max !== undefined && n > f.max)) return { success: false, error: f.key + ' must be a number between ' + f.min + ' and ' + (f.max !== undefined ? f.max : 'any amount') + '.' };
+        clean[f.key] = n;
+      } else if (f.type === 'date') {
+        if (raw && !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { success: false, error: f.key + ' must be a date.' };
+        clean[f.key] = raw;
+      }
+    }
+    return _withLock(function() {
+      var sheet = _getSheet('SETTINGS');
+      var data = sheet.getDataRange().getValues();
+      var tz = Session.getScriptTimeZone(), changes = [];
+      Object.keys(clean).forEach(function(key) {
+        var row = -1;
+        for (var r = 1; r < data.length; r++) if (String(data[r][0]).trim() === key) { row = r; break; }
+        var old = row === -1 ? '' : data[row][1];
+        if (old instanceof Date) old = Utilities.formatDate(old, tz, 'yyyy-MM-dd');
+        if (String(old) === String(clean[key])) return;
+        if (row === -1) sheet.appendRow([key, clean[key]]); else sheet.getRange(row + 1, 2).setValue(clean[key]);
+        changes.push(key + ': ' + old + ' → ' + clean[key]);
+      });
+      _SETTINGS_CACHE = null;
+      if (changes.length) _logAction('SETTINGS', changes.join('; '), _admin.name);
+      return { success: true, changed: changes.length };
+    });
   } catch (err) { return { success: false, error: err.message }; }
 }

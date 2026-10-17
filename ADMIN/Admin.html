@@ -74,6 +74,7 @@
       --pending: var(--orange);
 
       --bg-grad: radial-gradient(ellipse at top left, #eef3ff 0%, #f4f6fb 45%, #eef1f6 100%);
+      --sheet-bg: #ffffff;
       --glass-fill: rgba(255, 255, 255, 0.55);
       --glass-fill-strong: rgba(255, 255, 255, 0.72);
       --glass-fill-soft: rgba(255, 255, 255, 0.35);
@@ -115,6 +116,7 @@
       :root:not([data-theme="light"]) {
         --tint-rgb: 255, 255, 255;
         --bg-grad: radial-gradient(ellipse at top left, #1c1f33 0%, #11131f 45%, #0a0b12 100%);
+        --sheet-bg: #171a2b;
         --glass-fill: rgba(40, 42, 64, 0.50);
         --glass-fill-strong: rgba(48, 50, 74, 0.65);
         --glass-fill-soft: rgba(40, 42, 64, 0.30);
@@ -139,6 +141,7 @@
     :root[data-theme="dark"] {
       --tint-rgb: 255, 255, 255;
       --bg-grad: radial-gradient(ellipse at top left, #1c1f33 0%, #11131f 45%, #0a0b12 100%);
+      --sheet-bg: #171a2b;
       --glass-fill: rgba(40, 42, 64, 0.50);
       --glass-fill-strong: rgba(48, 50, 74, 0.65);
       --glass-fill-soft: rgba(40, 42, 64, 0.30);
@@ -1492,14 +1495,23 @@
     .tl-d { font-size:11.5px; color:var(--muted); margin-top:2px; overflow-wrap:anywhere; }
     .tl-a { font-size:13px; font-weight:700; white-space:nowrap; }
     .tl-a.in { color:var(--green-2,#34c77b); } .tl-a.out { color:var(--blue-2); } .tl-a.bad { color:var(--red); } .tl-a.muted { color:var(--muted); font-weight:500; }
-    .qa-back { position:fixed; inset:0; z-index:9998; background:rgba(0,0,0,.4); display:none; align-items:flex-end; justify-content:center; }
+    .qa-back { position:fixed; inset:0; z-index:1900; background:rgba(0,0,0,.4); display:none; align-items:flex-end; justify-content:center; }
     .qa-back.show { display:flex; }
-    .qa-sheet { width:100%; max-width:480px; background:var(--glass-strong,var(--bg)); border-radius:22px 22px 0 0; padding:14px 14px calc(14px + env(safe-area-inset-bottom)); border:1px solid var(--glass-border-soft); animation:qaUp .22s ease; }
+    .qa-sheet { width:100%; max-width:480px; background:var(--sheet-bg); border-radius:22px 22px 0 0; padding:14px 14px calc(14px + env(safe-area-inset-bottom)); border:1px solid var(--glass-border-soft); animation:qaUp .22s ease; }
     @keyframes qaUp { from { transform:translateY(30px); opacity:0; } to { transform:none; opacity:1; } }
     .qa-name { font-weight:700; font-size:15px; margin:2px 4px 10px; }
     .qa-btn { display:flex; align-items:center; gap:12px; width:100%; padding:13px 12px; border:none; background:none; color:var(--text); font-size:14px; font-weight:600; text-align:left; border-radius:12px; cursor:pointer; text-decoration:none; font-family:inherit; }
     .qa-btn:active { background:var(--glass-fill); }
-    .qa-hint { font-size:11.5px; color:var(--muted); margin:-4px 0 10px; }
+    .ge-back { position:fixed; inset:0; z-index:1900; background:rgba(0,0,0,.45); display:none; align-items:flex-start; justify-content:center; overflow:auto; padding:calc(env(safe-area-inset-top) + 12px) 10px 24px; }
+    .ge-back.show { display:flex; }
+    .ge-sheet { width:100%; max-width:680px; background:var(--sheet-bg); border:1px solid var(--glass-border-soft); border-radius:20px; padding:16px; box-shadow:var(--shadow-float,0 20px 50px rgba(0,0,0,.3)); }
+    .ge-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; }
+    .ge-title { font-size:16px; font-weight:700; } .ge-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+    .ge-modes { gap:18px; margin-bottom:8px; }
+    .ge-hide { display:none !important; }
+    .qa-kebab { flex:none; width:40px; height:40px; margin:-6px -8px -6px 0; border:0; border-radius:50%; background:none; color:var(--muted); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+    .qa-kebab:active { background:var(--glass-fill); }
+    .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
     .due-box { border:1px solid rgba(255,159,10,.4); background:rgba(255,159,10,.08); border-radius:16px; padding:12px 14px; margin-bottom:16px; }
     .due-box h4 { margin:0 0 6px; font-size:13.5px; }
     .due-line { display:flex; justify-content:space-between; gap:10px; font-size:12.5px; padding:3px 0; }
@@ -2308,7 +2320,7 @@
         <button class="side-tab" data-tab="emailcenter" onclick="switchAdminTab('emailcenter');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">mail</span><span class="side-tab-label">Email &amp; SMS</span></button>
         <button class="side-tab" data-tab="logs" onclick="switchAdminTab('logs');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">history</span><span class="side-tab-label">Logs</span></button>
         <button class="side-tab" data-tab="exporttab" onclick="switchAdminTab('exporttab');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">file_download</span><span class="side-tab-label">Export</span></button>
-        <button class="side-tab" data-tab="admins" id="nav-tab-admins" style="display:none;" onclick="switchAdminTab('admins');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">admin_panel_settings</span><span class="side-tab-label">Admins</span></button>
+        <button class="side-tab" data-tab="settings" onclick="switchAdminTab('settings');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">settings</span><span class="side-tab-label">Settings</span></button>
         <div class="sidebar-spacer"></div>
         <button class="side-tab" onclick="adminLogout()"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">lock</span><span class="side-tab-label">Lock</span></button>
       </div>
@@ -2327,6 +2339,7 @@
                  onblur="_maybeCollapseHeaderSearch()"/>
           <button class="header-search-clear" id="search-clear-btn" onclick="clearGlobalSearch()" aria-label="Clear search"></button>
         </div>
+        <button class="header-theme-toggle" onclick="switchAdminTab('settings')" aria-label="Settings"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button>
         <button class="header-theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Switch to dark theme">
           <span class="material-symbols-rounded" id="theme-toggle-icon" aria-hidden="true">dark_mode</span>
         </button>
@@ -2381,7 +2394,7 @@
             <button class="mobile-nav-tab" data-tab="emailcenter" onclick="switchAdminTab('emailcenter')">Email & SMS</button>
             <button class="mobile-nav-tab" data-tab="logs" onclick="switchAdminTab('logs')">Logs</button>
             <button class="mobile-nav-tab" data-tab="exporttab" onclick="switchAdminTab('exporttab')">Export</button>
-            <button class="mobile-nav-tab" data-tab="admins" id="nav-tab-admins-mobile" style="display:none;" onclick="switchAdminTab('admins')">Admins</button>
+            <button class="mobile-nav-tab" data-tab="settings" onclick="switchAdminTab('settings')">Settings</button>
           </div>
 
 
@@ -2670,47 +2683,9 @@
               <div class="sc-header">
                 <h2 class="sc-title">Recent Contributions<span id="contribs-search-count"></span></h2>
                 <div style="display:flex;gap:8px;">
-                  <button class="btn-toggle" data-perm="BULK_ENTRY" style="border-color:rgba(245,158,11,.35);color:var(--orange);" onclick="toggleForm('bulk-contrib-form')">Bulk Record</button>
-                  <button class="btn-toggle" data-perm="BULK_ENTRY" style="border-color:rgba(10,132,255,.35);color:var(--blue-2);" onclick="openMeetingEntry()">Meeting Entry</button>
+                  <button class="btn-toggle" id="btn-group-entry" style="border-color:rgba(10,132,255,.35);color:var(--blue-2);" onclick="openGroupEntry()">Group Entry</button>
                   <button class="btn-toggle" onclick="toggleForm('add-contrib-form')">+ Record</button>
                 </div>
-              </div>
-              <div class="collapsible" id="bulk-contrib-form" style="border-color:rgba(245,158,11,.3);">
-                <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:14px;">Bulk Contribution — same amount for multiple members</div>
-                <div class="form-row">
-                  <div class="field"><label for="bc-date">Date *</label><input type="date" id="bc-date"/></div>
-                  <div class="field"><label for="bc-amount">Amount (GHS) *</label><input type="number" id="bc-amount" min="0.01" step="0.01"/></div>
-                  <div class="field"><label for="bc-method">Payment Method *</label><select id="bc-method"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option></select></div>
-                </div>
-                <div class="field" style="margin-bottom:10px;"><label for="bc-cnotes">Notes</label><input type="text" id="bc-cnotes"/></div>
-                <div class="field" style="margin-bottom:8px;"><label>Select Members *</label></div>
-                <span class="bulk-select-all" onclick="toggleAllBulkMembers()">Select / Deselect All</span>
-                <div class="member-checkbox-grid" id="bulk-member-checkboxes"></div>
-                <div class="form-actions">
-                  <button class="btn btn-orange" onclick="submitBulkContribution()">Record for Selected Members</button>
-                  <button class="btn btn-grey" onclick="toggleForm('bulk-contrib-form')">Cancel</button>
-                </div>
-                <div class="form-msg" id="bulk-contrib-msg"></div>
-              </div>
-              <div class="collapsible" id="meeting-entry-form" style="border-color:rgba(10,132,255,.3);">
-                <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px;">Meeting Entry &mdash; a different amount for each member</div>
-                <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Type an amount beside each member, or paste lines like <b>SUN-1234, 200</b> (or a name and an amount).</div>
-                <div class="form-row triple">
-                  <div class="field"><label for="me-date">Date *</label><input type="date" id="me-date"/></div>
-                  <div class="field"><label for="me-method">Payment Method *</label><select id="me-method"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option></select></div>
-                  <div class="field"><label for="me-notes">Notes</label><input type="text" id="me-notes" placeholder="Meeting entry"/></div>
-                </div>
-                <div class="field"><label for="me-paste">Paste a list (optional)</label><textarea id="me-paste" rows="3" class="r3-input" style="width:100%" placeholder="SUN-1234, 200&#10;Ama Mensah, 150"></textarea></div>
-                <div class="r3-actions" style="margin:8px 0 10px;"><button type="button" class="btn btn-grey btn-sm" onclick="_mePasteApply()">Fill from pasted list</button><button type="button" class="btn btn-grey btn-sm" onclick="_meClear()">Clear amounts</button></div>
-                <input type="search" id="me-search" class="r3-input" style="width:100%;margin-bottom:8px;" placeholder="Search members" oninput="_meFilter()"/>
-                <div id="me-rows" class="r3-list"></div>
-                <div class="r3-total" id="me-total">0 members &middot; GHS 0.00</div>
-                <label class="r3-check"><input type="checkbox" id="me-dups"/> Record even if the same amount is already saved for that date</label>
-                <div class="form-actions">
-                  <button class="btn btn-green" onclick="submitMeetingEntry(this)">Record Contributions</button>
-                  <button class="btn btn-grey" onclick="toggleForm('meeting-entry-form')">Cancel</button>
-                </div>
-                <div class="form-msg" id="me-msg"></div>
               </div>
               <div class="collapsible" id="add-contrib-form">
                 <div class="form-row triple">
@@ -3019,27 +2994,9 @@
               <div class="sc-header">
                 <div>
                   <h2 class="sc-title">Meeting Attendance</h2>
-                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Mark who came. Absences can add a fine automatically, and members see their own record.</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Past meetings. Tap one to correct who came. Absences can add a fine, and members see their own record.</div>
                 </div>
-                <button class="btn btn-green btn-sm" onclick="newMeeting()">+ New meeting</button>
-              </div>
-              <div class="collapsible" id="att-editor">
-                <div class="form-row triple">
-                  <div class="field"><label for="att-date">Date *</label><input type="date" id="att-date"/></div>
-                  <div class="field"><label for="att-title">Title *</label><input type="text" id="att-title" placeholder="e.g. October general meeting"/></div>
-                  <div class="field"><label for="att-fine">Absence fine (GHS)</label><input type="number" id="att-fine" min="0" step="0.01" placeholder="0 = no fine"/></div>
-                </div>
-                <label class="r3-check"><input type="checkbox" id="att-apply"/> Apply the fine to members marked Absent (they get the usual penalty notice)</label>
-                <div class="r3-actions" style="margin:10px 0;">
-                  <button type="button" class="btn btn-grey btn-sm" onclick="_attMarkAll('Present')">All present</button>
-                  <button type="button" class="btn btn-grey btn-sm" onclick="_attMarkAll('Absent')">All absent</button>
-                </div>
-                <div id="att-members"></div>
-                <div class="form-actions">
-                  <button class="btn btn-green" id="att-save" onclick="saveAttendanceUi()">Save attendance</button>
-                  <button class="btn btn-grey" onclick="document.getElementById('att-editor').classList.remove('open')">Close</button>
-                </div>
-                <div class="form-msg" id="att-msg"></div>
+                <button class="btn btn-green btn-sm" onclick="openGroupEntry({meeting:true})">+ New meeting</button>
               </div>
               <div id="meetings-list"></div>
             </div>
@@ -3120,21 +3077,6 @@
 
           <!-- ── Projected Earnings ── -->
           <div class="tab-pane" id="tab-projectedearnings">
-            <div class="section-card">
-              <div class="sc-header">
-                <h2 class="sc-title">Projected Earnings Settings</h2>
-              </div>
-              <div id="pe-settings-loading"><span class="sk-sr" role="status">Loading</span><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div></div>
-              <div id="pe-settings-body" style="display:none;">
-                <div class="seg-toggle" role="tablist" aria-label="Projected Earnings visibility" style="margin-bottom:10px;">
-                  <button type="button" class="seg-btn" id="pe-mode-btn-ON" onclick="setProjectedEarningsMode('ON')">ON</button>
-                  <button type="button" class="seg-btn" id="pe-mode-btn-OFF" onclick="setProjectedEarningsMode('OFF')">OFF</button>
-                  <button type="button" class="seg-btn" id="pe-mode-btn-AUTO" onclick="setProjectedEarningsMode('AUTO')">AUTO</button>
-                </div>
-              </div>
-              <div id="pe-settings-msg" style="margin-top:10px;font-size:12.5px;"></div>
-            </div>
-
             <div class="section-card">
               <div class="sc-header">
                 <h2 class="sc-title">Projected Earnings Liability</h2>
@@ -3385,10 +3327,56 @@
           </div>
 
           <!-- ── Admins (Full Admins only) ── -->
-          <div class="tab-pane" id="tab-admins">
+          <div class="tab-pane" id="tab-settings">
             <div class="section-card">
+              <div class="sc-header"><h2 class="sc-title">Appearance</h2></div>
+              <div class="seg-toggle" id="st-theme" role="tablist" aria-label="Theme">
+                <button type="button" class="seg-btn" data-m="auto" onclick="setAdminThemeMode('auto')">Auto</button>
+                <button type="button" class="seg-btn" data-m="light" onclick="setAdminThemeMode('light')">Light</button>
+                <button type="button" class="seg-btn" data-m="dark" onclick="setAdminThemeMode('dark')">Dark</button>
+              </div>
+              <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0;">Auto switches between light and dark with your phone's day and night setting.</p>
+            </div>
+
+            <div class="section-card st-admin" style="display:none;">
+              <div class="sc-header"><h2 class="sc-title">Group rules</h2></div>
+              <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">These apply to everyone. Changes take effect straight away and are written to the log.</p>
+              <div class="form-row">
+                <div class="field"><label for="gs-name">Group name</label><input type="text" id="gs-name"/></div>
+                <div class="field"><label for="gs-target">Monthly contribution target (GHS)</label><input type="number" id="gs-target" min="0" step="0.01"/></div>
+              </div>
+              <div class="form-row triple">
+                <div class="field"><label for="gs-limit">Loan limit (% of savings)</label><input type="number" id="gs-limit" min="1" max="100" step="0.1"/></div>
+                <div class="field"><label for="gs-interest">Loan interest (%)</label><input type="number" id="gs-interest" min="0" max="100" step="0.1"/></div>
+                <div class="field"><label for="gs-penalty">Overdue penalty rate (%)</label><input type="number" id="gs-penalty" min="0" max="100" step="0.1"/></div>
+              </div>
+              <div class="form-row triple">
+                <div class="field"><label for="gs-pe-rate">Projected earnings rate (%)</label><input type="number" id="gs-pe-rate" min="0" max="100" step="0.1"/></div>
+                <div class="field"><label for="gs-pe-stop">Earnings stop growing on</label><input type="date" id="gs-pe-stop"/></div>
+              </div>
+              <div class="form-actions"><button class="btn btn-green" id="gs-save" onclick="saveGroupSettingsUi(this)">Save rules</button></div>
+              <div class="form-msg" id="gs-msg"></div>
+            </div>
+
+            <div class="section-card st-admin" style="display:none;">
               <div class="sc-header">
-                <h2 class="sc-title">Admin Tools</h2>
+                <h2 class="sc-title">Member earnings page</h2>
+              </div>
+              <div class="field-note" style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">Choose when members can see their projected earnings: always on, always off, or on a repeating 3-day cycle.</div>
+              <div id="pe-settings-loading"><span class="sk-sr" role="status">Loading</span><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div></div>
+              <div id="pe-settings-body" style="display:none;">
+                <div class="seg-toggle" role="tablist" aria-label="Projected Earnings visibility" style="margin-bottom:10px;">
+                  <button type="button" class="seg-btn" id="pe-mode-btn-ON" onclick="setProjectedEarningsMode('ON')">ON</button>
+                  <button type="button" class="seg-btn" id="pe-mode-btn-OFF" onclick="setProjectedEarningsMode('OFF')">OFF</button>
+                  <button type="button" class="seg-btn" id="pe-mode-btn-AUTO" onclick="setProjectedEarningsMode('AUTO')">AUTO</button>
+                </div>
+              </div>
+              <div id="pe-settings-msg" style="margin-top:10px;font-size:12.5px;"></div>
+            </div>
+
+            <div class="section-card st-admin" style="display:none;">
+              <div class="sc-header">
+                <h2 class="sc-title">Admins &amp; system</h2>
               </div>
 
               <div class="tool-group">
@@ -3825,11 +3813,14 @@ function _themeMode(){
 }
 function toggleTheme(){
   var order=['auto','light','dark'];
-  var next=order[(order.indexOf(_themeMode())+1)%3];
+  setAdminThemeMode(order[(order.indexOf(_themeMode())+1)%3]);
+}
+function setAdminThemeMode(next){
   if(next==='auto'){ document.documentElement.removeAttribute('data-theme'); try{localStorage.removeItem('sn_admin_theme');}catch(e){} }
   else { document.documentElement.setAttribute('data-theme', next); try{localStorage.setItem('sn_admin_theme', next);}catch(e){} }
   _applyThemeChrome(_resolvedTheme());
   toast(next==='auto'?'Theme follows your phone (day and night).':(next==='light'?'Light theme.':'Dark theme.'),'success');
+  document.querySelectorAll('#st-theme .seg-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-m')===next);});
 }
 _applyThemeChrome(_resolvedTheme());
 if(window.matchMedia){
@@ -3870,62 +3861,150 @@ function undoLast(btn){
   });
 }
 
-// Meeting entry (a different amount per member)
-function openMeetingEntry(){
-  if(!document.getElementById('me-date').value)setVal('me-date',new Date().toISOString().slice(0,10));
-  document.getElementById('meeting-entry-form').classList.toggle('open');
-  _meRender();
+// Group entry: contributions and attendance in one form
+var _ge={meetingId:'',rows:[]};
+function _geMembers(){return (D.members||[]).filter(function(m){return String(m.status).toLowerCase()==='active';}).sort(function(a,b){return String(a.name).localeCompare(String(b.name));});}
+function _gePerm(){return {c:hasPerm('BULK_ENTRY'),a:hasPerm('ATTENDANCE')};}
+function openGroupEntry(opt){
+  opt=opt||{};var pm=_gePerm();
+  if(!pm.c&&!pm.a){toast('You need the Bulk Entry or Attendance permission for this.','error');return;}
+  _ge.meetingId=opt.meetingId||'';
+  _ge.rows=_geMembers().map(function(m){return {memberId:m.memberId,name:m.name,amount:'',status:'Present',penaltyId:''};});
+  setVal('ge-date',opt.date||new Date().toISOString().slice(0,10));setVal('ge-title-in',opt.title||'');setVal('ge-fine',opt.fine||'');
+  setVal('ge-notes','');setVal('ge-same','');setVal('ge-paste','');setVal('ge-search','');
+  ['ge-apply','ge-dups'].forEach(function(id){document.getElementById(id).checked=false;});
+  document.getElementById('ge-paste-wrap').classList.remove('open');
+  var meetOn=!!(opt.meeting||opt.meetingId)&&pm.a, contribOn=!meetOn&&pm.c;
+  document.getElementById('ge-do-contrib').checked=contribOn;document.getElementById('ge-do-meet').checked=meetOn;
+  document.getElementById('ge-lbl-c').classList.toggle('ge-hide',!pm.c);document.getElementById('ge-lbl-m').classList.toggle('ge-hide',!pm.a);
+  clearMsg('ge-msg');_geSync();
+  document.getElementById('ge-back').classList.add('show');
+  if(opt.meetingId){
+    document.getElementById('ge-rows').innerHTML=_skeletonRows(4);
+    google.script.run.withSuccessHandler(function(res){
+      if(!res||!res.success){showMsg('ge-msg',(res&&res.error)||'Could not load.','error');_geRender();return;}
+      var by={};res.members.forEach(function(r){by[r.memberId]=r;});
+      _ge.rows.forEach(function(r){var x=by[r.memberId];if(x){r.status=x.status;r.penaltyId=x.penaltyId||'';}});
+      _geRender();
+    }).withFailureHandler(function(){showMsg('ge-msg','Connection error.','error');_geRender();}).getMeetingAttendance(currentAdminSessionToken,opt.meetingId);
+  }
 }
-function _meMembers(){return (D.members||[]).filter(function(m){return String(m.status).toLowerCase()==='active';}).sort(function(a,b){return String(a.name).localeCompare(String(b.name));});}
-function _meRender(){
-  var box=document.getElementById('me-rows');if(!box)return;
-  var keep={};box.querySelectorAll('input[data-mid]').forEach(function(i){if(i.value)keep[i.getAttribute('data-mid')]=i.value;});
-  box.innerHTML=_meMembers().map(function(m){
-    return '<div class="r3-row" data-name="'+esc((m.name+' '+m.memberId).toLowerCase())+'"><div class="r3-who">'+esc(m.name)+'<small>'+esc(m.memberId)+'</small></div><input type="number" class="r3-input" min="0" step="0.01" inputmode="decimal" placeholder="0.00" data-mid="'+esc(m.memberId)+'" value="'+esc(keep[m.memberId]||'')+'" oninput="_meTotal()"/></div>';
-  }).join('')||'<div class="at-empty" style="margin:10px">No active members.</div>';
-  _meTotal();
+function closeGroupEntry(){document.getElementById('ge-back').classList.remove('show');}
+function _geOn(){return {c:document.getElementById('ge-do-contrib').checked,m:document.getElementById('ge-do-meet').checked};}
+function _geSync(){
+  var on=_geOn();
+  document.querySelectorAll('#ge-back .ge-c').forEach(function(e){e.classList.toggle('ge-hide',!on.c);});
+  document.querySelectorAll('#ge-back .ge-m').forEach(function(e){e.classList.toggle('ge-hide',!on.m);});
+  _geRender();
 }
-function _meFilter(){var q=val('me-search').toLowerCase();document.querySelectorAll('#me-rows .r3-row').forEach(function(r){r.style.display=r.getAttribute('data-name').indexOf(q)===-1?'none':'';});}
-function _meTotal(){
-  var n=0,t=0;document.querySelectorAll('#me-rows input[data-mid]').forEach(function(i){var v=parseFloat(i.value);if(v>0){n++;t+=v;}});
-  document.getElementById('me-total').innerHTML=n+' member'+(n===1?'':'s')+' &middot; '+_fmt(t);
+function _geRender(){
+  var box=document.getElementById('ge-rows');if(!box)return;
+  var on=_geOn(),q=val('ge-search').toLowerCase(),top=box.scrollTop;
+  var o=[['Present',''],['Late',''],['Excused','exc'],['Absent','abs']];
+  box.innerHTML=_ge.rows.map(function(r,i){
+    if(q&&(r.name+' '+r.memberId).toLowerCase().indexOf(q)===-1)return '';
+    return '<div class="r3-row"><div class="r3-who">'+esc(r.name)+'<small>'+esc(r.memberId)+(r.penaltyId?' &middot; fined '+esc(r.penaltyId):'')+'</small></div>'
+      +(on.c?'<input type="number" class="r3-input" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="'+esc(r.amount)+'" oninput="_ge.rows['+i+'].amount=this.value;_geTotal()"/>':'')
+      +(on.m?'<div class="seg4">'+o.map(function(x){return '<button type="button" class="'+(r.status===x[0]?'on ':'')+x[1]+'" onclick="_geSet('+i+',\''+x[0]+'\')">'+x[0]+'</button>';}).join('')+'</div>':'')
+      +'</div>';
+  }).join('')||'<div class="at-empty" style="margin:10px">No members found.</div>';
+  box.scrollTop=top;_geTotal();
 }
-function _meClear(){document.querySelectorAll('#me-rows input[data-mid]').forEach(function(i){i.value='';});_meTotal();}
-function _mePasteApply(){
-  var lines=val('me-paste').split(/\r?\n/),ms=_meMembers(),miss=[],hit=0;
+function _geTotal(){
+  var on=_geOn(),n=0,t=0,parts=[];
+  _ge.rows.forEach(function(r){var v=parseFloat(r.amount);if(v>0){n++;t+=v;}});
+  if(on.c)parts.push(n+' contribution'+(n===1?'':'s')+' &middot; '+_fmt(t));
+  if(on.m){var c={};_ge.rows.forEach(function(r){c[r.status]=(c[r.status]||0)+1;});parts.push((c.Present||0)+' present &middot; '+(c.Late||0)+' late &middot; '+(c.Excused||0)+' excused &middot; '+(c.Absent||0)+' absent');}
+  document.getElementById('ge-total').innerHTML=parts.join('<br>');
+}
+function _geSet(i,st){_ge.rows[i].status=st;_geRender();}
+function _geMarkAll(st){_ge.rows.forEach(function(r){r.status=st;});_geRender();}
+function _geClear(){_ge.rows.forEach(function(r){r.amount='';});_geRender();}
+function _geApplySame(){
+  var v=parseFloat(val('ge-same'));if(!(v>0)){showMsg('ge-msg','Type the amount to fill first.','error');return;}
+  var on=_geOn(),n=0;
+  _ge.rows.forEach(function(r){if(on.m&&(r.status==='Absent'||r.status==='Excused'))return;r.amount=String(v);n++;});
+  _geRender();showMsg('ge-msg',n+' filled'+(on.m?' (absent and excused skipped)':'')+'.','success');
+}
+function _gePasteApply(){
+  var lines=val('ge-paste').split(/\r?\n/),miss=[],hit=0;
   lines.forEach(function(line){
     line=line.trim();if(!line)return;
     var mm=line.match(/^(.*?)[,\t;:=\s]+(\d+(?:\.\d+)?)\s*$/);
     if(!mm){miss.push(line);return;}
     var key=mm[1].trim().toLowerCase(),amt=mm[2];
-    var found=ms.filter(function(m){return m.memberId.toLowerCase()===key;})[0]||ms.filter(function(m){return String(m.name).toLowerCase()===key;})[0]||(function(){var c=ms.filter(function(m){return String(m.name).toLowerCase().indexOf(key)!==-1;});return c.length===1?c[0]:null;})();
+    var found=_ge.rows.filter(function(m){return m.memberId.toLowerCase()===key;})[0]||_ge.rows.filter(function(m){return String(m.name).toLowerCase()===key;})[0]||(function(){var c=_ge.rows.filter(function(m){return String(m.name).toLowerCase().indexOf(key)!==-1;});return c.length===1?c[0]:null;})();
     if(!found){miss.push(line);return;}
-    var inp=document.querySelector('#me-rows input[data-mid="'+found.memberId+'"]');if(inp){inp.value=amt;hit++;}
+    found.amount=amt;hit++;
   });
-  _meTotal();
-  showMsg('me-msg',hit+' filled'+(miss.length?'. Could not match: '+miss.join(' | '):'.'),miss.length?'error':'success');
+  _geRender();
+  showMsg('ge-msg',hit+' filled'+(miss.length?'. Could not match: '+miss.join(' | '):'.'),miss.length?'error':'success');
 }
-function submitMeetingEntry(btn){
-  var date=val('me-date');
-  if(!date){showMsg('me-msg','Pick the date.','error');return;}
-  if(_isFutureDate(date)){showMsg('me-msg','The date cannot be in the future.','error');return;}
-  var rows=[];document.querySelectorAll('#me-rows input[data-mid]').forEach(function(i){var v=parseFloat(i.value);if(v>0)rows.push({memberId:i.getAttribute('data-mid'),amount:v});});
-  if(!rows.length){showMsg('me-msg','Enter an amount for at least one member.','error');return;}
-  var total=rows.reduce(function(a,r){return a+r.amount;},0);
-  showConfirm('Record '+rows.length+' contribution'+(rows.length===1?'':'s')+' totalling '+_fmt(total)+'? Each member will get their usual receipt.',function(){
-    btn.disabled=true;btn.textContent='Recording…';
+function submitGroupEntry(btn){
+  var on=_geOn(),date=val('ge-date'),title=val('ge-title-in').trim();
+  if(!date){showMsg('ge-msg','Pick the date.','error');return;}
+  if(_isFutureDate(date)){showMsg('ge-msg','The date cannot be in the future.','error');return;}
+  if(!on.c&&!on.m){showMsg('ge-msg','Tick what you want to record.','error');return;}
+  var rows=on.c?_ge.rows.filter(function(r){return parseFloat(r.amount)>0;}).map(function(r){return {memberId:r.memberId,amount:parseFloat(r.amount)};}):[];
+  if(on.c&&!rows.length&&!on.m){showMsg('ge-msg','Enter an amount for at least one member.','error');return;}
+  var fine=parseFloat(val('ge-fine'))||0,apply=on.m&&document.getElementById('ge-apply').checked;
+  if(on.m&&!title){showMsg('ge-msg','Give the meeting a title.','error');return;}
+  if(apply&&fine<=0){showMsg('ge-msg','Enter the fine amount to apply fines.','error');return;}
+  var absent=on.m?_ge.rows.filter(function(r){return r.status==='Absent'&&!r.penaltyId;}).length:0;
+  var total=rows.reduce(function(a,r){return a+r.amount;},0),bits=[];
+  if(rows.length)bits.push('record '+rows.length+' contribution'+(rows.length===1?'':'s')+' totalling '+_fmt(total));
+  if(on.m)bits.push('save attendance for '+_ge.rows.length+' members'+(apply&&absent?' and fine '+absent+' absent member'+(absent===1?'':'s')+' '+_fmt(fine)+' each':''));
+  showConfirm('Ready to '+bits.join(' and ')+'?',function(){
+    btn.disabled=true;btn.textContent='Saving…';
+    var msgs=[],bad=false,changed=false;
+    function done(){btn.disabled=false;btn.textContent='Save';showMsg('ge-msg',msgs.join(' '),bad?'error':'success');if(changed)refreshDashboard();if(on.m)loadMeetings();}
+    function fail(){bad=true;msgs.push('Connection error.');done();}
+    function attendance(){
+      if(!on.m){done();return;}
+      google.script.run.withSuccessHandler(function(r){
+        if(r&&r.sessionExpired){_handleAdminSessionExpired();return;}
+        if(!r||!r.success){bad=true;msgs.push((r&&r.error)||'Attendance failed.');}
+        else{_ge.meetingId=r.meetingId;msgs.push('Attendance saved.'+(r.penaltiesApplied?' '+r.penaltiesApplied+' fine(s) applied.':'')+(r.penaltyNote?' Fines not applied: '+r.penaltyNote:''));if(r.penaltyNote)bad=true;if(r.penaltiesApplied)changed=true;}
+        done();
+      }).withFailureHandler(fail).saveAttendance(currentAdminSessionToken,{meetingId:_ge.meetingId,date:date,title:title,fine:fine,applyPenalties:apply,entries:_ge.rows.map(function(r){return {memberId:r.memberId,status:r.status};})});
+    }
+    if(!rows.length){attendance();return;}
     google.script.run.withSuccessHandler(function(res){
-      btn.disabled=false;btn.textContent='Record Contributions';
       if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
-      if(!res||!res.success){showMsg('me-msg',(res&&res.error)||'Failed.','error');return;}
+      if(!res||!res.success){bad=true;msgs.push((res&&res.error)||'Contributions failed.');done();return;}
       var m='Recorded '+res.recorded+' ('+_fmt(res.total)+').';
       if(res.skipped.length)m+=' Skipped as duplicates: '+res.skipped.join(', ')+'.';
       if(res.errors.length)m+=' Problems: '+res.errors.join('; ');
-      showMsg('me-msg',m,(res.errors.length||res.skipped.length)?'error':'success');
-      if(res.recorded){_meClear();refreshDashboard();}
-    }).withFailureHandler(function(){btn.disabled=false;btn.textContent='Record Contributions';showMsg('me-msg','Connection error.','error');})
-    .recordContributionList(currentAdminSessionToken,{date:date,paymentMethod:val('me-method'),notes:val('me-notes'),rows:rows,allowDuplicates:document.getElementById('me-dups').checked});
+      msgs.push(m);if(res.errors.length||res.skipped.length)bad=true;
+      if(res.recorded){changed=true;_ge.rows.forEach(function(r){r.amount='';});_geRender();}
+      attendance();
+    }).withFailureHandler(fail).recordContributionList(currentAdminSessionToken,{date:date,paymentMethod:val('ge-method'),notes:val('ge-notes'),rows:rows,allowDuplicates:document.getElementById('ge-dups').checked});
   });
+}
+
+// ── Settings hub ──────────────────────────────────────────────────────────
+var _GS_FIELDS={'Group Name':'gs-name','Monthly Contribution Target':'gs-target','Loan Limit %':'gs-limit','Interest Rate Default %':'gs-interest','Penalty Rate %':'gs-penalty','Projected Earnings Rate %':'gs-pe-rate','Projected Earnings Stop Date':'gs-pe-stop'};
+function loadSettingsHub(){
+  document.querySelectorAll('#st-theme .seg-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-m')===_themeMode());});
+  var adm=hasPerm('ADMIN_MANAGEMENT');
+  document.querySelectorAll('#tab-settings .st-admin').forEach(function(e){e.style.display=adm?'':'none';});
+  if(!adm)return;
+  loadProjectedEarningsSettings();
+  google.script.run.withSuccessHandler(function(res){
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(!res||!res.success){showMsg('gs-msg',(res&&res.error)||'Could not load settings.','error');return;}
+    Object.keys(_GS_FIELDS).forEach(function(k){setVal(_GS_FIELDS[k],res.values[k]==null?'':res.values[k]);});
+  }).withFailureHandler(function(){showMsg('gs-msg','Connection error.','error');}).getGroupSettings(currentAdminSessionToken);
+}
+function saveGroupSettingsUi(btn){
+  var v={};Object.keys(_GS_FIELDS).forEach(function(k){v[k]=val(_GS_FIELDS[k]);});
+  btn.disabled=true;btn.textContent='Saving…';
+  google.script.run.withSuccessHandler(function(res){
+    btn.disabled=false;btn.textContent='Save rules';
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(!res||!res.success){showMsg('gs-msg',(res&&res.error)||'Could not save.','error');return;}
+    showMsg('gs-msg',res.changed?('Saved '+res.changed+' change'+(res.changed===1?'':'s')+'.'):'Nothing changed.','success');
+  }).withFailureHandler(function(){btn.disabled=false;btn.textContent='Save rules';showMsg('gs-msg','Connection error.','error');}).saveGroupSettings(currentAdminSessionToken,v);
 }
 
 // Member activity trail
@@ -3945,16 +4024,12 @@ function _loadTrail(memberId){
   }).withFailureHandler(function(){box.innerHTML='<div class="md-empty">Connection error.</div>';}).getMemberTrail(currentAdminSessionToken,memberId);
 }
 
-// Quick actions: press and hold a member
-var _qaTimer=null,_qaSuppress=false,_qaX=0,_qaY=0;
-function _qaMemberFromEl(el){
-  var row=el.closest('[onclick*="openMemberDetail"]');if(!row)return '';
-  var m=(row.getAttribute('onclick')||'').match(/openMemberDetail\('([^']+)'/);return m?m[1].replace(/\\'/g,"'"):'';
-}
+// Quick actions: the ⋮ button on each member
+function _kebab(m){return '<button type="button" class="qa-kebab" aria-label="Actions for '+esc(m.name)+'" onclick="event.stopPropagation();openQuickActions(\''+escJs(m.memberId)+'\')"><span class="material-symbols-rounded" aria-hidden="true">more_vert</span></button>';}
 function openQuickActions(memberId){
   var m=(D.members||[]).find(function(x){return x.memberId===memberId;});if(!m)return;
   var ph=String(m.phone||'').replace(/\D/g,'').replace(/^233/,'').replace(/^0/,'');
-  function btn(icon,label,attrs){return '<'+(attrs.indexOf('href')===0?'a':'button')+' class="qa-btn" '+attrs+'><span class="material-symbols-rounded" aria-hidden="true">'+icon+'</span>'+label+'</'+(attrs.indexOf('href')===0?'a':'button')+'>';}
+  function btn(icon,label,attrs){var tag=attrs.indexOf('href')===0?'a':'button';return '<'+tag+' class="qa-btn" '+attrs+'><span class="material-symbols-rounded" aria-hidden="true">'+icon+'</span>'+label+'</'+tag+'>';}
   var h='<div class="qa-name">'+esc(m.name)+' <span style="color:var(--muted);font-weight:500;font-size:12px;">'+esc(m.memberId)+'</span></div>';
   if(ph){h+=btn('call','Call','href="tel:+233'+ph+'"');h+=btn('chat','WhatsApp','href="https://wa.me/233'+ph+'" target="_blank" rel="noopener"');}
   h+=btn('savings','Record contribution','type="button" onclick="_qaContribute(\''+escJs(memberId)+'\')"');
@@ -3962,25 +4037,9 @@ function openQuickActions(memberId){
   if(hasPerm('REPORTS'))h+=btn('timeline','Activity trail','type="button" onclick="_qaClose();openMemberDetail(\''+escJs(memberId)+'\');setTimeout(function(){toggleMemberDetailSection(\'trail\');},50)"');
   document.getElementById('qa-sheet-body').innerHTML=h;
   document.getElementById('qa-back').classList.add('show');
-  try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}
 }
 function _qaClose(){document.getElementById('qa-back').classList.remove('show');}
 function _qaContribute(id){_qaClose();switchAdminTab('contributions');var f=document.getElementById('add-contrib-form');if(f)f.classList.add('open');setVal('c-member',id);var a=document.getElementById('c-amount');if(a)a.focus();}
-(function(){
-  function down(e){
-    var t=e.target;if(!t.closest||t.closest('button,a,input,select'))return;
-    var id=_qaMemberFromEl(t);if(!id)return;
-    _qaX=e.clientX;_qaY=e.clientY;clearTimeout(_qaTimer);
-    _qaTimer=setTimeout(function(){_qaSuppress=true;openQuickActions(id);},550);
-  }
-  function cancel(){clearTimeout(_qaTimer);}
-  document.addEventListener('pointerdown',down,true);
-  document.addEventListener('pointerup',cancel,true);
-  document.addEventListener('pointercancel',cancel,true);
-  document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-_qaX)>8||Math.abs(e.clientY-_qaY)>8)cancel();},true);
-  document.addEventListener('click',function(e){if(_qaSuppress){_qaSuppress=false;e.stopPropagation();e.preventDefault();}},true);
-  document.addEventListener('contextmenu',function(e){if(e.target.closest&&_qaMemberFromEl(e.target)&&('ontouchstart' in window))e.preventDefault();});
-})();
 
 // Monthly summary
 function _sumMonthParts(){var v=val('sum-month');if(!v){var n=new Date();v=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');setVal('sum-month',v);}var p=v.split('-');return {y:parseInt(p[0],10),m:parseInt(p[1],10)};}
@@ -4018,7 +4077,6 @@ function downloadSummaryPdf(){
 }
 
 // Attendance
-var _attMeetingId='',_attRows=[];
 function loadMeetings(){
   var box=document.getElementById('meetings-list');if(!box)return;
   box.innerHTML=_skeletonRows(4);
@@ -4028,54 +4086,12 @@ function loadMeetings(){
     if(!res.meetings.length){box.innerHTML='<div class="at-empty">No meetings recorded yet. Tap "New meeting" to start.</div>';return;}
     box.innerHTML=res.meetings.map(function(m){
       var c=m.counts;
-      return '<div class="at-card" style="cursor:pointer" onclick="openMeeting(\''+escJs(m.meetingId)+'\',\''+escJs(m.date)+'\',\''+escJs(m.title)+'\','+m.fine+')"><div class="at-top"><div><div class="at-name">'+esc(m.title)+'</div><div class="at-sub">'+esc(m.dateLabel)+' &middot; '+esc(m.meetingId)+(m.fine?' &middot; fine '+_fmt(m.fine):'')+'</div></div>'
+      return '<div class="at-card" style="cursor:pointer" onclick="openGroupEntry({meetingId:\''+escJs(m.meetingId)+'\',date:\''+escJs(m.date)+'\',title:\''+escJs(m.title)+'\',fine:'+m.fine+'})"><div class="at-top"><div><div class="at-name">'+esc(m.title)+'</div><div class="at-sub">'+esc(m.dateLabel)+' &middot; '+esc(m.meetingId)+(m.fine?' &middot; fine '+_fmt(m.fine):'')+'</div></div>'
         +'<div class="at-total">'+(c.Present+c.Late)+'<small>came</small></div></div>'
         +'<div class="at-sub" style="margin-top:8px;">Present '+c.Present+' &middot; Late '+c.Late+' &middot; Excused '+c.Excused+' &middot; Absent '+c.Absent+'</div></div>';
     }).join('');
   }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getMeetings(currentAdminSessionToken);
 }
-function newMeeting(){
-  _attMeetingId='';setVal('att-date',new Date().toISOString().slice(0,10));setVal('att-title','');setVal('att-fine','');document.getElementById('att-apply').checked=false;
-  _attRows=_meMembers().map(function(m){return {memberId:m.memberId,name:m.name,status:'Present',penaltyId:''};});
-  _attRender();document.getElementById('att-editor').classList.add('open');clearMsg('att-msg');
-}
-function openMeeting(id,date,title,fine){
-  _attMeetingId=id;setVal('att-date',date);setVal('att-title',title);setVal('att-fine',fine||'');document.getElementById('att-apply').checked=false;clearMsg('att-msg');
-  document.getElementById('att-members').innerHTML=_skeletonRows(4);document.getElementById('att-editor').classList.add('open');
-  google.script.run.withSuccessHandler(function(res){
-    if(!res||!res.success){showMsg('att-msg',(res&&res.error)||'Could not load.','error');return;}
-    _attRows=res.members;_attRender();
-  }).withFailureHandler(function(){showMsg('att-msg','Connection error.','error');}).getMeetingAttendance(currentAdminSessionToken,id);
-}
-function _attRender(){
-  document.getElementById('att-members').innerHTML='<div class="r3-list">'+_attRows.map(function(r,i){
-    var o=[['Present',''],['Late',''],['Excused','exc'],['Absent','abs']];
-    return '<div class="r3-row"><div class="r3-who">'+esc(r.name)+'<small>'+esc(r.memberId)+(r.penaltyId?' &middot; fined '+esc(r.penaltyId):'')+'</small></div><div class="seg4">'
-      +o.map(function(x){return '<button type="button" class="'+(r.status===x[0]?'on ':'')+x[1]+'" onclick="_attSet('+i+',\''+x[0]+'\')">'+x[0]+'</button>';}).join('')+'</div></div>';
-  }).join('')+'</div>';
-}
-function _attSet(i,st){_attRows[i].status=st;_attRender();}
-function _attMarkAll(st){_attRows.forEach(function(r){r.status=st;});_attRender();}
-function saveAttendanceUi(){
-  var date=val('att-date'),title=val('att-title').trim();
-  if(!date||!title){showMsg('att-msg','Date and title are required.','error');return;}
-  var apply=document.getElementById('att-apply').checked,fine=parseFloat(val('att-fine'))||0;
-  if(apply&&fine<=0){showMsg('att-msg','Enter the fine amount to apply fines.','error');return;}
-  var absent=_attRows.filter(function(r){return r.status==='Absent'&&!r.penaltyId;}).length;
-  function go(){
-    var btn=document.getElementById('att-save');btn.disabled=true;btn.textContent='Saving…';
-    google.script.run.withSuccessHandler(function(res){
-      btn.disabled=false;btn.textContent='Save attendance';
-      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
-      if(!res||!res.success){showMsg('att-msg',(res&&res.error)||'Failed.','error');return;}
-      var m='Saved.'+(res.penaltiesApplied?' '+res.penaltiesApplied+' fine(s) applied.':'')+(res.penaltyNote?' Fines not applied: '+res.penaltyNote:'');
-      showMsg('att-msg',m,res.penaltyNote?'error':'success');_attMeetingId=res.meetingId;loadMeetings();if(res.penaltiesApplied)refreshDashboard();
-    }).withFailureHandler(function(){btn.disabled=false;btn.textContent='Save attendance';showMsg('att-msg','Connection error.','error');})
-    .saveAttendance(currentAdminSessionToken,{meetingId:_attMeetingId,date:date,title:title,fine:fine,applyPenalties:apply,entries:_attRows.map(function(r){return {memberId:r.memberId,status:r.status};})});
-  }
-  if(apply&&absent)showConfirm('Fine '+absent+' absent member'+(absent===1?'':'s')+' '+_fmt(fine)+' each? They will each get a penalty notice.',go);else go();
-}
-
 // Dividends
 function loadDividends(){
   var box=document.getElementById('dividends-body'),sel=document.getElementById('div-year');if(!box)return;
@@ -4221,10 +4237,9 @@ var _SORTFN={
 };
 function _sortHTML(tk){
   var o=_SORTS[tk];if(!o)return '';
-  var hint=(tk==='members')?'<div class="qa-hint">Tip: press and hold a member for quick actions.</div>':'';
   var cur=_sortBy[tk]||'';
   return '<div class="sortbar"><label>Sort by</label><select onchange="_setSort(\''+tk+'\',this.value)" aria-label="Sort"><option value="">Default</option>'
-    +o.map(function(x){return '<option value="'+x[0]+'"'+(cur===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></div>'+hint;
+    +o.map(function(x){return '<option value="'+x[0]+'"'+(cur===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></div>';
 }
 function _setSort(tk,v){_sortBy[tk]=v;_pages[tk]=1;if(_dataRenderers[tk])_dataRenderers[tk]();}
 function _applySort(tk,rows){
@@ -4269,7 +4284,7 @@ window.onload=function(){
   var firstDay=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);
   ['filter-from','stmt-from'].forEach(function(id){setVal(id,firstDay);});
   ['filter-to','stmt-to'].forEach(function(id){setVal(id,today);});
-  ['c-date','l-date','r-date','m-joindate','p-date','bc-date','l-nm-date','r-nm-date'].forEach(function(id){setVal(id,today);});
+  ['c-date','l-date','r-date','m-joindate','p-date','l-nm-date','r-nm-date'].forEach(function(id){setVal(id,today);});
   setVal('cashout-year',new Date().getFullYear());
   document.getElementById('chart-year').textContent=new Date().getFullYear();
   document.addEventListener('scroll', function(){
@@ -4294,10 +4309,6 @@ function submitPin(){
         currentAdminPermissions=res.adminPermissions||{};
       try{ applyPermissionsToUi(); }catch(e){}
         currentAdminSessionToken=res.sessionToken||'';
-        var navAdm=document.getElementById('nav-tab-admins'), navAdmM=document.getElementById('nav-tab-admins-mobile');
-        var showAdminsTab=!!(currentAdminPermissions&&currentAdminPermissions.ADMIN_MANAGEMENT);
-        if(navAdm)navAdm.style.display=showAdminsTab?'':'none';
-        if(navAdmM)navAdmM.style.display=showAdminsTab?'':'none';
         _currentGreeting=_randomGreeting(currentAdminName?currentAdminName.split(' ')[0]:'');
         document.getElementById('pin-screen').classList.remove('show');
         document.getElementById('app').classList.add('ready');
@@ -4683,7 +4694,7 @@ function renderMembersTab(){
   if(!rows.length){
     html='<div style="text-align:center;padding:32px;color:var(--muted)">'+(D.members.length?_noMatchHTML(_tk):'No members yet. <span style="color:var(--blue-2);cursor:pointer;font-weight:600;" onclick="toggleForm(\'add-member-form\')">+ Add your first member</span>')+'</div>';
   } else {
-    html='<table><thead><tr><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Status</th><th scope="col">Contributions</th><th scope="col">Loan Balance</th></tr></thead><tbody>';
+    html='<table><thead><tr><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Status</th><th scope="col">Contributions</th><th scope="col">Loan Balance</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>';
     _pgRows.forEach(function(m){
       html+='<tr class="clickable-row" onclick="openMemberDetail(\''+escJs(m.memberId)+'\')">'
         +'<td class="id-cell">'+esc(m.memberId)+'</td>'
@@ -4692,12 +4703,13 @@ function renderMembersTab(){
         +'<td>'+badge(m.status)+'</td>'
         +'<td class="amount-pos">'+_fmt(m.totalContributions)+'</td>'
         +'<td class="amount-neg">'+_fmt(m.loanBalance)+'</td>'
+        +'<td>'+_kebab(m)+'</td>'
         +'</tr>';
     });
     html+='</tbody></table>';
     html+='<div class="cardList">'+_pgRows.map(function(m){
       return '<div class="recordCard" role="button" tabindex="0" onclick="openMemberDetail(\''+escJs(m.memberId)+'\')" onkeypress="if(event.key===\'Enter\')openMemberDetail(\''+escJs(m.memberId)+'\')">'
-        +'<div class="rcTop"><span class="rcTitle">'+esc(m.name)+'</span>'+badge(m.status)+'</div>'
+        +'<div class="rcTop"><span class="rcTitle">'+esc(m.name)+'</span>'+badge(m.status)+_kebab(m)+'</div>'
         +'<div class="rcSub">'+esc(m.phone)+' · <span class="mono">'+esc(m.memberId)+'</span></div>'
         +'<div class="rcRow"><span>Contributions</span><b>'+_fmt(m.totalContributions)+'</b></div>'
         +'<div class="rcRow"><span>Loan Balance</span><b>'+_fmt(m.loanBalance)+'</b></div>'
@@ -4874,13 +4886,6 @@ function generateAdminStatement(){
     .generateMemberStatementAdmin(currentAdminSessionToken,memberId,from,to);
 }
 
-function toggleGenericRow(key, prefix){
-  var header=document.getElementById(prefix+'row-'+key);
-  var panel=document.getElementById(prefix+'panel-'+key);
-  if(!header||!panel)return;
-  var open=panel.classList.toggle('open');
-  header.setAttribute('aria-expanded',open?'true':'false');
-}
 function renderContributionsTab(){
   var _cKey=function(c){return c.voided?'Voided':c.paymentMethod;};
   var _allC=_visible(D.contributions);
@@ -4946,24 +4951,6 @@ function submitContribution(){
     .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Save Contribution';if(res.success){showMsg('add-contrib-msg','Recorded: '+res.contributionId,'success');['c-amount','c-notes'].forEach(function(id){document.getElementById(id).value='';});refreshDashboard();}else if(res.duplicate){_askDuplicate(res.error,btn,submitContribution,'add-contrib-msg');}else showMsg('add-contrib-msg',res.error,'error');})
     .withFailureHandler(function(){btn.disabled=false;btn.textContent='Save Contribution';showMsg('add-contrib-msg','Connection error.','error');})
     .recordContribution(currentAdminSessionToken,{memberId:memberId,memberName:memberName,date:date,amount:amount,paymentMethod:val('c-method'),notes:val('c-notes'),confirmDuplicate:_takeDup()});
-}
-
-function toggleAllBulkMembers(){
-  var boxes=document.querySelectorAll('#bulk-member-checkboxes input[type=checkbox]');
-  var anyUnchecked=Array.from(boxes).some(function(b){return !b.checked;});
-  boxes.forEach(function(b){b.checked=anyUnchecked;});
-}
-
-function submitBulkContribution(){
-  var date=val('bc-date'),amount=val('bc-amount');
-  if(!date||!amount||parseFloat(amount)<=0){showMsg('bulk-contrib-msg','Date and amount are required.','error');return;}
-  var checked=Array.from(document.querySelectorAll('#bulk-member-checkboxes input[type=checkbox]:checked')).map(function(b){return b.value;});
-  if(!checked.length){showMsg('bulk-contrib-msg','Please select at least one member.','error');return;}
-  var btn=event.target;btn.disabled=true;btn.textContent='Recording…';
-  google.script.run
-    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Record for Selected Members';if(res.success){var msg='Recorded for '+res.recorded+' members.';if(res.errors.length)msg+=' Errors: '+res.errors.join('; ');showMsg('bulk-contrib-msg',msg,res.errors.length?'error':'success');refreshDashboard();}else showMsg('bulk-contrib-msg',res.error,'error');})
-    .withFailureHandler(function(){btn.disabled=false;btn.textContent='Record for Selected Members';showMsg('bulk-contrib-msg','Connection error.','error');})
-    .recordBulkContribution(currentAdminSessionToken,{memberIds:checked,amount:amount,date:date,paymentMethod:val('bc-method'),notes:val('bc-cnotes')});
 }
 
 function renderLoansTab(){
@@ -6426,9 +6413,6 @@ function markDistributed(year){
 
 function _handleAdminSessionExpired(){
   D=null; pinAttempts=0; currentAdminName=''; currentAdminPermissions=null; currentAdminSessionToken=''; _currentGreeting='';
-  var navAdm=document.getElementById('nav-tab-admins'), navAdmM=document.getElementById('nav-tab-admins-mobile');
-  if(navAdm)navAdm.style.display='none';
-  if(navAdmM)navAdmM.style.display='none';
   document.getElementById('app').classList.remove('ready');
   document.getElementById('dash-content').style.display='none';
   document.getElementById('dash-loading').style.display='none';
@@ -6444,9 +6428,6 @@ function adminLogout(){
   showConfirm('Confirm to Lock the Admin Dashboard?', function(){
     if(currentAdminSessionToken){ try{ google.script.run.endAdminSession(currentAdminSessionToken); }catch(e){} }
     D=null; pinAttempts=0; currentAdminName=''; currentAdminPermissions=null; currentAdminSessionToken=''; _currentGreeting='';
-    var navAdm=document.getElementById('nav-tab-admins'), navAdmM=document.getElementById('nav-tab-admins-mobile');
-    if(navAdm)navAdm.style.display='none';
-    if(navAdmM)navAdmM.style.display='none';
     document.getElementById('app').classList.remove('ready');
     document.getElementById('dash-content').style.display='none';
     document.getElementById('dash-loading').style.display='flex';
@@ -6600,25 +6581,6 @@ function loadProjectedEarningsLiabilityReport(){
     })
     .getProjectedEarningsLiabilityReport(currentAdminSessionToken);
 }
-function _renderPeLiabilityBars(trend){
-  var bars = document.getElementById('pe-liab-bars');
-  var labels = document.getElementById('pe-liab-bar-labels'); if(labels) labels.innerHTML = '';
-  if(!trend || !trend.length){ bars.innerHTML = ''; return; }
-  var max = Math.max.apply(null, trend.map(function(t){ return t.total; }).concat([0.01]));
-  // One row per month: label, proportional bar, amount. Rows stack, so nothing can run off the screen.
-  bars.innerHTML = trend.map(function(t){
-    var pct = t.total > 0 ? Math.max(2, (t.total / max) * 100) : 0;
-    return '<div class="gr-row" role="listitem">'
-      + '<span class="gr-lbl">' + esc(t.label) + '</span>'
-      + '<span class="gr-track"><i class="gr-bar" data-w="' + pct + '"></i></span>'
-      + '<span class="gr-val">' + _fmt(t.total) + '</span>'
-    + '</div>';
-  }).join('');
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){
-    bars.querySelectorAll('.gr-bar').forEach(function(b){ b.style.width = b.getAttribute('data-w') + '%'; });
-  }); });
-}
-
 function checkMemberLockout(){
   var id = val('lockout-member-id').trim().toUpperCase();
   var msgEl = document.getElementById('member-lockout-msg');
@@ -6779,8 +6741,6 @@ function populateMemberDropdowns(){
   });
   var gSel=document.getElementById('l-guarantor');
   if(gSel)gSel.innerHTML='<option value="">— Select guarantor —</option>'+active.map(function(m){return '<option value="'+esc(m.memberId)+'" data-name="'+esc(m.name)+'">'+esc(m.name)+' ('+esc(m.memberId)+')</option>';}).join('');
-  var grid=document.getElementById('bulk-member-checkboxes');
-  if(grid)grid.innerHTML=active.map(function(m){return '<label class="member-check-item"><input type="checkbox" value="'+esc(m.memberId)+'"/> '+esc(m.name)+'</label>';}).join('');
   var stmtSel=document.getElementById('stmt-member');
   if(stmtSel)stmtSel.innerHTML='<option value="">Select a member…</option>'+(D.members||[]).map(function(m){return '<option value="'+esc(m.memberId)+'" data-name="'+esc(m.name)+'">'+esc(m.name)+' ('+esc(m.memberId)+')</option>';}).join('');
   var expSel=document.getElementById('exp-member');
@@ -6826,14 +6786,14 @@ function switchAdminTab(name){
   if(name==='memberapps')loadMemberApplications();
   if(name==='overview')renderCharts();
   if(name==='emailcenter'){loadEmailHistory();loadEmailFailures();}
-  if(name==='admins'){/* tool grid only — each tile loads its own modal content on click */}
+  if(name==='settings')loadSettingsHub();
   if(name==='installments')loadInstallments();
   if(name==='defaultinterest'){loadDefaultInterest();}
   if(name==='attention')loadAttention();
   if(name==='summary')loadSummary();
   if(name==='attendance')loadMeetings();
   if(name==='dividends')loadDividends();
-  if(name==='projectedearnings'){loadProjectedEarningsSettings();loadProjectedEarningsLiabilityReport();}
+  if(name==='projectedearnings')loadProjectedEarningsLiabilityReport();
 }
 
 // ── Permission-aware UI ────────────────────────────────────────────────────
@@ -6846,7 +6806,6 @@ var _TAB_PERMISSIONS = {
   cashout:    'CASHOUTS',
   emailcenter:'COMMUNICATIONS',
   exporttab:  'DATA_EXPORT',
-  admins:     'ADMIN_MANAGEMENT',
   installments:'LOANS',
   defaultinterest:'LOANS',
   attention:'LOANS',
@@ -8285,6 +8244,32 @@ function escJs(s){
 function _fmt(v){return 'GHS '+parseFloat(v||0).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function _num(v){return parseFloat(v||0).toLocaleString('en-GH',{minimumFractionDigits:0,maximumFractionDigits:0});}
   </script>
+<div class="ge-back" id="ge-back" onclick="if(event.target===this)closeGroupEntry()"><div class="ge-sheet" role="dialog" aria-modal="true" aria-label="Group entry">
+  <div class="ge-head"><div><div class="ge-title">Group entry</div><div class="ge-sub">Record savings, take attendance, or both, for many members at once.</div></div><button type="button" class="qa-kebab" onclick="closeGroupEntry()" aria-label="Close"><span class="material-symbols-rounded" aria-hidden="true">close</span></button></div>
+  <div class="r3-actions ge-modes">
+    <label class="r3-check" id="ge-lbl-c"><input type="checkbox" id="ge-do-contrib" onchange="_geSync()"/> Record contributions</label>
+    <label class="r3-check" id="ge-lbl-m"><input type="checkbox" id="ge-do-meet" onchange="_geSync()"/> Take attendance</label>
+  </div>
+  <div class="form-row triple">
+    <div class="field"><label for="ge-date">Date *</label><input type="date" id="ge-date"/></div>
+    <div class="field ge-c"><label for="ge-method">Payment method *</label><select id="ge-method"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option></select></div>
+    <div class="field ge-c"><label for="ge-notes">Notes</label><input type="text" id="ge-notes" placeholder="Optional"/></div>
+  </div>
+  <div class="form-row ge-m">
+    <div class="field"><label for="ge-title-in">Meeting title *</label><input type="text" id="ge-title-in" placeholder="e.g. October general meeting"/></div>
+    <div class="field"><label for="ge-fine">Absence fine (GHS)</label><input type="number" id="ge-fine" min="0" step="0.01" placeholder="0 = no fine"/></div>
+  </div>
+  <label class="r3-check ge-m"><input type="checkbox" id="ge-apply"/> Fine members marked Absent (they get the usual penalty notice)</label>
+  <div class="r3-actions ge-c" style="margin:6px 0;"><input type="number" id="ge-same" class="r3-input" min="0" step="0.01" placeholder="Same amount" style="width:130px"/><button type="button" class="btn btn-grey btn-sm" onclick="_geApplySame()">Fill everyone</button><button type="button" class="btn btn-grey btn-sm" onclick="_geClear()">Clear amounts</button><button type="button" class="btn btn-grey btn-sm" onclick="document.getElementById('ge-paste-wrap').classList.toggle('open')">Paste a list</button></div>
+  <div class="collapsible ge-c" id="ge-paste-wrap"><textarea id="ge-paste" rows="3" class="r3-input" style="width:100%" placeholder="SUN-1234, 200&#10;Ama Mensah, 150"></textarea><div class="r3-actions" style="margin-top:6px;"><button type="button" class="btn btn-grey btn-sm" onclick="_gePasteApply()">Fill from list</button></div></div>
+  <div class="r3-actions ge-m" style="margin:6px 0;"><button type="button" class="btn btn-grey btn-sm" onclick="_geMarkAll('Present')">All present</button><button type="button" class="btn btn-grey btn-sm" onclick="_geMarkAll('Absent')">All absent</button></div>
+  <input type="search" id="ge-search" class="r3-input" style="width:100%;margin:6px 0 8px;" placeholder="Search members" oninput="_geRender()"/>
+  <div id="ge-rows" class="r3-list"></div>
+  <div class="r3-total" id="ge-total"></div>
+  <label class="r3-check ge-c"><input type="checkbox" id="ge-dups"/> Record even if the same amount is already saved for that date</label>
+  <div class="form-actions"><button class="btn btn-green" id="ge-save" onclick="submitGroupEntry(this)">Save</button><button class="btn btn-grey" onclick="closeGroupEntry()">Close</button></div>
+  <div class="form-msg" id="ge-msg"></div>
+</div></div>
 <div class="qa-back" id="qa-back" onclick="if(event.target===this)_qaClose()"><div class="qa-sheet" id="qa-sheet-body"></div></div>
 </body>
 

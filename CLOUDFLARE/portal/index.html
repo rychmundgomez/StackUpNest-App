@@ -13,12 +13,57 @@
 </style>
 </head>
 <body>
-<iframe id="app" title="StackUp Nest — Member Portal" allow="clipboard-write; clipboard-read; fullscreen; publickey-credentials-get *; publickey-credentials-create *"></iframe>
+<iframe id="app" title="StackUp Nest — Member Portal" allow="clipboard-write; clipboard-read; fullscreen"></iframe>
 <noscript>Please enable JavaScript, or open the app directly: <a href="https://script.google.com/macros/s/AKfycbxL7tR86AawPZ-2rQXOCQG8tPCGOYECjZS5ySM24pPIdd-waxgeXAAruzcgSISQfamh/exec">https://script.google.com/macros/s/AKfycbxL7tR86AawPZ-2rQXOCQG8tPCGOYECjZS5ySM24pPIdd-waxgeXAAruzcgSISQfamh/exec</a></noscript>
 <script>
   // Keeps any ?query from this address (e.g. email links) when loading the app.
   var APP_URL = "https://script.google.com/macros/s/AKfycbxL7tR86AawPZ-2rQXOCQG8tPCGOYECjZS5ySM24pPIdd-waxgeXAAruzcgSISQfamh/exec";
   document.getElementById("app").src = APP_URL + window.location.search;
+</script>
+
+<script>
+  // Quick sign-in (Face ID / fingerprint). Google's nested frames block
+  // WebAuthn, so the app asks this page to do the fingerprint step.
+  (function () {
+    var KEY = "sn_bio";
+    function stored() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
+    function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
+    function unb64(s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; }
+    function supported() {
+      if (!window.PublicKeyCredential || !navigator.credentials) return Promise.resolve(false);
+      return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; });
+    }
+    function run(d) {
+      if (d.snBio === "status") {
+        return supported().then(function (ok) { var s = stored(); return { ok: true, supported: ok, enabled: !!s, id: s && s.id }; });
+      }
+      if (d.snBio === "remove") { try { localStorage.removeItem(KEY); } catch (e) {} return Promise.resolve({ ok: true }); }
+      if (d.snBio === "create") {
+        return navigator.credentials.create({ publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: "StackUp Nest" },
+          user: { id: new TextEncoder().encode(String(d.id)), name: String(d.id), displayName: String(d.name || d.id) },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" }, timeout: 60000
+        } }).then(function (c) { localStorage.setItem(KEY, JSON.stringify({ cred: b64(c.rawId), id: d.id, phone: d.phone })); return { ok: true }; });
+      }
+      if (d.snBio === "get") {
+        var s = stored(); if (!s) return Promise.resolve({ ok: false, error: "not set up" });
+        return navigator.credentials.get({ publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: "public-key", id: unb64(s.cred) }],
+          userVerification: "required", timeout: 60000
+        } }).then(function () { return { ok: true, id: s.id, phone: s.phone }; });
+      }
+      return Promise.resolve({ ok: false, error: "unknown" });
+    }
+    window.addEventListener("message", function (e) {
+      var d = e.data;
+      if (!d || !d.snBio || !e.source || e.source === window) return;
+      run(d).catch(function (err) { return { ok: false, error: (err && err.name) || "error" }; }).then(function (res) {
+        res.snBioRes = d.rid;
+        try { e.source.postMessage(res, e.origin && e.origin !== "null" ? e.origin : "*"); } catch (x) {}
+      });
+    });
+  })();
 </script>
 </body>
 </html>

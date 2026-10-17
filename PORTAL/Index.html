@@ -1921,6 +1921,12 @@
   #tour-card { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 24px); transform:translateX(-50%); width:min(420px, calc(100% - 28px)); background:#fff; border-radius:var(--radius-xl); padding:22px; box-shadow:var(--shadow-float); color:var(--text); }
   #tour-card h3 { margin:0 0 6px; font-size:18px; } #tour-card p { margin:0 0 16px; font-size:14px; color:var(--text-secondary); line-height:1.5; }
   .tour-dots { display:flex; gap:6px; margin-bottom:14px; } .tour-dots i { width:7px; height:7px; border-radius:50%; background:var(--glass-border-soft); } .tour-dots i.on { background:var(--green); }
+  .st-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid var(--glass-border-soft); font-size:14px; }
+  .st-row:last-child { border-bottom:0; }
+  .st-row b { display:block; font-weight:600; color:var(--text); } .st-row small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
+  .st-sw { appearance:none; -webkit-appearance:none; flex:none; width:46px; height:28px; border-radius:99px; background:var(--glass-border-soft); position:relative; transition:background .2s; border:0; margin:0; }
+  .st-sw::after { content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .2s; }
+  .st-sw:checked { background:var(--green); } .st-sw:checked::after { transform:translateX(18px); } .st-sw:disabled { opacity:.45; }
   .bio-btn { width:100%; margin-top:10px; background:transparent; border:1px solid var(--glass-border-soft); border-radius:var(--radius-md); padding:12px; font-size:14px; font-weight:600; color:var(--text); display:none; align-items:center; justify-content:center; gap:8px; cursor:pointer; }
   .bio-btn.show { display:flex; } .bio-btn .ms { color:var(--green); }
 </style>
@@ -2039,8 +2045,8 @@
             <button class="sidebar-nav-item" onclick="switchTab('profile')" id="tab-profile">
               <span class="ms">person</span>Profile
             </button>
-            <button class="sidebar-nav-item" onclick="toggleTheme()" id="tab-theme">
-              <span class="ms theme-icon">dark_mode</span><span id="theme-label">Dark mode</span>
+            <button class="sidebar-nav-item" onclick="switchTab('settings')" id="tab-settings">
+              <span class="ms">settings</span>Settings
             </button>
             <button class="sidebar-nav-item sidebar-nav-item-logout" onclick="handleLogout()" id="tab-logout">
               <span class="ms">logout</span>Log out
@@ -2061,7 +2067,7 @@
           <img class="app-logo app-logo-main" alt="StackUp Nest" src="https://res.cloudinary.com/bqr0kh0x/image/upload/v1784350995/StackUp_Nest_Logo_nsq2qw.png" onload="this.classList.add('logo-ready')" onerror="this.classList.remove('logo-ready');var w=this.closest('.login-logo');if(w)w.classList.add('logo-failed')" />
           <div class="topbar-actions">
             <button class="topbar-icon-btn" onclick="openSearch()" aria-label="Search"><span class="ms">search</span></button>
-            <button class="topbar-icon-btn" onclick="toggleTheme()" aria-label="Switch light or dark mode"><span class="ms theme-icon">dark_mode</span></button>
+            <button class="topbar-icon-btn" onclick="switchTab('settings')" aria-label="Settings"><span class="ms">settings</span></button>
             <button class="topbar-icon-btn" id="topbar-bell" onclick="switchTab('notifications')" aria-label="Notifications"><span class="ms">notifications</span><span class="bell-badge" id="bell-badge"></span></button>
             <button class="topbar-avatar" id="topbar-avatar" onclick="switchTab('profile')" aria-label="My profile">?</button>
           </div>
@@ -2504,17 +2510,14 @@
               <div class="limit-bar-track"><div class="limit-bar-fill" id="limit-fill" style="width:0%"></div></div>
               <span id="limit-pct">0% used</span>
             </div>
-          </div>
-
-          <div class="r3-card" id="ll-meter" style="display:none;"></div>
-
-          <div class="r3-card" id="calc-card">
-            <div class="r3-h"><span class="ms">calculate</span>Loan calculator</div>
-            <input type="number" inputmode="decimal" class="field-input" id="calc-amt" placeholder="Amount (GHS)" min="1" step="0.01" oninput="calcRun()" />
-            <div class="r3-note" style="margin:8px 0 2px;">Repay</div>
-            <div class="r3-seg" id="calc-seg"></div>
-            <div id="calc-out"></div>
-            <div class="r3-note">Just an estimate. Nothing is saved or applied.</div>
+            <div class="pf-sec" id="pfsec-borrow" style="margin:14px 0 0;">
+              <button type="button" class="pf-sec-head" id="pfacc-header-borrow" onclick="toggleBorrowRoom()" aria-expanded="false" aria-controls="pfacc-panel-borrow">
+                <span class="pf-sec-ic"><span class="ms">speed</span></span>
+                <span class="pf-sec-txt"><span class="pf-sec-title">Your borrowing room</span><span class="pf-sec-sub" id="borrow-sub">Tap to see the breakdown</span></span>
+                <span class="ms pf-sec-chev">expand_more</span>
+              </button>
+              <div class="acc-panel" id="pfacc-panel-borrow"><div class="acc-panel-inner"><div class="pf-sec-body" id="borrow-body"><div class="r3-note">Loading…</div></div></div></div>
+            </div>
           </div>
 
           <div class="apply-form-wrap" id="apply-form-wrap">
@@ -2694,6 +2697,31 @@
         <div class="panel-header"><div><div class="panel-title">My Year</div><div class="panel-sub">Your savings, loans, dividends and meetings</div></div></div>
         <div class="r3-seg" id="yr-seg"></div>
         <div id="yr-body"><div class="empty-state"><div class="empty-icon"><span class="ms">hourglass_empty</span></div>Loading…</div></div>
+      </div>
+
+      <div class="tab-panel" id="panel-settings">
+        <div class="panel-header"><div><div class="panel-title">Settings</div><div class="panel-sub">Your preferences on this device</div></div></div>
+        <div class="r3-card">
+          <div class="r3-h"><span class="ms">palette</span>Appearance</div>
+          <div class="r3-seg" id="st-theme"><button type="button" data-m="auto">Auto</button><button type="button" data-m="light">Light</button><button type="button" data-m="dark">Dark</button></div>
+          <div class="r3-note" style="margin-top:0;">Auto follows your phone.</div>
+        </div>
+        <div class="r3-card">
+          <div class="r3-h"><span class="ms">lock</span>Sign-in</div>
+          <label class="st-row"><span><b>Quick sign-in</b><small id="st-bio-sub">Face ID or fingerprint</small></span><input type="checkbox" class="st-sw" id="st-bio" onchange="stBioToggle(this)"></label>
+          <label class="st-row"><span><b>Remember my Member ID</b><small>Fills it in next time</small></span><input type="checkbox" class="st-sw" id="st-remember" onchange="stRememberToggle(this)"></label>
+        </div>
+        <div class="r3-card">
+          <div class="r3-h"><span class="ms">tune</span>Experience</div>
+          <label class="st-row"><span><b>Vibration feedback</b><small>A light buzz on taps and results</small></span><input type="checkbox" class="st-sw" id="st-haptic" onchange="stHapticToggle(this)"></label>
+          <div class="st-row"><span><b>Walkthrough</b><small>The quick tour of the portal</small></span><button type="button" class="r3-btn alt" onclick="tourReplay()">Replay</button></div>
+        </div>
+        <div class="r3-card">
+          <div class="r3-h"><span class="ms">person</span>Account</div>
+          <div class="st-row" onclick="switchTab('profile')" style="cursor:pointer;"><span><b>My profile</b><small>Photo, phone, email, next of kin</small></span><span class="ms">chevron_right</span></div>
+          <div class="st-row" onclick="switchTab('notifications')" style="cursor:pointer;"><span><b>Notifications</b><small>Everything sent to you</small></span><span class="ms">chevron_right</span></div>
+          <div class="st-row" onclick="handleLogout()" style="cursor:pointer;"><span><b class="money-out">Sign out</b><small>Ends this session</small></span><span class="ms">logout</span></div>
+        </div>
       </div>
 
       <div class="tab-panel" id="panel-statement">
@@ -3682,21 +3710,6 @@ function _ovRenderTx() {
 // choice is remembered on this device.
 function _currentTheme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
 
-function _syncThemeUi() {
-  var dark = _currentTheme() === 'dark';
-  Array.prototype.forEach.call(document.querySelectorAll('.theme-icon'), function(el) { el.textContent = dark ? 'light_mode' : 'dark_mode'; });
-  var label = document.getElementById('theme-label');
-  if (label) label.textContent = dark ? 'Light mode' : 'Dark mode';
-}
-
-function toggleTheme() {
-  var next = _currentTheme() === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  try { localStorage.setItem('sun_theme', next); } catch (e) {}
-  _syncThemeUi();
-}
-
-_syncThemeUi();
 (function() {
   if (!window.matchMedia) return;
   var mq = matchMedia('(prefers-color-scheme: dark)');
@@ -3705,7 +3718,6 @@ _syncThemeUi();
     try { saved = localStorage.getItem('sun_theme'); } catch (err) {}
     if (saved === 'light' || saved === 'dark') return;
     document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
-    _syncThemeUi();
   };
   if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
 })();
@@ -5026,7 +5038,7 @@ function clearFormMsg(id) {
 </script>
 <script>
 // ── Round 3: quick wins ─────────────────────────────────────────
-function haptic(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 10); } catch (e) {} }
+function haptic(ms) { try { if (localStorage.getItem('sn_haptic') === '0') return; if (navigator.vibrate) navigator.vibrate(ms || 10); } catch (e) {} }
 document.addEventListener('click', function(e) {
   if (e.target.closest && e.target.closest('button, .bottom-nav-item, .sidebar-nav-item')) haptic(8);
 }, true);
@@ -5035,8 +5047,6 @@ showToast = function(m, t, d) { haptic(t === 'error' ? [20, 40, 20] : 12); retur
 var _origPop = showSuccessPop;
 showSuccessPop = function(t) { haptic([10, 30, 10]); return _origPop(t); };
 
-function _g(n) { return _fmt(n); }
-function _e(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
 // Money colours: + green, - red, wherever a rendered amount carries a sign
 function _paintMoney(root) {
@@ -5062,7 +5072,8 @@ var _origSwitch = switchTab;
 switchTab = function(name) {
   _curTab = name; _updatedAt[name] = Date.now();
   _origSwitch(name);
-  if (name === 'loans') { loadLoanLimitMeter(); calcInit(); }
+  if (name === 'loans') loadLoanLimitMeter();
+  if (name === 'settings') settingsInit();
   if (name === 'year') yearInit();
   _stampUpdated();
 };
@@ -5105,58 +5116,28 @@ setInterval(function() { if (currentSession) _stampUpdated(); }, 30000);
   }, { passive: true });
 })();
 
-// ── Loan limit meter ────────────────────────────────────────────
+// ── Loan limit: "Your borrowing room" dropdown ──────────────────
+function toggleBorrowRoom() {
+  var h = document.getElementById('pfacc-header-borrow'), pn = document.getElementById('pfacc-panel-borrow');
+  var open = !pn.classList.contains('open');
+  pn.classList.toggle('open', open); h.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
 function loadLoanLimitMeter() {
   if (!currentSession) return;
   google.script.run.withSuccessHandler(function(r) {
-    var box = document.getElementById('ll-meter');
     if (!r || !r.success) { if (r && r.sessionExpired) _handleSessionExpired(); return; }
-    window._ll = r;
     var used = Math.min(r.activeBalance, r.limit), free = Math.max(0, r.limit - used);
     var pct = r.limit > 0 ? Math.min(100, used / r.limit * 100) : 0;
-    var note = r.blocked ? 'You can’t apply right now.' : r.hasPending ? 'You have an application waiting for review.' : r.hasActiveLoan ? 'Clear your current loan before applying again.' : 'You can apply now.';
-    box.style.display = '';
-    box.innerHTML = '<div class="r3-h"><span class="ms">speed</span>Your borrowing room</div>' +
+    var note = r.blocked ? 'You can\u2019t apply right now.' : r.hasPending ? 'You have an application waiting for review.' : r.hasActiveLoan ? 'Clear your current loan before applying again.' : 'You can apply now.';
+    document.getElementById('borrow-sub').textContent = _fmt(free) + ' available';
+    document.getElementById('borrow-body').innerHTML =
       '<div class="r3-meter"><i style="width:' + pct + '%;background:var(--red)"></i><i style="width:' + (100 - pct) + '%;background:var(--green-2)"></i></div>' +
-      '<div class="r3-row"><span>Available to borrow</span><b class="money-in">' + _g(free) + '</b></div>' +
-      '<div class="r3-row"><span>Already owed</span><b class="' + (r.activeBalance > 0 ? 'money-out' : '') + '">' + _g(r.activeBalance) + '</b></div>' +
-      '<div class="r3-row"><span>Your limit (' + r.limitPct + '% of ' + _g(r.savings) + ')</span><b>' + _g(r.limit) + '</b></div>' +
-      '<div class="r3-row"><span>Biggest one-time loan</span><b>' + _g(r.maxOneTimePrincipal) + '</b></div>' +
-      '<div class="r3-note">The limit covers the loan plus its interest. ' + _e(note) + '</div>';
+      '<div class="r3-row"><span>Available to borrow</span><b class="money-in">' + _fmt(free) + '</b></div>' +
+      '<div class="r3-row"><span>Already owed</span><b class="' + (r.activeBalance > 0 ? 'money-out' : '') + '">' + _fmt(r.activeBalance) + '</b></div>' +
+      '<div class="r3-row"><span>Your limit (' + r.limitPct + '% of ' + _fmt(r.savings) + ')</span><b>' + _fmt(r.limit) + '</b></div>' +
+      '<div class="r3-row"><span>Biggest one-time loan</span><b>' + _fmt(r.maxOneTimePrincipal) + '</b></div>' +
+      '<div class="r3-note">The limit covers the loan plus its interest. ' + _esc(note) + '</div>';
   }).getLoanLimit(currentSession, currentMember.memberId);
-}
-
-// ── Loan calculator ─────────────────────────────────────────────
-var _calcTenure = 0, _calcT = null, _calcReq = 0;
-function calcInit() {
-  var seg = document.getElementById('calc-seg'); if (!seg || seg.dataset.ready) return; seg.dataset.ready = 1;
-  var opts = [[0, 'One-time'], [2, '2 mo'], [3, '3 mo'], [4, '4 mo'], [6, '6 mo'], [12, '12 mo']];
-  seg.innerHTML = opts.map(function(o) { return '<button type="button" data-t="' + o[0] + '" class="' + (o[0] === 0 ? 'on' : '') + '">' + o[1] + '</button>'; }).join('');
-  seg.addEventListener('click', function(e) {
-    var b = e.target.closest('button'); if (!b) return;
-    _calcTenure = parseInt(b.dataset.t, 10);
-    seg.querySelectorAll('button').forEach(function(x) { x.classList.toggle('on', x === b); });
-    calcRun();
-  });
-}
-function calcRun() {
-  clearTimeout(_calcT);
-  var out = document.getElementById('calc-out'), a = parseFloat(document.getElementById('calc-amt').value);
-  if (!a || a <= 0) { out.innerHTML = ''; return; }
-  _calcT = setTimeout(function() {
-    var req = ++_calcReq;
-    google.script.run.withSuccessHandler(function(r) {
-      if (req !== _calcReq) return;
-      if (!r || !r.success) { if (r && r.sessionExpired) { _handleSessionExpired(); return; } out.innerHTML = '<div class="r3-note r3-bad">' + _e((r && r.error) || 'Could not calculate.') + '</div>'; return; }
-      var h = '<div class="r3-row"><span>You borrow</span><b>' + _g(r.principal) + '</b></div>' +
-        '<div class="r3-row"><span>Interest</span><b class="money-out">' + _g(r.totalInterest) + '</b></div>' +
-        '<div class="r3-row"><span>You repay in total</span><b>' + _g(r.totalRepayment) + '</b></div>';
-      if (r.firstInstallment) h += '<div class="r3-row"><span>Each month, about</span><b>' + _g(r.firstInstallment) + '</b></div>';
-      if (r.limit != null) h += '<div class="r3-row"><span>Within your limit?</span><b class="' + (r.withinLimit ? 'r3-ok' : 'r3-bad') + '">' + (r.withinLimit ? 'Yes' : 'No, over by ' + _g(r.totalRepayment - r.limit)) + '</b></div>';
-      out.innerHTML = h;
-    }).withFailureHandler(function() { out.innerHTML = '<div class="r3-note r3-bad">Could not reach the server.</div>'; })
-      .calculateLoanQuote(currentSession, currentMember.memberId, a, _calcTenure);
-  }, 350);
 }
 
 // ── My Year ─────────────────────────────────────────────────────
@@ -5179,20 +5160,20 @@ function loadYear() {
     var r = got.rep, h = '';
     var mx = Math.max.apply(null, r.months.concat([1])), ml = 'JFMAMJJASOND'.split('');
     h += '<div class="r3-card"><div class="r3-h"><span class="ms">savings</span>Saved in ' + yr + '</div>' +
-      '<div style="font-size:26px;font-weight:800;" class="money-in">' + _g(r.saved) + '</div>' +
+      '<div style="font-size:26px;font-weight:800;" class="money-in">' + _fmt(r.saved) + '</div>' +
       '<div class="r3-note" style="margin-top:2px;">' + r.contributionCount + ' payment(s)' + (r.bestMonth ? ' · best month ' + r.bestMonth : '') + '</div>' +
-      '<div class="r3-bars">' + r.months.map(function(v) { return '<i style="height:' + Math.round(v / mx * 100) + '%" title="' + _g(v) + '"></i>'; }).join('') + '</div>' +
+      '<div class="r3-bars">' + r.months.map(function(v) { return '<i style="height:' + Math.round(v / mx * 100) + '%" title="' + _fmt(v) + '"></i>'; }).join('') + '</div>' +
       '<div class="r3-mlab">' + ml.map(function(m) { return '<span>' + m + '</span>'; }).join('') + '</div></div>';
     h += '<div class="r3-stats" style="margin-bottom:14px;">' +
-      '<div class="r3-stat"><small>Loans taken</small><b>' + r.loans.count + ' · ' + _g(r.loans.amount) + '</b></div>' +
-      '<div class="r3-stat"><small>Repaid</small><b class="money-in">' + _g(r.loans.repaid) + '</b></div>' +
-      '<div class="r3-stat"><small>Penalties</small><b class="' + (r.penalties.amount > 0 ? 'money-out' : '') + '">' + r.penalties.count + ' · ' + _g(r.penalties.amount) + '</b></div>' +
-      '<div class="r3-stat"><small>Dividends</small><b class="money-in">' + _g(r.dividends) + '</b></div></div>';
+      '<div class="r3-stat"><small>Loans taken</small><b>' + r.loans.count + ' · ' + _fmt(r.loans.amount) + '</b></div>' +
+      '<div class="r3-stat"><small>Repaid</small><b class="money-in">' + _fmt(r.loans.repaid) + '</b></div>' +
+      '<div class="r3-stat"><small>Penalties</small><b class="' + (r.penalties.amount > 0 ? 'money-out' : '') + '">' + r.penalties.count + ' · ' + _fmt(r.penalties.amount) + '</b></div>' +
+      '<div class="r3-stat"><small>Dividends</small><b class="money-in">' + _fmt(r.dividends) + '</b></div></div>';
     h += '<div class="r3-card"><div class="r3-h"><span class="ms">payments</span>Dividends received</div>' +
-      (got.div.items.length ? got.div.items.map(function(d) { return '<div class="r3-row"><span>' + _e(d.date) + ' · ' + _e(d.year) + (d.method ? ' · ' + _e(d.method) : '') + '</span><b class="money-in">+ ' + _g(d.amount) + '</b></div>'; }).join('') +
-        '<div class="r3-row"><span>Total, all years</span><b>' + _g(got.div.total) + '</b></div>' : _yrEmpty('payments', 'No dividends paid to you yet.')) + '</div>';
+      (got.div.items.length ? got.div.items.map(function(d) { return '<div class="r3-row"><span>' + _esc(d.date) + ' · ' + _esc(d.year) + (d.method ? ' · ' + _esc(d.method) : '') + '</span><b class="money-in">+ ' + _fmt(d.amount) + '</b></div>'; }).join('') +
+        '<div class="r3-row"><span>Total, all years</span><b>' + _fmt(got.div.total) + '</b></div>' : _yrEmpty('payments', 'No dividends paid to you yet.')) + '</div>';
     h += '<div class="r3-card"><div class="r3-h"><span class="ms">groups</span>Meeting attendance' + (got.att.rate !== null ? ' · ' + got.att.rate + '%' : '') + '</div>' +
-      (got.att.items.length ? got.att.items.slice(0, 12).map(function(a) { var c = a.status === 'Absent' ? 'money-out' : a.status === 'Excused' ? '' : 'money-in'; return '<div class="r3-row"><span>' + _e(a.date) + ' · ' + _e(a.title) + '</span><b class="' + c + '">' + _e(a.status) + '</b></div>'; }).join('') : _yrEmpty('event_busy', 'No meetings recorded yet.')) + '</div>';
+      (got.att.items.length ? got.att.items.slice(0, 12).map(function(a) { var c = a.status === 'Absent' ? 'money-out' : a.status === 'Excused' ? '' : 'money-in'; return '<div class="r3-row"><span>' + _esc(a.date) + ' · ' + _esc(a.title) + '</span><b class="' + c + '">' + _esc(a.status) + '</b></div>'; }).join('') : _yrEmpty('event_busy', 'No meetings recorded yet.')) + '</div>';
     h += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;"><button class="r3-btn" id="yr-pdf" onclick="yearPdf()"><span class="ms" style="font-size:18px;">download</span>Download PDF</button>' +
       '<button class="r3-btn alt" onclick="yearShare()"><span class="ms" style="font-size:18px;">share</span>Share</button></div>';
     body.innerHTML = h; window._yrRep = r;
@@ -5216,13 +5197,13 @@ function yearPdf() {
 }
 function yearShare() {
   var r = window._yrRep; if (!r) return;
-  var t = 'My ' + r.year + ' with StackUp Nest\nSaved: ' + _g(r.saved) + '\nTotal savings: ' + _g(r.totalSavingsAllTime) + '\nDividends: ' + _g(r.dividends) + (r.attendance.rate !== null ? '\nMeetings attended: ' + r.attendance.rate + '%' : '');
+  var t = 'My ' + r.year + ' with StackUp Nest\nSaved: ' + _fmt(r.saved) + '\nTotal savings: ' + _fmt(r.totalSavingsAllTime) + '\nDividends: ' + _fmt(r.dividends) + (r.attendance.rate !== null ? '\nMeetings attended: ' + r.attendance.rate + '%' : '');
   if (navigator.share) navigator.share({ title: 'My year', text: t }).catch(function() {});
   else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function() { showToast('Copied.', 'success'); });
 }
 
 // ── Search ──────────────────────────────────────────────────────
-var _PAGES = [['overview','home','Overview','balance, summary'],['savings','savings','Savings','contributions deposits payments'],['earnings','trending_up','Earnings','dividend projected share'],['loans','account_balance','Loans','borrow apply repay limit calculator'],['penalties','warning','Penalties','fines late missed'],['notifications','notifications','Notifications','alerts messages'],['statement','description','Statements','download pdf'],['year','insights','My Year','annual report dividends attendance'],['profile','person','Profile','phone email photo details']];
+var _PAGES = [['overview','home','Overview','balance, summary'],['savings','savings','Savings','contributions deposits payments'],['earnings','trending_up','Earnings','dividend projected share'],['loans','account_balance','Loans','borrow apply repay limit calculator'],['penalties','warning','Penalties','fines late missed'],['notifications','notifications','Notifications','alerts messages'],['statement','description','Statements','download pdf'],['year','insights','My Year','annual report dividends attendance'],['settings','settings','Settings','theme dark light quick sign-in biometric vibration walkthrough'],['profile','person','Profile','phone email photo details']];
 function openSearch() { document.getElementById('srch-back').classList.add('show'); var i = document.getElementById('srch-in'); i.value = ''; runSearch(''); setTimeout(function() { i.focus(); }, 60); }
 function closeSearch() { document.getElementById('srch-back').classList.remove('show'); }
 function runSearch(q) {
@@ -5240,7 +5221,7 @@ function runSearch(q) {
         if (n >= 12 || el.querySelector('div, li, tr') || el.closest('.r3-updated')) return;
         var t = el.textContent.replace(/\s+/g, ' ').trim();
         if (t.length < 6 || t.length > 160 || t.toLowerCase().indexOf(q) < 0) return;
-        n++; h += '<button class="srch-item" onclick="closeSearch();switchTab(\'' + name + '\')"><span class="ms">receipt_long</span><span>' + _e(t) + '<small>in ' + _e(name) + '</small></span></button>';
+        n++; h += '<button class="srch-item" onclick="closeSearch();switchTab(\'' + name + '\')"><span class="ms">receipt_long</span><span>' + _esc(t) + '<small>in ' + _esc(name) + '</small></span></button>';
       });
     });
   }
@@ -5249,9 +5230,17 @@ function runSearch(q) {
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeSearch(); });
 
 // ── Onboarding tour ─────────────────────────────────────────────
-var _TOUR = [['waving_hand','Welcome to your portal','Everything about your savings, loans and penalties is here.'],['swipe','Move around quickly','Swipe left or right to switch tabs, and pull down to refresh.'],['calculate','Plan a loan','On Loans you can see how much you can borrow and try the calculator.'],['insights','See your year','Open My Year from the menu for your report, dividends and meetings.'],['search','Find anything','Tap the search icon to jump to a page or an entry.']];
+// Shown once per member, tracked on the server so it never repeats on a new
+// phone, a cleared browser or a fresh login. Replayable from Settings.
+var _TOUR = [['waving_hand','Welcome to your portal','Everything about your savings, loans and penalties is here.'],['swipe','Move around quickly','Swipe left or right to switch tabs, and pull down to refresh.'],['insights','See your year','Open My Year from the menu for your report, dividends and meetings.'],['search','Find anything','Tap the search icon to jump to a page or an entry.'],['settings','Make it yours','Settings holds dark mode, quick sign-in and more.']];
 var _tourI = 0;
-function tourMaybe() { try { if (localStorage.getItem('sn_tour_done_' + currentMember.memberId)) return; } catch (e) { return; } _tourI = 0; _tourDraw(); document.getElementById('tour-back').classList.add('show'); }
+function tourMaybe() {
+  if (!currentSession) return;
+  google.script.run.withSuccessHandler(function(r) { if (r && r.success && r.show) tourShow(); })
+    .claimTour(currentSession, currentMember.memberId);
+}
+function tourShow() { _tourI = 0; _tourDraw(); document.getElementById('tour-back').classList.add('show'); }
+function tourReplay() { tourShow(); }
 function _tourDraw() {
   var t = _TOUR[_tourI], last = _tourI === _TOUR.length - 1;
   document.getElementById('tour-card').innerHTML = '<div style="font-size:34px;color:var(--green)" class="ms">' + t[0] + '</div><h3>' + t[1] + '</h3><p>' + t[2] + '</p>' +
@@ -5259,53 +5248,79 @@ function _tourDraw() {
     '<div style="display:flex;gap:10px;justify-content:space-between;"><button class="r3-btn alt" onclick="tourEnd()">Skip</button><button class="r3-btn" onclick="' + (last ? 'tourEnd()' : 'tourNext()') + '">' + (last ? 'Got it' : 'Next') + '</button></div>';
 }
 function tourNext() { _tourI++; _tourDraw(); }
-function tourEnd() { document.getElementById('tour-back').classList.remove('show'); try { localStorage.setItem('sn_tour_done_' + currentMember.memberId, '1'); } catch (e) {} }
+function tourEnd() { document.getElementById('tour-back').classList.remove('show'); }
 
-// ── Biometric quick login ───────────────────────────────────────
-// A device-local lock: after one normal sign-in the member can store their
-// details on this phone, protected by Face ID / fingerprint. If the device or
-// the embedding frame doesn't allow WebAuthn, the button simply never shows.
-var _bioPhone = '';
-function _b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
-function _unb64(s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; }
-function bioSupported() { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create); }
-function bioStored() { try { return JSON.parse(localStorage.getItem('sn_bio') || 'null'); } catch (e) { return null; } }
+// ── Quick sign-in (Face ID / fingerprint) ───────────────────────
+// Google runs this app inside nested frames that block WebAuthn, so the
+// fingerprint step runs in the portal address page that wraps it (the
+// Cloudflare page) and we talk to it with messages. Opened any other way,
+// the option is simply unavailable.
+var _bioReqs = {}, _bioN = 0, _bioPhone = '', _bioState = null;
+window.addEventListener('message', function(e) {
+  var d = e.data; if (d && d.snBioRes && _bioReqs[d.snBioRes]) { var f = _bioReqs[d.snBioRes]; delete _bioReqs[d.snBioRes]; f(d); }
+});
+function _bioAsk(action, payload, wait) {
+  return new Promise(function(res) {
+    if (window.top === window) { res(null); return; }
+    var id = ++_bioN; _bioReqs[id] = res;
+    try { window.top.postMessage(Object.assign({ snBio: action, rid: id }, payload || {}), '*'); } catch (e) { res(null); return; }
+    setTimeout(function() { if (_bioReqs[id]) { delete _bioReqs[id]; res(null); } }, wait || 1500);
+  });
+}
+function bioStatus() { return _bioAsk('status').then(function(r) { _bioState = r; return r; }); }
 function bioInitLogin() {
-  var b = document.getElementById('bio-login'); if (!b || !bioStored() || !bioSupported()) return;
-  PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok) { if (ok) b.classList.add('show'); }).catch(function() {});
+  bioStatus().then(function(r) { var b = document.getElementById('bio-login'); if (b && r && r.supported && r.enabled) b.classList.add('show'); });
 }
 function bioLogin() {
-  var d = bioStored(); if (!d) return;
-  navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: _unb64(d.cred) }], userVerification: 'required', timeout: 60000 } })
-    .then(function() {
-      document.getElementById('input-member-id').value = d.id; document.getElementById('input-phone').value = d.phone; handleLogin();
-    }).catch(function() { showLoginError('Quick sign-in was cancelled or isn’t available here. Use your Member ID and phone.'); });
+  _bioAsk('get', {}, 70000).then(function(r) {
+    if (r && r.ok && r.id && r.phone) {
+      document.getElementById('input-member-id').value = r.id; document.getElementById('input-phone').value = r.phone; handleLogin();
+    } else showLoginError('Quick sign-in was cancelled. Use your Member ID and phone.');
+  });
 }
-function bioOffer() {
-  if (!bioSupported() || !_bioPhone || bioStored()) return;
-  try { if (localStorage.getItem('sn_bio_no')) return; } catch (e) { return; }
-  PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok) {
-    if (!ok) return;
-    showConfirm('Sign in faster next time with Face ID or fingerprint on this phone?', function() {
-      navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'StackUp Nest' },
-        user: { id: new TextEncoder().encode(currentMember.memberId), name: currentMember.memberId, displayName: currentMember.name },
-        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }, timeout: 60000 } })
-        .then(function(c) { localStorage.setItem('sn_bio', JSON.stringify({ cred: _b64(c.rawId), id: currentMember.memberId, phone: _bioPhone })); showSuccessPop('Quick sign-in on'); })
-        .catch(function() { showToast('Quick sign-in could not be set up on this device.', 'info'); try { localStorage.setItem('sn_bio_no', '1'); } catch (e) {} });
-    });
-    var okb = document.getElementById('confirm-modal-ok'); if (okb) okb.textContent = 'Turn on';
-  }).catch(function() {});
+function settingsInit() {
+  var seg = document.getElementById('st-theme');
+  function paint() { var m = _themeMode(); seg.querySelectorAll('button').forEach(function(b) { b.classList.toggle('on', b.dataset.m === m); }); }
+  seg.onclick = function(e) { var b = e.target.closest('button'); if (!b) return; setThemeMode(b.dataset.m); paint(); };
+  paint();
+  var hap = document.getElementById('st-haptic'); try { hap.checked = localStorage.getItem('sn_haptic') !== '0'; } catch (e) { hap.checked = true; }
+  var rem = document.getElementById('st-remember'); try { rem.checked = !!localStorage.getItem('sn_member_id'); } catch (e) {}
+  var bio = document.getElementById('st-bio'), sub = document.getElementById('st-bio-sub');
+  bio.disabled = true; sub.textContent = 'Checking…';
+  bioStatus().then(function(r) {
+    if (!r) { sub.textContent = 'Open the portal from its home-screen link to use this'; bio.checked = false; return; }
+    if (!r.supported) { sub.textContent = 'This phone has no Face ID or fingerprint set up'; bio.checked = false; return; }
+    bio.disabled = false; bio.checked = !!(r.enabled && r.id === currentMember.memberId);
+    sub.textContent = r.enabled && r.id !== currentMember.memberId ? 'Currently on for another member on this phone' : 'Face ID or fingerprint';
+  });
 }
+function stBioToggle(cb) {
+  cb.disabled = true;
+  if (!cb.checked) { _bioAsk('remove').then(function() { cb.disabled = false; showToast('Quick sign-in is off.', 'info'); }); return; }
+  if (!_bioPhone) { cb.checked = false; cb.disabled = false; showToast('Sign out and sign in with your phone number once, then turn this on.', 'info', 5000); return; }
+  _bioAsk('create', { id: currentMember.memberId, name: currentMember.name, phone: _bioPhone }, 70000).then(function(r) {
+    cb.disabled = false;
+    if (r && r.ok) { showSuccessPop('Quick sign-in on'); return; }
+    cb.checked = false;
+    showToast(r ? 'Could not turn on quick sign-in (' + (r.error || 'cancelled') + ').' : 'Quick sign-in needs the portal home-screen link.', 'error', 5000);
+  });
+}
+function stRememberToggle(cb) { try { if (cb.checked) localStorage.setItem('sn_member_id', currentMember.memberId); else localStorage.removeItem('sn_member_id'); } catch (e) {} }
+function stHapticToggle(cb) { try { localStorage.setItem('sn_haptic', cb.checked ? '1' : '0'); } catch (e) {} if (cb.checked) haptic(15); }
+
+// Theme: Auto follows the phone until a choice is made here
+function _themeMode() { try { var t = localStorage.getItem('sun_theme'); return (t === 'light' || t === 'dark') ? t : 'auto'; } catch (e) { return 'auto'; } }
+function setThemeMode(m) {
+  try { if (m === 'auto') localStorage.removeItem('sun_theme'); else localStorage.setItem('sun_theme', m); } catch (e) {}
+  var t = m === 'auto' ? ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light') : m;
+  document.documentElement.setAttribute('data-theme', t);
+}
+
 var _origLogin = handleLogin;
 handleLogin = function() { var p = document.getElementById('input-phone'); if (p && p.value) _bioPhone = p.value; return _origLogin.apply(this, arguments); };
 var _origShow = showPortal;
-showPortal = function() { _origShow(); _updatedAt.overview = Date.now(); setTimeout(function() { tourMaybe(); }, 900); setTimeout(bioOffer, 2600); _paintMoney(); };
-var _origOut = handleLogout;
+showPortal = function() { _origShow(); _updatedAt.overview = Date.now(); setTimeout(tourMaybe, 900); _paintMoney(); };
 window.addEventListener('load', bioInitLogin);
-// Logging out must not leave the "Turn on" label behind on the logout dialog
-var _origConfirm = showConfirm;
-showConfirm = function(m, cb) { var okb = document.getElementById('confirm-modal-ok'); if (okb) okb.textContent = 'Log Out'; return _origConfirm(m, cb); };
 </script>
 <div class="ok-pop" id="ok-pop" aria-live="polite"><div class="ok-card"><svg class="ok-ring" viewBox="0 0 68 68"><circle cx="34" cy="34" r="28"></circle><path d="M22 35 L31 44 L47 26"></path></svg><div class="ok-txt" id="ok-txt"></div></div></div>
 </body>

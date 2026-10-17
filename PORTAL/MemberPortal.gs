@@ -1424,33 +1424,6 @@ function generateMemberReceipt(sessionToken, memberId, kind, recordId) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-// ── Savings goal (year-end target a member sets for themselves) ──────────────
-// Kept in Script Properties (one small key per member) so no sheet migration is
-// needed. 0 clears the goal.
-function getSavingsGoal(sessionToken, memberId) {
-  try {
-    var verifiedId = _verifyMemberSession(sessionToken);
-    if (!verifiedId) return { success: false, sessionExpired: true };
-    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
-    var v = PropertiesService.getScriptProperties().getProperty('GOAL_' + memberId);
-    return { success: true, goal: v ? (parseFloat(v) || 0) : 0 };
-  } catch (err) { return { success: false, error: err.message }; }
-}
-
-function saveSavingsGoal(sessionToken, memberId, amount) {
-  try {
-    var verifiedId = _verifyMemberSession(sessionToken);
-    if (!verifiedId) return { success: false, sessionExpired: true };
-    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
-    var a = parseFloat(amount);
-    if (isNaN(a) || a < 0 || a > 10000000) return { success: false, error: 'Enter an amount between 0 and 10,000,000.' };
-    var props = PropertiesService.getScriptProperties();
-    if (a === 0) props.deleteProperty('GOAL_' + memberId);
-    else props.setProperty('GOAL_' + memberId, String(Math.round(a * 100) / 100));
-    return { success: true, goal: Math.round(a * 100) / 100 };
-  } catch (err) { return { success: false, error: err.message }; }
-}
-
 // ── Shared utilities ─────────────────────────────────────────────────────────
 // _formatDate, _getSetting, _autoGenerateId are declared in EmailService.gs.
 
@@ -1496,61 +1469,6 @@ function getAdminUrl() {
     }
     return { url: '' };
   } catch (err) { return { url: '' }; }
-}
-
-// ── Contribution month status ────────────────────────────────────────────
-// A contribution counts toward whichever calendar month it's made in — no
-// rolling window. "Closes" simply means the end of the current month.
-// Returns only aggregate counts (never other members' identities) so it's
-// safe for any authenticated member to see.
-function getCycleStatus(sessionToken, memberId) {
-  try {
-    var verifiedId = _verifyMemberSession(sessionToken);
-    if (!verifiedId) return { success: false, sessionExpired: true };
-    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
-
-    var now = new Date(); now.setHours(0, 0, 0, 0);
-    var monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    var monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0); // last day of this month
-
-    var monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-    var cycleLabel    = monthNames[now.getMonth()];
-    var closesInDays  = Math.max(0, Math.round((monthEnd - now) / 86400000));
-
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var membersData = ss.getSheetByName('MEMBERS').getDataRange().getValues();
-    var activeMemberIds = {};
-    for (var i = 1; i < membersData.length; i++) {
-      if (membersData[i][8] === 'Active') activeMemberIds[String(membersData[i][0]).trim()] = true;
-    }
-    var totalActive = Object.keys(activeMemberIds).length;
-
-    var paidThisMonth = {};
-    var memberHasPaid = false;
-    var contribData = ss.getSheetByName('CONTRIBUTIONS').getDataRange().getValues();
-    for (var k = 1; k < contribData.length; k++) {
-      var row = contribData[k];
-      if (row[8] === true || row[8] === 'TRUE') continue; // voided
-      var cid = String(row[2]).trim();
-      if (!activeMemberIds[cid]) continue;
-      var d = new Date(row[1]); d.setHours(0, 0, 0, 0);
-      if (d >= monthStart && d <= monthEnd) {
-        paidThisMonth[cid] = true;
-        if (cid === verifiedId) memberHasPaid = true;
-      }
-    }
-
-    return {
-      success:        true,
-      cycleLabel:     cycleLabel,
-      closesInDays:   closesInDays,
-      totalActive:    totalActive,
-      paidCount:      Object.keys(paidThisMonth).length,
-      memberHasPaid:  memberHasPaid
-    };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
 }
 
 function getNotificationCounts(sessionToken, memberId) {
@@ -1736,19 +1654,6 @@ function getProjectedEarnings(sessionToken, memberId) {
       accruedEarnings:     figures.accruedEarnings,
       sharePct:            figures.sharePct
     };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-}
-
-function getProjectedEarningsHistory(sessionToken, memberId) {
-  try {
-    var verifiedId = _verifyMemberSession(sessionToken);
-    if (!verifiedId) return { success: false, sessionExpired: true };
-    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    if (!_peVisibleNow(ss)) return { success: true, visible: false, history: [] };
-    return { success: true, visible: true, history: _peHistoryForMember(ss, verifiedId, 12) };
   } catch (err) {
     return { success: false, error: err.message };
   }
@@ -2052,30 +1957,15 @@ function getLoanLimit(sessionToken, memberId) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-// "What would this loan cost me?" Nothing is saved. tenureMonths 0 = one-time payment.
-function calculateLoanQuote(sessionToken, memberId, amount, tenureMonths) {
+// The walkthrough is shown once per member. The flag lives on the server so a
+// new phone or cleared browser doesn't bring it back.
+function claimTour(sessionToken, memberId) {
   try {
     var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
-    var principal = parseFloat(amount) || 0;
-    if (principal <= 0) return { success: false, error: 'Enter a loan amount.' };
-    if (principal > 10000000) return { success: false, error: 'That amount looks too large.' };
-    var tenure = parseInt(tenureMonths, 10) || 0;
-    var lim = getLoanLimit(sessionToken, memberId);
-    var out = { success: true, principal: principal, tenure: tenure };
-    if (tenure <= 0) {
-      var rateRaw = parseFloat(_getSetting('Interest Rate Default %')), rate = isNaN(rateRaw) ? 10 : rateRaw;
-      out.mode = 'One-Time'; out.rate = rate;
-      out.totalInterest = _r3Round(principal * rate / 100);
-      out.totalRepayment = _r3Round(principal + out.totalInterest);
-    } else {
-      if (tenure > 12) return { success: false, error: 'Choose a period of 12 months or less.' };
-      var b = _buildRepaymentSchedule(principal, tenure, new Date());
-      out.mode = 'Monthly Split'; out.rate = b.monthlyRate; out.totalInterest = b.totalInterest; out.totalRepayment = b.totalRepayment;
-      out.schedule = b.schedule.map(function(s) { return { installment: s.installment, dueDate: s.dueDate, totalPayable: s.totalPayable }; });
-      out.firstInstallment = b.schedule[0].totalPayable;
-    }
-    if (lim && lim.success) { out.limit = lim.limit; out.withinLimit = out.totalRepayment <= lim.limit + 0.005; out.maxTenure = lim.maxTenure; }
-    return out;
+    var props = PropertiesService.getScriptProperties(), key = 'TOUR_' + a.id;
+    if (props.getProperty(key)) return { success: true, show: false };
+    props.setProperty(key, '1');
+    return { success: true, show: true };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
