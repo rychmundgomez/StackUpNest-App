@@ -1935,6 +1935,13 @@
   .st-sw:checked { background:var(--green); } .st-sw:checked::after { transform:translateX(18px); } .st-sw:disabled { opacity:.45; }
   .bio-btn { width:100%; margin-top:10px; background:transparent; border:1px solid var(--glass-border-soft); border-radius:var(--radius-md); padding:12px; font-size:14px; font-weight:600; color:var(--text); display:none; align-items:center; justify-content:center; gap:8px; cursor:pointer; }
   .bio-btn.show { display:flex; } .bio-btn .ms { color:var(--green); }
+
+  /* Monthly target + everyone's contributions: one card */
+  .ov-mini-row .ov-mini-loan { grid-column: 1 / -1; }
+  .ov-mini-tgt, .ov-mini-row.solo .ov-mini-tgt { flex-direction: column !important; align-items: stretch !important; gap: 0 !important; grid-column: 1 / -1; }
+  .ov-mini-tgt .ov-tgt-top { display: flex; align-items: center; gap: 14px; }
+  .ov-mini-tgt .ov-tgt-top .ov-mini-text { width: auto; flex: 1; min-width: 0; }
+  .ov-mini-tgt .ov-banner { background: none; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; padding: 14px 0 0; margin: 14px 0 0; }
 </style>
 </head>
 <body>
@@ -2121,6 +2128,7 @@
             </div>
           </div>
           <div class="ov-mini ov-mini-tgt">
+           <div class="ov-tgt-top">
             <div class="ov-ring">
               <svg viewBox="0 0 40 40" aria-hidden="true">
                 <circle cx="20" cy="20" r="16" fill="none" stroke="var(--chip)" stroke-width="4"></circle>
@@ -2135,16 +2143,16 @@
               <div class="ov-tgt-paid" id="ov-tgt-paid"></div>
               <div class="ov-mini-sub" id="ov-tgt-sub"></div>
             </div>
+           </div>
+           <div class="ov-banner" id="cycle-banner">
+            <div class="ov-banner-title" id="cycle-title">Everyone's contributions this month</div>
+            <div class="ov-banner-row">
+              <span class="ov-banner-amt" id="cycle-paid-count">—</span>
+              <span class="ov-banner-days" id="cycle-closes">—</span>
+            </div>
+            <div class="ov-banner-track"><div class="ov-banner-fill" id="cycle-fill" style="width:0%"></div></div>
+           </div>
           </div>
-        </div>
-
-        <div class="ov-banner" id="cycle-banner">
-          <div class="ov-banner-title" id="cycle-title">Everyone's contributions this month</div>
-          <div class="ov-banner-row">
-            <span class="ov-banner-amt" id="cycle-paid-count">—</span>
-            <span class="ov-banner-days" id="cycle-closes">—</span>
-          </div>
-          <div class="ov-banner-track"><div class="ov-banner-fill" id="cycle-fill" style="width:0%"></div></div>
         </div>
 
         <div id="ov-loading" class="sk-stack">
