@@ -371,6 +371,7 @@
   .ov-trend-months span { flex: 1; text-align: center; font-size: 10px; color: var(--muted); }
   .ov-compare-title { font-size: 11px; line-height: 15px; color: var(--muted); margin-bottom: 10px; }
   .ov-compare-bar { width: 22px; border-radius: 4px 4px 2px 2px; }
+  .ov-compare-sep { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ov-hair, var(--glass-border-soft)); }
 
   .ov-tx-card { background: var(--ov-card); border: 1px solid var(--ov-card-border); border-radius: 15px; padding: 0 13px; box-shadow: var(--shadow-ambient); }
   .ov-tx-row { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-bottom: 1px solid var(--ov-hair); }
@@ -1383,6 +1384,12 @@
   .nf-title { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--text); }
   .nf-msg { font-size: 12px; line-height: 16px; color: var(--text-secondary); margin-top: 1px; overflow-wrap: anywhere; }
   .nf-time { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .nf-msg { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .nf-item.open .nf-msg { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  .nf-chev { display: none; flex: none; align-self: center; color: var(--muted); font-size: 22px; transition: transform .2s; }
+  .nf-item.expandable { cursor: pointer; }
+  .nf-item.expandable .nf-chev { display: block; }
+  .nf-item.open .nf-chev { transform: rotate(180deg); }
   .nf-dot { position: absolute; top: 13px; right: 13px; width: 8px; height: 8px; border-radius: 50%; background: #3fb59a; }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -1909,7 +1916,6 @@
   #ptr { position:fixed; left:50%; top:0; z-index:9997; transform:translate(-50%,-60px); width:38px; height:38px; border-radius:50%; background:var(--glass-fill-strong); box-shadow:var(--shadow-float); display:flex; align-items:center; justify-content:center; color:var(--green); transition:transform .2s; }
   #ptr.spin .ms { animation: r3spin .8s linear infinite; }
   @keyframes r3spin { to { transform: rotate(360deg); } }
-  .r3-updated { font-size:11px; color:var(--muted); text-align:center; margin:2px 0 10px; }
   #srch-back, #tour-back { position:fixed; inset:0; z-index:9996; background:rgba(10,10,20,.55); display:none; }
   #srch-back.show, #tour-back.show { display:block; }
   #srch-box { margin:calc(env(safe-area-inset-top) + 12px) auto 0; width:min(560px, calc(100% - 24px)); background:var(--bg-solid, #fff); border-radius:var(--radius-lg); padding:12px; box-shadow:var(--shadow-float); max-height:80vh; overflow:auto; }
@@ -2162,9 +2168,7 @@
               </div>
               <svg width="100%" height="58" viewBox="0 0 320 58" preserveAspectRatio="none" id="ov-trend-svg" style="display:block;"></svg>
               <div class="ov-trend-months" id="ov-trend-months"></div>
-            </div>
-            <div class="ov-compare-card">
-              <div class="ov-compare-title">Contributions by month</div>
+              <div class="ov-compare-title ov-compare-sep">Contributions by month</div>
               <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:6px;height:74px;" id="ov-compare-bars"></div>
             </div>
           </div>
@@ -2184,7 +2188,6 @@
         <div class="panel-header">
           <div>
             <div class="panel-title">Notifications</div>
-            <div class="panel-sub">Payments, penalties, loans and reminders</div>
           </div>
         </div>
         <div id="notif-loading" class="sk-stack"><div class="sk-panel"><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div></div></div>
@@ -2196,7 +2199,6 @@
         <div class="panel-header">
           <div>
             <div class="panel-title">Profile</div>
-            <div class="panel-sub">Your account and personal details</div>
           </div>
           <button type="button" class="header-action-btn" id="pf-header-edit" onclick="pdEdit()" disabled><span class="ms" style="font-size:16px;">edit</span>Edit profile</button>
         </div>
@@ -2304,7 +2306,6 @@
         <div class="panel-header">
           <div>
             <div class="panel-title">Savings</div>
-            <div class="panel-sub">Contribution history and this year's total</div>
           </div>
           <button class="header-action-btn" id="btn-savings-momo" style="display:none;" onclick="toggleMomoForm()">
             <span class="ms" style="font-size:14px;">bolt</span>
@@ -2391,7 +2392,6 @@
         <div class="panel-header">
           <div>
             <div class="panel-title">Projected Earnings</div>
-            <div class="panel-sub">Earnings accrued on your savings so far</div>
           </div>
         </div>
         <div id="earnings-loading" class="sk-stack"><span class="sk sk-card" style="height:124px;"></span><div class="sk-grid2"><span class="sk sk-card" style="height:78px;"></span><span class="sk sk-card" style="height:78px;"></span></div><span class="sk sk-card" style="height:128px;"></span><div class="sk-panel"><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div></div></div>
@@ -2477,7 +2477,6 @@
         <div class="panel-header">
           <div>
             <div class="panel-title">Loans</div>
-            <div class="panel-sub">Active loans, applications, and repayment history</div>
           </div>
         </div>
 
@@ -2501,7 +2500,7 @@
             <div class="sv-limit-top">
               <div>
                 <div class="sv-eyebrow"><span class="ms">payments</span> Loan Limit</div>
-                <div class="sv-limit-sub">Available (80% of savings)</div>
+                <div class="sv-limit-sub" id="limit-sub">Available (80% of savings)</div>
                 <div class="sv-limit-amount" id="limit-value">GHS 0.00</div>
               </div>
               <div class="sv-chip sv-chip-lg"><span class="ms">account_balance</span></div>
@@ -2509,14 +2508,6 @@
             <div class="sv-limit-bar">
               <div class="limit-bar-track"><div class="limit-bar-fill" id="limit-fill" style="width:0%"></div></div>
               <span id="limit-pct">0% used</span>
-            </div>
-            <div class="pf-sec" id="pfsec-borrow" style="margin:14px 0 0;">
-              <button type="button" class="pf-sec-head" id="pfacc-header-borrow" onclick="toggleBorrowRoom()" aria-expanded="false" aria-controls="pfacc-panel-borrow">
-                <span class="pf-sec-ic"><span class="ms">speed</span></span>
-                <span class="pf-sec-txt"><span class="pf-sec-title">Your borrowing room</span><span class="pf-sec-sub" id="borrow-sub">Tap to see the breakdown</span></span>
-                <span class="ms pf-sec-chev">expand_more</span>
-              </button>
-              <div class="acc-panel" id="pfacc-panel-borrow"><div class="acc-panel-inner"><div class="pf-sec-body" id="borrow-body"><div class="r3-note">Loading…</div></div></div></div>
             </div>
           </div>
 
@@ -2685,7 +2676,6 @@
         <div class="panel-header">
           <div>
             <div class="panel-title">Penalties</div>
-            <div class="panel-sub">Fees assessed for late payments or missed meetings</div>
           </div>
         </div>
         <div id="penalties-loading" class="sk-stack"><span class="sk sk-card" style="height:64px;"></span><div class="sk-panel"><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div></div></div>
@@ -2694,13 +2684,13 @@
 
       <!-- Statement Tab -->
       <div class="tab-panel" id="panel-year">
-        <div class="panel-header"><div><div class="panel-title">My Year</div><div class="panel-sub">Your savings, loans, dividends and meetings</div></div></div>
+        <div class="panel-header"><div><div class="panel-title">My Year</div></div></div>
         <div class="r3-seg" id="yr-seg"></div>
         <div id="yr-body"><div class="empty-state"><div class="empty-icon"><span class="ms">hourglass_empty</span></div>Loading…</div></div>
       </div>
 
       <div class="tab-panel" id="panel-settings">
-        <div class="panel-header"><div><div class="panel-title">Settings</div><div class="panel-sub">Your preferences on this device</div></div></div>
+        <div class="panel-header"><div><div class="panel-title">Settings</div></div></div>
         <div class="r3-card">
           <div class="r3-h"><span class="ms">palette</span>Appearance</div>
           <div class="r3-seg" id="st-theme"><button type="button" data-m="auto">Auto</button><button type="button" data-m="light">Light</button><button type="button" data-m="dark">Dark</button></div>
@@ -2728,7 +2718,6 @@
         <div class="panel-header">
           <div>
             <div class="panel-title">Statements</div>
-            <div class="panel-sub">Download a PDF summary of your account activity</div>
           </div>
         </div>
         <div class="statement-card">
@@ -3841,14 +3830,16 @@ function loadNotifications() {
         list.innerHTML = res.items.map(function(it) {
           var _g = _nfGroup(it.ts), _gh = '';
           if (_g !== _nfLast) { _gh = '<div class="nf-group">' + _g + '</div>'; _nfLast = _g; }
-          return _gh + '<div class="nf-item' + (it.unread ? ' unread' : '') + '">' +
+          return _gh + '<div class="nf-item' + (it.unread ? ' unread' : '') + '" onclick="toggleNf(this)">' +
             '<div class="nf-ic ' + _esc(it.type) + '"><span class="ms">' + (NOTIF_ICONS[it.type] || 'notifications') + '</span></div>' +
             '<div class="nf-body"><div class="nf-title">' + _esc(it.title) + '</div>' +
               '<div class="nf-msg">' + _esc(it.message) + '</div>' +
               '<div class="nf-time">' + _esc(_notifWhen(it.ts)) + '</div></div>' +
+            '<span class="ms nf-chev" aria-hidden="true">expand_more</span>' +
             (it.unread ? '<span class="nf-dot"></span>' : '') +
           '</div>';
         }).join('');
+        _nfMarkExpandable();
         if (res.unreadCount > 0) {
           google.script.run.withSuccessHandler(function() {}).withFailureHandler(function() {})
             .markNotificationsSeen(currentSession, currentMember.memberId, res.items.map(function(it) { return it.id; }));
@@ -3861,6 +3852,16 @@ function loadNotifications() {
     })
     .getMemberNotifications(currentSession, currentMember.memberId);
 }
+
+// A notification opens in full when tapped; the arrow only shows when the
+// message is long enough to be cut off.
+function _nfMarkExpandable() {
+  document.querySelectorAll('#notif-list .nf-item').forEach(function(el) {
+    var m = el.querySelector('.nf-msg');
+    el.classList.toggle('expandable', m.scrollHeight > m.clientHeight + 1);
+  });
+}
+function toggleNf(el) { if (el.classList.contains('expandable')) el.classList.toggle('open'); }
 
 // ── Projected Earnings ────────────────────────────────────────────────────
 function loadProjectedEarnings() {
@@ -5066,26 +5067,16 @@ window.addEventListener('online', function() { _netUi(); showToast('Back online.
 window.addEventListener('offline', _netUi); _netUi();
 
 // Tab tracking, "updated" stamp, My Year hook
-var _curTab = 'overview', _updatedAt = {};
+var _curTab = 'overview';
 var _TAB_ORDER = ['overview', 'savings', 'loans', 'penalties'];
 var _origSwitch = switchTab;
 switchTab = function(name) {
-  _curTab = name; _updatedAt[name] = Date.now();
+  _curTab = name;
   _origSwitch(name);
-  if (name === 'loans') loadLoanLimitMeter();
+  if (name === 'loans') refreshLoanLimit();
   if (name === 'settings') settingsInit();
   if (name === 'year') yearInit();
-  _stampUpdated();
 };
-function _stampUpdated() {
-  var p = document.getElementById('panel-' + _curTab); if (!p) return;
-  var el = p.querySelector('.r3-updated');
-  if (!el) { el = document.createElement('div'); el.className = 'r3-updated'; var h = p.querySelector('.panel-header'); if (h) h.insertAdjacentElement('afterend', el); else p.insertBefore(el, p.firstChild); }
-  var mins = Math.floor((Date.now() - (_updatedAt[_curTab] || Date.now())) / 60000);
-  el.textContent = 'Updated ' + (mins < 1 ? 'just now' : mins + ' min ago') + ' · pull down to refresh';
-}
-setInterval(function() { if (currentSession) _stampUpdated(); }, 30000);
-
 // Pull to refresh + swipe between tabs
 (function() {
   var y0 = null, x0 = null, pulling = false, ptr = document.getElementById('ptr');
@@ -5116,27 +5107,18 @@ setInterval(function() { if (currentSession) _stampUpdated(); }, 30000);
   }, { passive: true });
 })();
 
-// ── Loan limit: "Your borrowing room" dropdown ──────────────────
-function toggleBorrowRoom() {
-  var h = document.getElementById('pfacc-header-borrow'), pn = document.getElementById('pfacc-panel-borrow');
-  var open = !pn.classList.contains('open');
-  pn.classList.toggle('open', open); h.setAttribute('aria-expanded', open ? 'true' : 'false');
-}
-function loadLoanLimitMeter() {
+// ── Loan limit card: use the group's real limit % ───────────────
+function refreshLoanLimit() {
   if (!currentSession) return;
   google.script.run.withSuccessHandler(function(r) {
     if (!r || !r.success) { if (r && r.sessionExpired) _handleSessionExpired(); return; }
-    var used = Math.min(r.activeBalance, r.limit), free = Math.max(0, r.limit - used);
-    var pct = r.limit > 0 ? Math.min(100, used / r.limit * 100) : 0;
-    var note = r.blocked ? 'You can\u2019t apply right now.' : r.hasPending ? 'You have an application waiting for review.' : r.hasActiveLoan ? 'Clear your current loan before applying again.' : 'You can apply now.';
-    document.getElementById('borrow-sub').textContent = _fmt(free) + ' available';
-    document.getElementById('borrow-body').innerHTML =
-      '<div class="r3-meter"><i style="width:' + pct + '%;background:var(--red)"></i><i style="width:' + (100 - pct) + '%;background:var(--green-2)"></i></div>' +
-      '<div class="r3-row"><span>Available to borrow</span><b class="money-in">' + _fmt(free) + '</b></div>' +
-      '<div class="r3-row"><span>Already owed</span><b class="' + (r.activeBalance > 0 ? 'money-out' : '') + '">' + _fmt(r.activeBalance) + '</b></div>' +
-      '<div class="r3-row"><span>Your limit (' + r.limitPct + '% of ' + _fmt(r.savings) + ')</span><b>' + _fmt(r.limit) + '</b></div>' +
-      '<div class="r3-row"><span>Biggest one-time loan</span><b>' + _fmt(r.maxOneTimePrincipal) + '</b></div>' +
-      '<div class="r3-note">The limit covers the loan plus its interest. ' + _esc(note) + '</div>';
+    var pct = r.limit > 0 ? Math.min(100, r.activeBalance / r.limit * 100) : 0;
+    document.getElementById('limit-value').textContent = _fmt(r.limit);
+    document.getElementById('limit-sub').textContent = 'Available (' + r.limitPct + '% of savings)';
+    document.getElementById('app-amount-hint').textContent = 'Max: ' + _fmt(r.limit);
+    document.getElementById('app-amount').max = r.limit;
+    document.getElementById('limit-fill').style.width = pct + '%';
+    document.getElementById('limit-pct').textContent = Math.round(pct) + '% used';
   }).getLoanLimit(currentSession, currentMember.memberId);
 }
 
@@ -5218,7 +5200,7 @@ function runSearch(q) {
     document.querySelectorAll('#portal-screen .tab-panel').forEach(function(panel) {
       var name = panel.id.replace('panel-', '');
       panel.querySelectorAll('div, li, tr').forEach(function(el) {
-        if (n >= 12 || el.querySelector('div, li, tr') || el.closest('.r3-updated')) return;
+        if (n >= 12 || el.querySelector('div, li, tr')) return;
         var t = el.textContent.replace(/\s+/g, ' ').trim();
         if (t.length < 6 || t.length > 160 || t.toLowerCase().indexOf(q) < 0) return;
         n++; h += '<button class="srch-item" onclick="closeSearch();switchTab(\'' + name + '\')"><span class="ms">receipt_long</span><span>' + _esc(t) + '<small>in ' + _esc(name) + '</small></span></button>';
@@ -5319,7 +5301,7 @@ function setThemeMode(m) {
 var _origLogin = handleLogin;
 handleLogin = function() { var p = document.getElementById('input-phone'); if (p && p.value) _bioPhone = p.value; return _origLogin.apply(this, arguments); };
 var _origShow = showPortal;
-showPortal = function() { _origShow(); _updatedAt.overview = Date.now(); setTimeout(tourMaybe, 900); _paintMoney(); };
+showPortal = function() { _origShow(); setTimeout(tourMaybe, 900); _paintMoney(); };
 window.addEventListener('load', bioInitLogin);
 </script>
 <div class="ok-pop" id="ok-pop" aria-live="polite"><div class="ok-card"><svg class="ok-ring" viewBox="0 0 68 68"><circle cx="34" cy="34" r="28"></circle><path d="M22 35 L31 44 L47 26"></path></svg><div class="ok-txt" id="ok-txt"></div></div></div>

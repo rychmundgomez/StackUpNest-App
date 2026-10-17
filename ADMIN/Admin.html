@@ -1507,7 +1507,6 @@
     .ge-sheet { width:100%; max-width:680px; background:var(--sheet-bg); border:1px solid var(--glass-border-soft); border-radius:20px; padding:16px; box-shadow:var(--shadow-float,0 20px 50px rgba(0,0,0,.3)); }
     .ge-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; }
     .ge-title { font-size:16px; font-weight:700; } .ge-sub { font-size:12px; color:var(--muted); margin-top:2px; }
-    .ge-modes { gap:18px; margin-bottom:8px; }
     .ge-hide { display:none !important; }
     .qa-kebab { flex:none; width:40px; height:40px; margin:-6px -8px -6px 0; border:0; border-radius:50%; background:none; color:var(--muted); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
     .qa-kebab:active { background:var(--glass-fill); }
@@ -2267,6 +2266,90 @@
         transition-duration: .001ms !important;
       }
     }
+  
+    /* ═══ PORTAL LOOK — final override. Same palette and surfaces as the member
+       portal: warm off-white / charcoal, flat solid cards, hairline borders,
+       gold accent, neutral chips. Token-level so every existing rule follows. ═══ */
+    :root, :root[data-theme="light"] {
+      --gold:#F0C233; --gold-ink:#8a6a00; --chip:#ebeae5; --hairline:rgba(0,0,0,.08);
+      --bg-grad:#f1f0ec; --sheet-bg:#ffffff;
+      --glass-fill:#ffffff; --glass-fill-strong:#ffffff; --glass-fill-soft:#ffffff;
+      --glass-border:rgba(0,0,0,.12); --glass-border-soft:rgba(0,0,0,.08);
+      --glass-blur:none; --glass-blur-light:none;
+      --text:#1b1b19; --text-secondary:#4d4d47; --muted:#6b6b64;
+      --shadow-ambient:none; --shadow-float:0 12px 32px rgba(0,0,0,.16); --shadow-hero:none; --highlight-top:none;
+      --radius-xl:20px; --radius-lg:20px; --radius-md:16px;
+      --blue:#1b1b19; --blue-2:#8a6a00; --green-2:#1a7f4b; --pos:#1a7f4b;
+      --tint-rgb:20,20,18;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --chip:#3a3a36; --hairline:rgba(255,255,255,.07); --gold-ink:#F0C233;
+        --bg-grad:#1c1c1a; --sheet-bg:#2a2a27;
+        --glass-fill:#2a2a27; --glass-fill-strong:#2a2a27; --glass-fill-soft:#2a2a27;
+        --glass-border:rgba(255,255,255,.12); --glass-border-soft:rgba(255,255,255,.07);
+        --text:#f6f6f3; --text-secondary:#b6b6af; --muted:#87877f;
+        --shadow-float:0 12px 32px rgba(0,0,0,.5);
+        --blue:#f6f6f3; --blue-2:#F0C233; --green-2:#3ddc84; --pos:#3ddc84;
+      }
+    }
+    :root[data-theme="dark"] {
+      --chip:#3a3a36; --hairline:rgba(255,255,255,.07); --gold-ink:#F0C233;
+      --bg-grad:#1c1c1a; --sheet-bg:#2a2a27;
+      --glass-fill:#2a2a27; --glass-fill-strong:#2a2a27; --glass-fill-soft:#2a2a27;
+      --glass-border:rgba(255,255,255,.12); --glass-border-soft:rgba(255,255,255,.07);
+      --text:#f6f6f3; --text-secondary:#b6b6af; --muted:#87877f;
+      --shadow-ambient:none; --shadow-float:0 12px 32px rgba(0,0,0,.5); --shadow-hero:none; --highlight-top:none;
+      --blue:#f6f6f3; --blue-2:#F0C233; --green-2:#3ddc84; --pos:#3ddc84;
+    }
+    body { background:var(--bg-grad) !important; }
+    .sidebar-inner, .hero-card, .chart-card, .section-card, .ledger-card, .stat-card {
+      -webkit-backdrop-filter:none !important; backdrop-filter:none !important; box-shadow:none !important;
+    }
+    .hero-card { border-top:1px solid var(--glass-border-soft) !important; background:#1c1c1a !important; color:#f6f6f3; }
+    :root[data-theme="dark"] .hero-card { background:#34342f !important; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hero-card { background:#34342f !important; } }
+    .hero-card .hero-value, .hero-card .hero-ring-pct { color:#f6f6f3; }
+    .hero-card .hero-eyebrow, .hero-card .hero-trend-sub, .hero-card .hero-ring-label { color:#b6b6af; }
+    .hero-ring-fill { stroke:var(--gold) !important; }
+    .btn-blue { background:var(--gold) !important; color:#1b1b19 !important; box-shadow:none !important; }
+    .btn-green { background:#1c1c1a !important; color:#f6f6f3 !important; box-shadow:none !important; }
+    :root[data-theme="dark"] .btn-green { background:#f6f6f3 !important; color:#1c1c1a !important; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-green { background:#f6f6f3 !important; color:#1c1c1a !important; } }
+    .btn, .btn-toggle { border-radius:999px; }
+    .btn-toggle { border-color:var(--hairline) !important; color:var(--text) !important; background:var(--chip) !important; }
+    .btn-toggle.active, .btn-toggle.on { background:var(--gold) !important; color:#1b1b19 !important; border-color:var(--gold) !important; }
+
+    /* Details cards (Overview): header row = chip · title/caption · chevron, then the big figure, then the split bar */
+    .ledger-stack { gap:12px; }
+    .ledger-card { border-radius:20px; background:var(--glass-fill); border:1px solid var(--hairline); }
+    .ledger-card:has(.ledger-panel.open) { border-color:var(--gold); }
+    .ledger-header {
+      display:grid; grid-template-columns:40px 1fr auto; grid-template-areas:"ic tx ch" ". hd hd";
+      column-gap:12px; row-gap:6px; align-items:center; padding:16px 16px 4px;
+    }
+    .ledger-header:hover .ledger-headline { color:var(--text); }
+    .ledger-icon { grid-area:ic; width:40px; height:40px; border-radius:12px; font-size:21px; background:var(--chip) !important; color:var(--text) !important; }
+    .ledger-header-text { grid-area:tx; display:flex; flex-direction:column; gap:2px; }
+    .ledger-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+    .ledger-caption { font-size:12.5px; color:var(--text-secondary); margin:0; }
+    .ledger-chevron { grid-area:ch; width:32px; height:32px; border-radius:50%; background:var(--chip); display:inline-flex; align-items:center; justify-content:center; font-size:20px; color:var(--text-secondary); }
+    .ledger-headline { grid-area:hd; font-family:inherit !important; font-size:26px; font-weight:800; letter-spacing:-.02em; line-height:1.1; margin:0 !important; order:0 !important; flex-basis:auto !important; }
+    .ledger-composition { padding:6px 16px 16px; }
+    .ledger-bar { height:8px; background:var(--chip); }
+    .ledger-bar-seg { border-radius:4px; }
+    .ledger-bar-seg.seg-blue, .ledger-dot.seg-blue { background:var(--gold); }
+    .ledger-bar-seg.seg-violet, .ledger-dot.seg-violet { background:var(--text); }
+    .ledger-bar-seg.seg-green, .ledger-dot.seg-green { background:var(--pos); }
+    .ledger-legend-item b { font-family:inherit; font-size:11px; }
+    .ledger-panel.open { border-top-color:var(--hairline); }
+    .fin-stat-row { display:grid; grid-template-columns:1fr 1fr; gap:0; margin:0 16px 8px; padding:0; border-top:0; }
+    .fin-stat { min-width:0; padding:14px 0; border-bottom:1px solid var(--hairline); }
+    .fin-stat:nth-child(odd) { padding-right:12px; }
+    .fin-stat:nth-child(even) { padding-left:12px; border-left:1px solid var(--hairline); }
+    .fin-stat:nth-last-child(-n+2) { border-bottom:0; }
+    .fin-stat-label { font-size:10.5px; letter-spacing:.07em; }
+    .fin-stat-value { font-family:inherit; font-size:17px; }
   </style>
 </head>
 
@@ -2683,7 +2766,7 @@
               <div class="sc-header">
                 <h2 class="sc-title">Recent Contributions<span id="contribs-search-count"></span></h2>
                 <div style="display:flex;gap:8px;">
-                  <button class="btn-toggle" id="btn-group-entry" style="border-color:rgba(10,132,255,.35);color:var(--blue-2);" onclick="openGroupEntry()">Group Entry</button>
+                  <button class="btn-toggle" id="btn-group-entry" style="border-color:rgba(10,132,255,.35);color:var(--blue-2);" onclick="openGroupEntry({mode:'contrib'})">Bulk Record</button>
                   <button class="btn-toggle" onclick="toggleForm('add-contrib-form')">+ Record</button>
                 </div>
               </div>
@@ -2996,7 +3079,7 @@
                   <h2 class="sc-title">Meeting Attendance</h2>
                   <div style="font-size:12px;color:var(--muted);margin-top:4px;">Past meetings. Tap one to correct who came. Absences can add a fine, and members see their own record.</div>
                 </div>
-                <button class="btn btn-green btn-sm" onclick="openGroupEntry({meeting:true})">+ New meeting</button>
+                <button class="btn btn-green btn-sm" onclick="openGroupEntry({mode:'attendance'})">+ New meeting</button>
               </div>
               <div id="meetings-list"></div>
             </div>
@@ -3861,22 +3944,23 @@ function undoLast(btn){
   });
 }
 
-// Group entry: contributions and attendance in one form
-var _ge={meetingId:'',rows:[]};
+// Group entry: one sheet, two modes (contributions from the Contributions tab, attendance from the Attendance tab)
+var _ge={mode:'contrib',meetingId:'',rows:[]};
 function _geMembers(){return (D.members||[]).filter(function(m){return String(m.status).toLowerCase()==='active';}).sort(function(a,b){return String(a.name).localeCompare(String(b.name));});}
 function _gePerm(){return {c:hasPerm('BULK_ENTRY'),a:hasPerm('ATTENDANCE')};}
 function openGroupEntry(opt){
   opt=opt||{};var pm=_gePerm();
-  if(!pm.c&&!pm.a){toast('You need the Bulk Entry or Attendance permission for this.','error');return;}
-  _ge.meetingId=opt.meetingId||'';
+  var mode=(opt.mode==='attendance'||opt.meetingId||opt.meeting)?'attendance':'contrib';
+  if(mode==='contrib'&&!pm.c){toast('You need the Bulk Entry permission to record contributions.','error');return;}
+  if(mode==='attendance'&&!pm.a){toast('You need the Attendance permission to take attendance.','error');return;}
+  _ge.mode=mode;_ge.meetingId=opt.meetingId||'';
+  setText('ge-title',mode==='attendance'?(opt.meetingId?'Meeting attendance':'Take attendance'):'Record contributions');
+  setText('ge-sub',mode==='attendance'?'Mark who was present, late, excused or absent.':'Enter what each member paid, in one go.');
   _ge.rows=_geMembers().map(function(m){return {memberId:m.memberId,name:m.name,amount:'',status:'Present',penaltyId:''};});
   setVal('ge-date',opt.date||new Date().toISOString().slice(0,10));setVal('ge-title-in',opt.title||'');setVal('ge-fine',opt.fine||'');
   setVal('ge-notes','');setVal('ge-same','');setVal('ge-paste','');setVal('ge-search','');
   ['ge-apply','ge-dups'].forEach(function(id){document.getElementById(id).checked=false;});
   document.getElementById('ge-paste-wrap').classList.remove('open');
-  var meetOn=!!(opt.meeting||opt.meetingId)&&pm.a, contribOn=!meetOn&&pm.c;
-  document.getElementById('ge-do-contrib').checked=contribOn;document.getElementById('ge-do-meet').checked=meetOn;
-  document.getElementById('ge-lbl-c').classList.toggle('ge-hide',!pm.c);document.getElementById('ge-lbl-m').classList.toggle('ge-hide',!pm.a);
   clearMsg('ge-msg');_geSync();
   document.getElementById('ge-back').classList.add('show');
   if(opt.meetingId){
@@ -3890,7 +3974,7 @@ function openGroupEntry(opt){
   }
 }
 function closeGroupEntry(){document.getElementById('ge-back').classList.remove('show');}
-function _geOn(){return {c:document.getElementById('ge-do-contrib').checked,m:document.getElementById('ge-do-meet').checked};}
+function _geOn(){return {c:_ge.mode==='contrib',m:_ge.mode==='attendance'};}
 function _geSync(){
   var on=_geOn();
   document.querySelectorAll('#ge-back .ge-c').forEach(function(e){e.classList.toggle('ge-hide',!on.c);});
@@ -3944,7 +4028,6 @@ function submitGroupEntry(btn){
   var on=_geOn(),date=val('ge-date'),title=val('ge-title-in').trim();
   if(!date){showMsg('ge-msg','Pick the date.','error');return;}
   if(_isFutureDate(date)){showMsg('ge-msg','The date cannot be in the future.','error');return;}
-  if(!on.c&&!on.m){showMsg('ge-msg','Tick what you want to record.','error');return;}
   var rows=on.c?_ge.rows.filter(function(r){return parseFloat(r.amount)>0;}).map(function(r){return {memberId:r.memberId,amount:parseFloat(r.amount)};}):[];
   if(on.c&&!rows.length&&!on.m){showMsg('ge-msg','Enter an amount for at least one member.','error');return;}
   var fine=parseFloat(val('ge-fine'))||0,apply=on.m&&document.getElementById('ge-apply').checked;
@@ -4086,7 +4169,7 @@ function loadMeetings(){
     if(!res.meetings.length){box.innerHTML='<div class="at-empty">No meetings recorded yet. Tap "New meeting" to start.</div>';return;}
     box.innerHTML=res.meetings.map(function(m){
       var c=m.counts;
-      return '<div class="at-card" style="cursor:pointer" onclick="openGroupEntry({meetingId:\''+escJs(m.meetingId)+'\',date:\''+escJs(m.date)+'\',title:\''+escJs(m.title)+'\',fine:'+m.fine+'})"><div class="at-top"><div><div class="at-name">'+esc(m.title)+'</div><div class="at-sub">'+esc(m.dateLabel)+' &middot; '+esc(m.meetingId)+(m.fine?' &middot; fine '+_fmt(m.fine):'')+'</div></div>'
+      return '<div class="at-card" style="cursor:pointer" onclick="openGroupEntry({mode:\'attendance\',meetingId:\''+escJs(m.meetingId)+'\',date:\''+escJs(m.date)+'\',title:\''+escJs(m.title)+'\',fine:'+m.fine+'})"><div class="at-top"><div><div class="at-name">'+esc(m.title)+'</div><div class="at-sub">'+esc(m.dateLabel)+' &middot; '+esc(m.meetingId)+(m.fine?' &middot; fine '+_fmt(m.fine):'')+'</div></div>'
         +'<div class="at-total">'+(c.Present+c.Late)+'<small>came</small></div></div>'
         +'<div class="at-sub" style="margin-top:8px;">Present '+c.Present+' &middot; Late '+c.Late+' &middot; Excused '+c.Excused+' &middot; Absent '+c.Absent+'</div></div>';
     }).join('');
@@ -7939,6 +8022,7 @@ function toggleForm(id){document.getElementById(id).classList.toggle('open');}
 function openEditPanel(id){document.getElementById(id).classList.add('open');}
 function closeEditPanel(id){document.getElementById(id).classList.remove('open');}
 function setVal(id,v){var el=document.getElementById(id);if(el)el.value=v;}
+function setText(id,v){var el=document.getElementById(id);if(el)el.textContent=v;}
 function val(id){return document.getElementById(id)?document.getElementById(id).value:'';}
 function showMsg(id,text,type){var el=document.getElementById(id);if(el){el.textContent=text;el.className='form-msg '+type;el.style.display='block';}if(typeof toast==='function'&&(type==='success'||type==='info')){toast(text,type);}}
 function clearMsg(id){var el=document.getElementById(id);if(el){el.style.display='none';el.textContent='';}}
@@ -8245,11 +8329,7 @@ function _fmt(v){return 'GHS '+parseFloat(v||0).toLocaleString('en-GH',{minimumF
 function _num(v){return parseFloat(v||0).toLocaleString('en-GH',{minimumFractionDigits:0,maximumFractionDigits:0});}
   </script>
 <div class="ge-back" id="ge-back" onclick="if(event.target===this)closeGroupEntry()"><div class="ge-sheet" role="dialog" aria-modal="true" aria-label="Group entry">
-  <div class="ge-head"><div><div class="ge-title">Group entry</div><div class="ge-sub">Record savings, take attendance, or both, for many members at once.</div></div><button type="button" class="qa-kebab" onclick="closeGroupEntry()" aria-label="Close"><span class="material-symbols-rounded" aria-hidden="true">close</span></button></div>
-  <div class="r3-actions ge-modes">
-    <label class="r3-check" id="ge-lbl-c"><input type="checkbox" id="ge-do-contrib" onchange="_geSync()"/> Record contributions</label>
-    <label class="r3-check" id="ge-lbl-m"><input type="checkbox" id="ge-do-meet" onchange="_geSync()"/> Take attendance</label>
-  </div>
+  <div class="ge-head"><div><div class="ge-title" id="ge-title">Bulk record</div><div class="ge-sub" id="ge-sub"></div></div><button type="button" class="qa-kebab" onclick="closeGroupEntry()" aria-label="Close"><span class="material-symbols-rounded" aria-hidden="true">close</span></button></div>
   <div class="form-row triple">
     <div class="field"><label for="ge-date">Date *</label><input type="date" id="ge-date"/></div>
     <div class="field ge-c"><label for="ge-method">Payment method *</label><select id="ge-method"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option></select></div>
