@@ -1876,6 +1876,53 @@
   @media (prefers-reduced-motion: reduce) { .ok-ring circle,.ok-ring path { animation-duration:.01s; animation-delay:0s; } .ok-card { animation:none; } }
   /* iOS zooms into any input under 16px; keep them at 16px so the page never jumps */
   input, select, textarea, .field-input { font-size: 16px !important; }
+
+  /* ── Round 3 ─────────────────────────────────────────────── */
+  .money-in  { color: var(--green) !important; }
+  .money-out { color: var(--red) !important; }
+  .r3-card { background: var(--glass-fill-strong); border: 1px solid var(--glass-border-soft); border-radius: var(--radius-lg); padding: 16px; margin: 0 0 14px; box-shadow: var(--shadow-ambient); }
+  .r3-h { display:flex; align-items:center; gap:8px; font-weight:700; font-size:14px; margin-bottom:10px; color: var(--text); }
+  .r3-h .ms { font-size:20px; color: var(--green); }
+  .r3-row { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--glass-border-soft); font-size:13px; }
+  .r3-row:last-child { border-bottom:0; }
+  .r3-row span:first-child { color: var(--text-secondary); }
+  .r3-row b { color: var(--text); text-align:right; }
+  .r3-note { font-size:12px; color: var(--muted); margin-top:8px; line-height:1.45; }
+  .r3-btn { border:0; border-radius:var(--radius-pill); padding:10px 16px; font-weight:600; font-size:13px; background:var(--green); color:#fff; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  .r3-btn.alt { background: transparent; color: var(--text); border:1px solid var(--glass-border-soft); }
+  .r3-btn:disabled { opacity:.5; }
+  .r3-meter { height:10px; border-radius:99px; background: var(--glass-border-soft); overflow:hidden; margin:8px 0 6px; display:flex; }
+  .r3-meter i { display:block; height:100%; }
+  .r3-seg { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 12px; }
+  .r3-seg button { border:1px solid var(--glass-border-soft); background:transparent; color:var(--text); border-radius:99px; padding:7px 13px; font-size:13px; cursor:pointer; }
+  .r3-seg button.on { background:var(--green); color:#fff; border-color:var(--green); }
+  .r3-ok { color: var(--green); font-weight:600; } .r3-bad { color: var(--red); font-weight:600; }
+  .r3-bars { display:flex; align-items:flex-end; gap:4px; height:70px; margin:8px 0 2px; }
+  .r3-bars i { flex:1; background: var(--green-2); border-radius:4px 4px 0 0; min-height:2px; opacity:.85; }
+  .r3-mlab { display:flex; gap:4px; font-size:9px; color:var(--muted); } .r3-mlab span { flex:1; text-align:center; }
+  .r3-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .r3-stat { background: var(--glass-fill); border-radius:var(--radius-md); padding:12px; }
+  .r3-stat small { display:block; color:var(--text-secondary); font-size:11px; margin-bottom:3px; }
+  .r3-stat b { font-size:16px; color:var(--text); }
+  #offline-bar { position:fixed; left:0; right:0; top:0; z-index:9998; background:#b45309; color:#fff; font-size:13px; text-align:center; padding:calc(6px + env(safe-area-inset-top)) 12px 6px; transform:translateY(-110%); transition:transform .25s; }
+  #offline-bar.show { transform:none; }
+  #ptr { position:fixed; left:50%; top:0; z-index:9997; transform:translate(-50%,-60px); width:38px; height:38px; border-radius:50%; background:var(--glass-fill-strong); box-shadow:var(--shadow-float); display:flex; align-items:center; justify-content:center; color:var(--green); transition:transform .2s; }
+  #ptr.spin .ms { animation: r3spin .8s linear infinite; }
+  @keyframes r3spin { to { transform: rotate(360deg); } }
+  .r3-updated { font-size:11px; color:var(--muted); text-align:center; margin:2px 0 10px; }
+  #srch-back, #tour-back { position:fixed; inset:0; z-index:9996; background:rgba(10,10,20,.55); display:none; }
+  #srch-back.show, #tour-back.show { display:block; }
+  #srch-box { margin:calc(env(safe-area-inset-top) + 12px) auto 0; width:min(560px, calc(100% - 24px)); background:var(--bg-solid, #fff); border-radius:var(--radius-lg); padding:12px; box-shadow:var(--shadow-float); max-height:80vh; overflow:auto; }
+  :root[data-theme="dark"] #srch-box, :root[data-theme="dark"] #tour-card { background:#1c1f33; }
+  #srch-in { width:100%; font-size:16px; padding:12px 14px; border-radius:var(--radius-md); border:1px solid var(--glass-border-soft); background:transparent; color:var(--text); outline:0; }
+  .srch-item { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:transparent; border:0; padding:10px 6px; border-bottom:1px solid var(--glass-border-soft); color:var(--text); font-size:14px; cursor:pointer; }
+  .srch-item small { display:block; color:var(--muted); font-size:12px; }
+  .srch-item .ms { color:var(--green); }
+  #tour-card { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 24px); transform:translateX(-50%); width:min(420px, calc(100% - 28px)); background:#fff; border-radius:var(--radius-xl); padding:22px; box-shadow:var(--shadow-float); color:var(--text); }
+  #tour-card h3 { margin:0 0 6px; font-size:18px; } #tour-card p { margin:0 0 16px; font-size:14px; color:var(--text-secondary); line-height:1.5; }
+  .tour-dots { display:flex; gap:6px; margin-bottom:14px; } .tour-dots i { width:7px; height:7px; border-radius:50%; background:var(--glass-border-soft); } .tour-dots i.on { background:var(--green); }
+  .bio-btn { width:100%; margin-top:10px; background:transparent; border:1px solid var(--glass-border-soft); border-radius:var(--radius-md); padding:12px; font-size:14px; font-weight:600; color:var(--text); display:none; align-items:center; justify-content:center; gap:8px; cursor:pointer; }
+  .bio-btn.show { display:flex; } .bio-btn .ms { color:var(--green); }
 </style>
 </head>
 <body>
@@ -1934,6 +1981,7 @@
         <span class="btn-label-text">Sign In</span>
       </button>
 
+      <button type="button" class="bio-btn" id="bio-login" onclick="bioLogin()"><span class="ms">fingerprint</span>Sign in with Face ID / fingerprint</button>
       <div class="login-error" id="login-error"></div>
 
       <div class="login-trouble">
@@ -1982,6 +2030,12 @@
             <button class="sidebar-nav-item" onclick="switchTab('statement')" id="tab-statement">
               <span class="ms">description</span>Statements
             </button>
+            <button class="sidebar-nav-item" onclick="switchTab('year')" id="tab-year">
+              <span class="ms">insights</span>My Year
+            </button>
+            <button class="sidebar-nav-item" onclick="openSearch()" id="tab-search">
+              <span class="ms">search</span>Search
+            </button>
             <button class="sidebar-nav-item" onclick="switchTab('profile')" id="tab-profile">
               <span class="ms">person</span>Profile
             </button>
@@ -2006,6 +2060,7 @@
         <div class="topbar-mobile">
           <img class="app-logo app-logo-main" alt="StackUp Nest" src="https://res.cloudinary.com/bqr0kh0x/image/upload/v1784350995/StackUp_Nest_Logo_nsq2qw.png" onload="this.classList.add('logo-ready')" onerror="this.classList.remove('logo-ready');var w=this.closest('.login-logo');if(w)w.classList.add('logo-failed')" />
           <div class="topbar-actions">
+            <button class="topbar-icon-btn" onclick="openSearch()" aria-label="Search"><span class="ms">search</span></button>
             <button class="topbar-icon-btn" onclick="toggleTheme()" aria-label="Switch light or dark mode"><span class="ms theme-icon">dark_mode</span></button>
             <button class="topbar-icon-btn" id="topbar-bell" onclick="switchTab('notifications')" aria-label="Notifications"><span class="ms">notifications</span><span class="bell-badge" id="bell-badge"></span></button>
             <button class="topbar-avatar" id="topbar-avatar" onclick="switchTab('profile')" aria-label="My profile">?</button>
@@ -2451,6 +2506,17 @@
             </div>
           </div>
 
+          <div class="r3-card" id="ll-meter" style="display:none;"></div>
+
+          <div class="r3-card" id="calc-card">
+            <div class="r3-h"><span class="ms">calculate</span>Loan calculator</div>
+            <input type="number" inputmode="decimal" class="field-input" id="calc-amt" placeholder="Amount (GHS)" min="1" step="0.01" oninput="calcRun()" />
+            <div class="r3-note" style="margin:8px 0 2px;">Repay</div>
+            <div class="r3-seg" id="calc-seg"></div>
+            <div id="calc-out"></div>
+            <div class="r3-note">Just an estimate. Nothing is saved or applied.</div>
+          </div>
+
           <div class="apply-form-wrap" id="apply-form-wrap">
             <div class="af-head">
               <div class="af-title">New Loan Application</div>
@@ -2624,6 +2690,12 @@
       </div>
 
       <!-- Statement Tab -->
+      <div class="tab-panel" id="panel-year">
+        <div class="panel-header"><div><div class="panel-title">My Year</div><div class="panel-sub">Your savings, loans, dividends and meetings</div></div></div>
+        <div class="r3-seg" id="yr-seg"></div>
+        <div id="yr-body"><div class="empty-state"><div class="empty-icon"><span class="ms">hourglass_empty</span></div>Loading…</div></div>
+      </div>
+
       <div class="tab-panel" id="panel-statement">
         <div class="panel-header">
           <div>
@@ -2680,6 +2752,14 @@
   </div><!-- /portal-screen -->
 
 </div><!-- /app -->
+
+<div id="offline-bar" role="status">You are offline. Showing what was last loaded.</div>
+<div id="ptr"><span class="ms">refresh</span></div>
+<div id="srch-back" onclick="if(event.target===this)closeSearch()"><div id="srch-box">
+  <input id="srch-in" type="search" placeholder="Search pages, payments, loans…" oninput="runSearch(this.value)" autocomplete="off" />
+  <div id="srch-res"></div>
+</div></div>
+<div id="tour-back"><div id="tour-card"></div></div>
 
 <!-- Confirm modal -->
 <div id="confirm-modal-backdrop" class="confirm-modal-backdrop">
@@ -4943,6 +5023,289 @@ function clearFormMsg(id) {
     window.deferredInstallPrompt = null;
     document.documentElement.removeAttribute('data-installable');
   });
+</script>
+<script>
+// ── Round 3: quick wins ─────────────────────────────────────────
+function haptic(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 10); } catch (e) {} }
+document.addEventListener('click', function(e) {
+  if (e.target.closest && e.target.closest('button, .bottom-nav-item, .sidebar-nav-item')) haptic(8);
+}, true);
+var _origToast = showToast;
+showToast = function(m, t, d) { haptic(t === 'error' ? [20, 40, 20] : 12); return _origToast(m, t, d); };
+var _origPop = showSuccessPop;
+showSuccessPop = function(t) { haptic([10, 30, 10]); return _origPop(t); };
+
+function _g(n) { return _fmt(n); }
+function _e(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+// Money colours: + green, - red, wherever a rendered amount carries a sign
+function _paintMoney(root) {
+  (root || document).querySelectorAll('#portal-screen .tab-panel span, #portal-screen .tab-panel div, #portal-screen .tab-panel b').forEach(function(el) {
+    if (el.children.length || el.classList.contains('money-in') || el.classList.contains('money-out')) return;
+    var t = el.textContent.trim();
+    if (/^\+\s*(GHS|GH₵|₵)/i.test(t)) el.classList.add('money-in');
+    else if (/^[-−–]\s*(GHS|GH₵|₵)/i.test(t)) el.classList.add('money-out');
+  });
+}
+var _paintT = null;
+try { new MutationObserver(function() { clearTimeout(_paintT); _paintT = setTimeout(_paintMoney, 120); }).observe(document.getElementById('portal-screen'), { childList: true, subtree: true }); } catch (e) {}
+
+// Offline notice
+function _netUi() { var b = document.getElementById('offline-bar'); if (b) b.classList.toggle('show', !navigator.onLine); }
+window.addEventListener('online', function() { _netUi(); showToast('Back online.', 'success', 1800); if (currentSession) switchTab(_curTab || 'overview'); });
+window.addEventListener('offline', _netUi); _netUi();
+
+// Tab tracking, "updated" stamp, My Year hook
+var _curTab = 'overview', _updatedAt = {};
+var _TAB_ORDER = ['overview', 'savings', 'loans', 'penalties'];
+var _origSwitch = switchTab;
+switchTab = function(name) {
+  _curTab = name; _updatedAt[name] = Date.now();
+  _origSwitch(name);
+  if (name === 'loans') { loadLoanLimitMeter(); calcInit(); }
+  if (name === 'year') yearInit();
+  _stampUpdated();
+};
+function _stampUpdated() {
+  var p = document.getElementById('panel-' + _curTab); if (!p) return;
+  var el = p.querySelector('.r3-updated');
+  if (!el) { el = document.createElement('div'); el.className = 'r3-updated'; var h = p.querySelector('.panel-header'); if (h) h.insertAdjacentElement('afterend', el); else p.insertBefore(el, p.firstChild); }
+  var mins = Math.floor((Date.now() - (_updatedAt[_curTab] || Date.now())) / 60000);
+  el.textContent = 'Updated ' + (mins < 1 ? 'just now' : mins + ' min ago') + ' · pull down to refresh';
+}
+setInterval(function() { if (currentSession) _stampUpdated(); }, 30000);
+
+// Pull to refresh + swipe between tabs
+(function() {
+  var y0 = null, x0 = null, pulling = false, ptr = document.getElementById('ptr');
+  function atTop() { return (window.scrollY || document.documentElement.scrollTop || 0) <= 0; }
+  function blocked(t) { return t.closest && t.closest('input, textarea, select, .r3-bars, table, #srch-back, #tour-back, .apply-form-wrap, #confirm-modal-backdrop'); }
+  document.addEventListener('touchstart', function(e) {
+    if (!currentSession || e.touches.length !== 1 || blocked(e.target)) { y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; pulling = atTop();
+  }, { passive: true });
+  document.addEventListener('touchmove', function(e) {
+    if (y0 === null || !pulling) return;
+    var dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+    if (dy > 0 && dy > dx) ptr.style.transform = 'translate(-50%,' + Math.min(70, dy / 2 - 30) + 'px)'; else ptr.style.transform = '';
+  }, { passive: true });
+  document.addEventListener('touchend', function(e) {
+    if (y0 === null) return;
+    var t = e.changedTouches[0], dy = t.clientY - y0, dx = t.clientX - x0;
+    ptr.style.transform = '';
+    if (pulling && dy > 110 && Math.abs(dx) < 60) {
+      ptr.classList.add('spin'); ptr.style.transform = 'translate(-50%,24px)'; haptic(15);
+      switchTab(_curTab);
+      setTimeout(function() { ptr.classList.remove('spin'); ptr.style.transform = ''; }, 900);
+    } else if (Math.abs(dx) > 90 && Math.abs(dy) < 45) {
+      var i = _TAB_ORDER.indexOf(_curTab);
+      if (i > -1) { var n = dx < 0 ? i + 1 : i - 1; if (n >= 0 && n < _TAB_ORDER.length) { haptic(10); switchTab(_TAB_ORDER[n]); window.scrollTo(0, 0); } }
+    }
+    y0 = null;
+  }, { passive: true });
+})();
+
+// ── Loan limit meter ────────────────────────────────────────────
+function loadLoanLimitMeter() {
+  if (!currentSession) return;
+  google.script.run.withSuccessHandler(function(r) {
+    var box = document.getElementById('ll-meter');
+    if (!r || !r.success) { if (r && r.sessionExpired) _handleSessionExpired(); return; }
+    window._ll = r;
+    var used = Math.min(r.activeBalance, r.limit), free = Math.max(0, r.limit - used);
+    var pct = r.limit > 0 ? Math.min(100, used / r.limit * 100) : 0;
+    var note = r.blocked ? 'You can’t apply right now.' : r.hasPending ? 'You have an application waiting for review.' : r.hasActiveLoan ? 'Clear your current loan before applying again.' : 'You can apply now.';
+    box.style.display = '';
+    box.innerHTML = '<div class="r3-h"><span class="ms">speed</span>Your borrowing room</div>' +
+      '<div class="r3-meter"><i style="width:' + pct + '%;background:var(--red)"></i><i style="width:' + (100 - pct) + '%;background:var(--green-2)"></i></div>' +
+      '<div class="r3-row"><span>Available to borrow</span><b class="money-in">' + _g(free) + '</b></div>' +
+      '<div class="r3-row"><span>Already owed</span><b class="' + (r.activeBalance > 0 ? 'money-out' : '') + '">' + _g(r.activeBalance) + '</b></div>' +
+      '<div class="r3-row"><span>Your limit (' + r.limitPct + '% of ' + _g(r.savings) + ')</span><b>' + _g(r.limit) + '</b></div>' +
+      '<div class="r3-row"><span>Biggest one-time loan</span><b>' + _g(r.maxOneTimePrincipal) + '</b></div>' +
+      '<div class="r3-note">The limit covers the loan plus its interest. ' + _e(note) + '</div>';
+  }).getLoanLimit(currentSession, currentMember.memberId);
+}
+
+// ── Loan calculator ─────────────────────────────────────────────
+var _calcTenure = 0, _calcT = null, _calcReq = 0;
+function calcInit() {
+  var seg = document.getElementById('calc-seg'); if (!seg || seg.dataset.ready) return; seg.dataset.ready = 1;
+  var opts = [[0, 'One-time'], [2, '2 mo'], [3, '3 mo'], [4, '4 mo'], [6, '6 mo'], [12, '12 mo']];
+  seg.innerHTML = opts.map(function(o) { return '<button type="button" data-t="' + o[0] + '" class="' + (o[0] === 0 ? 'on' : '') + '">' + o[1] + '</button>'; }).join('');
+  seg.addEventListener('click', function(e) {
+    var b = e.target.closest('button'); if (!b) return;
+    _calcTenure = parseInt(b.dataset.t, 10);
+    seg.querySelectorAll('button').forEach(function(x) { x.classList.toggle('on', x === b); });
+    calcRun();
+  });
+}
+function calcRun() {
+  clearTimeout(_calcT);
+  var out = document.getElementById('calc-out'), a = parseFloat(document.getElementById('calc-amt').value);
+  if (!a || a <= 0) { out.innerHTML = ''; return; }
+  _calcT = setTimeout(function() {
+    var req = ++_calcReq;
+    google.script.run.withSuccessHandler(function(r) {
+      if (req !== _calcReq) return;
+      if (!r || !r.success) { if (r && r.sessionExpired) { _handleSessionExpired(); return; } out.innerHTML = '<div class="r3-note r3-bad">' + _e((r && r.error) || 'Could not calculate.') + '</div>'; return; }
+      var h = '<div class="r3-row"><span>You borrow</span><b>' + _g(r.principal) + '</b></div>' +
+        '<div class="r3-row"><span>Interest</span><b class="money-out">' + _g(r.totalInterest) + '</b></div>' +
+        '<div class="r3-row"><span>You repay in total</span><b>' + _g(r.totalRepayment) + '</b></div>';
+      if (r.firstInstallment) h += '<div class="r3-row"><span>Each month, about</span><b>' + _g(r.firstInstallment) + '</b></div>';
+      if (r.limit != null) h += '<div class="r3-row"><span>Within your limit?</span><b class="' + (r.withinLimit ? 'r3-ok' : 'r3-bad') + '">' + (r.withinLimit ? 'Yes' : 'No, over by ' + _g(r.totalRepayment - r.limit)) + '</b></div>';
+      out.innerHTML = h;
+    }).withFailureHandler(function() { out.innerHTML = '<div class="r3-note r3-bad">Could not reach the server.</div>'; })
+      .calculateLoanQuote(currentSession, currentMember.memberId, a, _calcTenure);
+  }, 350);
+}
+
+// ── My Year ─────────────────────────────────────────────────────
+var _yrYear = new Date().getFullYear();
+function yearInit() {
+  var seg = document.getElementById('yr-seg'), y = new Date().getFullYear();
+  seg.innerHTML = [y, y - 1, y - 2].map(function(v) { return '<button type="button" data-y="' + v + '" class="' + (v === _yrYear ? 'on' : '') + '">' + v + '</button>'; }).join('');
+  seg.onclick = function(e) { var b = e.target.closest('button'); if (!b) return; _yrYear = parseInt(b.dataset.y, 10); yearInit(); };
+  loadYear();
+}
+function _yrEmpty(icon, t) { return '<div class="empty-state" style="padding:22px 10px;"><div class="empty-icon"><span class="ms">' + icon + '</span></div>' + t + '</div>'; }
+function loadYear() {
+  if (!currentSession) { _handleSessionExpired(); return; }
+  var body = document.getElementById('yr-body'), yr = _yrYear;
+  body.innerHTML = _yrEmpty('hourglass_empty', 'Loading…');
+  var id = currentMember.memberId, got = {};
+  function done() {
+    if (!got.rep || !got.div || !got.att) return;
+    if (yr !== _yrYear) return;
+    var r = got.rep, h = '';
+    var mx = Math.max.apply(null, r.months.concat([1])), ml = 'JFMAMJJASOND'.split('');
+    h += '<div class="r3-card"><div class="r3-h"><span class="ms">savings</span>Saved in ' + yr + '</div>' +
+      '<div style="font-size:26px;font-weight:800;" class="money-in">' + _g(r.saved) + '</div>' +
+      '<div class="r3-note" style="margin-top:2px;">' + r.contributionCount + ' payment(s)' + (r.bestMonth ? ' · best month ' + r.bestMonth : '') + '</div>' +
+      '<div class="r3-bars">' + r.months.map(function(v) { return '<i style="height:' + Math.round(v / mx * 100) + '%" title="' + _g(v) + '"></i>'; }).join('') + '</div>' +
+      '<div class="r3-mlab">' + ml.map(function(m) { return '<span>' + m + '</span>'; }).join('') + '</div></div>';
+    h += '<div class="r3-stats" style="margin-bottom:14px;">' +
+      '<div class="r3-stat"><small>Loans taken</small><b>' + r.loans.count + ' · ' + _g(r.loans.amount) + '</b></div>' +
+      '<div class="r3-stat"><small>Repaid</small><b class="money-in">' + _g(r.loans.repaid) + '</b></div>' +
+      '<div class="r3-stat"><small>Penalties</small><b class="' + (r.penalties.amount > 0 ? 'money-out' : '') + '">' + r.penalties.count + ' · ' + _g(r.penalties.amount) + '</b></div>' +
+      '<div class="r3-stat"><small>Dividends</small><b class="money-in">' + _g(r.dividends) + '</b></div></div>';
+    h += '<div class="r3-card"><div class="r3-h"><span class="ms">payments</span>Dividends received</div>' +
+      (got.div.items.length ? got.div.items.map(function(d) { return '<div class="r3-row"><span>' + _e(d.date) + ' · ' + _e(d.year) + (d.method ? ' · ' + _e(d.method) : '') + '</span><b class="money-in">+ ' + _g(d.amount) + '</b></div>'; }).join('') +
+        '<div class="r3-row"><span>Total, all years</span><b>' + _g(got.div.total) + '</b></div>' : _yrEmpty('payments', 'No dividends paid to you yet.')) + '</div>';
+    h += '<div class="r3-card"><div class="r3-h"><span class="ms">groups</span>Meeting attendance' + (got.att.rate !== null ? ' · ' + got.att.rate + '%' : '') + '</div>' +
+      (got.att.items.length ? got.att.items.slice(0, 12).map(function(a) { var c = a.status === 'Absent' ? 'money-out' : a.status === 'Excused' ? '' : 'money-in'; return '<div class="r3-row"><span>' + _e(a.date) + ' · ' + _e(a.title) + '</span><b class="' + c + '">' + _e(a.status) + '</b></div>'; }).join('') : _yrEmpty('event_busy', 'No meetings recorded yet.')) + '</div>';
+    h += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;"><button class="r3-btn" id="yr-pdf" onclick="yearPdf()"><span class="ms" style="font-size:18px;">download</span>Download PDF</button>' +
+      '<button class="r3-btn alt" onclick="yearShare()"><span class="ms" style="font-size:18px;">share</span>Share</button></div>';
+    body.innerHTML = h; window._yrRep = r;
+  }
+  function fail() { body.innerHTML = _yrEmpty('cloud_off', 'Could not load. Pull down to try again.'); }
+  function ok(k) { return function(r) { if (!r || !r.success) { if (r && r.sessionExpired) { _handleSessionExpired(); return; } fail(); return; } got[k] = k === 'rep' ? r.report : r; done(); }; }
+  google.script.run.withSuccessHandler(ok('rep')).withFailureHandler(fail).getAnnualReport(currentSession, id, yr);
+  google.script.run.withSuccessHandler(ok('div')).withFailureHandler(fail).getMemberDividends(currentSession, id);
+  google.script.run.withSuccessHandler(ok('att')).withFailureHandler(fail).getMemberAttendance(currentSession, id);
+}
+function yearPdf() {
+  var b = document.getElementById('yr-pdf'); if (b) b.disabled = true;
+  google.script.run.withSuccessHandler(function(res) {
+    if (b) b.disabled = false;
+    if (res && res.sessionExpired) { _handleSessionExpired(); return; }
+    if (!res || !res.success) { showToast((res && res.error) || 'Could not create the report.', 'error'); return; }
+    var a = document.createElement('a'); a.href = 'data:application/pdf;base64,' + res.base64; a.download = res.filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); showSuccessPop('Report ready');
+  }).withFailureHandler(function() { if (b) b.disabled = false; showToast('Could not create the report.', 'error'); })
+    .generateAnnualReportPdf(currentSession, currentMember.memberId, _yrYear);
+}
+function yearShare() {
+  var r = window._yrRep; if (!r) return;
+  var t = 'My ' + r.year + ' with StackUp Nest\nSaved: ' + _g(r.saved) + '\nTotal savings: ' + _g(r.totalSavingsAllTime) + '\nDividends: ' + _g(r.dividends) + (r.attendance.rate !== null ? '\nMeetings attended: ' + r.attendance.rate + '%' : '');
+  if (navigator.share) navigator.share({ title: 'My year', text: t }).catch(function() {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function() { showToast('Copied.', 'success'); });
+}
+
+// ── Search ──────────────────────────────────────────────────────
+var _PAGES = [['overview','home','Overview','balance, summary'],['savings','savings','Savings','contributions deposits payments'],['earnings','trending_up','Earnings','dividend projected share'],['loans','account_balance','Loans','borrow apply repay limit calculator'],['penalties','warning','Penalties','fines late missed'],['notifications','notifications','Notifications','alerts messages'],['statement','description','Statements','download pdf'],['year','insights','My Year','annual report dividends attendance'],['profile','person','Profile','phone email photo details']];
+function openSearch() { document.getElementById('srch-back').classList.add('show'); var i = document.getElementById('srch-in'); i.value = ''; runSearch(''); setTimeout(function() { i.focus(); }, 60); }
+function closeSearch() { document.getElementById('srch-back').classList.remove('show'); }
+function runSearch(q) {
+  q = (q || '').toLowerCase().trim();
+  var res = document.getElementById('srch-res'), h = '';
+  _PAGES.forEach(function(p) {
+    if (q && (p[2] + ' ' + p[3]).toLowerCase().indexOf(q) < 0) return;
+    h += '<button class="srch-item" onclick="closeSearch();switchTab(\'' + p[0] + '\')"><span class="ms">' + p[1] + '</span><span>' + p[2] + '<small>Go to page</small></span></button>';
+  });
+  if (q.length >= 2) {
+    var n = 0;
+    document.querySelectorAll('#portal-screen .tab-panel').forEach(function(panel) {
+      var name = panel.id.replace('panel-', '');
+      panel.querySelectorAll('div, li, tr').forEach(function(el) {
+        if (n >= 12 || el.querySelector('div, li, tr') || el.closest('.r3-updated')) return;
+        var t = el.textContent.replace(/\s+/g, ' ').trim();
+        if (t.length < 6 || t.length > 160 || t.toLowerCase().indexOf(q) < 0) return;
+        n++; h += '<button class="srch-item" onclick="closeSearch();switchTab(\'' + name + '\')"><span class="ms">receipt_long</span><span>' + _e(t) + '<small>in ' + _e(name) + '</small></span></button>';
+      });
+    });
+  }
+  res.innerHTML = h || _yrEmpty('search_off', 'Nothing found. Open a page first so its entries can be searched.');
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeSearch(); });
+
+// ── Onboarding tour ─────────────────────────────────────────────
+var _TOUR = [['waving_hand','Welcome to your portal','Everything about your savings, loans and penalties is here.'],['swipe','Move around quickly','Swipe left or right to switch tabs, and pull down to refresh.'],['calculate','Plan a loan','On Loans you can see how much you can borrow and try the calculator.'],['insights','See your year','Open My Year from the menu for your report, dividends and meetings.'],['search','Find anything','Tap the search icon to jump to a page or an entry.']];
+var _tourI = 0;
+function tourMaybe() { try { if (localStorage.getItem('sn_tour_done_' + currentMember.memberId)) return; } catch (e) { return; } _tourI = 0; _tourDraw(); document.getElementById('tour-back').classList.add('show'); }
+function _tourDraw() {
+  var t = _TOUR[_tourI], last = _tourI === _TOUR.length - 1;
+  document.getElementById('tour-card').innerHTML = '<div style="font-size:34px;color:var(--green)" class="ms">' + t[0] + '</div><h3>' + t[1] + '</h3><p>' + t[2] + '</p>' +
+    '<div class="tour-dots">' + _TOUR.map(function(_, i) { return '<i class="' + (i === _tourI ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+    '<div style="display:flex;gap:10px;justify-content:space-between;"><button class="r3-btn alt" onclick="tourEnd()">Skip</button><button class="r3-btn" onclick="' + (last ? 'tourEnd()' : 'tourNext()') + '">' + (last ? 'Got it' : 'Next') + '</button></div>';
+}
+function tourNext() { _tourI++; _tourDraw(); }
+function tourEnd() { document.getElementById('tour-back').classList.remove('show'); try { localStorage.setItem('sn_tour_done_' + currentMember.memberId, '1'); } catch (e) {} }
+
+// ── Biometric quick login ───────────────────────────────────────
+// A device-local lock: after one normal sign-in the member can store their
+// details on this phone, protected by Face ID / fingerprint. If the device or
+// the embedding frame doesn't allow WebAuthn, the button simply never shows.
+var _bioPhone = '';
+function _b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
+function _unb64(s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; }
+function bioSupported() { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create); }
+function bioStored() { try { return JSON.parse(localStorage.getItem('sn_bio') || 'null'); } catch (e) { return null; } }
+function bioInitLogin() {
+  var b = document.getElementById('bio-login'); if (!b || !bioStored() || !bioSupported()) return;
+  PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok) { if (ok) b.classList.add('show'); }).catch(function() {});
+}
+function bioLogin() {
+  var d = bioStored(); if (!d) return;
+  navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: _unb64(d.cred) }], userVerification: 'required', timeout: 60000 } })
+    .then(function() {
+      document.getElementById('input-member-id').value = d.id; document.getElementById('input-phone').value = d.phone; handleLogin();
+    }).catch(function() { showLoginError('Quick sign-in was cancelled or isn’t available here. Use your Member ID and phone.'); });
+}
+function bioOffer() {
+  if (!bioSupported() || !_bioPhone || bioStored()) return;
+  try { if (localStorage.getItem('sn_bio_no')) return; } catch (e) { return; }
+  PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok) {
+    if (!ok) return;
+    showConfirm('Sign in faster next time with Face ID or fingerprint on this phone?', function() {
+      navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'StackUp Nest' },
+        user: { id: new TextEncoder().encode(currentMember.memberId), name: currentMember.memberId, displayName: currentMember.name },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }, timeout: 60000 } })
+        .then(function(c) { localStorage.setItem('sn_bio', JSON.stringify({ cred: _b64(c.rawId), id: currentMember.memberId, phone: _bioPhone })); showSuccessPop('Quick sign-in on'); })
+        .catch(function() { showToast('Quick sign-in could not be set up on this device.', 'info'); try { localStorage.setItem('sn_bio_no', '1'); } catch (e) {} });
+    });
+    var okb = document.getElementById('confirm-modal-ok'); if (okb) okb.textContent = 'Turn on';
+  }).catch(function() {});
+}
+var _origLogin = handleLogin;
+handleLogin = function() { var p = document.getElementById('input-phone'); if (p && p.value) _bioPhone = p.value; return _origLogin.apply(this, arguments); };
+var _origShow = showPortal;
+showPortal = function() { _origShow(); _updatedAt.overview = Date.now(); setTimeout(function() { tourMaybe(); }, 900); setTimeout(bioOffer, 2600); _paintMoney(); };
+var _origOut = handleLogout;
+window.addEventListener('load', bioInitLogin);
+// Logging out must not leave the "Turn on" label behind on the logout dialog
+var _origConfirm = showConfirm;
+showConfirm = function(m, cb) { var okb = document.getElementById('confirm-modal-ok'); if (okb) okb.textContent = 'Log Out'; return _origConfirm(m, cb); };
 </script>
 <div class="ok-pop" id="ok-pop" aria-live="polite"><div class="ok-card"><svg class="ok-ring" viewBox="0 0 68 68"><circle cx="34" cy="34" r="28"></circle><path d="M22 35 L31 44 L47 26"></path></svg><div class="ok-txt" id="ok-txt"></div></div></div>
 </body>

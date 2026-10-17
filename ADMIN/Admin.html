@@ -1455,6 +1455,55 @@
     .at-empty { padding: 22px; text-align: center; color: var(--muted); font-size: 13px; border: 1px dashed var(--glass-border-soft); border-radius: 16px; }
     .at-bar { height: 8px; border-radius: 999px; background: var(--glass-border-soft); overflow: hidden; margin-top: 8px; }
     .at-bar > i { display: block; height: 100%; background: var(--green-2); border-radius: 999px; }
+    .perm-presets { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 10px; font-size:12px; color:var(--muted); }
+    .undo-bar { align-items:center; gap:10px; padding:10px 14px; margin:0 0 14px; border-radius:14px; border:1px solid var(--glass-border-soft); background:var(--glass-fill); font-size:13px; }
+    .undo-bar .undo-txt { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .undo-bar i { color:var(--muted); font-style:normal; margin-left:6px; font-size:12px; }
+    .r3-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .r3-input { padding:8px 10px; border-radius:10px; border:1px solid var(--glass-border-soft); background:var(--glass-fill); color:var(--text); font-size:13px; font-family:inherit; }
+    .r3-check { display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); margin:8px 0; }
+    .r3-list { max-height:360px; overflow:auto; border:1px solid var(--glass-border-soft); border-radius:14px; }
+    .r3-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:8px 12px; border-bottom:1px solid var(--glass-border-soft); }
+    .r3-row:last-child { border-bottom:none; }
+    .r3-row .r3-who { flex:1 1 140px; min-width:0; font-size:13px; font-weight:600; }
+    .r3-row .r3-who small { display:block; font-weight:400; color:var(--muted); font-size:11px; }
+    .r3-row input[type=number] { width:96px; text-align:right; }
+    .r3-total { margin:10px 0 4px; font-weight:700; font-size:13px; }
+    .seg4 { display:inline-flex; border:1px solid var(--glass-border-soft); border-radius:10px; overflow:hidden; }
+    .seg4 button { border:none; background:none; color:var(--muted); padding:6px 9px; font-size:11.5px; font-weight:600; cursor:pointer; font-family:inherit; }
+    .seg4 button.on { background:var(--blue-2,#0a84ff); color:#fff; }
+    .seg4 button.on.abs { background:var(--red); }
+    .seg4 button.on.exc { background:var(--orange); }
+    .r3-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:14px 0; }
+    .r3-card { border:1px solid var(--glass-border-soft); background:var(--glass-fill); border-radius:16px; padding:12px 14px; }
+    .r3-card .k { font-size:11.5px; color:var(--muted); }
+    .r3-card .v { font-size:18px; font-weight:700; letter-spacing:-0.02em; margin-top:4px; }
+    .r3-card .s { font-size:11.5px; color:var(--muted); margin-top:3px; }
+    .r3-bars { display:flex; align-items:flex-end; gap:3px; height:90px; margin:8px 0 2px; }
+    .r3-bars i { flex:1; background:var(--green-2,#34c77b); border-radius:3px 3px 0 0; min-height:2px; opacity:.85; }
+    .r3-axis { display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted); }
+    .tl { position:relative; padding-left:6px; }
+    .tl-item { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--glass-border-soft); }
+    .tl-item:last-child { border-bottom:none; }
+    .tl-ic { width:30px; height:30px; border-radius:50%; background:var(--glass-fill); border:1px solid var(--glass-border-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .tl-ic .material-symbols-rounded { font-size:16px; }
+    .tl-b { flex:1; min-width:0; }
+    .tl-t { font-size:13px; font-weight:600; text-transform:capitalize; }
+    .tl-d { font-size:11.5px; color:var(--muted); margin-top:2px; overflow-wrap:anywhere; }
+    .tl-a { font-size:13px; font-weight:700; white-space:nowrap; }
+    .tl-a.in { color:var(--green-2,#34c77b); } .tl-a.out { color:var(--blue-2); } .tl-a.bad { color:var(--red); } .tl-a.muted { color:var(--muted); font-weight:500; }
+    .qa-back { position:fixed; inset:0; z-index:9998; background:rgba(0,0,0,.4); display:none; align-items:flex-end; justify-content:center; }
+    .qa-back.show { display:flex; }
+    .qa-sheet { width:100%; max-width:480px; background:var(--glass-strong,var(--bg)); border-radius:22px 22px 0 0; padding:14px 14px calc(14px + env(safe-area-inset-bottom)); border:1px solid var(--glass-border-soft); animation:qaUp .22s ease; }
+    @keyframes qaUp { from { transform:translateY(30px); opacity:0; } to { transform:none; opacity:1; } }
+    .qa-name { font-weight:700; font-size:15px; margin:2px 4px 10px; }
+    .qa-btn { display:flex; align-items:center; gap:12px; width:100%; padding:13px 12px; border:none; background:none; color:var(--text); font-size:14px; font-weight:600; text-align:left; border-radius:12px; cursor:pointer; text-decoration:none; font-family:inherit; }
+    .qa-btn:active { background:var(--glass-fill); }
+    .qa-hint { font-size:11.5px; color:var(--muted); margin:-4px 0 10px; }
+    .due-box { border:1px solid rgba(255,159,10,.4); background:rgba(255,159,10,.08); border-radius:16px; padding:12px 14px; margin-bottom:16px; }
+    .due-box h4 { margin:0 0 6px; font-size:13.5px; }
+    .due-line { display:flex; justify-content:space-between; gap:10px; font-size:12.5px; padding:3px 0; }
+    .due-line span:last-child { color:var(--muted); white-space:nowrap; }
     .sortbar { display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:12px; color:var(--muted); }
     .sortbar select { padding:6px 10px; border-radius:10px; border:1px solid var(--glass-border-soft); background:var(--glass-fill); color:var(--text); font-size:12.5px; font-family:inherit; }
     .fchips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; margin: 0 -2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -2241,6 +2290,7 @@
         <button class="side-tab" data-tab="members" onclick="switchAdminTab('members');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">group</span><span class="side-tab-label">Members</span></button>
         <button class="side-tab" data-tab="memberapps" onclick="switchAdminTab('memberapps');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">person_add</span><span class="side-tab-label">New Members</span><span class="side-tab-badge" id="memberapps-badge" style="display:none"></span></button>
         <button class="side-tab" data-tab="attention" onclick="switchAdminTab('attention');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">notification_important</span><span class="side-tab-label">Attention</span></button>
+        <button class="side-tab" data-tab="attendance" onclick="switchAdminTab('attendance');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">event_available</span><span class="side-tab-label">Attendance</span></button>
         <div class="side-group" role="presentation"><span>Money</span></div>
         <button class="side-tab" data-tab="contributions" onclick="switchAdminTab('contributions');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">savings</span><span class="side-tab-label">Contributions</span></button>
         <button class="side-tab" data-tab="loans" onclick="switchAdminTab('loans');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">account_balance</span><span class="side-tab-label">Loans</span></button>
@@ -2250,9 +2300,11 @@
         <button class="side-tab" data-tab="penalties" onclick="switchAdminTab('penalties');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">warning</span><span class="side-tab-label">Penalties</span></button>
         <button class="side-tab" data-tab="defaultinterest" onclick="switchAdminTab('defaultinterest');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">percent</span><span class="side-tab-label">Default Interest</span></button>
         <div class="side-group" role="presentation"><span>Payouts</span></div>
+        <button class="side-tab" data-tab="dividends" onclick="switchAdminTab('dividends');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">redeem</span><span class="side-tab-label">Dividends</span></button>
         <button class="side-tab" data-tab="cashout" onclick="switchAdminTab('cashout');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">payments</span><span class="side-tab-label">Cashout</span></button>
         <button class="side-tab" data-tab="projectedearnings" onclick="switchAdminTab('projectedearnings');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">trending_up</span><span class="side-tab-label">Projected Earnings</span></button>
         <div class="side-group" role="presentation"><span>System</span></div>
+        <button class="side-tab" data-tab="summary" onclick="switchAdminTab('summary');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">summarize</span><span class="side-tab-label">Monthly Summary</span></button>
         <button class="side-tab" data-tab="emailcenter" onclick="switchAdminTab('emailcenter');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">mail</span><span class="side-tab-label">Email &amp; SMS</span></button>
         <button class="side-tab" data-tab="logs" onclick="switchAdminTab('logs');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">history</span><span class="side-tab-label">Logs</span></button>
         <button class="side-tab" data-tab="exporttab" onclick="switchAdminTab('exporttab');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">file_download</span><span class="side-tab-label">Export</span></button>
@@ -2299,6 +2351,7 @@
             <h1 id="welcome-heading">Welcome back</h1>
             <p>Here's the state of the pool today.</p>
           </div>
+          <div class="undo-bar" id="undo-bar" style="display:none;"></div>
           <div class="email-failure-banner" id="email-failure-banner" style="display:none;">
             <span id="email-failure-text"></span>
             <button onclick="dismissEmailBanner()" class="email-failure-dismiss" aria-label="Dismiss"></button>
@@ -2313,6 +2366,7 @@
             <button class="mobile-nav-tab" data-tab="members" onclick="switchAdminTab('members')">Members</button>
             <button class="mobile-nav-tab" data-tab="memberapps" onclick="switchAdminTab('memberapps')">New Members <span id="memberapps-badge-mobile" style="display:none;background:var(--risk);color:#fff;font-size:11px;font-weight:700;padding:1px 5px;border-radius:999px;vertical-align:middle;"></span></button>
             <button class="mobile-nav-tab" data-tab="attention" onclick="switchAdminTab('attention')">Attention</button>
+            <button class="mobile-nav-tab" data-tab="attendance" onclick="switchAdminTab('attendance')">Attendance</button>
             <button class="mobile-nav-tab" data-tab="contributions" onclick="switchAdminTab('contributions')">Contributions</button>
             <button class="mobile-nav-tab" data-tab="loans" onclick="switchAdminTab('loans')">Loans</button>
             <button class="mobile-nav-tab" data-tab="requests" onclick="switchAdminTab('requests')">Loan Requests</button>
@@ -2321,6 +2375,8 @@
             <button class="mobile-nav-tab" data-tab="penalties" onclick="switchAdminTab('penalties')">Penalties</button>
             <button class="mobile-nav-tab" data-tab="defaultinterest" onclick="switchAdminTab('defaultinterest')">Default Interest</button>
             <button class="mobile-nav-tab" data-tab="cashout" onclick="switchAdminTab('cashout')">Cashout</button>
+            <button class="mobile-nav-tab" data-tab="dividends" onclick="switchAdminTab('dividends')">Dividends</button>
+            <button class="mobile-nav-tab" data-tab="summary" onclick="switchAdminTab('summary')">Monthly Summary</button>
             <button class="mobile-nav-tab" data-tab="projectedearnings" onclick="switchAdminTab('projectedearnings')">Projected Earnings</button>
             <button class="mobile-nav-tab" data-tab="emailcenter" onclick="switchAdminTab('emailcenter')">Email & SMS</button>
             <button class="mobile-nav-tab" data-tab="logs" onclick="switchAdminTab('logs')">Logs</button>
@@ -2614,7 +2670,8 @@
               <div class="sc-header">
                 <h2 class="sc-title">Recent Contributions<span id="contribs-search-count"></span></h2>
                 <div style="display:flex;gap:8px;">
-                  <button class="btn-toggle" style="border-color:rgba(245,158,11,.35);color:var(--orange);" onclick="toggleForm('bulk-contrib-form')">Bulk Record</button>
+                  <button class="btn-toggle" data-perm="BULK_ENTRY" style="border-color:rgba(245,158,11,.35);color:var(--orange);" onclick="toggleForm('bulk-contrib-form')">Bulk Record</button>
+                  <button class="btn-toggle" data-perm="BULK_ENTRY" style="border-color:rgba(10,132,255,.35);color:var(--blue-2);" onclick="openMeetingEntry()">Meeting Entry</button>
                   <button class="btn-toggle" onclick="toggleForm('add-contrib-form')">+ Record</button>
                 </div>
               </div>
@@ -2634,6 +2691,26 @@
                   <button class="btn btn-grey" onclick="toggleForm('bulk-contrib-form')">Cancel</button>
                 </div>
                 <div class="form-msg" id="bulk-contrib-msg"></div>
+              </div>
+              <div class="collapsible" id="meeting-entry-form" style="border-color:rgba(10,132,255,.3);">
+                <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px;">Meeting Entry &mdash; a different amount for each member</div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Type an amount beside each member, or paste lines like <b>SUN-1234, 200</b> (or a name and an amount).</div>
+                <div class="form-row triple">
+                  <div class="field"><label for="me-date">Date *</label><input type="date" id="me-date"/></div>
+                  <div class="field"><label for="me-method">Payment Method *</label><select id="me-method"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option></select></div>
+                  <div class="field"><label for="me-notes">Notes</label><input type="text" id="me-notes" placeholder="Meeting entry"/></div>
+                </div>
+                <div class="field"><label for="me-paste">Paste a list (optional)</label><textarea id="me-paste" rows="3" class="r3-input" style="width:100%" placeholder="SUN-1234, 200&#10;Ama Mensah, 150"></textarea></div>
+                <div class="r3-actions" style="margin:8px 0 10px;"><button type="button" class="btn btn-grey btn-sm" onclick="_mePasteApply()">Fill from pasted list</button><button type="button" class="btn btn-grey btn-sm" onclick="_meClear()">Clear amounts</button></div>
+                <input type="search" id="me-search" class="r3-input" style="width:100%;margin-bottom:8px;" placeholder="Search members" oninput="_meFilter()"/>
+                <div id="me-rows" class="r3-list"></div>
+                <div class="r3-total" id="me-total">0 members &middot; GHS 0.00</div>
+                <label class="r3-check"><input type="checkbox" id="me-dups"/> Record even if the same amount is already saved for that date</label>
+                <div class="form-actions">
+                  <button class="btn btn-green" onclick="submitMeetingEntry(this)">Record Contributions</button>
+                  <button class="btn btn-grey" onclick="toggleForm('meeting-entry-form')">Cancel</button>
+                </div>
+                <div class="form-msg" id="me-msg"></div>
               </div>
               <div class="collapsible" id="add-contrib-form">
                 <div class="form-row triple">
@@ -2916,6 +2993,69 @@
               </div>
 
               <div class="table-wrap responsiveCards" id="di-table-wrap"></div>
+            </div>
+          </div>
+
+          <!-- ── Monthly Summary ── -->
+          <div class="tab-pane" id="tab-summary">
+            <div class="section-card">
+              <div class="sc-header">
+                <div>
+                  <h2 class="sc-title">Monthly Summary</h2>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Everything that happened in one month, ready to keep or print.</div>
+                </div>
+                <div class="r3-actions">
+                  <input type="month" id="sum-month" class="r3-input" onchange="loadSummary()"/>
+                  <button class="btn btn-blue btn-sm" id="sum-pdf-btn" onclick="downloadSummaryPdf()">Download PDF</button>
+                </div>
+              </div>
+              <div id="summary-body"></div>
+            </div>
+          </div>
+
+          <!-- ── Attendance ── -->
+          <div class="tab-pane" id="tab-attendance">
+            <div class="section-card">
+              <div class="sc-header">
+                <div>
+                  <h2 class="sc-title">Meeting Attendance</h2>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Mark who came. Absences can add a fine automatically, and members see their own record.</div>
+                </div>
+                <button class="btn btn-green btn-sm" onclick="newMeeting()">+ New meeting</button>
+              </div>
+              <div class="collapsible" id="att-editor">
+                <div class="form-row triple">
+                  <div class="field"><label for="att-date">Date *</label><input type="date" id="att-date"/></div>
+                  <div class="field"><label for="att-title">Title *</label><input type="text" id="att-title" placeholder="e.g. October general meeting"/></div>
+                  <div class="field"><label for="att-fine">Absence fine (GHS)</label><input type="number" id="att-fine" min="0" step="0.01" placeholder="0 = no fine"/></div>
+                </div>
+                <label class="r3-check"><input type="checkbox" id="att-apply"/> Apply the fine to members marked Absent (they get the usual penalty notice)</label>
+                <div class="r3-actions" style="margin:10px 0;">
+                  <button type="button" class="btn btn-grey btn-sm" onclick="_attMarkAll('Present')">All present</button>
+                  <button type="button" class="btn btn-grey btn-sm" onclick="_attMarkAll('Absent')">All absent</button>
+                </div>
+                <div id="att-members"></div>
+                <div class="form-actions">
+                  <button class="btn btn-green" id="att-save" onclick="saveAttendanceUi()">Save attendance</button>
+                  <button class="btn btn-grey" onclick="document.getElementById('att-editor').classList.remove('open')">Close</button>
+                </div>
+                <div class="form-msg" id="att-msg"></div>
+              </div>
+              <div id="meetings-list"></div>
+            </div>
+          </div>
+
+          <!-- ── Dividends ── -->
+          <div class="tab-pane" id="tab-dividends">
+            <div class="section-card">
+              <div class="sc-header">
+                <div>
+                  <h2 class="sc-title">Dividend Payouts</h2>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Record what each member is actually paid out of the shared earnings.</div>
+                </div>
+                <select id="div-year" class="r3-input" onchange="loadDividends()"></select>
+              </div>
+              <div id="dividends-body"></div>
             </div>
           </div>
 
@@ -3672,16 +3812,24 @@ function _applyThemeChrome(theme){
   // Icon shows the mode a tap will switch TO, not the current mode.
   var icon=document.getElementById('theme-toggle-icon');
   var btn=document.getElementById('theme-toggle-btn');
-  if(icon){ icon.textContent = theme==='dark' ? 'light_mode' : 'dark_mode'; }
-  if(btn){ btn.setAttribute('aria-label', theme==='dark' ? 'Switch to light theme' : 'Switch to dark theme'); }
+  var mode=_themeMode();
+  if(icon){ icon.textContent = mode==='auto' ? 'brightness_auto' : (mode==='light' ? 'light_mode' : 'dark_mode'); }
+  if(btn){ btn.setAttribute('aria-label', 'Theme: '+(mode==='auto'?'automatic':mode)+'. Tap to change.'); btn.title='Theme: '+(mode==='auto'?'automatic (follows phone)':mode); }
   var metaColor=document.getElementById('meta-theme-color');
   if(metaColor){ metaColor.setAttribute('content', theme==='dark' ? '#050816' : '#eef3ff'); }
 }
+// Three states: Auto (follows the phone's day/night setting), Light, Dark.
+function _themeMode(){
+  var e=document.documentElement.getAttribute('data-theme');
+  return (e==='light'||e==='dark')?e:'auto';
+}
 function toggleTheme(){
-  var next = _resolvedTheme()==='dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  try { localStorage.setItem('sn_admin_theme', next); } catch(e){}
-  _applyThemeChrome(next);
+  var order=['auto','light','dark'];
+  var next=order[(order.indexOf(_themeMode())+1)%3];
+  if(next==='auto'){ document.documentElement.removeAttribute('data-theme'); try{localStorage.removeItem('sn_admin_theme');}catch(e){} }
+  else { document.documentElement.setAttribute('data-theme', next); try{localStorage.setItem('sn_admin_theme', next);}catch(e){} }
+  _applyThemeChrome(_resolvedTheme());
+  toast(next==='auto'?'Theme follows your phone (day and night).':(next==='light'?'Light theme.':'Dark theme.'),'success');
 }
 _applyThemeChrome(_resolvedTheme());
 if(window.matchMedia){
@@ -3690,6 +3838,313 @@ if(window.matchMedia){
     var explicit=document.documentElement.getAttribute('data-theme');
     if(explicit!=='light'&&explicit!=='dark') _applyThemeChrome(_resolvedTheme());
   });
+}
+
+// ── Round 3: duplicate guard, undo, meeting entry, trail, quick actions ───────
+var _dupFlag=false,_forcedBtn=null,_mdMemberId='';
+function _takeDup(){var f=_dupFlag;_dupFlag=false;return f;}
+function _askDuplicate(msg,btn,fn,msgId){
+  showMsg(msgId,'Possible duplicate. Nothing has been saved yet.','error');
+  showConfirm(msg,function(){_dupFlag=true;_forcedBtn=btn;try{fn();}finally{_forcedBtn=null;}});
+}
+function _ago(min){return min<1?'just now':(min<60?min+' min ago':Math.round(min/60)+' h ago');}
+function refreshUndoBar(){
+  var b=document.getElementById('undo-bar');if(!b)return;
+  if(!hasPerm('UNDO')){b.style.display='none';return;}
+  google.script.run.withSuccessHandler(function(r){
+    if(!r||!r.success||!r.item){b.style.display='none';return;}
+    b.innerHTML='<span class="material-symbols-rounded" aria-hidden="true">history</span><span class="undo-txt"><b>Last entry:</b> '+esc(r.item.summary)+'<i>'+_ago(r.item.minutesAgo)+'</i></span><button class="btn btn-sm btn-grey" onclick="undoLast(this)">Undo</button>';
+    b.style.display='flex';
+  }).withFailureHandler(function(){}).getUndoItem(currentAdminSessionToken);
+}
+function undoLast(btn){
+  var txt=(document.querySelector('#undo-bar .undo-txt')||{}).textContent||'your last entry';
+  showConfirm('Undo this entry? '+txt.replace('Last entry:','').trim()+' It will be voided and the balances restored.',function(){
+    btn.disabled=true;
+    google.script.run.withSuccessHandler(function(res){
+      btn.disabled=false;
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(res&&res.success){toast('Undone: '+res.summary,'success');refreshDashboard();}
+      else toast((res&&res.error)||'Could not undo.','error');
+    }).withFailureHandler(function(err){btn.disabled=false;toast('Connection error: '+(err&&err.message||'retry'),'error');}).undoLastAction(currentAdminSessionToken);
+  });
+}
+
+// Meeting entry (a different amount per member)
+function openMeetingEntry(){
+  if(!document.getElementById('me-date').value)setVal('me-date',new Date().toISOString().slice(0,10));
+  document.getElementById('meeting-entry-form').classList.toggle('open');
+  _meRender();
+}
+function _meMembers(){return (D.members||[]).filter(function(m){return String(m.status).toLowerCase()==='active';}).sort(function(a,b){return String(a.name).localeCompare(String(b.name));});}
+function _meRender(){
+  var box=document.getElementById('me-rows');if(!box)return;
+  var keep={};box.querySelectorAll('input[data-mid]').forEach(function(i){if(i.value)keep[i.getAttribute('data-mid')]=i.value;});
+  box.innerHTML=_meMembers().map(function(m){
+    return '<div class="r3-row" data-name="'+esc((m.name+' '+m.memberId).toLowerCase())+'"><div class="r3-who">'+esc(m.name)+'<small>'+esc(m.memberId)+'</small></div><input type="number" class="r3-input" min="0" step="0.01" inputmode="decimal" placeholder="0.00" data-mid="'+esc(m.memberId)+'" value="'+esc(keep[m.memberId]||'')+'" oninput="_meTotal()"/></div>';
+  }).join('')||'<div class="at-empty" style="margin:10px">No active members.</div>';
+  _meTotal();
+}
+function _meFilter(){var q=val('me-search').toLowerCase();document.querySelectorAll('#me-rows .r3-row').forEach(function(r){r.style.display=r.getAttribute('data-name').indexOf(q)===-1?'none':'';});}
+function _meTotal(){
+  var n=0,t=0;document.querySelectorAll('#me-rows input[data-mid]').forEach(function(i){var v=parseFloat(i.value);if(v>0){n++;t+=v;}});
+  document.getElementById('me-total').innerHTML=n+' member'+(n===1?'':'s')+' &middot; '+_fmt(t);
+}
+function _meClear(){document.querySelectorAll('#me-rows input[data-mid]').forEach(function(i){i.value='';});_meTotal();}
+function _mePasteApply(){
+  var lines=val('me-paste').split(/\r?\n/),ms=_meMembers(),miss=[],hit=0;
+  lines.forEach(function(line){
+    line=line.trim();if(!line)return;
+    var mm=line.match(/^(.*?)[,\t;:=\s]+(\d+(?:\.\d+)?)\s*$/);
+    if(!mm){miss.push(line);return;}
+    var key=mm[1].trim().toLowerCase(),amt=mm[2];
+    var found=ms.filter(function(m){return m.memberId.toLowerCase()===key;})[0]||ms.filter(function(m){return String(m.name).toLowerCase()===key;})[0]||(function(){var c=ms.filter(function(m){return String(m.name).toLowerCase().indexOf(key)!==-1;});return c.length===1?c[0]:null;})();
+    if(!found){miss.push(line);return;}
+    var inp=document.querySelector('#me-rows input[data-mid="'+found.memberId+'"]');if(inp){inp.value=amt;hit++;}
+  });
+  _meTotal();
+  showMsg('me-msg',hit+' filled'+(miss.length?'. Could not match: '+miss.join(' | '):'.'),miss.length?'error':'success');
+}
+function submitMeetingEntry(btn){
+  var date=val('me-date');
+  if(!date){showMsg('me-msg','Pick the date.','error');return;}
+  if(_isFutureDate(date)){showMsg('me-msg','The date cannot be in the future.','error');return;}
+  var rows=[];document.querySelectorAll('#me-rows input[data-mid]').forEach(function(i){var v=parseFloat(i.value);if(v>0)rows.push({memberId:i.getAttribute('data-mid'),amount:v});});
+  if(!rows.length){showMsg('me-msg','Enter an amount for at least one member.','error');return;}
+  var total=rows.reduce(function(a,r){return a+r.amount;},0);
+  showConfirm('Record '+rows.length+' contribution'+(rows.length===1?'':'s')+' totalling '+_fmt(total)+'? Each member will get their usual receipt.',function(){
+    btn.disabled=true;btn.textContent='Recording…';
+    google.script.run.withSuccessHandler(function(res){
+      btn.disabled=false;btn.textContent='Record Contributions';
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){showMsg('me-msg',(res&&res.error)||'Failed.','error');return;}
+      var m='Recorded '+res.recorded+' ('+_fmt(res.total)+').';
+      if(res.skipped.length)m+=' Skipped as duplicates: '+res.skipped.join(', ')+'.';
+      if(res.errors.length)m+=' Problems: '+res.errors.join('; ');
+      showMsg('me-msg',m,(res.errors.length||res.skipped.length)?'error':'success');
+      if(res.recorded){_meClear();refreshDashboard();}
+    }).withFailureHandler(function(){btn.disabled=false;btn.textContent='Record Contributions';showMsg('me-msg','Connection error.','error');})
+    .recordContributionList(currentAdminSessionToken,{date:date,paymentMethod:val('me-method'),notes:val('me-notes'),rows:rows,allowDuplicates:document.getElementById('me-dups').checked});
+  });
+}
+
+// Member activity trail
+var _trailLoaded={};
+function _loadTrail(memberId){
+  var box=document.getElementById('mdacc-body-trail');if(!box||_trailLoaded[memberId])return;
+  box.innerHTML=_skeletonRows(3);
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){box.innerHTML='<div class="md-empty">'+esc((res&&res.error)||'Could not load.')+'</div>';return;}
+    _trailLoaded[memberId]=true;
+    if(!res.events.length){box.innerHTML='<div class="md-empty">Nothing recorded for this member yet.</div>';return;}
+    box.innerHTML='<div class="tl">'+res.events.map(function(e){
+      return '<div class="tl-item"><div class="tl-ic"><span class="material-symbols-rounded" aria-hidden="true">'+esc(e.icon)+'</span></div>'
+        +'<div class="tl-b"><div class="tl-t">'+esc(e.title)+'</div><div class="tl-d">'+esc(e.date)+(e.detail?' &middot; '+esc(e.detail):'')+'</div></div>'
+        +(e.amount?'<div class="tl-a '+esc(e.tone)+'">'+_fmt(e.amount)+'</div>':'')+'</div>';
+    }).join('')+'</div>'+(res.total>res.events.length?'<div class="md-note">Showing the latest '+res.events.length+' of '+res.total+'</div>':'');
+  }).withFailureHandler(function(){box.innerHTML='<div class="md-empty">Connection error.</div>';}).getMemberTrail(currentAdminSessionToken,memberId);
+}
+
+// Quick actions: press and hold a member
+var _qaTimer=null,_qaSuppress=false,_qaX=0,_qaY=0;
+function _qaMemberFromEl(el){
+  var row=el.closest('[onclick*="openMemberDetail"]');if(!row)return '';
+  var m=(row.getAttribute('onclick')||'').match(/openMemberDetail\('([^']+)'/);return m?m[1].replace(/\\'/g,"'"):'';
+}
+function openQuickActions(memberId){
+  var m=(D.members||[]).find(function(x){return x.memberId===memberId;});if(!m)return;
+  var ph=String(m.phone||'').replace(/\D/g,'').replace(/^233/,'').replace(/^0/,'');
+  function btn(icon,label,attrs){return '<'+(attrs.indexOf('href')===0?'a':'button')+' class="qa-btn" '+attrs+'><span class="material-symbols-rounded" aria-hidden="true">'+icon+'</span>'+label+'</'+(attrs.indexOf('href')===0?'a':'button')+'>';}
+  var h='<div class="qa-name">'+esc(m.name)+' <span style="color:var(--muted);font-weight:500;font-size:12px;">'+esc(m.memberId)+'</span></div>';
+  if(ph){h+=btn('call','Call','href="tel:+233'+ph+'"');h+=btn('chat','WhatsApp','href="https://wa.me/233'+ph+'" target="_blank" rel="noopener"');}
+  h+=btn('savings','Record contribution','type="button" onclick="_qaContribute(\''+escJs(memberId)+'\')"');
+  h+=btn('person','Open details','type="button" onclick="_qaClose();openMemberDetail(\''+escJs(memberId)+'\')"');
+  if(hasPerm('REPORTS'))h+=btn('timeline','Activity trail','type="button" onclick="_qaClose();openMemberDetail(\''+escJs(memberId)+'\');setTimeout(function(){toggleMemberDetailSection(\'trail\');},50)"');
+  document.getElementById('qa-sheet-body').innerHTML=h;
+  document.getElementById('qa-back').classList.add('show');
+  try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}
+}
+function _qaClose(){document.getElementById('qa-back').classList.remove('show');}
+function _qaContribute(id){_qaClose();switchAdminTab('contributions');var f=document.getElementById('add-contrib-form');if(f)f.classList.add('open');setVal('c-member',id);var a=document.getElementById('c-amount');if(a)a.focus();}
+(function(){
+  function down(e){
+    var t=e.target;if(!t.closest||t.closest('button,a,input,select'))return;
+    var id=_qaMemberFromEl(t);if(!id)return;
+    _qaX=e.clientX;_qaY=e.clientY;clearTimeout(_qaTimer);
+    _qaTimer=setTimeout(function(){_qaSuppress=true;openQuickActions(id);},550);
+  }
+  function cancel(){clearTimeout(_qaTimer);}
+  document.addEventListener('pointerdown',down,true);
+  document.addEventListener('pointerup',cancel,true);
+  document.addEventListener('pointercancel',cancel,true);
+  document.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-_qaX)>8||Math.abs(e.clientY-_qaY)>8)cancel();},true);
+  document.addEventListener('click',function(e){if(_qaSuppress){_qaSuppress=false;e.stopPropagation();e.preventDefault();}},true);
+  document.addEventListener('contextmenu',function(e){if(e.target.closest&&_qaMemberFromEl(e.target)&&('ontouchstart' in window))e.preventDefault();});
+})();
+
+// Monthly summary
+function _sumMonthParts(){var v=val('sum-month');if(!v){var n=new Date();v=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');setVal('sum-month',v);}var p=v.split('-');return {y:parseInt(p[0],10),m:parseInt(p[1],10)};}
+function loadSummary(){
+  var box=document.getElementById('summary-body');if(!box)return;
+  var pm=_sumMonthParts();box.innerHTML=_skeletonRows(5);
+  google.script.run.withSuccessHandler(function(res){
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load.')+'</div>';return;}
+    var s=res.summary,c=s.contributions,max=Math.max.apply(null,c.byDay.concat([1]));
+    var delta=c.previous>0?Math.round((c.total-c.previous)/c.previous*100):null;
+    function card(k,v,sub){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
+    var h='<div class="r3-grid">'
+      +card('Collected',_fmt(c.total),c.payers+' member'+(c.payers===1?'':'s')+', '+c.count+' payment'+(c.count===1?'':'s')+(delta===null?'':' &middot; '+(delta>=0?'+':'')+delta+'% vs last month'))
+      +card('Repayments',_fmt(s.repayments.total),s.repayments.count+' loan payment(s), '+s.repayments.installmentCount+' instalment(s)')
+      +card('Loans issued',_fmt(s.loansIssued.amount),s.loansIssued.count+' loan(s)')
+      +card('Penalties raised',_fmt(s.penalties.amount),s.penalties.count+' ('+_fmt(s.penalties.paid)+' paid)')
+      +card('Dividends paid',_fmt(s.dividends.amount),s.dividends.count+' payout(s)')
+      +card('New members',String(s.newMembers),'')
+      +card('Overdue now',_fmt(s.overdueNow.amount),s.overdueNow.count+' loan(s)')
+      +'</div>';
+    h+='<div class="at-h">Collections by day <small>'+esc(s.label)+'</small></div><div class="r3-bars">'+c.byDay.map(function(v,i){return '<i title="'+(i+1)+': '+_fmt(v)+'" style="height:'+Math.max(2,Math.round(v/max*100))+'%"></i>';}).join('')+'</div><div class="r3-axis"><span>1</span><span>'+Math.ceil(c.byDay.length/2)+'</span><span>'+c.byDay.length+'</span></div>';
+    if(c.methods.length)h+='<div class="at-h">By payment method</div>'+c.methods.map(function(m){return '<div class="due-line"><span>'+esc(m.method)+'</span><span style="color:var(--text);font-weight:600;">'+_fmt(m.amount)+'</span></div>';}).join('');
+    box.innerHTML=h;
+  }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getMonthlySummary(currentAdminSessionToken,pm.y,pm.m);
+}
+function downloadSummaryPdf(){
+  var pm=_sumMonthParts(),btn=document.getElementById('sum-pdf-btn');btn.disabled=true;var o=btn.textContent;btn.textContent='Preparing…';
+  google.script.run.withSuccessHandler(function(res){
+    btn.disabled=false;btn.textContent=o;
+    if(!res||!res.success){toast((res&&res.error)||'Could not create the PDF.','error');return;}
+    var a=document.createElement('a');a.href='data:application/pdf;base64,'+res.base64;a.download=res.filename;document.body.appendChild(a);a.click();document.body.removeChild(a);
+    toast('Summary downloaded.','success');
+  }).withFailureHandler(function(){btn.disabled=false;btn.textContent=o;toast('Connection error.','error');}).generateMonthlySummaryPdf(currentAdminSessionToken,pm.y,pm.m);
+}
+
+// Attendance
+var _attMeetingId='',_attRows=[];
+function loadMeetings(){
+  var box=document.getElementById('meetings-list');if(!box)return;
+  box.innerHTML=_skeletonRows(4);
+  google.script.run.withSuccessHandler(function(res){
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load.')+'</div>';return;}
+    if(!res.meetings.length){box.innerHTML='<div class="at-empty">No meetings recorded yet. Tap "New meeting" to start.</div>';return;}
+    box.innerHTML=res.meetings.map(function(m){
+      var c=m.counts;
+      return '<div class="at-card" style="cursor:pointer" onclick="openMeeting(\''+escJs(m.meetingId)+'\',\''+escJs(m.date)+'\',\''+escJs(m.title)+'\','+m.fine+')"><div class="at-top"><div><div class="at-name">'+esc(m.title)+'</div><div class="at-sub">'+esc(m.dateLabel)+' &middot; '+esc(m.meetingId)+(m.fine?' &middot; fine '+_fmt(m.fine):'')+'</div></div>'
+        +'<div class="at-total">'+(c.Present+c.Late)+'<small>came</small></div></div>'
+        +'<div class="at-sub" style="margin-top:8px;">Present '+c.Present+' &middot; Late '+c.Late+' &middot; Excused '+c.Excused+' &middot; Absent '+c.Absent+'</div></div>';
+    }).join('');
+  }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getMeetings(currentAdminSessionToken);
+}
+function newMeeting(){
+  _attMeetingId='';setVal('att-date',new Date().toISOString().slice(0,10));setVal('att-title','');setVal('att-fine','');document.getElementById('att-apply').checked=false;
+  _attRows=_meMembers().map(function(m){return {memberId:m.memberId,name:m.name,status:'Present',penaltyId:''};});
+  _attRender();document.getElementById('att-editor').classList.add('open');clearMsg('att-msg');
+}
+function openMeeting(id,date,title,fine){
+  _attMeetingId=id;setVal('att-date',date);setVal('att-title',title);setVal('att-fine',fine||'');document.getElementById('att-apply').checked=false;clearMsg('att-msg');
+  document.getElementById('att-members').innerHTML=_skeletonRows(4);document.getElementById('att-editor').classList.add('open');
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){showMsg('att-msg',(res&&res.error)||'Could not load.','error');return;}
+    _attRows=res.members;_attRender();
+  }).withFailureHandler(function(){showMsg('att-msg','Connection error.','error');}).getMeetingAttendance(currentAdminSessionToken,id);
+}
+function _attRender(){
+  document.getElementById('att-members').innerHTML='<div class="r3-list">'+_attRows.map(function(r,i){
+    var o=[['Present',''],['Late',''],['Excused','exc'],['Absent','abs']];
+    return '<div class="r3-row"><div class="r3-who">'+esc(r.name)+'<small>'+esc(r.memberId)+(r.penaltyId?' &middot; fined '+esc(r.penaltyId):'')+'</small></div><div class="seg4">'
+      +o.map(function(x){return '<button type="button" class="'+(r.status===x[0]?'on ':'')+x[1]+'" onclick="_attSet('+i+',\''+x[0]+'\')">'+x[0]+'</button>';}).join('')+'</div></div>';
+  }).join('')+'</div>';
+}
+function _attSet(i,st){_attRows[i].status=st;_attRender();}
+function _attMarkAll(st){_attRows.forEach(function(r){r.status=st;});_attRender();}
+function saveAttendanceUi(){
+  var date=val('att-date'),title=val('att-title').trim();
+  if(!date||!title){showMsg('att-msg','Date and title are required.','error');return;}
+  var apply=document.getElementById('att-apply').checked,fine=parseFloat(val('att-fine'))||0;
+  if(apply&&fine<=0){showMsg('att-msg','Enter the fine amount to apply fines.','error');return;}
+  var absent=_attRows.filter(function(r){return r.status==='Absent'&&!r.penaltyId;}).length;
+  function go(){
+    var btn=document.getElementById('att-save');btn.disabled=true;btn.textContent='Saving…';
+    google.script.run.withSuccessHandler(function(res){
+      btn.disabled=false;btn.textContent='Save attendance';
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){showMsg('att-msg',(res&&res.error)||'Failed.','error');return;}
+      var m='Saved.'+(res.penaltiesApplied?' '+res.penaltiesApplied+' fine(s) applied.':'')+(res.penaltyNote?' Fines not applied: '+res.penaltyNote:'');
+      showMsg('att-msg',m,res.penaltyNote?'error':'success');_attMeetingId=res.meetingId;loadMeetings();if(res.penaltiesApplied)refreshDashboard();
+    }).withFailureHandler(function(){btn.disabled=false;btn.textContent='Save attendance';showMsg('att-msg','Connection error.','error');})
+    .saveAttendance(currentAdminSessionToken,{meetingId:_attMeetingId,date:date,title:title,fine:fine,applyPenalties:apply,entries:_attRows.map(function(r){return {memberId:r.memberId,status:r.status};})});
+  }
+  if(apply&&absent)showConfirm('Fine '+absent+' absent member'+(absent===1?'':'s')+' '+_fmt(fine)+' each? They will each get a penalty notice.',go);else go();
+}
+
+// Dividends
+function loadDividends(){
+  var box=document.getElementById('dividends-body'),sel=document.getElementById('div-year');if(!box)return;
+  if(!sel.options.length){var y=new Date().getFullYear();for(var i=0;i<4;i++){var o=document.createElement('option');o.value=y-i;o.textContent=y-i;sel.appendChild(o);}}
+  box.innerHTML=_skeletonRows(5);
+  google.script.run.withSuccessHandler(function(res){
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load.')+'</div>';return;}
+    function card(k,v,sub){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
+    var left=Math.max(0,res.totalEarning-res.totalPaid);
+    var h='<div class="r3-grid">'+card('Revenue so far',_fmt(res.revenue),'interest + paid penalties')+card('Shared with members',_fmt(res.pool),'half of revenue')+card('Paid out ('+res.year+')',_fmt(res.totalPaid),'')+card('Still to pay',_fmt(left),'')+'</div>';
+    h+='<div class="form-row triple"><div class="field"><label for="dv-date">Payout date *</label><input type="date" id="dv-date" value="'+new Date().toISOString().slice(0,10)+'"/></div>'
+      +'<div class="field"><label for="dv-method">Method *</label><select id="dv-method"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option></select></div>'
+      +'<div class="field"><label for="dv-notes">Notes</label><input type="text" id="dv-notes"/></div></div>'
+      +'<div class="r3-actions" style="margin:6px 0 10px;"><button type="button" class="btn btn-grey btn-sm" onclick="_dvFill()">Fill what is still owed</button><button type="button" class="btn btn-grey btn-sm" onclick="_dvClear()">Clear</button></div>';
+    h+='<div class="r3-list">'+res.members.map(function(m){
+      return '<div class="r3-row"><div class="r3-who">'+esc(m.name)+'<small>'+esc(m.memberId)+' &middot; saved '+_fmt(m.savings)+' &middot; share '+_fmt(m.earning)+' &middot; paid '+_fmt(m.paid)+'</small></div><input type="number" class="r3-input" min="0" step="0.01" inputmode="decimal" placeholder="0.00" data-mid="'+esc(m.memberId)+'" data-owed="'+m.remaining+'"/></div>';
+    }).join('')+'</div>'
+      +'<div class="form-actions"><button class="btn btn-green" onclick="submitDividends(this)">Record payouts</button></div><div class="form-msg" id="dv-msg"></div>';
+    h+='<div class="at-h">Payout history</div>';
+    if(!res.history.length)h+='<div class="at-empty">No payouts recorded yet.</div>';
+    res.history.forEach(function(d){
+      h+='<div class="at-card"><div class="at-top"><div><div class="at-name">'+esc(d.memberName)+(d.voided?' <span class="badge badge-voided">Voided</span>':'')+'</div><div class="at-sub">'+esc(d.date)+' &middot; '+esc(d.dividendId)+' &middot; '+esc(d.method||'')+' &middot; '+esc(String(d.year))+'</div></div>'
+        +'<div class="at-total" style="'+(d.voided?'text-decoration:line-through;color:var(--muted)':'')+'">'+_fmt(d.amount)+(d.voided?'':'<small><a href="#" onclick="event.preventDefault();voidDividendUi(\''+escJs(d.dividendId)+'\')" style="color:var(--red)">Void</a></small>')+'</div></div></div>';
+    });
+    box.innerHTML=h;
+  }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getDividendOverview(currentAdminSessionToken,parseInt(sel.value||new Date().getFullYear(),10));
+}
+function _dvFill(){document.querySelectorAll('#dividends-body input[data-mid]').forEach(function(i){var o=parseFloat(i.getAttribute('data-owed'))||0;i.value=o>0?o.toFixed(2):'';});}
+function _dvClear(){document.querySelectorAll('#dividends-body input[data-mid]').forEach(function(i){i.value='';});}
+function submitDividends(btn){
+  var rows=[];document.querySelectorAll('#dividends-body input[data-mid]').forEach(function(i){var v=parseFloat(i.value);if(v>0)rows.push({memberId:i.getAttribute('data-mid'),amount:v});});
+  if(!rows.length){showMsg('dv-msg','Enter an amount for at least one member.','error');return;}
+  var total=rows.reduce(function(a,r){return a+r.amount;},0);
+  showConfirm('Record '+rows.length+' payout'+(rows.length===1?'':'s')+' totalling '+_fmt(total)+'? Each member will get an SMS.',function(){
+    btn.disabled=true;
+    google.script.run.withSuccessHandler(function(res){
+      btn.disabled=false;
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){showMsg('dv-msg',(res&&res.error)||'Failed.','error');return;}
+      var m='Recorded '+res.recorded+' ('+_fmt(res.total)+').'+(res.skipped.length?' Skipped as duplicates: '+res.skipped.join(', ')+'.':'')+(res.errors.length?' Problems: '+res.errors.join('; '):'');
+      toast(m,(res.errors.length||res.skipped.length)?'error':'success');loadDividends();refreshUndoBar();
+    }).withFailureHandler(function(){btn.disabled=false;showMsg('dv-msg','Connection error.','error');})
+    .recordDividendPayouts(currentAdminSessionToken,{date:val('dv-date'),method:val('dv-method'),notes:val('dv-notes'),year:parseInt(val('div-year'),10),rows:rows});
+  });
+}
+function voidDividendUi(id){
+  showVoidModal('Void dividend payout '+id+'? It will no longer count as paid.',function(reason){
+    google.script.run.withSuccessHandler(function(res){if(res&&res.success){toast('Payout voided.','success');loadDividends();}else toast((res&&res.error)||'Failed.','error');})
+    .withFailureHandler(function(){toast('Connection error.','error');}).voidDividend(currentAdminSessionToken,id,reason);
+  });
+}
+
+// Due-soon reminders (shown at the top of Attention)
+function loadDueSoon(){
+  var box=document.getElementById('due-soon-box');if(!box||!hasPerm('COMMUNICATIONS'))return;
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){return;}
+    if(!res.items.length){box.innerHTML='<div class="due-box"><h4>Due in the next 3 days</h4><div class="at-sub">Nothing waiting. Reminders go out automatically 3 days and 1 day before a due date.</div></div>';return;}
+    box.innerHTML='<div class="due-box"><h4>Reminders waiting to go out ('+res.items.length+')</h4>'
+      +res.items.slice(0,8).map(function(i){return '<div class="due-line"><span>'+esc(i.name)+' &middot; '+esc(i.what)+(i.hasPhone?'':' (no phone)')+'</span><span>'+_fmt(i.amount)+' &middot; '+esc(i.due)+'</span></div>';}).join('')
+      +(res.items.length>8?'<div class="at-sub">and '+(res.items.length-8)+' more</div>':'')
+      +'<div class="at-actions"><button class="btn btn-sm btn-green" onclick="sendDueNow(this)">Send these now</button></div><div class="at-sub" style="margin-top:6px;">They also go out by themselves each morning.</div></div>';
+  }).withFailureHandler(function(){}).previewDueReminders(currentAdminSessionToken);
+}
+function sendDueNow(btn){
+  btn.disabled=true;
+  google.script.run.withSuccessHandler(function(res){btn.disabled=false;if(res&&res.success){toast(res.sent+' reminder(s) sent.','success');loadDueSoon();}else toast((res&&res.error)||'Failed.','error');})
+  .withFailureHandler(function(){btn.disabled=false;toast('Connection error.','error');}).sendDueRemindersNow(currentAdminSessionToken);
 }
 
 // ── Attention tab ─────────────────────────────────────────────────────────────
@@ -3701,7 +4156,7 @@ function loadAttention(){
     .withSuccessHandler(function(res){
       if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
       if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load this report.')+'</div>';return;}
-      box.innerHTML=renderAttentionReport(res);
+      box.innerHTML='<div id="due-soon-box"></div>'+renderAttentionReport(res);loadDueSoon();
     })
     .withFailureHandler(function(err){box.innerHTML='<div class="at-empty">Connection error: '+esc(err&&err.message?err.message:'please retry')+'</div>';})
     .getAttentionReport(currentAdminSessionToken);
@@ -3766,9 +4221,10 @@ var _SORTFN={
 };
 function _sortHTML(tk){
   var o=_SORTS[tk];if(!o)return '';
+  var hint=(tk==='members')?'<div class="qa-hint">Tip: press and hold a member for quick actions.</div>':'';
   var cur=_sortBy[tk]||'';
   return '<div class="sortbar"><label>Sort by</label><select onchange="_setSort(\''+tk+'\',this.value)" aria-label="Sort"><option value="">Default</option>'
-    +o.map(function(x){return '<option value="'+x[0]+'"'+(cur===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></div>';
+    +o.map(function(x){return '<option value="'+x[0]+'"'+(cur===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></div>'+hint;
 }
 function _setSort(tk,v){_sortBy[tk]=v;_pages[tk]=1;if(_dataRenderers[tk])_dataRenderers[tk]();}
 function _applySort(tk,rows){
@@ -3921,6 +4377,7 @@ function onDashboardLoaded(data){
   document.getElementById('dash-content').style.display='block';
   // Pre-load applications so the badge shows without waiting for tab click
   _refreshMemberAppsBadge();
+  try{refreshUndoBar();}catch(e){}
 }
 
 // Tracks whether the admin dismissed the banner this session — reappears
@@ -4484,11 +4941,11 @@ function submitContribution(){
   if(!amount||isNaN(amtNum)||amtNum<=0){showMsg('add-contrib-msg','Enter a contribution amount greater than zero.','error');return;}
   if(amtNum>10000000){showMsg('add-contrib-msg','That amount looks wrong \u2014 please check it.','error');return;}
   if(_isFutureDate(date)){showMsg('add-contrib-msg','The contribution date cannot be in the future.','error');return;}
-  var btn=event.target;btn.disabled=true;btn.textContent='Saving…';
+  var btn=_forcedBtn||event.target;btn.disabled=true;btn.textContent='Saving…';
   google.script.run
-    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Save Contribution';if(res.success){showMsg('add-contrib-msg','Recorded: '+res.contributionId,'success');['c-amount','c-notes'].forEach(function(id){document.getElementById(id).value='';});refreshDashboard();}else showMsg('add-contrib-msg',res.error,'error');})
+    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Save Contribution';if(res.success){showMsg('add-contrib-msg','Recorded: '+res.contributionId,'success');['c-amount','c-notes'].forEach(function(id){document.getElementById(id).value='';});refreshDashboard();}else if(res.duplicate){_askDuplicate(res.error,btn,submitContribution,'add-contrib-msg');}else showMsg('add-contrib-msg',res.error,'error');})
     .withFailureHandler(function(){btn.disabled=false;btn.textContent='Save Contribution';showMsg('add-contrib-msg','Connection error.','error');})
-    .recordContribution(currentAdminSessionToken,{memberId:memberId,memberName:memberName,date:date,amount:amount,paymentMethod:val('c-method'),notes:val('c-notes')});
+    .recordContribution(currentAdminSessionToken,{memberId:memberId,memberName:memberName,date:date,amount:amount,paymentMethod:val('c-method'),notes:val('c-notes'),confirmDuplicate:_takeDup()});
 }
 
 function toggleAllBulkMembers(){
@@ -5325,11 +5782,11 @@ function submitRepayment(){
     if(!date){showMsg('add-repay-msg','Date required.','error');return;}
   }
   if(!val('r-amount')||parseFloat(val('r-amount'))<=0){showMsg('add-repay-msg','Valid amount required.','error');return;}
-  var btn=event.target;btn.disabled=true;btn.textContent='Saving…';
+  var btn=_forcedBtn||event.target;btn.disabled=true;btn.textContent='Saving…';
   google.script.run
-    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Save Repayment';if(res.success){showMsg('add-repay-msg','Repayment recorded: '+res.repaymentId,'success');setVal('r-amount','');setVal('r-notes','');refreshDashboard();}else showMsg('add-repay-msg',res.error,'error');})
+    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Save Repayment';if(res.success){showMsg('add-repay-msg','Repayment recorded: '+res.repaymentId,'success');setVal('r-amount','');setVal('r-notes','');refreshDashboard();}else if(res.duplicate){_askDuplicate(res.error,btn,submitRepayment,'add-repay-msg');}else showMsg('add-repay-msg',res.error,'error');})
     .withFailureHandler(function(){btn.disabled=false;btn.textContent='Save Repayment';showMsg('add-repay-msg','Connection error.','error');})
-    .recordRepayment(currentAdminSessionToken,{memberId:memberId,memberName:memberName,loanId:loanId,date:date,amountPaid:val('r-amount'),paymentMethod:val('r-method'),notes:val('r-notes')});
+    .recordRepayment(currentAdminSessionToken,{memberId:memberId,memberName:memberName,loanId:loanId,date:date,amountPaid:val('r-amount'),paymentMethod:val('r-method'),notes:val('r-notes'),confirmDuplicate:_takeDup()});
 }
 
 function renderPenaltiesTab(){
@@ -5391,11 +5848,11 @@ function waivePenaltyPrompt(penaltyId,btn){
 function submitPenalty(){
   var memberId=val('p-member'),memberName=document.getElementById('p-member').options[document.getElementById('p-member').selectedIndex].text.split(' (')[0],date=val('p-date'),type=val('p-type'),amount=val('p-amount');
   if(!memberId||!date||!amount||parseFloat(amount)<=0){showMsg('add-penalty-msg','Member, date and amount required.','error');return;}
-  var btn=event.target;btn.disabled=true;btn.textContent='Saving…';
+  var btn=_forcedBtn||event.target;btn.disabled=true;btn.textContent='Saving…';
   google.script.run
-    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Record Penalty';if(res.success){showMsg('add-penalty-msg','Penalty recorded: '+res.penaltyId,'success');document.getElementById('p-amount').value='';document.getElementById('p-notes').value='';refreshDashboard();}else showMsg('add-penalty-msg',res.error,'error');})
+    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Record Penalty';if(res.success){showMsg('add-penalty-msg','Penalty recorded: '+res.penaltyId,'success');document.getElementById('p-amount').value='';document.getElementById('p-notes').value='';refreshDashboard();}else if(res.duplicate){_askDuplicate(res.error,btn,submitPenalty,'add-penalty-msg');}else showMsg('add-penalty-msg',res.error,'error');})
     .withFailureHandler(function(){btn.disabled=false;btn.textContent='Record Penalty';showMsg('add-penalty-msg','Connection error.','error');})
-    .recordPenalty(currentAdminSessionToken,{memberId:memberId,memberName:memberName,date:date,penaltyType:type,amount:amount,notes:val('p-notes')});
+    .recordPenalty(currentAdminSessionToken,{memberId:memberId,memberName:memberName,date:date,penaltyType:type,amount:amount,notes:val('p-notes'),confirmDuplicate:_takeDup()});
 }
 
 function renderRequestsTab(){
@@ -6373,6 +6830,9 @@ function switchAdminTab(name){
   if(name==='installments')loadInstallments();
   if(name==='defaultinterest'){loadDefaultInterest();}
   if(name==='attention')loadAttention();
+  if(name==='summary')loadSummary();
+  if(name==='attendance')loadMeetings();
+  if(name==='dividends')loadDividends();
   if(name==='projectedearnings'){loadProjectedEarningsSettings();loadProjectedEarningsLiabilityReport();}
 }
 
@@ -6390,6 +6850,9 @@ var _TAB_PERMISSIONS = {
   installments:'LOANS',
   defaultinterest:'LOANS',
   attention:'LOANS',
+  summary:'REPORTS',
+  attendance:'ATTENDANCE',
+  dividends:'DIVIDENDS',
   projectedearnings: 'ADMIN_MANAGEMENT'
 };
 
@@ -6434,6 +6897,7 @@ function refreshDashboard(){
     populateMemberDropdowns();
     _tabRendered={};_ensureTab(_activeTab);
     _refreshMemberAppsBadge();
+    try{refreshUndoBar();}catch(e){}
   }).withFailureHandler(function(err){_refreshing=false;toast('Couldn\'t refresh the dashboard: '+(err&&err.message||'connection error'),'error');}).getAdminData(currentAdminSessionToken);
 }
 
@@ -6519,6 +6983,7 @@ function _goPage(tabKey,delta){_pages[tabKey]=(_pages[tabKey]||1)+delta;if(_data
 function openMemberDetail(memberId){
   var m=(D.members||[]).find(function(x){return x.memberId===memberId;});
   if(!m){toast('Member not found.','error');return;}
+  _mdMemberId=memberId;
   var cons=(D.contributions||[]).filter(function(x){return x.memberId===memberId;});
   var lns=(D.loans||[]).filter(function(x){return x.memberId===memberId;});
   var reps=(D.repayments||[]).filter(function(x){return x.memberId===memberId;});
@@ -6631,6 +7096,7 @@ function openMemberDetail(memberId){
     +accRow('loans','account_balance','Loans',lns.length)
     +accRow('repayments','currency_exchange','Repayments',reps.length)
     +accRow('penalties','warning','Penalties',pens.length)
+    +(hasPerm('REPORTS')?accRow('trail','timeline','Activity trail','')+'':'')
     +'</div>';
 
   document.getElementById('member-detail-inner').innerHTML=inner;
@@ -6646,6 +7112,7 @@ function toggleMemberDetailSection(key){
   if(!header||!panel)return;
   var open=panel.classList.toggle('open');
   header.setAttribute('aria-expanded',open?'true':'false');
+  if(key==='trail'&&open)_loadTrail(_mdMemberId);
 }
 function closeMemberDetailBtn(){document.getElementById('member-detail-backdrop').classList.remove('show');}
 function closeMemberDetail(e){if(e.target===document.getElementById('member-detail-backdrop'))closeMemberDetailBtn();}
@@ -7193,7 +7660,7 @@ function _resendFailedRepaymentSms(repaymentId, btn){
 }
 
 // ── Admin Management (Full Admins only) ─────────────────────────────────────
-var ADMIN_PERMISSIONS = ['MEMBERS','LOANS','CONTRIBUTIONS','PENALTIES','CASHOUTS','COMMUNICATIONS','ADMIN_MANAGEMENT','DATA_EXPORT'];
+var ADMIN_PERMISSIONS = ['MEMBERS','LOANS','CONTRIBUTIONS','PENALTIES','CASHOUTS','COMMUNICATIONS','ADMIN_MANAGEMENT','DATA_EXPORT','ATTENDANCE','DIVIDENDS','BULK_ENTRY','UNDO','REPORTS'];
 var ADMIN_PERMISSION_META = {
   MEMBERS:          { icon: 'group',                  title: 'Members',           desc: 'Add/edit, correct balances, clear lockouts, decide applications' },
   LOANS:            { icon: 'account_balance',         title: 'Loans',             desc: 'Issue/void, void repayments, decide applications, apply overdue penalties' },
@@ -7202,8 +7669,34 @@ var ADMIN_PERMISSION_META = {
   CASHOUTS:         { icon: 'payments',                title: 'Cashouts',          desc: 'Run year-end cashouts, mark as distributed' },
   COMMUNICATIONS:   { icon: 'campaign',                title: 'Communications',    desc: 'Bulk/custom email or SMS' },
   ADMIN_MANAGEMENT: { icon: 'admin_panel_settings',     title: 'Admin Management',  desc: 'Add/deactivate admins, change permissions, reset PINs' },
-  DATA_EXPORT:      { icon: 'cloud_download',           title: 'Data Export',       desc: 'CSV export, full backup' }
+  DATA_EXPORT:      { icon: 'cloud_download',           title: 'Data Export',       desc: 'CSV export, full backup' },
+  ATTENDANCE:       { icon: 'event_available',          title: 'Attendance',        desc: 'Record meetings, apply absence fines' },
+  DIVIDENDS:        { icon: 'redeem',                   title: 'Dividends',         desc: 'Record and void dividend payouts' },
+  BULK_ENTRY:       { icon: 'playlist_add',             title: 'Bulk Entry',        desc: 'Record many contributions at once' },
+  UNDO:             { icon: 'undo',                     title: 'Undo',              desc: 'Reverse your own entries from the last hour' },
+  REPORTS:          { icon: 'summarize',                title: 'Reports',           desc: 'Monthly summary, member activity trail' }
 };
+// Ready-made roles. Every admin can already record routine entries; these only
+// decide who can void, bulk-enter, run payouts and so on.
+var ADMIN_ROLE_PRESETS = {
+  full:     { label: 'Full access',  keys: ADMIN_PERMISSIONS.slice() },
+  treasurer:{ label: 'Treasurer',    keys: ['CONTRIBUTIONS','BULK_ENTRY','UNDO','REPORTS','DIVIDENDS','CASHOUTS','DATA_EXPORT'] },
+  loan:     { label: 'Loan officer', keys: ['LOANS','PENALTIES','UNDO','REPORTS','COMMUNICATIONS'] },
+  secretary:{ label: 'Secretary',    keys: ['MEMBERS','ATTENDANCE','COMMUNICATIONS','REPORTS'] },
+  entry:    { label: 'Record only',  keys: [] }
+};
+function _presetBarHtml(containerId){
+  return '<div class="perm-presets"><span>Quick roles:</span>'+Object.keys(ADMIN_ROLE_PRESETS).map(function(k){
+    return '<button type="button" class="btn btn-grey btn-sm" onclick="_applyRolePreset(\''+containerId+'\',\''+k+'\')">'+esc(ADMIN_ROLE_PRESETS[k].label)+'</button>';
+  }).join('')+'</div>';
+}
+function _applyRolePreset(containerId,key){
+  var keys=ADMIN_ROLE_PRESETS[key].keys;
+  document.querySelectorAll('#'+containerId+' input[type="checkbox"]').forEach(function(cb){
+    var on=keys.indexOf(cb.getAttribute('data-perm'))!==-1;
+    cb.checked=on; cb.closest('.perm-toggle').classList.toggle('is-on',on);
+  });
+}
 // Kept for the badge summary text elsewhere (admin list table).
 var ADMIN_PERMISSION_LABELS = {};
 ADMIN_PERMISSIONS.forEach(function(k){ ADMIN_PERMISSION_LABELS[k] = ADMIN_PERMISSION_META[k].title + ' — ' + ADMIN_PERMISSION_META[k].desc; });
@@ -7242,6 +7735,7 @@ var _adminToolBodies = {
   manage: '<div id="admins-list-wrap">'+_skeletonRows(3)+'</div>'
     + '<div id="adm-edit-panel" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--glass-border-soft);">'
     +   '<div class="sc-title" style="margin-bottom:8px;">Edit permissions — <span id="adm-edit-name"></span></div>'
+    +   _presetBarHtml('adm-edit-permissions')
     +   '<div id="adm-edit-permissions" class="perm-checklist"></div>'
     +   '<div style="display:flex;gap:8px;margin-top:10px;">'
     +     '<button type="button" class="btn btn-grey btn-sm" onclick="_setAllPermCheckboxes(\'adm-edit-permissions\', true)">Select All</button>'
@@ -7260,6 +7754,7 @@ var _adminToolBodies = {
     + '</div>'
     + '<div class="field" style="margin-top:12px;">'
     +   '<label>What can this admin do? <span style="font-weight:400;color:var(--muted);">(every admin can already do routine data entry — recording contributions/repayments/penalties — regardless of these)</span></label>'
+    +   _presetBarHtml('adm-new-permissions')
     +   '<div id="adm-new-permissions" class="perm-checklist"></div>'
     +   '<div style="display:flex;gap:8px;margin-top:8px;">'
     +     '<button type="button" class="btn btn-grey btn-sm" onclick="_setAllPermCheckboxes(\'adm-new-permissions\', true)">Select All</button>'
@@ -7790,6 +8285,7 @@ function escJs(s){
 function _fmt(v){return 'GHS '+parseFloat(v||0).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function _num(v){return parseFloat(v||0).toLocaleString('en-GH',{minimumFractionDigits:0,maximumFractionDigits:0});}
   </script>
+<div class="qa-back" id="qa-back" onclick="if(event.target===this)_qaClose()"><div class="qa-sheet" id="qa-sheet-body"></div></div>
 </body>
 
 </html>

@@ -2008,3 +2008,181 @@ function markNotificationsSeen(sessionToken, memberId, ids) {
     return { success: true };
   } catch (err) { return { success: false, error: err.message }; }
 }
+
+// ══════════════════════════════════════════════════════════════════════════
+// Round 3: loan limit + calculator, attendance, dividends, annual report.
+// All of these only read; nothing here changes anyone's records.
+// ══════════════════════════════════════════════════════════════════════════
+function _r3Sheet(name) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  return sh ? sh.getDataRange().getValues() : [[]];
+}
+function _r3Auth(sessionToken, memberId) {
+  var verifiedId = _verifyMemberSession(sessionToken);
+  if (!verifiedId) return { err: { success: false, sessionExpired: true } };
+  if (verifiedId !== String(memberId).trim()) return { err: { success: false, error: 'Not authorized.' } };
+  return { id: verifiedId };
+}
+function _r3Round(x) { return Math.round((Number(x) || 0) * 100) / 100; }
+
+// How much this member can borrow right now, using the same rule the admin
+// side enforces when a loan is issued (total repayable <= Loan Limit % of savings).
+function getLoanLimit(sessionToken, memberId) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    var rawPct = parseFloat(_getSetting('Loan Limit %'));
+    var limitPct = isNaN(rawPct) ? 80 : rawPct;
+    var rateRaw = parseFloat(_getSetting('Interest Rate Default %'));
+    var rate = isNaN(rateRaw) ? 10 : rateRaw;
+    var savings = 0;
+    _r3Sheet('MEMBERS').forEach(function(r, i) { if (i && String(r[0]).trim() === a.id) savings = parseFloat(r[6]) || 0; });
+    var limit = _r3Round(savings * limitPct / 100);
+    var activeBal = 0, hasActive = false, activeId = '';
+    _r3Sheet('LOANS').forEach(function(r, i) {
+      if (!i || String(r[2]).trim() !== a.id) return;
+      var st = String(r[11] || '');
+      if (st === 'Active' || st === 'Partial' || st === 'Overdue') { hasActive = true; activeBal += parseFloat(r[9]) || 0; activeId = r[0]; }
+    });
+    var pending = false;
+    _r3Sheet('LOAN APPLICATIONS').forEach(function(r, i) { if (i && String(r[2]).trim() === a.id && r[7] === 'Pending') pending = true; });
+    var c = _loanCycleConstraints();
+    return { success: true, savings: _r3Round(savings), limitPct: limitPct, limit: limit, interestRate: rate,
+      maxOneTimePrincipal: _r3Round(limit / (1 + rate / 100)), hasActiveLoan: hasActive, activeLoanId: activeId,
+      activeBalance: _r3Round(activeBal), hasPending: pending, blocked: c.blocked, oneTimeOnly: c.oneTimeOnly, maxTenure: c.maxTenure };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+// "What would this loan cost me?" Nothing is saved. tenureMonths 0 = one-time payment.
+function calculateLoanQuote(sessionToken, memberId, amount, tenureMonths) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    var principal = parseFloat(amount) || 0;
+    if (principal <= 0) return { success: false, error: 'Enter a loan amount.' };
+    if (principal > 10000000) return { success: false, error: 'That amount looks too large.' };
+    var tenure = parseInt(tenureMonths, 10) || 0;
+    var lim = getLoanLimit(sessionToken, memberId);
+    var out = { success: true, principal: principal, tenure: tenure };
+    if (tenure <= 0) {
+      var rateRaw = parseFloat(_getSetting('Interest Rate Default %')), rate = isNaN(rateRaw) ? 10 : rateRaw;
+      out.mode = 'One-Time'; out.rate = rate;
+      out.totalInterest = _r3Round(principal * rate / 100);
+      out.totalRepayment = _r3Round(principal + out.totalInterest);
+    } else {
+      if (tenure > 12) return { success: false, error: 'Choose a period of 12 months or less.' };
+      var b = _buildRepaymentSchedule(principal, tenure, new Date());
+      out.mode = 'Monthly Split'; out.rate = b.monthlyRate; out.totalInterest = b.totalInterest; out.totalRepayment = b.totalRepayment;
+      out.schedule = b.schedule.map(function(s) { return { installment: s.installment, dueDate: s.dueDate, totalPayable: s.totalPayable }; });
+      out.firstInstallment = b.schedule[0].totalPayable;
+    }
+    if (lim && lim.success) { out.limit = lim.limit; out.withinLimit = out.totalRepayment <= lim.limit + 0.005; out.maxTenure = lim.maxTenure; }
+    return out;
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function getMemberAttendance(sessionToken, memberId) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    var meets = {};
+    _r3Sheet('MEETINGS').forEach(function(r, i) { if (i && r[0]) meets[r[0]] = r; });
+    var items = [], present = 0, counted = 0;
+    _r3Sheet('ATTENDANCE').forEach(function(r, i) {
+      if (!i || String(r[1]).trim() !== a.id) return;
+      var m = meets[r[0]]; if (!m) return;
+      var d = new Date(m[1]);
+      items.push({ meetingId: r[0], title: m[2] || 'Meeting', date: _formatDate(m[1]), ts: isNaN(d.getTime()) ? 0 : d.getTime(), status: r[3] });
+      if (r[3] !== 'Excused') { counted++; if (r[3] === 'Present' || r[3] === 'Late') present++; }
+    });
+    items.sort(function(x, y) { return y.ts - x.ts; });
+    return { success: true, items: items.slice(0, 40), attended: present, counted: counted, rate: counted ? Math.round(present / counted * 100) : null };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function getMemberDividends(sessionToken, memberId) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    var items = [], total = 0, byYear = {};
+    _r3Sheet('DIVIDENDS').forEach(function(r, i) {
+      if (!i || String(r[2]).trim() !== a.id || r[9] === true || r[9] === 'TRUE') return;
+      var amt = parseFloat(r[4]) || 0, d = new Date(r[1]);
+      items.push({ dividendId: r[0], date: _formatDate(r[1]), ts: isNaN(d.getTime()) ? 0 : d.getTime(), amount: _r3Round(amt), year: r[5], method: r[6] });
+      total += amt; byYear[r[5]] = (byYear[r[5]] || 0) + amt;
+    });
+    items.sort(function(x, y) { return y.ts - x.ts; });
+    return { success: true, items: items, total: _r3Round(total), byYear: byYear };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function _annualReportData(memberId, year) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var inYear = function(v) { var d = new Date(v); return !isNaN(d.getTime()) && d.getFullYear() === year; };
+  var months = []; for (var m = 0; m < 12; m++) months.push(0);
+  var saved = 0, nContrib = 0;
+  _r3Sheet('CONTRIBUTIONS').forEach(function(r, i) {
+    if (!i || String(r[2]).trim() !== memberId || r[8] === true || r[8] === 'TRUE' || !inYear(r[1])) return;
+    var amt = parseFloat(r[4]) || 0; saved += amt; nContrib++; months[new Date(r[1]).getMonth()] += amt;
+  });
+  var loansN = 0, loansSum = 0;
+  _r3Sheet('LOANS').forEach(function(r, i) { if (i && String(r[2]).trim() === memberId && r[11] !== 'Voided' && inYear(r[1])) { loansN++; loansSum += parseFloat(r[4]) || 0; } });
+  var repaid = 0;
+  _r3Sheet('REPAYMENTS').forEach(function(r, i) { if (i && String(r[3]).trim() === memberId && r[8] !== true && r[8] !== 'TRUE' && inYear(r[1])) repaid += parseFloat(r[5]) || 0; });
+  _r3Sheet('MONTHLY_SPLIT_PAYMENTS').forEach(function(r, i) { if (i && String(r[2]).trim() === memberId && r[11] === 'Paid' && inYear(r[12])) repaid += parseFloat(r[9]) || 0; });
+  var penN = 0, penSum = 0;
+  _r3Sheet('PENALTIES').forEach(function(r, i) { if (i && String(r[2]).trim() === memberId && r[6] !== 'Voided' && r[6] !== 'Waived' && inYear(r[1])) { penN++; penSum += parseFloat(r[5]) || 0; } });
+  var div = 0;
+  _r3Sheet('DIVIDENDS').forEach(function(r, i) { if (i && String(r[2]).trim() === memberId && r[9] !== true && r[9] !== 'TRUE' && parseInt(r[5], 10) === year) div += parseFloat(r[4]) || 0; });
+  var meets = {}; _r3Sheet('MEETINGS').forEach(function(r, i) { if (i && r[0] && inYear(r[1])) meets[r[0]] = true; });
+  var present = 0, counted = 0;
+  _r3Sheet('ATTENDANCE').forEach(function(r, i) {
+    if (!i || String(r[1]).trim() !== memberId || !meets[r[0]] || r[3] === 'Excused') return;
+    counted++; if (r[3] === 'Present' || r[3] === 'Late') present++;
+  });
+  var name = memberId, since = '', total = 0;
+  _r3Sheet('MEMBERS').forEach(function(r, i) { if (i && String(r[0]).trim() === memberId) { name = r[1]; since = _formatDate(r[5]); total = parseFloat(r[6]) || 0; } });
+  var earned = null;
+  try { if (_peVisibleNow(ss)) earned = _peAccruedForMember(ss, memberId).accruedEarnings; } catch (e) {}
+  var best = 0; for (var k = 1; k < 12; k++) if (months[k] > months[best]) best = k;
+  var mn = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return { year: year, name: name, memberId: memberId, since: since, totalSavingsAllTime: _r3Round(total),
+    saved: _r3Round(saved), contributionCount: nContrib, months: months.map(_r3Round), bestMonth: saved > 0 ? mn[best] : '',
+    loans: { count: loansN, amount: _r3Round(loansSum), repaid: _r3Round(repaid) }, penalties: { count: penN, amount: _r3Round(penSum) },
+    dividends: _r3Round(div), earnings: earned, attendance: { attended: present, counted: counted, rate: counted ? Math.round(present / counted * 100) : null } };
+}
+
+function getAnnualReport(sessionToken, memberId, year) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    year = parseInt(year, 10) || new Date().getFullYear();
+    return { success: true, report: _annualReportData(a.id, year) };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function generateAnnualReportPdf(sessionToken, memberId, year) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    year = parseInt(year, 10) || new Date().getFullYear();
+    var r = _annualReportData(a.id, year);
+    function g(n) { return 'GHS ' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    var rows = [
+      ['Saved in ' + year, g(r.saved) + ' across ' + r.contributionCount + ' payment(s)'],
+      ['Total savings to date', g(r.totalSavingsAllTime)],
+      ['Best month', r.bestMonth || '—'],
+      ['Loans taken', r.loans.count + ' loan(s), ' + g(r.loans.amount)],
+      ['Repaid this year', g(r.loans.repaid)],
+      ['Penalties', r.penalties.count + ' (' + g(r.penalties.amount) + ')'],
+      ['Dividends received', g(r.dividends)]
+    ];
+    if (r.earnings !== null) rows.push(['Projected earnings share', g(r.earnings)]);
+    if (r.attendance.rate !== null) rows.push(['Meeting attendance', r.attendance.attended + ' of ' + r.attendance.counted + ' (' + r.attendance.rate + '%)']);
+    var body = rows.map(function(x) {
+      return '<tr><td style="padding:10px 0;color:#6b7280;width:40%;border-bottom:1px solid #eee;">' + _rcEsc(x[0]) + '</td><td style="padding:10px 0;font-weight:600;border-bottom:1px solid #eee;">' + _rcEsc(x[1]) + '</td></tr>';
+    }).join('');
+    var html = '<html><body style="font-family:Arial,Helvetica,sans-serif;color:#111;padding:36px;">' +
+      '<div style="font-size:22px;font-weight:700;color:#1a7f4b;">StackUp Nest</div>' +
+      '<div style="font-size:15px;margin:6px 0 4px;color:#374151;">Your ' + year + ' in review</div>' +
+      '<div style="font-size:13px;margin-bottom:22px;color:#6b7280;">' + _rcEsc(r.name) + ' (' + _rcEsc(r.memberId) + ')' + (r.since ? ' · member since ' + _rcEsc(r.since) : '') + '</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:14px;">' + body + '</table>' +
+      '<div style="margin-top:26px;font-size:12px;color:#6b7280;">Generated ' + _rcEsc(_formatDate(new Date())) + ' from the StackUp Nest records.</div></body></html>';
+    var pdf = Utilities.newBlob(html, 'text/html', 'annual.html').getAs('application/pdf');
+    return { success: true, base64: Utilities.base64Encode(pdf.getBytes()), filename: 'StackUp_Nest_' + year + '_Review.pdf' };
+  } catch (err) { return { success: false, error: err.message }; }
+}
