@@ -21,8 +21,16 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#050816" id="meta-theme-color" />
   <title>StackUp Nest — Admin Dashboard</title>
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;display=swap"
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<script>
+/* Hide icon ligature names (e.g. "account_balance") until the icon font has loaded; give up waiting after 2.5s. */
+(function(){var h=document.documentElement;h.classList.add('icons-wait');function go(){h.classList.remove('icons-wait');}
+try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounded'","home").then(function(){clearTimeout(t);go();},function(){});}catch(e){go();}})();
+</script>
+<style>.icons-wait .ms,.icons-wait .material-symbols-rounded{color:transparent!important;overflow:hidden;max-width:1.1em;white-space:nowrap;}</style>
+<link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=swap"
     rel="stylesheet" />
   <!-- Subresource Integrity added on all three: without it a compromised CDN can
        execute arbitrary JavaScript inside a dashboard that moves money.
@@ -2090,7 +2098,6 @@
     .gr-val { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
     @media (max-width: 380px) { .gr-row { grid-template-columns: 62px minmax(0, 1fr) 94px; column-gap: 10px; } .gr-val { font-size: 12.5px; } }
 </style>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=block" />
   <style id="ff-enhancements">
     .material-symbols-rounded{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;vertical-align:middle;user-select:none;}
     .side-tab .side-tab-icon.material-symbols-rounded{font-size:22px;}
@@ -2350,6 +2357,26 @@
     .fin-stat:nth-last-child(-n+2) { border-bottom:0; }
     .fin-stat-label { font-size:10.5px; letter-spacing:.07em; }
     .fin-stat-value { font-family:inherit; font-size:17px; }
+  
+    /* ═══ Phone bottom bar (replaces the long scrolling tab row on phones) ═══ */
+    .bnav { display:none; }
+    @media (max-width: 720px) {
+      .mobile-tab-select { display:none !important; }
+      .bnav {
+        display:flex; position:fixed; left:0; right:0; bottom:0; z-index:900;
+        background:var(--sheet-bg); border-top:1px solid var(--hairline);
+        padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+      }
+      .bnav-item {
+        flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+        padding:6px 2px; border:0; background:none; color:var(--muted);
+        font:600 10.5px/1.2 'DM Sans', sans-serif; cursor:pointer; border-radius:14px;
+      }
+      .bnav-item .material-symbols-rounded { font-size:22px; padding:3px 16px; border-radius:999px; transition:background .15s; }
+      .bnav-item.active { color:var(--text); }
+      .bnav-item.active .material-symbols-rounded { background:var(--gold); color:#1b1b19; font-variation-settings:'FILL' 1,'wght' 500,'GRAD' 0,'opsz' 24; }
+      body { padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
+    }
   </style>
 </head>
 
@@ -2376,6 +2403,14 @@
   </div>
   <div id="app">
     <div class="sidebar-scrim" id="sidebar-scrim" onclick="closeSidebarDrawer()"></div>
+    <!-- Phone bottom bar: four daily tabs + More (opens the full menu) -->
+    <nav class="bnav" id="bnav" aria-label="Quick navigation">
+      <button type="button" class="bnav-item active" data-tab="overview" onclick="switchAdminTab('overview')"><span class="material-symbols-rounded" aria-hidden="true">space_dashboard</span><span>Overview</span></button>
+      <button type="button" class="bnav-item" data-tab="members" onclick="switchAdminTab('members')"><span class="material-symbols-rounded" aria-hidden="true">group</span><span>Members</span></button>
+      <button type="button" class="bnav-item" data-tab="contributions" onclick="switchAdminTab('contributions')"><span class="material-symbols-rounded" aria-hidden="true">savings</span><span>Savings</span></button>
+      <button type="button" class="bnav-item" data-tab="loans" onclick="switchAdminTab('loans')"><span class="material-symbols-rounded" aria-hidden="true">account_balance</span><span>Loans</span></button>
+      <button type="button" class="bnav-item" id="bnav-more" onclick="openSidebarDrawer()"><span class="material-symbols-rounded" aria-hidden="true">apps</span><span>More</span></button>
+    </nav>
     <!-- ── Sidebar with icon + label ── -->
     <nav class="sidebar" id="sidebar" aria-label="Main navigation">
       <div class="sidebar-inner">
@@ -3694,6 +3729,27 @@
     </div>
   </div>
 
+  <div id="loanadj-backdrop" class="confirm-modal-backdrop">
+    <div class="confirm-modal-card">
+      <div class="confirm-modal-msg" id="loanadj-title"></div>
+      <div class="seg-toggle" style="margin-bottom:14px;">
+        <button type="button" class="seg-btn active" id="la-mode-resched" onclick="setLoanAdjMode('resched')">Reschedule</button>
+        <button type="button" class="seg-btn" id="la-mode-topup" onclick="setLoanAdjMode('topup')">Top up</button>
+      </div>
+      <div id="la-topup-wrap" style="display:none;">
+        <div class="field" style="margin-bottom:10px;"><label for="la-amount">Extra amount (GHS) *</label><input type="number" id="la-amount" min="0" step="0.01" inputmode="decimal" oninput="_laPreview()"/></div>
+        <div class="field" style="margin-bottom:10px;"><label for="la-rate">Interest on the extra amount (%)</label><input type="number" id="la-rate" min="0" max="100" step="0.01" inputmode="decimal" oninput="_laPreview()"/></div>
+      </div>
+      <div class="field" style="margin-bottom:10px;"><label for="la-due" id="la-due-label">New due date *</label><input type="date" id="la-due"/></div>
+      <div class="field" style="margin-bottom:10px;"><label for="la-reason">Reason *</label><input type="text" id="la-reason" maxlength="140" placeholder="e.g. Member asked for more time"/></div>
+      <div id="la-preview" style="font-size:12.5px;color:var(--text-secondary);margin-bottom:8px;"></div>
+      <div class="void-modal-error" id="loanadj-error"></div>
+      <div class="confirm-modal-btns">
+        <button class="confirm-modal-btn confirm-modal-cancel" onclick="closeLoanAdj()">Cancel</button>
+        <button class="confirm-modal-btn" id="la-save" style="background:var(--gold);color:#1b1b19;" onclick="submitLoanAdj()">Save</button>
+      </div>
+    </div>
+  </div>
   <div id="guarantor-modal-backdrop" class="confirm-modal-backdrop">
     <div class="confirm-modal-card">
       <div class="confirm-modal-msg" id="guarantor-modal-msg"></div>
@@ -5090,6 +5146,65 @@ function confirmVoidLoan(loanId, memberName){
   });
 }
 
+// ── Reschedule / top up a loan ─────────────────────────────────────────────
+var _la={loanId:'',mode:'resched',loan:null};
+function openLoanAdj(loanId,mode){
+  var l=(D.loans||[]).find(function(x){return x.loanId===loanId;});if(!l)return;
+  _la={loanId:loanId,mode:mode||'resched',loan:l};
+  closeLoanDetailModalBtn();
+  document.getElementById('loanadj-title').textContent=l.memberName+' · '+l.loanId+' · balance '+_fmt(l.balance)+' · due '+l.dueDate;
+  setVal('la-amount','');setVal('la-rate',l.interestRate||'');setVal('la-reason','');
+  var d=_safeIso(l.dueDate);setVal('la-due',d);
+  document.getElementById('loanadj-error').textContent='';
+  setLoanAdjMode(_la.mode);
+  setTimeout(function(){document.getElementById('loanadj-backdrop').classList.add('show');},60);
+}
+function _safeIso(txt){var d=new Date(txt);return isNaN(d)?'':new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function closeLoanAdj(){document.getElementById('loanadj-backdrop').classList.remove('show');}
+function setLoanAdjMode(m){
+  _la.mode=m;
+  document.getElementById('la-mode-resched').classList.toggle('active',m==='resched');
+  document.getElementById('la-mode-topup').classList.toggle('active',m==='topup');
+  document.getElementById('la-topup-wrap').style.display=m==='topup'?'block':'none';
+  var _od=_la.loan&&_la.loan.status==='Overdue';
+  document.getElementById('la-due-label').textContent=m==='topup'?(_od?'New due date * (loan is overdue)':'New due date (optional)'):'New due date *';
+  if(m==='topup')setVal('la-due','');
+  if(m==='resched'&&_la.loan&&!val('la-due'))setVal('la-due',_safeIso(_la.loan.dueDate));
+  _laPreview();
+}
+function _laPreview(){
+  var el=document.getElementById('la-preview');
+  if(_la.mode!=='topup'||!_la.loan){el.textContent='Interest and penalties already charged stay as they are.';return;}
+  var a=parseFloat(val('la-amount'))||0,r=parseFloat(val('la-rate'));if(isNaN(r))r=parseFloat(_la.loan.interestRate)||0;
+  var add=Math.round(a*(1+r/100)*100)/100;
+  el.textContent=a>0?('Adds '+_fmt(add)+' to what is owed. New balance: '+_fmt((_la.loan.balance||0)+add)+'.'):'';
+}
+function submitLoanAdj(){
+  var err=document.getElementById('loanadj-error'),btn=document.getElementById('la-save');
+  var why=val('la-reason').trim(),due=val('la-due');
+  if(!why){err.textContent='Give a short reason.';return;}
+  if(_la.mode==='resched'&&!due){err.textContent='Pick the new due date.';return;}
+  var amt=parseFloat(val('la-amount'));
+  if(_la.mode==='topup'&&!(amt>0)){err.textContent='Enter the extra amount.';return;}
+  if(_la.mode==='topup'&&_la.loan.status==='Overdue'&&!due){err.textContent='This loan is overdue. Pick a new due date.';return;}
+  err.textContent='';
+  var msg=_la.mode==='resched'?('Move the due date of '+_la.loanId+' to '+due+'?'):('Add '+_fmt(amt)+' to loan '+_la.loanId+'?');
+  showConfirm(msg,function(){
+    btn.disabled=true;
+    function done(res){
+      btn.disabled=false;
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){err.textContent=(res&&res.error)||'Could not save.';return;}
+      closeLoanAdj();toast(_la.mode==='resched'?'Due date moved.':'Top-up added.'+'','success');
+      if(res.note)toast(res.note,'info');
+      refreshDashboard();
+    }
+    var run=google.script.run.withSuccessHandler(done).withFailureHandler(function(e){btn.disabled=false;err.textContent='Connection error: '+(e&&e.message||'');});
+    if(_la.mode==='resched')run.rescheduleLoan(currentAdminSessionToken,_la.loanId,due,why);
+    else run.topUpLoan(currentAdminSessionToken,_la.loanId,amt,val('la-rate'),due,why);
+  });
+}
+
 // ── Add Guarantor (for loans issued with "Add Later") ───────────────────────
 var _gmLoanId = null;
 var _gmType = 'member';
@@ -6050,6 +6165,12 @@ function openLoanDetailModal(loanId){
   if(l.status!=='Voided' && l.notes && l.notes.indexOf('Not yet added')!==-1){
     actionCell = '<button class="btn btn-secondary" style="font-size:11px;padding:5px 10px;margin-bottom:8px;display:block;white-space:nowrap;" onclick="openAddGuarantorModal(\''+escJs(l.loanId)+'\',\''+escJs(l.memberName)+'\')">+ Add Guarantor</button>' + actionCell;
   }
+  var canAdj = (l.status==='Active'||l.status==='Partial'||l.status==='Overdue') && l.method!=='Monthly Split' && hasPerm('LOANS');
+  if(canAdj){
+    actionCell = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">'
+      +'<button class="btn btn-grey btn-sm" onclick="openLoanAdj(\''+escJs(l.loanId)+'\',\'resched\')">Reschedule</button>'
+      +'<button class="btn btn-grey btn-sm" onclick="openLoanAdj(\''+escJs(l.loanId)+'\',\'topup\')">Top up</button></div>' + actionCell;
+  }
   var inner = '<h3 style="margin:0 0 4px;">'+esc(l.memberName)+'</h3>'
     + '<div style="color:var(--muted);font-size:12.5px;margin-bottom:14px;">Due '+esc(l.dueDate)+' · '+badge(l.status)+'</div>'
     + '<div class="loan-detail-grid">'
@@ -6863,6 +6984,9 @@ function switchAdminTab(name){
   var _mt=document.querySelector('.mobile-nav-tab.active');
   if(_mt&&_mt.parentNode&&_mt.parentNode.scrollTo){var _c=_mt.parentNode;_c.scrollTo({left:_c.scrollLeft+_mt.getBoundingClientRect().left-_c.getBoundingClientRect().left-16,behavior:'smooth'});}
   document.getElementById('tab-'+name).classList.add('active');
+  var _onBar=false;
+  document.querySelectorAll('.bnav-item[data-tab]').forEach(function(b){var on=b.getAttribute('data-tab')===name;b.classList.toggle('active',on);if(on)_onBar=true;});
+  var _bm=document.getElementById('bnav-more');if(_bm)_bm.classList.toggle('active',!_onBar);
   _activeTab=name;_ensureTab(name);
   if(name==='logs')loadLogs();
   if(name==='cashout')loadCashoutHistory();

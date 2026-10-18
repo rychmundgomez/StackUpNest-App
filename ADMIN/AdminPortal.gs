@@ -958,8 +958,7 @@ function getAdminData(sessionToken) {
   if (!_admin) return { success: false, sessionExpired: true };
 
   try {
-    var cache  = CacheService.getScriptCache();
-    var cached = cache.get(DASHBOARD_CACHE_KEY);
+    var cached = _bigCacheGet(DASHBOARD_CACHE_KEY);
     if (cached) {
       var parsed = JSON.parse(cached);
       parsed._cached = true; // harmless debug marker, not used by the frontend
@@ -973,12 +972,11 @@ function getAdminData(sessionToken) {
 
   try {
     if (data.success) {
-      var json = JSON.stringify(data);
-      // CacheService caps values at 100KB — skip caching rather than throw
-      // if the payload ever exceeds that.
-      if (json.length < 95000) {
-        CacheService.getScriptCache().put(DASHBOARD_CACHE_KEY, json, DASHBOARD_CACHE_SECONDS);
-      }
+      // CacheService caps a single value at 100KB, and once the group grew past
+      // that the old code silently stopped caching, so every dashboard load
+      // re-read all six sheets. The payload is now gzipped and split across
+      // several keys, so caching keeps working as the data grows.
+      _bigCachePut(DASHBOARD_CACHE_KEY, JSON.stringify(data), DASHBOARD_CACHE_SECONDS);
     }
   } catch (e) {
     Logger.log('Dashboard cache write failed (non-fatal): ' + e.message);
@@ -988,7 +986,41 @@ function getAdminData(sessionToken) {
 }
 
 function _invalidateDashboardCache() {
-  try { CacheService.getScriptCache().remove(DASHBOARD_CACHE_KEY); } catch (e) {}
+  try { _bigCacheRemove(DASHBOARD_CACHE_KEY); } catch (e) {}
+}
+
+// ── Large-value cache: gzip + base64, split into <=90KB chunks ────────────────
+var _BIG_CACHE_CHUNK = 90000;
+function _bigCachePut(key, str, seconds) {
+  var cache = CacheService.getScriptCache();
+  var b64 = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(str, 'application/json', 'd.json')).getBytes());
+  var n = Math.ceil(b64.length / _BIG_CACHE_CHUNK);
+  if (n > 40) return; // absurdly large: don't cache
+  var obj = {};
+  for (var i = 0; i < n; i++) obj[key + '_' + i] = b64.substr(i * _BIG_CACHE_CHUNK, _BIG_CACHE_CHUNK);
+  obj[key + '_n'] = String(n);
+  cache.putAll(obj, seconds);
+}
+function _bigCacheGet(key) {
+  var cache = CacheService.getScriptCache();
+  var n = parseInt(cache.get(key + '_n'), 10);
+  if (!(n > 0)) return null;
+  var keys = [];
+  for (var i = 0; i < n; i++) keys.push(key + '_' + i);
+  var got = cache.getAll(keys), b64 = '';
+  for (var j = 0; j < n; j++) {
+    var part = got[key + '_' + j];
+    if (part == null) return null; // a chunk expired: treat as a miss
+    b64 += part;
+  }
+  return Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(b64), 'application/x-gzip', 'd.gz')).getDataAsString();
+}
+function _bigCacheRemove(key) {
+  var cache = CacheService.getScriptCache();
+  var n = parseInt(cache.get(key + '_n'), 10) || 40;
+  var keys = [key + '_n'];
+  for (var i = 0; i < n; i++) keys.push(key + '_' + i);
+  cache.removeAll(keys);
 }
 
 function getFilteredDashboardData(sessionToken, fromDate, toDate) {
@@ -1271,7 +1303,7 @@ function _mapLoan(r) {
     principal:parseFloat(r[4])||0, interestRate:r[5], interestAmount:parseFloat(r[6])||0,
     totalRepayable:parseFloat(r[7])||0, amountRepaid:parseFloat(r[8])||0,
     balance:parseFloat(r[9])||0, dueDate:_fmtDate(r[10]), status:r[11],
-    notes:r[12] || '', hasGuarantor: isGuaranteed, voidReason: r[13]||'' };
+    notes:r[12] || '', hasGuarantor: isGuaranteed, voidReason: r[13]||'', method: r[17]||'' };
 }
 
 function _mapRepayment(r) {
@@ -2035,6 +2067,140 @@ function _issueLoanImpl(sessionToken, formData) {
 // Attaches a guarantor to a non-member loan issued with "Add Later".
 // Replaces the placeholder Notes text with the same guarantor format
 // (and "contact of record only" language) issueLoan() uses.
+// ── Loan rescheduling and top-up ─────────────────────────────────────────────
+// Both act on an existing outstanding One-Time loan, keep the loan row, the
+// member's loanBalance and the audit trail in step, and need the LOANS
+// permission. Monthly Split loans have an installment ledger and are refused.
+function _loanForChange_(data, loanId) {
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][0]).trim() === String(loanId || '').trim()) return i;
+  }
+  return -1;
+}
+function _loanChangeCheck_(row) {
+  var st = String(row[11] || '');
+  if (st !== 'Active' && st !== 'Partial' && st !== 'Overdue') return 'Only an outstanding loan can be changed (this one is ' + (st || 'unknown') + ').';
+  if (String(row[17] || '') === 'Monthly Split') return 'This is a Monthly Split loan. Its installments are fixed by the agreement, so it cannot be rescheduled or topped up here.';
+  return '';
+}
+function _isoDay_(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
+function _noteAppend_(old, line) { return (old ? String(old) + ' ' : '') + line; }
+
+function rescheduleLoan(sessionToken, loanId, newDueDate, reason) {
+  var _admin = _requirePermission(sessionToken, 'LOANS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  if (!_admin) return { success: false, sessionExpired: true };
+  try {
+    return _withLock(function() {
+      var sheet = _getSheet('LOANS'), data = sheet.getDataRange().getValues();
+      var i = _loanForChange_(data, loanId);
+      if (i === -1) return { success: false, error: 'Loan ' + loanId + ' was not found.' };
+      var row = data[i], bad = _loanChangeCheck_(row);
+      if (bad) return { success: false, error: bad };
+      var nd = _safeDate(newDueDate);
+      if (!nd) return { success: false, error: 'Pick a valid new due date.' };
+      var issued = _safeDate(row[1]), oldDue = _safeDate(row[10]);
+      if (issued && nd < issued) return { success: false, error: 'The new due date cannot be before the date the loan was issued.' };
+      if (oldDue && _isoDay_(nd) === _isoDay_(oldDue)) return { success: false, error: 'That is already the due date.' };
+      var why = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+      if (!why) return { success: false, error: 'Give a short reason for the change.' };
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      var paid = parseFloat(row[8]) || 0;
+      var oldStatus = String(row[11]);
+      var newStatus = oldStatus;
+      if (oldStatus === 'Overdue' && nd >= today) newStatus = paid > 0 ? 'Partial' : 'Active';
+      var oldTxt = _fmtDate(row[10]), newTxt = _fmtDate(nd);
+      sheet.getRange(i + 1, 11).setValue(_isoDay_(nd));
+      if (newStatus !== oldStatus) sheet.getRange(i + 1, 12).setValue(newStatus);
+      // Restart the overdue-notice schedule from the new due date.
+      if (nd >= today) sheet.getRange(i + 1, 17).setValue('');
+      sheet.getRange(i + 1, 13).setValue(_noteAppend_(row[12], 'Rescheduled ' + _fmtDate(new Date()) + ': due ' + oldTxt + ' to ' + newTxt + ' (' + why + ') by ' + _admin.name + '.'));
+      var contact = _getLoanContactInfo(String(row[2]).trim());
+      if (contact && contact.phone) {
+        _sendSms(contact.phone, 'Hi ' + (row[3] || '') + ', the due date for your loan ' + loanId + ' has been moved from ' + oldTxt + ' to ' + newTxt + '. Balance: GHS ' + (parseFloat(row[9]) || 0).toFixed(2) + '.', 'Loan Rescheduled', row[2], _admin.name);
+      }
+      _logAction('LOAN_RESCHEDULED', loanId + ' — due ' + oldTxt + ' to ' + newTxt + ' (' + why + ')', _admin.name);
+      _invalidateDashboardCache();
+      return { success: true, loanId: loanId, dueDate: newTxt, status: newStatus,
+        note: (parseFloat(row[9]) > 0 && oldStatus === 'Overdue') ? 'Penalties and default interest already charged are kept; use Penalties to waive them if needed.' : '' };
+    });
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function topUpLoan(sessionToken, loanId, amount, interestRate, newDueDate, reason) {
+  var _admin = _requirePermission(sessionToken, 'LOANS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  if (!_admin) return { success: false, sessionExpired: true };
+  try {
+    return _withLock(function() {
+      var sheet = _getSheet('LOANS'), data = sheet.getDataRange().getValues();
+      var i = _loanForChange_(data, loanId);
+      if (i === -1) return { success: false, error: 'Loan ' + loanId + ' was not found.' };
+      var row = data[i], bad = _loanChangeCheck_(row);
+      if (bad) return { success: false, error: bad };
+      var add = _money(amount, 'Top-up amount');
+      var rate = (interestRate === '' || interestRate === null || interestRate === undefined)
+        ? (parseFloat(row[5]) || 0) : _money(interestRate, 'Interest rate', { allowZero: true, max: 100 });
+      var why = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+      if (!why) return { success: false, error: 'Give a short reason for the top-up.' };
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      var nd = null;
+      if (newDueDate) {
+        nd = _safeDate(newDueDate);
+        if (!nd) return { success: false, error: 'The new due date is not valid.' };
+        if (nd < today) return { success: false, error: 'The new due date cannot be in the past.' };
+      }
+      var oldStatus = String(row[11]);
+      if (oldStatus === 'Overdue' && !nd) return { success: false, error: 'This loan is overdue. Set a new due date with the top-up (or reschedule it first).' };
+
+      var principal = parseFloat(row[4]) || 0, interest = parseFloat(row[6]) || 0;
+      var total = parseFloat(row[7]) || 0, paid = parseFloat(row[8]) || 0, bal = parseFloat(row[9]) || 0;
+      var addInterest = Math.round(add * rate) / 100;
+      var addTotal = Math.round((add + addInterest) * 100) / 100;
+      var nPrincipal = Math.round((principal + add) * 100) / 100;
+      var nInterest = Math.round((interest + addInterest) * 100) / 100;
+      var nTotal = Math.round((total + addTotal) * 100) / 100;
+      var nBal = Math.round((bal + addTotal) * 100) / 100;
+      var nRate = nPrincipal > 0 ? Math.round(nInterest / nPrincipal * 10000) / 100 : rate;
+
+      var memberId = String(row[2]).trim(), isNM = memberId.indexOf('NM-') === 0;
+      if (!isNM) {
+        var m = _memberIndex()[memberId];
+        if (!m) return { success: false, error: 'Member ' + memberId + ' was not found.' };
+        var contrib = parseFloat(m[6]) || 0;
+        var rawPct = parseFloat(_getSetting('Loan Limit %'));
+        var limitPct = isNaN(rawPct) ? 0.8 : rawPct / 100;
+        var limit = contrib * limitPct;
+        if (limitPct > 0 && nTotal > limit) {
+          return { success: false, error: 'After the top-up the total repayable would be GHS ' + nTotal.toFixed(2) +
+            ', above this member\'s ' + (limitPct * 100) + '% loan limit of GHS ' + limit.toFixed(2) + '.' };
+        }
+      }
+
+      sheet.getRange(i + 1, 5, 1, 6).setValues([[nPrincipal, nRate, nInterest, nTotal, paid, nBal]]);
+      var newStatus = oldStatus;
+      if (nd) {
+        sheet.getRange(i + 1, 11).setValue(_isoDay_(nd));
+        sheet.getRange(i + 1, 17).setValue('');
+        if (oldStatus === 'Overdue') newStatus = paid > 0 ? 'Partial' : 'Active';
+      }
+      if (newStatus !== oldStatus) sheet.getRange(i + 1, 12).setValue(newStatus);
+      sheet.getRange(i + 1, 13).setValue(_noteAppend_(row[12], 'Top-up ' + _fmtDate(new Date()) + ': +GHS ' + add.toFixed(2) + ' principal at ' + rate + '% (+GHS ' + addTotal.toFixed(2) + ' repayable)' + (nd ? ', new due date ' + _fmtDate(nd) : '') + ' (' + why + ') by ' + _admin.name + '.'));
+      if (!isNM) {
+        _invalidateMemberIndex();
+        _adjustMemberBalance(memberId, 'loanBalance', addTotal, false);
+      }
+      var contact = _getLoanContactInfo(memberId);
+      if (contact && contact.phone) {
+        _sendSms(contact.phone, 'Hi ' + (row[3] || '') + ', GHS ' + add.toFixed(2) + ' has been added to your loan ' + loanId + '. New balance: GHS ' + nBal.toFixed(2) + (nd ? ', due ' + _fmtDate(nd) : ', due ' + _fmtDate(row[10])) + '.', 'Loan Top-up', memberId, _admin.name);
+      }
+      _logAction('LOAN_TOPUP', loanId + ' — +GHS ' + add.toFixed(2) + ' at ' + rate + '% (' + why + ')', _admin.name);
+      _invalidateDashboardCache();
+      return { success: true, loanId: loanId, added: add, addedRepayable: addTotal, newBalance: nBal, newTotal: nTotal, status: newStatus };
+    });
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
 function setLoanGuarantor(sessionToken, loanId, guarantorType, guarantorIdOrName, guarantorPhone) {
   // Changes the recorded guarantor on a loan - a lending decision, not data entry.
   var _admin = _requirePermission(sessionToken, 'LOANS');
