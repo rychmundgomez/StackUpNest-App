@@ -1432,6 +1432,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .r3-list { max-height:360px; overflow:auto; border:1px solid var(--glass-border-soft); border-radius:14px; }
     .r3-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:8px 12px; border-bottom:1px solid var(--glass-border-soft); }
     .r3-row:last-child { border-bottom:none; }
+    .ge-chk { width:20px; height:20px; accent-color:var(--gold); flex:none; }
+    .r3-row.ge-sel { background:var(--chip); }
     .r3-row .r3-who { flex:1 1 140px; min-width:0; font-size:13px; font-weight:600; }
     .r3-row .r3-who small { display:block; font-weight:400; color:var(--muted); font-size:11px; }
     .r3-row input[type=number] { width:96px; text-align:right; }
@@ -4023,7 +4025,7 @@ function openGroupEntry(opt){
   _ge.mode=mode;_ge.meetingId=opt.meetingId||'';
   setText('ge-title',mode==='attendance'?(opt.meetingId?'Meeting attendance':'Take attendance'):'Record contributions');
   setText('ge-sub',mode==='attendance'?'Mark who was present, late, excused or absent.':'Enter what each member paid, in one go.');
-  _ge.rows=_geMembers().map(function(m){return {memberId:m.memberId,name:m.name,amount:'',status:'Present',penaltyId:''};});
+  _ge.rows=_geMembers().map(function(m){return {memberId:m.memberId,name:m.name,amount:'',status:'Present',penaltyId:'',sel:false};});
   setVal('ge-date',opt.date||new Date().toISOString().slice(0,10));setVal('ge-title-in',opt.title||'');setVal('ge-fine',opt.fine||'');
   setVal('ge-notes','');setVal('ge-same','');setVal('ge-paste','');setVal('ge-search','');
   ['ge-apply','ge-dups'].forEach(function(id){document.getElementById(id).checked=false;});
@@ -4054,8 +4056,10 @@ function _geRender(){
   var o=[['Present',''],['Late',''],['Excused','exc'],['Absent','abs']];
   box.innerHTML=_ge.rows.map(function(r,i){
     if(q&&(r.name+' '+r.memberId).toLowerCase().indexOf(q)===-1)return '';
-    return '<div class="r3-row"><div class="r3-who">'+esc(r.name)+'<small>'+esc(r.memberId)+(r.penaltyId?' &middot; fined '+esc(r.penaltyId):'')+'</small></div>'
-      +(on.c?'<input type="number" class="r3-input" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="'+esc(r.amount)+'" oninput="_ge.rows['+i+'].amount=this.value;_geTotal()"/>':'')
+    return '<div class="r3-row'+(on.c&&r.sel?' ge-sel':'')+'">'
+      +(on.c?'<input type="checkbox" class="ge-chk" aria-label="Select '+esc(r.name)+'"'+(r.sel?' checked':'')+' onchange="_geTick('+i+',this.checked)"/>':'')
+      +'<div class="r3-who">'+esc(r.name)+'<small>'+esc(r.memberId)+(r.penaltyId?' &middot; fined '+esc(r.penaltyId):'')+'</small></div>'
+      +(on.c?'<input type="number" class="r3-input" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="'+esc(r.amount)+'" oninput="_geAmt('+i+',this)"/>':'')
       +(on.m?'<div class="seg4">'+o.map(function(x){return '<button type="button" class="'+(r.status===x[0]?'on ':'')+x[1]+'" onclick="_geSet('+i+',\''+x[0]+'\')">'+x[0]+'</button>';}).join('')+'</div>':'')
       +'</div>';
   }).join('')||'<div class="at-empty" style="margin:10px">No members found.</div>';
@@ -4064,18 +4068,22 @@ function _geRender(){
 function _geTotal(){
   var on=_geOn(),n=0,t=0,parts=[];
   _ge.rows.forEach(function(r){var v=parseFloat(r.amount);if(v>0){n++;t+=v;}});
-  if(on.c)parts.push(n+' contribution'+(n===1?'':'s')+' &middot; '+_fmt(t));
+  if(on.c){var ns=_ge.rows.filter(function(r){return r.sel;}).length;parts.push(ns+' selected &middot; '+n+' with an amount &middot; '+_fmt(t));}
   if(on.m){var c={};_ge.rows.forEach(function(r){c[r.status]=(c[r.status]||0)+1;});parts.push((c.Present||0)+' present &middot; '+(c.Late||0)+' late &middot; '+(c.Excused||0)+' excused &middot; '+(c.Absent||0)+' absent');}
   document.getElementById('ge-total').innerHTML=parts.join('<br>');
 }
+function _geTick(i,on){_ge.rows[i].sel=!!on;_geRender();}
+function _geAmt(i,el){var r=_ge.rows[i];r.amount=el.value;var was=r.sel;r.sel=parseFloat(el.value)>0||r.sel;if(r.sel!==was){var row=el.closest('.r3-row');if(row){row.classList.add('ge-sel');var c=row.querySelector('.ge-chk');if(c)c.checked=true;}}_geTotal();}
+function _geSelAll(on){var q=val('ge-search').toLowerCase();_ge.rows.forEach(function(r){if(!q||(r.name+' '+r.memberId).toLowerCase().indexOf(q)!==-1)r.sel=!!on;});_geRender();}
 function _geSet(i,st){_ge.rows[i].status=st;_geRender();}
 function _geMarkAll(st){_ge.rows.forEach(function(r){r.status=st;});_geRender();}
-function _geClear(){_ge.rows.forEach(function(r){r.amount='';});_geRender();}
+function _geClear(){_ge.rows.forEach(function(r){r.amount='';r.sel=false;});_geRender();}
 function _geApplySame(){
   var v=parseFloat(val('ge-same'));if(!(v>0)){showMsg('ge-msg','Type the amount to fill first.','error');return;}
-  var on=_geOn(),n=0;
-  _ge.rows.forEach(function(r){if(on.m&&(r.status==='Absent'||r.status==='Excused'))return;r.amount=String(v);n++;});
-  _geRender();showMsg('ge-msg',n+' filled'+(on.m?' (absent and excused skipped)':'')+'.','success');
+  var n=0;
+  if(!_ge.rows.some(function(r){return r.sel;})){showMsg('ge-msg','Tick the members first, then fill.','error');return;}
+  _ge.rows.forEach(function(r){if(!r.sel)return;r.amount=String(v);n++;});
+  _geRender();showMsg('ge-msg',n+' filled.','success');
 }
 function _gePasteApply(){
   var lines=val('ge-paste').split(/\r?\n/),miss=[],hit=0;
@@ -4086,7 +4094,7 @@ function _gePasteApply(){
     var key=mm[1].trim().toLowerCase(),amt=mm[2];
     var found=_ge.rows.filter(function(m){return m.memberId.toLowerCase()===key;})[0]||_ge.rows.filter(function(m){return String(m.name).toLowerCase()===key;})[0]||(function(){var c=_ge.rows.filter(function(m){return String(m.name).toLowerCase().indexOf(key)!==-1;});return c.length===1?c[0]:null;})();
     if(!found){miss.push(line);return;}
-    found.amount=amt;hit++;
+    found.amount=amt;found.sel=true;hit++;
   });
   _geRender();
   showMsg('ge-msg',hit+' filled'+(miss.length?'. Could not match: '+miss.join(' | '):'.'),miss.length?'error':'success');
@@ -8506,10 +8514,11 @@ function _num(v){return parseFloat(v||0).toLocaleString('en-GH',{minimumFraction
     <div class="field"><label for="ge-fine">Absence fine (GHS)</label><input type="number" id="ge-fine" min="0" step="0.01" placeholder="0 = no fine"/></div>
   </div>
   <label class="r3-check ge-m"><input type="checkbox" id="ge-apply"/> Fine members marked Absent (they get the usual penalty notice)</label>
-  <div class="r3-actions ge-c" style="margin:6px 0;"><input type="number" id="ge-same" class="r3-input" min="0" step="0.01" placeholder="Same amount" style="width:130px"/><button type="button" class="btn btn-grey btn-sm" onclick="_geApplySame()">Fill everyone</button><button type="button" class="btn btn-grey btn-sm" onclick="_geClear()">Clear amounts</button><button type="button" class="btn btn-grey btn-sm" onclick="document.getElementById('ge-paste-wrap').classList.toggle('open')">Paste a list</button></div>
+  <div class="r3-actions ge-c" style="margin:6px 0;"><input type="number" id="ge-same" class="r3-input" min="0" step="0.01" placeholder="Same amount" style="width:130px"/><button type="button" class="btn btn-grey btn-sm" onclick="_geApplySame()">Fill selected</button><button type="button" class="btn btn-grey btn-sm" onclick="_geClear()">Clear amounts</button><button type="button" class="btn btn-grey btn-sm" onclick="document.getElementById('ge-paste-wrap').classList.toggle('open')">Paste a list</button></div>
   <div class="collapsible ge-c" id="ge-paste-wrap"><textarea id="ge-paste" rows="3" class="r3-input" style="width:100%" placeholder="SUN-1234, 200&#10;Ama Mensah, 150"></textarea><div class="r3-actions" style="margin-top:6px;"><button type="button" class="btn btn-grey btn-sm" onclick="_gePasteApply()">Fill from list</button></div></div>
   <div class="r3-actions ge-m" style="margin:6px 0;"><button type="button" class="btn btn-grey btn-sm" onclick="_geMarkAll('Present')">All present</button><button type="button" class="btn btn-grey btn-sm" onclick="_geMarkAll('Absent')">All absent</button></div>
   <input type="search" id="ge-search" class="r3-input" style="width:100%;margin:6px 0 8px;" placeholder="Search members" oninput="_geRender()"/>
+  <div class="r3-actions ge-c" style="margin:0 0 6px;"><button type="button" class="btn btn-grey btn-sm" onclick="_geSelAll(true)">Select all</button><button type="button" class="btn btn-grey btn-sm" onclick="_geSelAll(false)">Select none</button></div>
   <div id="ge-rows" class="r3-list"></div>
   <div class="r3-total" id="ge-total"></div>
   <label class="r3-check ge-c"><input type="checkbox" id="ge-dups"/> Record even if the same amount is already saved for that date</label>
