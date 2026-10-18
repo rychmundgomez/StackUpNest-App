@@ -2333,6 +2333,40 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       .bnav-item.active .material-symbols-rounded { background:var(--gold); color:#1b1b19; font-variation-settings:'FILL' 1,'wght' 500,'GRAD' 0,'opsz' 24; }
       body { padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
     }
+  
+    /* ═══ Row-shaped loading skeletons ═══ */
+    .sk-list { background:var(--glass-fill); border:1px solid var(--hairline); border-radius:20px; overflow:hidden; }
+    .sk-row { display:flex; align-items:center; gap:12px; padding:14px 16px; }
+    .sk-row + .sk-row { border-top:1px solid var(--hairline); }
+    .sk-list .skeleton { background:linear-gradient(100deg,var(--chip) 30%,rgba(var(--tint-rgb),.03) 50%,var(--chip) 70%); background-size:200% 100%; }
+    .sk-av { width:38px; height:38px; border-radius:50%; flex:none; }
+    .sk-col { flex:1; display:flex; flex-direction:column; gap:7px; min-width:0; }
+    .sk-l1 { height:11px; width:58%; border-radius:6px; } .sk-l2 { height:9px; width:34%; border-radius:6px; }
+    .sk-amt { width:58px; height:12px; border-radius:6px; flex:none; }
+    .sk-row:nth-child(2n) .sk-l1 { width:46%; } .sk-row:nth-child(3n) .sk-l2 { width:48%; }
+
+    /* ═══ Search that jumps ═══ */
+    .sj-pop { display:none; position:fixed; right:14px; width:min(420px, calc(100vw - 28px)); max-height:60vh; overflow:auto; z-index:1500;
+      background:var(--sheet-bg); border:1px solid var(--glass-border); border-radius:18px; box-shadow:var(--shadow-float); padding:6px; }
+    .sj-pop.show { display:block; }
+    .sj-item { display:flex; align-items:center; gap:12px; width:100%; padding:10px; border:0; background:none; border-radius:12px; cursor:pointer; text-align:left; font-family:inherit; color:var(--text); }
+    .sj-item:hover, .sj-item:active { background:var(--chip); }
+    .sj-ic { width:36px; height:36px; border-radius:11px; background:var(--chip); display:inline-flex; align-items:center; justify-content:center; font-size:20px; flex:none; }
+    .sj-tx { flex:1; min-width:0; display:flex; flex-direction:column; }
+    .sj-tx b { font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sj-tx small { font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sj-tag { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); flex:none; }
+    .sj-empty { padding:14px; font-size:13px; color:var(--muted); text-align:center; }
+
+    /* ═══ Swipe actions ═══ */
+    .sw-wrap { position:relative; overflow:hidden; border-radius:var(--radius-md); }
+    .sw-actions { position:absolute; top:0; bottom:0; right:0; display:flex; }
+    .sw-b { width:70px; border:0; background:var(--chip); color:var(--text); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font:700 11px/1 'DM Sans',sans-serif; cursor:pointer; }
+    .sw-b.sw-a { background:var(--gold); color:#1b1b19; }
+    .sw-b .material-symbols-rounded { font-size:21px; }
+    .sw-card { position:relative; background:var(--glass-fill) !important; transition:transform .2s ease; touch-action:pan-y; }
+    .sw-card.sw-drag { transition:none; }
+    @media (min-width: 641px) { .sw-actions { display:none; } }
   </style>
 </head>
 
@@ -2409,10 +2443,11 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <input type="text" id="global-search" aria-label="Search loaded records"
                  placeholder="Search members, loans, IDs…"
                  oninput="handleGlobalSearchDebounced()"
-                 onkeydown="if(event.key==='Escape')clearGlobalSearch()"
+                 onkeydown="if(event.key==='Escape')clearGlobalSearch();else if(event.key==='Enter')_sjEnter()"
                  onblur="_maybeCollapseHeaderSearch()"/>
           <button class="header-search-clear" id="search-clear-btn" onclick="clearGlobalSearch()" aria-label="Clear search"></button>
         </div>
+        <div class="sj-pop" id="sj-pop" role="listbox" aria-label="Search results" onpointerdown="event.preventDefault()"></div>
         <button class="header-theme-toggle" onclick="switchAdminTab('settings')" aria-label="Settings"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button>
         <button class="header-theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Switch to dark theme">
           <span class="material-symbols-rounded" id="theme-toggle-icon" aria-hidden="true">dark_mode</span>
@@ -3127,7 +3162,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
             </div>
             <div class="section-card">
               <div class="sc-title" style="margin-bottom:16px;">Cashout History</div>
-              <div id="cashout-history-wrap"><span class="sk-sr" role="status">Loading</span><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div></div>
+              <div id="cashout-history-wrap"><span class="sk-sr" role="status">Loading</span><div class="sk-list"><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div></div></div>
             </div>
           </div>
 
@@ -3137,7 +3172,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
               <div class="sc-header">
                 <h2 class="sc-title">Projected Earnings Liability</h2>
               </div>
-              <div id="pe-liab-loading"><span class="sk-sr" role="status">Loading</span><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div></div>
+              <div id="pe-liab-loading"><span class="sk-sr" role="status">Loading</span><div class="sk-list"><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div></div></div>
               <div id="pe-liab-body" style="display:none;">
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
                   <div style="flex:1;min-width:160px;padding:14px 16px;border-radius:12px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);">
@@ -3262,7 +3297,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 <button type="button" class="seg-btn" id="rs-filter-SMS" onclick="setRecentSendsFilter('SMS')">SMS</button>
               </div>
               <div class="table-wrap responsiveCards" id="ec-history-wrap">
-                <div><span class="sk-sr" role="status">Loading</span><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div></div>
+                <div><span class="sk-sr" role="status">Loading</span><div class="sk-list"><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div></div></div>
               </div>
             </div>
 
@@ -3305,7 +3340,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 <button class="btn btn-grey btn-sm" onclick="resetLogsFilter()">Reset</button>
                 <span id="logs-count" class="logs-filter-count"></span>
               </div>
-              <div id="logs-loading"><span class="sk-sr" role="status">Loading</span><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div></div>
+              <div id="logs-loading"><span class="sk-sr" role="status">Loading</span><div class="sk-list"><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div></div></div>
               <div class="table-wrap" id="logs-table-wrap" style="display:none;"></div>
             </div>
           </div>
@@ -3419,7 +3454,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 <h2 class="sc-title">Member earnings page</h2>
               </div>
               <div class="field-note" style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">Choose when members can see their projected earnings: always on, always off, or on a repeating 3-day cycle.</div>
-              <div id="pe-settings-loading"><span class="sk-sr" role="status">Loading</span><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div><div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div></div>
+              <div id="pe-settings-loading"><span class="sk-sr" role="status">Loading</span><div class="sk-list"><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div></div></div>
               <div id="pe-settings-body" style="display:none;">
                 <div class="seg-toggle" role="tablist" aria-label="Projected Earnings visibility" style="margin-bottom:10px;">
                   <button type="button" class="seg-btn" id="pe-mode-btn-ON" onclick="setProjectedEarningsMode('ON')">ON</button>
@@ -3838,6 +3873,43 @@ function handleGlobalSearch(){
   }
   if(!D)return;
   _pages={};_tabRendered={};_ensureTab(_activeTab);
+  _sjRender();
+}
+// Search that jumps: top matches appear under the search box; tapping one opens it.
+var _sjHits=[];
+function _sjHide(){var p=document.getElementById('sj-pop');if(p){p.classList.remove('show');p.innerHTML='';}_sjHits=[];}
+function _sjRender(){
+  var pop=document.getElementById('sj-pop');if(!pop)return;
+  var q=_searchTerm;
+  if(!q||q.length<2||!D){_sjHide();return;}
+  var hits=[];
+  if(_canOpenTab('members')){
+    (D.members||[]).forEach(function(m){
+      if((String(m.name)+' '+m.memberId+' '+(m.phone||'')).toLowerCase().indexOf(q)!==-1)hits.push({t:'member',id:m.memberId,title:m.name,sub:m.memberId+(m.phone?' · '+m.phone:''),icon:'person',tag:m.status});
+    });
+  }
+  if(_canOpenTab('loans')){
+    (D.loans||[]).forEach(function(l){
+      if((String(l.loanId)+' '+l.memberName+' '+l.memberId).toLowerCase().indexOf(q)!==-1)hits.push({t:'loan',id:l.loanId,title:l.memberName,sub:l.loanId+' · '+_fmt(l.balance)+' owed',icon:'account_balance',tag:l.status});
+    });
+  }
+  _sjHits=hits.slice(0,8);
+  if(!_sjHits.length){pop.innerHTML='<div class="sj-empty">No member or loan matches</div>';}
+  else pop.innerHTML=_sjHits.map(function(h,i){
+    return '<button type="button" class="sj-item" role="option" onclick="_sjOpen('+i+')"><span class="sj-ic material-symbols-rounded" aria-hidden="true">'+h.icon+'</span><span class="sj-tx"><b>'+esc(h.title)+'</b><small>'+esc(h.sub)+'</small></span><span class="sj-tag">'+esc(h.tag||'')+'</span></button>';
+  }).join('');
+  var anchor=document.getElementById('header-search'),r=anchor.getBoundingClientRect();
+  pop.style.top=(r.bottom+8)+'px';
+  pop.classList.add('show');
+}
+function _sjEnter(){if(_sjHits.length)_sjOpen(0);}
+function _sjOpen(i){
+  var h=_sjHits[i];if(!h)return;
+  _sjHide();setVal('global-search','');handleGlobalSearch();
+  document.getElementById('header-search').classList.remove('expanded');
+  try{document.getElementById('global-search').blur();}catch(e){}
+  if(h.t==='member'){switchAdminTab('members');openMemberDetail(h.id);}
+  else{switchAdminTab('loans');openLoanDetailModal(h.id);}
 }
 function clearGlobalSearch(){
   setVal('global-search','');
@@ -3861,6 +3933,7 @@ function _maybeCollapseHeaderSearch(){
   setTimeout(function(){
     var input=document.getElementById('global-search');
     if(!input.value) document.getElementById('header-search').classList.remove('expanded');
+    if(document.activeElement!==input)_sjHide();
   }, 150);
 }
 
@@ -4059,7 +4132,64 @@ function submitGroupEntry(btn){
   });
 }
 
-// ── Settings hub ──────────────────────────────────────────────────────────
+// ── Swipe actions on phone cards (swipe left to reveal) ───────────────────
+var _sw={card:null,x0:0,y0:0,base:0,moved:false,dir:''};
+var _SW_W=140;
+function _swClose(card){if(!card)return;card.classList.remove('sw-open');card.style.transform='';card.classList.remove('sw-drag');}
+function _swWidth(card){var a=card.parentNode&&card.parentNode.querySelector('.sw-actions');return a?a.offsetWidth:_SW_W;}
+document.addEventListener('touchstart',function(e){
+  var t=e.target.closest&&e.target.closest('.sw-card');
+  var open=document.querySelector('.sw-card.sw-open');
+  if(open&&open!==t)_swClose(open);
+  if(!t||e.touches.length!==1){_sw.card=null;return;}
+  _sw.card=t;_sw.x0=e.touches[0].clientX;_sw.y0=e.touches[0].clientY;_sw.moved=false;_sw.dir='';
+  _sw.base=t.classList.contains('sw-open')?-_swWidth(t):0;
+},{passive:true});
+document.addEventListener('touchmove',function(e){
+  if(!_sw.card)return;
+  var dx=e.touches[0].clientX-_sw.x0,dy=e.touches[0].clientY-_sw.y0;
+  if(!_sw.dir){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;_sw.dir=Math.abs(dx)>Math.abs(dy)?'h':'v';}
+  if(_sw.dir!=='h')return;
+  _sw.moved=true;_sw.card.classList.add('sw-drag');
+  var w=_swWidth(_sw.card),x=Math.max(-w,Math.min(0,_sw.base+dx));
+  _sw.card.style.transform='translateX('+x+'px)';
+},{passive:true});
+document.addEventListener('touchend',function(){
+  var c=_sw.card;if(!c)return;
+  c.classList.remove('sw-drag');
+  if(_sw.moved){
+    var w=_swWidth(c),m=/translateX\((-?[\d.]+)px\)/.exec(c.style.transform),x=m?parseFloat(m[1]):0;
+    if(x<-w/2){c.classList.add('sw-open');c.style.transform='translateX('+(-w)+'px)';}
+    else _swClose(c);
+  }
+  _sw.card=null;
+},{passive:true});
+// A swipe must not count as a tap, and tapping an opened card just closes it.
+document.addEventListener('click',function(e){
+  var c=e.target.closest&&e.target.closest('.sw-card');if(!c)return;
+  if(_sw.moved){_sw.moved=false;e.stopPropagation();e.preventDefault();return;}
+  if(c.classList.contains('sw-open')){_swClose(c);e.stopPropagation();e.preventDefault();}
+},true);
+function _swDo(what,id){
+  var open=document.querySelector('.sw-card.sw-open');_swClose(open);
+  if(what==='contribute'){if(!_canOpenTab('contributions')){toast(_tabDeniedMessage('contributions'),'error');return;}_qaContribute(id);}
+  else if(what==='more')openQuickActions(id);
+  else if(what==='loan')openLoanDetailModal(id);
+  else if(what==='repay'){
+    var l=(D.loans||[]).find(function(x){return x.loanId===id;});if(!l)return;
+    if(!_canOpenTab('repayments')){toast(_tabDeniedMessage('repayments'),'error');return;}
+    switchAdminTab('repayments');
+    var f=document.getElementById('add-repay-form');if(f)f.classList.add('open');
+    setVal('r-member',l.memberId);loadMemberLoansForRepay();
+    var tries=0,iv=setInterval(function(){
+      var sel=document.getElementById('r-loan');tries++;
+      if(sel&&Array.prototype.some.call(sel.options,function(o){return o.value===id;})){sel.value=id;clearInterval(iv);var a=document.getElementById('r-amount');if(a)a.focus();}
+      else if(tries>20)clearInterval(iv);
+    },150);
+  }
+}
+
+// ── Settings hub ──────────────────────────────────────────------------------
 var _GS_FIELDS={'Group Name':'gs-name','Monthly Contribution Target':'gs-target','Loan Limit %':'gs-limit','Interest Rate Default %':'gs-interest','Penalty Rate %':'gs-penalty','Projected Earnings Rate %':'gs-pe-rate','Projected Earnings Stop Date':'gs-pe-stop'};
 function loadSettingsHub(){
   document.querySelectorAll('#st-theme .seg-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-m')===_themeMode());});
@@ -4752,12 +4882,15 @@ function renderMembersTab(){
     });
     html+='</tbody></table>';
     html+='<div class="cardList">'+_pgRows.map(function(m){
-      return '<div class="recordCard" role="button" tabindex="0" onclick="openMemberDetail(\''+escJs(m.memberId)+'\')" onkeypress="if(event.key===\'Enter\')openMemberDetail(\''+escJs(m.memberId)+'\')">'
+      return '<div class="sw-wrap"><div class="sw-actions">'
+        +'<button type="button" class="sw-b sw-a" onclick="_swDo(\'contribute\',\''+escJs(m.memberId)+'\')"><span class="material-symbols-rounded" aria-hidden="true">savings</span>Save</button>'
+        +'<button type="button" class="sw-b" onclick="_swDo(\'more\',\''+escJs(m.memberId)+'\')"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span>More</button></div>'
+        +'<div class="recordCard sw-card" role="button" tabindex="0" onclick="openMemberDetail(\''+escJs(m.memberId)+'\')" onkeypress="if(event.key===\'Enter\')openMemberDetail(\''+escJs(m.memberId)+'\')">'
         +'<div class="rcTop"><span class="rcTitle">'+esc(m.name)+'</span>'+badge(m.status)+_kebab(m)+'</div>'
         +'<div class="rcSub">'+esc(m.phone)+' · <span class="mono">'+esc(m.memberId)+'</span></div>'
         +'<div class="rcRow"><span>Contributions</span><b>'+_fmt(m.totalContributions)+'</b></div>'
         +'<div class="rcRow"><span>Loan Balance</span><b>'+_fmt(m.loanBalance)+'</b></div>'
-        +'</div>';
+        +'</div></div>';
     }).join('')+'</div>';
   }
   html=_chips+html+_pagerHTML(_tk,rows.length,_pg,_tp);
@@ -5026,13 +5159,17 @@ function renderLoansTab(){
     });
     html+='</tbody></table>';
     html+='<div class="cardList">'+_pgRows.map(function(l){
-      return '<div class="recordCard" role="button" tabindex="0" onclick="openLoanDetailModal(\''+escJs(l.loanId)+'\')" onkeypress="if(event.key===\'Enter\')openLoanDetailModal(\''+escJs(l.loanId)+'\')">'
+      var _canRepay=(l.status==='Active'||l.status==='Partial'||l.status==='Overdue')&&String(l.memberId).indexOf('NM-')!==0&&l.method!=='Monthly Split';
+      return '<div class="sw-wrap"><div class="sw-actions">'
+        +(_canRepay?'<button type="button" class="sw-b sw-a" onclick="_swDo(\'repay\',\''+escJs(l.loanId)+'\')"><span class="material-symbols-rounded" aria-hidden="true">payments</span>Repay</button>':'')
+        +'<button type="button" class="sw-b" onclick="_swDo(\'loan\',\''+escJs(l.loanId)+'\')"><span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>Open</button></div>'
+        +'<div class="recordCard sw-card" role="button" tabindex="0" onclick="openLoanDetailModal(\''+escJs(l.loanId)+'\')" onkeypress="if(event.key===\'Enter\')openLoanDetailModal(\''+escJs(l.loanId)+'\')">'
         +'<div class="rcTop"><span class="rcTitle">'+esc(l.memberName)+'</span>'+badge(l.status)+'</div>'
         +'<div class="rcSub"><span class="mono">'+esc(l.loanId)+'</span></div>'
         +'<div class="rcRow"><span>Outstanding</span><b>'+_fmt(l.balance)+'</b></div>'
         +'<div class="rcRow"><span>Next due</span><b>'+esc(l.dueDate)+'</b></div>'
         +(quickActionFor(l) ? '<div style="margin-top:6px;" onclick="event.stopPropagation()">'+quickActionFor(l)+'</div>' : '')
-        +'</div>';
+        +'</div></div>';
     }).join('')+'</div>';
   }
   html=_chips+html+_pagerHTML(_tk,rows.length,_pg,_tp);document.getElementById('loans-table-wrap').innerHTML=html;
@@ -8015,11 +8152,11 @@ function addAdminUi() {
     .addAdmin(currentAdminSessionToken, name, pin, perms);
 }
 function _skeletonRows(n){
-  var rows='<span class="sk-sr" role="status">Loading</span>';
+  var rows='<span class="sk-sr" role="status">Loading</span><div class="sk-list">';
   for(var i=0;i<n;i++){
-    rows+='<div class="skeleton" style="height:36px;border-radius:8px;margin-bottom:8px;"></div>';
+    rows+='<div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div>';
   }
-  return rows;
+  return rows+'</div>';
 }
 function _shortDate(isoStr){
   if(!isoStr) return '';
