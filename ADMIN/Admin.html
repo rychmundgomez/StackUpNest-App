@@ -648,43 +648,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .sidebar-scrim.show { display: block; opacity: 1; }
 
 
-    /* ── Overview filter card ─────────────────────────────── */
-    .overview-filter-card {
-      background: var(--glass-fill-strong);
-      border: 1px solid var(--glass-border-soft);
-      border-radius: var(--radius-md);
-      padding: 16px 20px;
-      margin-bottom: 16px;
-    }
-    .overview-filter-row {
-      display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;
-    }
-    .overview-filter-group {
-      display: flex; flex-direction: column; gap: 5px;
-    }
-    .overview-filter-label {
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: .08em; color: var(--muted);
-    }
-    .overview-filter-input {
-      padding: 9px 12px; border: 1px solid var(--glass-border-soft);
-      border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif;
-      font-size: 13px; color: var(--text); outline: none;
-      background: var(--glass-fill-soft); color-scheme: dark;
-      transition: border-color var(--t-fast);
-    }
-    .overview-filter-input:focus { border-color: var(--blue-2); box-shadow: 0 0 0 3px rgba(110,140,255,.15); }
-    .overview-filter-sep {
-      font-size: 13px; color: var(--muted); padding-bottom: 9px; flex-shrink: 0;
-    }
-    .overview-filter-actions {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 1px;
-    }
-    @media(max-width:600px) {
-      .overview-filter-row { gap: 10px; }
-      .overview-filter-input { font-size: 12px; padding: 8px 10px; }
-    }
-
     /* ── Add Member card layout ───────────────────────────── */
     .am-card {
       background: var(--glass-fill-soft);
@@ -1056,14 +1019,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
     .filter-bar input[type="date"]:focus { border-color: var(--blue-2); box-shadow: 0 0 0 4px rgba(110, 140, 255, 0.18); }
 
-    .filter-active-badge {
-      background: rgba(110, 140, 255, .14); color: var(--blue-2);
-      border: 1px solid rgba(110, 140, 255, .3);
-      padding: 4px 12px; border-radius: var(--radius-pill);
-      font-size: 11px; font-weight: 700; display: none;
-    }
 
-    .filter-active-badge.show { display: inline-block; }
 
     /* ── HERO BENTO ───────────────────────────────────────── */
     .hero-bento { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; margin-bottom: 14px; }
@@ -2518,24 +2474,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
           <!-- ── Overview ── -->
           <div class="tab-pane active" id="tab-overview">
-            <div class="overview-filter-card">
-              <div class="overview-filter-row">
-                <div class="overview-filter-group">
-                  <label for="filter-from" class="overview-filter-label">From</label>
-                  <input class="overview-filter-input" type="date" id="filter-from"/>
-                </div>
-                <div class="overview-filter-sep"></div>
-                <div class="overview-filter-group">
-                  <label for="filter-to" class="overview-filter-label">To</label>
-                  <input class="overview-filter-input" type="date" id="filter-to"/>
-                </div>
-                <div class="overview-filter-actions">
-                  <button class="btn btn-blue btn-sm" onclick="applyFilter()">Apply</button>
-                  <button class="btn btn-grey btn-sm" onclick="resetFilter()">Reset</button>
-                  <span class="filter-active-badge" id="filter-badge">Filtered</span>
-                </div>
-              </div>
-            </div>
             <div class="attention-card" id="attention-card"></div>
             <!-- Hero Bento -->
             <div class="hero-bento">
@@ -4421,8 +4359,8 @@ window.onload=function(){
   },60);
   var today=new Date().toISOString().slice(0,10);
   var firstDay=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);
-  ['filter-from','stmt-from'].forEach(function(id){setVal(id,firstDay);});
-  ['filter-to','stmt-to'].forEach(function(id){setVal(id,today);});
+  ['stmt-from'].forEach(function(id){setVal(id,firstDay);});
+  ['stmt-to'].forEach(function(id){setVal(id,today);});
   ['c-date','l-date','r-date','m-joindate','p-date','l-nm-date','r-nm-date'].forEach(function(id){setVal(id,today);});
   setVal('cashout-year',new Date().getFullYear());
   document.getElementById('chart-year').textContent=new Date().getFullYear();
@@ -4479,31 +4417,6 @@ function loadDashboard(){
     .getAdminData(currentAdminSessionToken);
 }
 
-function applyFilter(){
-  var from=val('filter-from'),to=val('filter-to');
-  if(!from||!to){toast('Set both a From and To date, or clear both to see all-time figures.','error');return;}
-  switchAdminTab('overview');
-  document.getElementById('dash-loading').style.display='flex';
-  document.getElementById('dash-content').style.display='none';
-  google.script.run
-    .withSuccessHandler(onDashboardLoaded)
-    .withFailureHandler(function(err){
-      document.getElementById('dash-loading').style.display='none';
-      document.getElementById('dash-content').style.display='block';
-      toast('Could not apply that filter: '+(err&&err.message?err.message:'connection error'),'error');
-    })
-    .getFilteredDashboardData(currentAdminSessionToken,from,to);
-}
-
-function resetFilter(){
-  setVal('filter-from','');setVal('filter-to','');
-  var badge=document.getElementById('filter-badge');
-  if(badge){ badge.classList.remove('show'); badge.textContent='Filtered'; }
-  document.getElementById('dash-loading').style.display='flex';
-  document.getElementById('dash-content').style.display='none';
-  loadDashboard();
-}
-
 function onDashboardLoaded(data){
   document.getElementById('dash-loading').style.display='none';
   if(data.sessionExpired){_handleAdminSessionExpired();return;}
@@ -4511,14 +4424,6 @@ function onDashboardLoaded(data){
   D=data;
   var wh=document.getElementById('welcome-heading');
   if(wh)wh.textContent=_currentGreeting||'Welcome back'+(currentAdminName?', '+currentAdminName.split(' ')[0]:'');
-  var badge=document.getElementById('filter-badge');
-  if(data.isFiltered){
-    var fFrom=val('filter-from'),fTo=val('filter-to');
-    badge.textContent=(fFrom&&fTo)?('Filtered: '+_shortDate(fFrom)+' – '+_shortDate(fTo)):'Filtered';
-    badge.classList.add('show');
-  } else {
-    badge.classList.remove('show');
-  }
   updateEmailFailureBanner(data.emailFailureCount||0);
   renderSummaryCards();renderCharts();
   populateMemberDropdowns();

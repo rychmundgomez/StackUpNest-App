@@ -1,0 +1,650 @@
+// StackUp Nest — AdminEmailService.gs (Admin Project copy)
+// Doesn't define _getSetting/_autoGenerateId — those are in AdminPortal.gs
+// (using _getSheet()/openById). Defining them here too would let the
+// getActiveSpreadsheet() version win and crash.
+
+// Operational alert recipient (backup failures, penalty-run failures).
+// Was hard-coded to a personal Gmail address in source, which meant every
+// deployment mailed its failures to one individual's inbox and the value could
+// not be changed per install. Now read from Script Properties like every other
+// setting, with the script owner as a safe fallback.
+var ADMIN_EMAIL = (function() {
+  try {
+    var v = PropertiesService.getScriptProperties().getProperty('ADMIN_ALERT_EMAIL');
+    if (v && String(v).trim()) return String(v).trim();
+    return Session.getEffectiveUser().getEmail() || '';
+  } catch (e) { return ''; }
+})();
+// LOGO_URL is declared once, in AdminPortal.gs, and shared across this
+// project — do NOT redeclare it here (that caused a conflict before).
+
+// ── SMS (Arkesel) ─────────────────────────────────────────────────────────
+// Sender ID isn't a secret. The API key is — set once via Project
+// Settings > Script Properties ("ARKESEL_API_KEY") in this project's
+// editor. Member Portal is a separate project; needs the same key set there too.
+var ARKESEL_SENDER_ID = 'STACKUPNEST';
+
+// Sends one SMS via Arkesel's v2 JSON endpoint. Never throws — a bad
+// number or down provider can't crash the admin action that triggered it.
+// Picks a message at random from a few phrasings.
+function _pickVariant(variants) {
+  return variants[Math.floor(Math.random() * variants.length)];
+}
+
+// Normalises to E.164 digits WITHOUT assuming Ghana.
+// The old code did '233' + _normalizePhone(phone), and _normalizePhone strips any
+// country code - so a Nigerian or UK number was rewritten into a *valid but
+// completely different* Ghanaian number, and loan balances were texted to a
+// stranger. Numbers already carrying an international prefix are now preserved,
+// and only local-format numbers get the default country code.
+var SMS_DEFAULT_COUNTRY_CODE = '233';
+
+function _toE164(phone) {
+  var raw = String(phone == null ? '' : phone).trim();
+  var digits = raw.replace(/[^\d+]/g, '');
+  if (digits.indexOf('+') === 0) {
+    digits = digits.replace(/\D/g, '');
+    return (digits.length >= 10 && digits.length <= 15) ? digits : null;
+  }
+  digits = digits.replace(/\D/g, '');
+  if (!digits) return null;
+  // Already prefixed with the default country code.
+  if (digits.indexOf(SMS_DEFAULT_COUNTRY_CODE) === 0 && digits.length === (SMS_DEFAULT_COUNTRY_CODE.length + 9)) return digits;
+  // Local format: 0XXXXXXXXX (10 digits) or XXXXXXXXX (9 digits).
+  if (digits.length === 10 && digits.indexOf('0') === 0) return SMS_DEFAULT_COUNTRY_CODE + digits.substring(1);
+  if (digits.length === 9) return SMS_DEFAULT_COUNTRY_CODE + digits;
+  // Anything else already looks international - pass through if plausible.
+  if (digits.length >= 11 && digits.length <= 15) return digits;
+  return null;
+}
+
+function _sendSms(toPhone, message, context, memberId, sentBy, recipientNameOverride) {
+  try {
+    var apiKey = PropertiesService.getScriptProperties().getProperty('ARKESEL_API_KEY');
+    if (!apiKey) {
+      Logger.log('_sendSms: ARKESEL_API_KEY not set in Script Properties — skipping SMS.');
+      return { success: false, error: 'SMS not configured (missing API key).' };
+    }
+    var to = _toE164(toPhone);
+    if (!to) {
+      Logger.log('_sendSms: unusable phone "' + toPhone + '"');
+      _recordSmsFailure(context, toPhone, memberId, 'Unusable phone number');
+      return { success: false, error: 'Invalid phone number: ' + toPhone };
+    }
+    // The old /sms/api path is Arkesel's v1 endpoint and only accepts GET —
+    // POSTing to it (done to keep the key out of logged URLs) returned
+    // HTTP 405 on every single send. v2 is the POST/JSON endpoint: key goes
+    // in a header (same original goal, actually works), recipients is an array.
+    var response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', {
+      method: 'post',
+      contentType: 'application/json',
+      muteHttpExceptions: true,
+      headers: {
+        'api-key': apiKey
+      },
+      payload: JSON.stringify({
+        sender:     ARKESEL_SENDER_ID,
+        message:    message,
+        recipients: [to]
+      })
+    });
+    var code = response.getResponseCode();
+    var body = response.getContentText();
+    if (code !== 200) {
+      Logger.log('_sendSms HTTP ' + code + ': ' + body);
+      _recordSmsFailure(context, toPhone, memberId, 'Provider HTTP ' + code);
+      return { success: false, error: 'SMS provider returned HTTP ' + code };
+    }
+    var parsed = null;
+    try { parsed = JSON.parse(body); } catch (e) {}
+    // v2 returns {"status":"success", ...} on success. Anything else —
+    // including unparseable responses — is treated as failure.
+    if (parsed && String(parsed.status).toLowerCase() === 'success') {
+      var _who = memberId ? _resolveRecipientForLog(memberId, toPhone) : { name: recipientNameOverride || toPhone, type: 'Unknown' };
+      _logCommunication('SMS', _who.name, _who.type, toPhone, '', message, context || '', sentBy);
+      return { success: true };
+    }
+    Logger.log('_sendSms provider error: ' + body);
+    var provErr = (parsed && parsed.message) ? parsed.message : ('Unexpected SMS response: ' + body);
+    _recordSmsFailure(context, toPhone, memberId, provErr);
+    return { success: false, error: provErr };
+  } catch (err) {
+    Logger.log('_sendSms exception: ' + err.message);
+    _recordSmsFailure(context, toPhone, memberId, err.message);
+    return { success: false, error: err.message };
+  }
+}
+
+// SMS is the ONLY channel non-member borrowers have on file, yet failures used to
+// be discarded entirely - callers ignore _sendSms()'s return value and there was
+// no SMS equivalent of the email-failure banner. Failures now land in the same
+// place, so the dashboard surfaces them.
+function _recordSmsFailure(context, phone, memberId, errorMessage) {
+  try {
+    _logEmailFailure('SMS' + (context ? (' — ' + context) : ''), String(phone || 'unknown'), memberId || '', errorMessage);
+  } catch (e) { Logger.log('_recordSmsFailure could not be logged: ' + e.message); }
+}
+
+function checkSmsBalance(sessionToken) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'COMMUNICATIONS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('COMMUNICATIONS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var apiKey = PropertiesService.getScriptProperties().getProperty('ARKESEL_API_KEY');
+    if (!apiKey) return { success: false, error: 'SMS not configured (missing API key).' };
+    var url = 'https://sms.arkesel.com/sms/api?action=check-balance&api_key=' + encodeURIComponent(apiKey) + '&response=json';
+    var response = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    var body = response.getContentText();
+    var parsed = null;
+    try { parsed = JSON.parse(body); } catch (e) {}
+    if (!parsed) return { success: false, error: 'Unexpected response: ' + body };
+    return { success: true, balance: parsed.data ? parsed.data.sms_balance : parsed.balance, raw: parsed };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+// ── Shared template helpers ──────────────────────────────────────────────────
+
+function _emailHeader() {
+  return (
+    '<div style="background:#1a1a2e;padding:28px 32px;text-align:center;">' +
+      '<img src="' + LOGO_URL + '" alt="StackUp Nest" style="height:52px;max-width:220px;" />' +
+    '</div>'
+  );
+}
+
+function _emailFooter() {
+  return (
+    '<div style="background:#f0f2f5;padding:18px 32px;text-align:center;border-top:1px solid #dde3ea;">' +
+      '<p style="margin:0;font-size:12px;color:#888;font-family:Arial,sans-serif;">' +
+        'StackUp Nest &nbsp;|&nbsp; This is an automated message — please do not reply.' +
+      '</p>' +
+    '</div>'
+  );
+}
+
+function _emailDivider() {
+  return '<hr style="border:none;border-top:2px dashed #dde3ea;margin:24px 0;" />';
+}
+
+function _wrapEmail(bodyHtml) {
+  return (
+    '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f0f2f5;">' +
+    '<div style="max-width:600px;margin:32px auto;background:#fff;border-radius:8px;' +
+         'overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">' +
+      _emailHeader() +
+      '<div style="padding:32px;">' + bodyHtml + '</div>' +
+      _emailFooter() +
+    '</div></body></html>'
+  );
+}
+
+function _infoRow(label, value) {
+  return (
+    '<tr>' +
+      '<td style="padding:8px 12px;font-weight:600;color:#555;font-family:Arial,sans-serif;' +
+           'font-size:13px;white-space:nowrap;background:#f8f9fa;">' + label + '</td>' +
+      '<td style="padding:8px 12px;color:#1a1a2e;font-family:Arial,sans-serif;font-size:13px;">' +
+           value + '</td>' +
+    '</tr>'
+  );
+}
+
+function _infoTable(rows) {
+  var trs = rows.map(function(r) { return _infoRow(r[0], r[1]); }).join('');
+  return (
+    '<table style="width:100%;border-collapse:collapse;border:1px solid #e0e0e0;' +
+         'border-radius:6px;overflow:hidden;margin-top:16px;">' +
+      trs +
+    '</table>'
+  );
+}
+
+function _heading(text) {
+  return '<h2 style="margin:0 0 8px;color:#1a1a2e;font-family:Arial,sans-serif;font-size:20px;">' +
+    text + '</h2>';
+}
+
+function _subText(text) {
+  return '<p style="margin:4px 0 0;color:#666;font-family:Arial,sans-serif;font-size:14px;">' +
+    text + '</p>';
+}
+
+function _badge(text, color) {
+  return '<span style="display:inline-block;padding:4px 12px;background:' + color +
+    ';color:#fff;border-radius:20px;font-size:12px;font-weight:600;font-family:Arial,sans-serif;">' +
+    text + '</span>';
+}
+
+function _formatGHS(amount) {
+  return 'GHS ' + parseFloat(amount).toLocaleString('en-GH', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+// _formatDate is safe here — no spreadsheet access
+function _formatDate(value) {
+  if (!value) return '';
+  if (value instanceof Date) {
+    return Utilities.formatDate(value, Session.getScriptTimeZone(), 'dd MMM yyyy');
+  }
+  try {
+    return Utilities.formatDate(new Date(value), Session.getScriptTimeZone(), 'dd MMM yyyy');
+  } catch(e) {
+    return String(value);
+  }
+}
+
+// ── 1. Onboarding Email ──────────────────────────────────────────────────────
+
+function sendOnboardingEmail(memberData) {
+  var firstName = memberData.name.split(' ')[0];
+  var portalUrl = memberData.portalUrl || '';
+  var body = (
+    _heading('Welcome to StackUp Nest, ' + firstName + '!') +
+    _subText('Your membership has been activated. Here are your login details for the Member Portal.') +
+    _emailDivider() +
+    _infoTable([
+      ['Full Name',    memberData.name],
+      ['Member ID',    memberData.memberId],
+      ['Phone Number', memberData.phone],
+      ['Portal URL',   '<a href="' + portalUrl + '" style="color:#1565c0;">' + portalUrl + '</a>']
+    ]) +
+    _emailDivider() +
+    '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' +
+      'Log in using your <strong>Member ID</strong> and <strong>Phone Number</strong>.' +
+    '</p>'
+  );
+  GmailApp.sendEmail(memberData.email, 'Welcome to StackUp Nest, ' + firstName + '!', '', {
+    name:        'StackUp Nest',
+    htmlBody:    _wrapEmail(body),
+    from:        'stackupnest@gmail.com'
+  });
+  _logCommunication('Email', memberData.name, 'Member', memberData.email,
+    'Welcome to StackUp Nest, ' + firstName + '!',
+    'Welcome email sent — Member ID ' + memberData.memberId + ', portal login instructions included.',
+    'Welcome Email', 'System');
+}
+
+// ── 2. Contribution Receipt Email ────────────────────────────────────────────
+
+var _contributionMessages = [
+  'Your contribution has been received and recorded successfully.',
+  'Great news — your savings are growing! Payment confirmed.',
+  'Thank you for staying committed to your financial goals.',
+  'Payment received. Every contribution brings you closer to your goals.',
+  'Your dedication to saving is inspiring. Payment confirmed!',
+  'Contribution logged. You\'re building a stronger financial future.',
+  'Well done! Your payment has been recorded successfully.',
+  'Another step forward — your contribution has been confirmed.',
+  'Payment received and noted. Keep up the great work!',
+  'Your contribution is confirmed. Thank you for your commitment!'
+];
+
+function sendContributionReceiptEmail(data) {
+  var msg = _contributionMessages[Math.floor(Math.random() * _contributionMessages.length)];
+  var body = (
+    _heading('Payment Confirmation') +
+    _subText(msg) +
+    _emailDivider() +
+    _infoTable([
+      ['Contribution ID', data.contributionId],
+      ['Member',          data.name + ' (' + data.memberId + ')'],
+      ['Amount Paid',     _formatGHS(data.amount)],
+      ['Payment Method',  data.paymentMethod],
+      ['Date',            data.date],
+      ['Notes',           data.notes || '—']
+    ]) +
+    _emailDivider() +
+    '<p style="font-family:Arial,sans-serif;font-size:13px;color:#888;text-align:center;">' +
+      'A PDF receipt is attached to this email.' +
+    '</p>'
+  );
+  var pdfBlob = generateContributionReceiptPDF(data);
+  GmailApp.sendEmail(data.email, 'Payment Confirmation – StackUp Nest ' + data.contributionId, '', {
+    name:        'StackUp Nest',
+    htmlBody:    _wrapEmail(body),
+    from:        'stackupnest@gmail.com',
+    attachments: [pdfBlob]
+  });
+  _logCommunication('Email', data.name, 'Member', data.email,
+    'Payment Confirmation – StackUp Nest ' + data.contributionId,
+    _formatGHS(data.amount) + ' contribution confirmed (Ref: ' + data.contributionId + ') via ' + data.paymentMethod + ' on ' + data.date + '. PDF receipt attached.',
+    'Contribution Receipt', 'System');
+}
+
+// ── 3. Loan Disbursement Email ────────────────────────────────────────────────
+
+function sendLoanDisbursementEmail(data) {
+  var body = (
+    _heading('Loan Disbursement – ' + data.loanId) +
+    _subText('Your loan has been approved and disbursed. Please review the details below.') +
+    _emailDivider() +
+    _infoTable([
+      ['Loan ID',          data.loanId],
+      ['Member',           data.name + ' (' + data.memberId + ')'],
+      ['Principal Amount', _formatGHS(data.principal)],
+      ['Interest Rate',    data.interestRate + '%'],
+      ['Interest Amount',  _formatGHS(data.interestAmount)],
+      ['Total Repayable',  _formatGHS(data.totalRepayable)],
+      ['Due Date',         data.dueDate]
+    ]) +
+    _emailDivider() +
+    '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' +
+      'Please ensure full repayment by the due date to avoid penalties.' +
+    '</p>'
+  );
+  GmailApp.sendEmail(data.email, 'Loan Disbursement – StackUp Nest ' + data.loanId, '', {
+    name:        'StackUp Nest',
+    htmlBody:    _wrapEmail(body),
+    from:        'stackupnest@gmail.com'
+  });
+  _logCommunication('Email', data.name, String(data.memberId).indexOf('NM-') === 0 ? 'Non-Member' : 'Member', data.email,
+    'Loan Disbursement – StackUp Nest ' + data.loanId,
+    'Loan ' + data.loanId + ' (' + _formatGHS(data.principal) + ') disbursed. Total repayable ' + _formatGHS(data.totalRepayable) + ', due ' + data.dueDate + '.',
+    'Loan Disbursement', 'System');
+}
+
+// ── 4. Repayment Confirmation Email ──────────────────────────────────────────
+
+function sendRepaymentConfirmationEmail(data) {
+  var body = (
+    _heading('Loan Repayment Received') +
+    _subText('Your repayment has been recorded. Thank you for staying on track.') +
+    _emailDivider() +
+    _infoTable([
+      ['Repayment ID',      data.repaymentId],
+      ['Loan ID',           data.loanId],
+      ['Member',            data.name + ' (' + data.memberId + ')'],
+      ['Amount Paid',       _formatGHS(data.amountPaid)],
+      ['Remaining Balance', _formatGHS(data.remainingBalance)],
+      ['Due Date',          data.dueDate],
+      ['Status',            parseFloat(data.remainingBalance) <= 0
+                              ? _badge('FULLY PAID', '#1a7f4b')
+                              : _badge('PARTIAL', '#e65100')]
+    ]) +
+    _emailDivider() +
+    (parseFloat(data.remainingBalance) > 0
+      ? '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;">You still have an outstanding balance of <strong>' +
+          _formatGHS(data.remainingBalance) + '</strong>. Please settle by <strong>' + data.dueDate + '</strong>.</p>'
+      : '<p style="font-family:Arial,sans-serif;font-size:14px;color:#1a7f4b;font-weight:600;">Your loan has been fully repaid. Congratulations!</p>')
+  );
+  GmailApp.sendEmail(data.email, 'Loan Repayment Received – StackUp Nest ' + data.repaymentId, '', {
+    name:        'StackUp Nest',
+    htmlBody:    _wrapEmail(body),
+    from:        'stackupnest@gmail.com'
+  });
+  _logCommunication('Email', data.name, String(data.memberId).indexOf('NM-') === 0 ? 'Non-Member' : 'Member', data.email,
+    'Loan Repayment Received – StackUp Nest ' + data.repaymentId,
+    _formatGHS(data.amountPaid) + ' repayment on loan ' + data.loanId + ' (Ref: ' + data.repaymentId + '). ' +
+      (parseFloat(data.remainingBalance) <= 0 ? 'Loan fully repaid.' : 'Remaining balance: ' + _formatGHS(data.remainingBalance) + ', due ' + data.dueDate + '.'),
+    'Repayment Confirmation', 'System');
+}
+
+// ── 5. Penalty Notification Email ────────────────────────────────────────────
+
+function sendPenaltyNotificationEmail(data) {
+  var body = (
+    _heading('Penalty Notice – ' + data.penaltyId) +
+    _subText('A penalty has been applied to your account. Please review the details below.') +
+    _emailDivider() +
+    _infoTable([
+      ['Penalty ID',   data.penaltyId],
+      ['Member',       data.name + ' (' + data.memberId + ')'],
+      ['Penalty Type', data.penaltyType],
+      ['Amount',       _formatGHS(data.amount)],
+      ['Date Issued',  data.date],
+      ['Status',       _badge('UNPAID', '#c62828')],
+      ['Notes',        data.notes || '—']
+    ]) +
+    _emailDivider() +
+    '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' +
+      'Please contact your admin to arrange payment of this penalty.' +
+    '</p>'
+  );
+  GmailApp.sendEmail(data.email, 'Penalty Notice – StackUp Nest ' + data.penaltyId, '', {
+    name:        'StackUp Nest',
+    htmlBody:    _wrapEmail(body),
+    from:        'stackupnest@gmail.com'
+  });
+  _logCommunication('Email', data.name, 'Member', data.email,
+    'Penalty Notice – StackUp Nest ' + data.penaltyId,
+    data.penaltyType + ' penalty of ' + _formatGHS(data.amount) + ' applied on ' + data.date + ' (Ref: ' + data.penaltyId + ').' + (data.notes ? ' Notes: ' + data.notes : ''),
+    'Penalty Notification', 'System');
+}
+
+// ── 5b. Year-End Cashout Notification ────────────────────────────────────────
+
+function sendCashoutNotificationEmail(data) {
+  var body = (
+    _heading('Year-End Cashout — ' + data.year) +
+    _subText('Your year-end savings cashout has been ' + (data.distributed ? 'paid out' : 'calculated') + '.') +
+    _emailDivider() +
+    _infoTable([
+      ['Member',              data.name + ' (' + data.memberId + ')'],
+      ['Year',                data.year],
+      ['Total Contributions', _formatGHS(data.yearContrib)],
+      ['Outstanding Loan',    _formatGHS(data.loanBalance)],
+      ['Unpaid Penalties',    _formatGHS(data.unpaidPenalties)],
+      ['Projected Earnings',  _formatGHS(data.projectedEarnings || 0)],
+      ['Net Payout',          _formatGHS(data.netPayout)],
+      ['Status',              data.distributed
+                                ? _badge('DISTRIBUTED', '#1a7f4b')
+                                : _badge('PENDING', '#e65100')]
+    ]) +
+    _emailDivider() +
+    '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;">' +
+      (data.distributed
+        ? 'Your net payout of <strong>' + _formatGHS(data.netPayout) + '</strong> has been distributed.'
+        : 'Your net payout of <strong>' + _formatGHS(data.netPayout) + '</strong> has been calculated for ' + data.year +
+          '. You will be notified again once it has been paid out.') +
+    '</p>'
+  );
+  GmailApp.sendEmail(data.email, 'Year-End Cashout ' + data.year + ' – StackUp Nest', '', {
+    name:        'StackUp Nest',
+    htmlBody:    _wrapEmail(body),
+    from:        'stackupnest@gmail.com'
+  });
+  _logCommunication('Email', data.name, 'Member', data.email,
+    'Year-End Cashout ' + data.year + ' – StackUp Nest',
+    data.year + ' cashout ' + (data.distributed ? 'distributed' : 'calculated') + ': net payout ' + _formatGHS(data.netPayout) + '.',
+    'Cashout Notification', 'System');
+}
+
+// ── 6. Loan Application Notification (Admin only) ────────────────────────────
+
+function sendLoanApplicationAdminEmail(data) {
+  var body = (
+    _heading('New Loan Application – ' + data.appId) +
+    _subText('A member has submitted a loan application via the Member Portal.') +
+    _emailDivider() +
+    _infoTable([
+      ['Application ID',   data.appId],
+      ['Member',           data.applicantName + ' (' + data.memberId + ')'],
+      ['Amount Requested', _formatGHS(data.amount)],
+      ['Repayment Date',   data.repaymentDate],
+      ['Reason',           data.reason],
+      ['Date Applied',     data.dateApplied]
+    ]) +
+    _emailDivider() +
+    '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;">' +
+      'Log in to the Admin Dashboard to approve or reject this application.' +
+    '</p>'
+  );
+  GmailApp.sendEmail(data.adminEmail || ADMIN_EMAIL, 'New Loan Application – ' + data.appId + ' [' + data.applicantName + ']', '', {
+    name:        'StackUp Nest',
+    htmlBody:    _wrapEmail(body),
+    from:        'stackupnest@gmail.com'
+  });
+}
+
+// ── 7. Loan Decision Email (Member) ──────────────────────────────────────────
+
+function sendLoanDecisionEmail(data) {
+  var approved = data.status === 'Approved';
+  var badge    = approved ? _badge('APPROVED', '#1a7f4b') : _badge('REJECTED', '#c62828');
+  var message  = approved
+    ? 'Congratulations! Your loan application has been approved. Your funds will be disbursed shortly.'
+    : (data.reviewNote
+        ? 'Your loan application has not been approved at this time.'
+        : 'We regret to inform you that your loan application has not been approved at this time. Please contact your admin for further information.');
+  var body = (
+    _heading('Loan Application ' + data.status + ' – ' + data.appId) +
+    _subText(message) +
+    _emailDivider() +
+    _infoTable([
+      ['Application ID', data.appId],
+      ['Member',         data.name + ' (' + data.memberId + ')'],
+      ['Amount',         _formatGHS(data.amount)],
+      ['Repayment Date', data.repaymentDate],
+      ['Decision Date',  data.reviewDate],
+      ['Status',         badge]
+    ]) +
+    (approved ? '' :
+      _emailDivider() +
+      (data.reviewNote
+        ? '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;"><strong>Reason:</strong> ' + data.reviewNote + '</p>'
+        : '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;">' +
+            'If you have questions, please reach out to your group admin directly.' +
+          '</p>')
+    )
+  );
+  GmailApp.sendEmail(data.email, 'Loan Application ' + data.status + ' – StackUp Nest ' + data.appId, '', {
+    name:        'StackUp Nest',
+    htmlBody:    _wrapEmail(body),
+    from:        'stackupnest@gmail.com'
+  });
+  _logCommunication('Email', data.name, String(data.memberId).indexOf('NM-') === 0 ? 'Non-Member' : 'Member', data.email,
+    'Loan Application ' + data.status + ' – StackUp Nest ' + data.appId,
+    'Application ' + data.appId + ' (' + _formatGHS(data.amount) + '): ' + data.status + '.' + (data.reviewNote ? ' Reason: ' + data.reviewNote : ''),
+    'Loan Decision: ' + data.status, 'System');
+}
+
+// ── 8. Member Application Decision Email ─────────────────────────────────────
+
+function sendMemberApplicationDecisionEmail(data) {
+  // data: {email, name, appId, status, reviewDate}
+  var rejected = data.status === 'Rejected';
+  var body = (
+    _heading(rejected ? 'About Your StackUp Nest Application' : 'Application Approved – ' + data.appId) +
+    _subText(rejected
+      ? 'Thank you for your interest in StackUp Nest. We\'re not able to move forward with your application at this time.'
+      : 'Your application has been approved! Welcome to StackUp Nest.') +
+    _emailDivider() +
+    _infoTable([
+      ['Application ID', data.appId],
+      ['Applicant',       data.name],
+      ['Decision Date',   data.reviewDate],
+      ['Status',          rejected ? _badge('NOT APPROVED', '#c62828') : _badge('APPROVED', '#1a7f4b')]
+    ]) +
+    _emailDivider() +
+    (rejected
+      ? '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' +
+          'This isn\'t necessarily permanent — circumstances change, and you\'re welcome to apply again in the future. ' +
+          'If you have questions about this decision, you can reach us directly at ' +
+          '<a href="mailto:' + ADMIN_EMAIL + '" style="color:#1565c0;">' + ADMIN_EMAIL + '</a>.' +
+        '</p>'
+      : '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' +
+          'A separate welcome email with your Member ID and Member Portal access is on its way — ' +
+          'use it to log in and start tracking your savings.' +
+        '</p>')
+  );
+
+  GmailApp.sendEmail(data.email, rejected
+      ? 'About Your StackUp Nest Application – ' + data.appId
+      : 'Welcome to StackUp Nest! Application ' + data.appId + ' Approved', '', {
+    name:        'StackUp Nest',
+    htmlBody:    _wrapEmail(body),
+    from:        'stackupnest@gmail.com'
+  });
+  _logCommunication('Email', data.name, 'Non-Member', data.email,
+    rejected ? 'About Your StackUp Nest Application – ' + data.appId : 'Welcome to StackUp Nest! Application ' + data.appId + ' Approved',
+    'Membership application ' + data.appId + ': ' + data.status + '.',
+    'Membership Application: ' + data.status, 'System');
+}
+
+// ── PDF Generation ────────────────────────────────────────────────────────────
+
+function generateContributionReceiptPDF(data) {
+  var docTitle = 'StackUp Nest Receipt ' + data.contributionId;
+  var doc  = DocumentApp.create(docTitle);
+  var body = doc.getBody();
+  body.appendParagraph('StackUp Nest').setHeading(DocumentApp.ParagraphHeading.TITLE);
+  body.appendParagraph('Contribution Receipt').setHeading(DocumentApp.ParagraphHeading.HEADING1);
+  body.appendParagraph(data.contributionId + '  |  Issued: ' + data.date);
+  body.appendParagraph('');
+  body.appendParagraph('PAYMENT RECEIVED').setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  body.appendParagraph('');
+  body.appendParagraph('Member Details').setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  body.appendParagraph('Name: ' + data.name);
+  body.appendParagraph('Member ID: ' + data.memberId);
+  body.appendParagraph('');
+  body.appendParagraph('Payment Details').setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  body.appendParagraph('Amount Paid:    ' + _formatGHS(data.amount));
+  body.appendParagraph('Payment Method: ' + data.paymentMethod);
+  body.appendParagraph('Date:           ' + data.date);
+  if (data.notes) body.appendParagraph('Notes: ' + data.notes);
+  body.appendParagraph('');
+  body.appendHorizontalRule();
+  body.appendParagraph('StackUp Nest — Automated Receipt')
+    .setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  doc.saveAndClose();
+  var docFile = DriveApp.getFileById(doc.getId());
+  var pdfBlob = docFile.getAs('application/pdf').setName(docTitle + '.pdf');
+  docFile.setTrashed(true);
+  return pdfBlob;
+}
+
+function generateMemberStatementPDF(memberData, contributions, loans, repayments, penalties, fromDate, toDate) {
+  var docTitle = 'StackUp Nest Statement – ' + memberData.name + ' ' + fromDate + ' to ' + toDate;
+  var doc  = DocumentApp.create(docTitle);
+  var body = doc.getBody();
+  body.appendParagraph('StackUp Nest').setHeading(DocumentApp.ParagraphHeading.TITLE);
+  body.appendParagraph('Member Statement').setHeading(DocumentApp.ParagraphHeading.HEADING1);
+  body.appendParagraph('Period: ' + fromDate + ' to ' + toDate + '  |  Generated: ' +
+    Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd MMM yyyy'));
+  body.appendParagraph('');
+  body.appendParagraph('Member Details').setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  body.appendParagraph('Name: '     + memberData.name);
+  body.appendParagraph('Member ID: '+ memberData.memberId);
+  body.appendParagraph('Phone: '    + memberData.phone);
+  body.appendParagraph('Status: '   + memberData.status);
+  body.appendParagraph('');
+  body.appendParagraph('Summary').setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  var totalContrib = contributions.reduce(function(s,r){ return s + (parseFloat(r[4])||0); }, 0);
+  var totalRepaid  = repayments.reduce(function(s,r){   return s + (parseFloat(r[5])||0); }, 0);
+  var totalPenalty = penalties.reduce(function(s,r){    return s + (parseFloat(r[5])||0); }, 0);
+  body.appendParagraph('Total Contributions: ' + _formatGHS(totalContrib));
+  body.appendParagraph('Total Repayments:    ' + _formatGHS(totalRepaid));
+  body.appendParagraph('Total Penalties:     ' + _formatGHS(totalPenalty));
+
+  function appendTable(title, headers, rows) {
+    body.appendParagraph('');
+    body.appendParagraph(title).setHeading(DocumentApp.ParagraphHeading.HEADING2);
+    if (!rows || rows.length === 0) { body.appendParagraph('No records in this period.'); return; }
+    var tableData = [headers].concat(rows.map(function(r) {
+      return headers.map(function(_, i) { return String(r[i] || ''); });
+    }));
+    body.appendTable(tableData);
+  }
+
+  appendTable('Contributions',
+    ['ID', 'Date', 'Amount', 'Method', 'Notes'],
+    contributions.map(function(r){ return [r[0], _formatDate(r[1]), _formatGHS(r[4]), r[5], r[6]||'']; }));
+  appendTable('Loans',
+    ['Loan ID', 'Date Issued', 'Principal', 'Total Repayable', 'Balance', 'Status'],
+    loans.map(function(r){ return [r[0], _formatDate(r[1]), _formatGHS(r[4]), _formatGHS(r[7]), _formatGHS(r[9]), r[11]]; }));
+  appendTable('Repayments',
+    ['Repayment ID', 'Date', 'Loan ID', 'Amount Paid', 'Method'],
+    repayments.map(function(r){ return [r[0], _formatDate(r[1]), r[2], _formatGHS(r[5]), r[6]]; }));
+  appendTable('Penalties',
+    ['Penalty ID', 'Date', 'Type', 'Amount', 'Status'],
+    penalties.map(function(r){ return [r[0], _formatDate(r[1]), r[4], _formatGHS(r[5]), r[6]]; }));
+
+  body.appendParagraph('');
+  body.appendHorizontalRule();
+  body.appendParagraph('StackUp Nest — Confidential Member Statement')
+    .setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  doc.saveAndClose();
+  var docFile = DriveApp.getFileById(doc.getId());
+  var pdfBlob = docFile.getAs('application/pdf').setName(docTitle + '.pdf');
+  docFile.setTrashed(true);
+  return pdfBlob;
+}
