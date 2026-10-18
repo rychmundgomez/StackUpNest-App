@@ -1023,12 +1023,6 @@ function _bigCacheRemove(key) {
   cache.removeAll(keys);
 }
 
-function getFilteredDashboardData(sessionToken, fromDate, toDate) {
-  var _admin = _requireAdminSession(sessionToken);
-  if (!_admin) return { success: false, sessionExpired: true };
-  return _buildDashboardData(fromDate ? new Date(fromDate) : null, toDate ? new Date(toDate) : null);
-}
-
 function _buildDashboardData(fromDate, toDate) {
   try {
     var now   = new Date();
