@@ -2232,6 +2232,55 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       }
     }
   
+    /* ── General Statement ─────────────────────────────────── */
+    .gs-intro { font-size:12.5px; color:var(--muted); margin:0 0 14px; line-height:1.5; }
+    .gs-controls { display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+    .gs-controls .field { margin-bottom:0; min-width:150px; }
+    .gs-sub { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:18px 0 8px; }
+    .gs-hero { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0 4px; }
+    .gs-hero .r3-card .v { font-size:17px; font-variant-numeric:tabular-nums; }
+    .gs-in { color:var(--green-2); } .gs-out { color:var(--orange); } .gs-neg { color:var(--red); }
+    .gs-break { border:1px solid var(--glass-border-soft); border-radius:14px; overflow:hidden; }
+    .gs-brow { display:grid; grid-template-columns:1.6fr .7fr .7fr 1fr; gap:8px; padding:9px 14px; font-size:12.5px; align-items:center; border-top:1px solid var(--glass-border-soft); font-variant-numeric:tabular-nums; }
+    .gs-brow:first-child { border-top:0; }
+    .gs-brow.h { font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); background:var(--glass-fill); }
+    .gs-brow.t { font-weight:700; background:var(--glass-fill); }
+    .gs-brow .n { text-align:right; } .gs-brow small { display:block; font-size:11px; color:var(--muted); font-weight:400; }
+    .gs-pos { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+    .gs-bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0 10px; }
+    .gs-bar input[type=search] { flex:1; min-width:180px; }
+    .gs-chk { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer; }
+    .gs-tot { font-size:12px; color:var(--muted); margin:0 0 8px; }
+    .gs-tot b { color:var(--text); font-variant-numeric:tabular-nums; }
+    .gs-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .gs-table th { text-align:left; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:8px 10px; white-space:nowrap; }
+    .gs-table th.n, .gs-table td.n { text-align:right; }
+    .gs-table td { padding:9px 10px; border-top:1px solid var(--glass-border-soft); vertical-align:top; font-variant-numeric:tabular-nums; }
+    .gs-table td.m { font-family:'DM Mono',monospace; font-size:11.5px; white-space:nowrap; }
+    .gs-table tr.memo td { opacity:.6; }
+    .gs-table tr.memo td.amt { text-decoration:line-through; }
+    .gs-table tr.memo.unpaid td.amt { text-decoration:none; }
+    .gs-ref { display:block; font-family:'DM Mono',monospace; font-size:10.5px; color:var(--muted); }
+    .gs-det { color:var(--muted); font-size:11.5px; max-width:340px; }
+    .gs-cards { display:none; flex-direction:column; gap:10px; }
+    .gs-cr { border:1px solid var(--glass-border-soft); border-radius:14px; padding:11px 13px; }
+    .gs-cr.memo { opacity:.65; }
+    .gs-cr-top, .gs-cr-mid { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+    .gs-cr-top { font-size:11px; color:var(--muted); }
+    .gs-cr-top b { font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; }
+    .gs-cr-mid { margin-top:5px; font-size:14px; font-weight:600; }
+    .gs-cr-mid small { font-weight:400; color:var(--muted); font-size:11px; }
+    .gs-cr-amt { font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .gs-cr-desc { font-size:11.5px; color:var(--muted); margin-top:3px; }
+    .gs-cr-bal { font-size:11px; color:var(--muted); margin-top:6px; font-variant-numeric:tabular-nums; }
+    .gs-empty { padding:28px 10px; text-align:center; color:var(--muted); font-size:13px; }
+    @media (max-width: 720px) {
+      .gs-hero { grid-template-columns:repeat(2,1fr); }
+      .gs-table-wrap { display:none; } .gs-cards { display:flex; }
+      .gs-brow { grid-template-columns:1.4fr .6fr 1fr; } .gs-brow .mem { display:none; }
+      .gs-controls .field { flex:1; min-width:130px; }
+    }
+
     /* ═══ PORTAL LOOK — final override. Same palette and surfaces as the member
        portal: warm off-white / charcoal, flat solid cards, hairline borders,
        gold accent, neutral chips. Token-level so every existing rule follows. ═══ */
@@ -2429,7 +2478,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
         <button class="side-tab" data-tab="summary" onclick="switchAdminTab('summary');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">summarize</span><span class="side-tab-label">Monthly Summary</span></button>
         <button class="side-tab" data-tab="emailcenter" onclick="switchAdminTab('emailcenter');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">mail</span><span class="side-tab-label">Email &amp; SMS</span></button>
         <button class="side-tab" data-tab="logs" onclick="switchAdminTab('logs');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">history</span><span class="side-tab-label">Logs</span></button>
-        <button class="side-tab" data-tab="exporttab" onclick="switchAdminTab('exporttab');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">file_download</span><span class="side-tab-label">Export</span></button>
+        <button class="side-tab" data-tab="exporttab" onclick="switchAdminTab('exporttab');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">receipt_long</span><span class="side-tab-label">Statement</span></button>
         <button class="side-tab" data-tab="settings" onclick="switchAdminTab('settings');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">settings</span><span class="side-tab-label">Settings</span></button>
         <div class="sidebar-spacer"></div>
         <button class="side-tab" onclick="adminLogout()"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">lock</span><span class="side-tab-label">Lock</span></button>
@@ -2504,7 +2553,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
             <button class="mobile-nav-tab" data-tab="projectedearnings" onclick="switchAdminTab('projectedearnings')">Projected Earnings</button>
             <button class="mobile-nav-tab" data-tab="emailcenter" onclick="switchAdminTab('emailcenter')">Email & SMS</button>
             <button class="mobile-nav-tab" data-tab="logs" onclick="switchAdminTab('logs')">Logs</button>
-            <button class="mobile-nav-tab" data-tab="exporttab" onclick="switchAdminTab('exporttab')">Export</button>
+            <button class="mobile-nav-tab" data-tab="exporttab" onclick="switchAdminTab('exporttab')">Statement</button>
             <button class="mobile-nav-tab" data-tab="settings" onclick="switchAdminTab('settings')">Settings</button>
           </div>
 
@@ -3349,6 +3398,25 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
           <!-- ── Export ── -->
           <div class="tab-pane" id="tab-exporttab">
+            <div class="section-card" id="gs-card" style="margin-bottom:14px;">
+              <div class="sc-header">
+                <div class="sc-title" style="display:flex;align-items:center;gap:8px;"><span class="material-symbols-rounded" style="font-size:18px;color:var(--blue-2);">receipt_long</span> General Statement</div>
+              </div>
+              <p class="gs-intro">Every recorded money in and out for the whole group &mdash; contributions, loan repayments, penalties and default interest paid, loans, top-ups, dividends and cashouts &mdash; with the balance before and after each entry.</p>
+              <div class="gs-controls">
+                <div class="field"><label for="gs-from">From</label><input type="date" id="gs-from" onchange="gsDatesChanged()"/></div>
+                <div class="field"><label for="gs-to">To</label><input type="date" id="gs-to" onchange="gsDatesChanged()"/></div>
+                <button class="btn btn-navy" id="btn-gs-run" onclick="loadGeneralStatement()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">refresh</span> Generate</button>
+              </div>
+              <div class="fchips" id="gs-ranges" role="group" aria-label="Quick ranges">
+                <button type="button" class="fchip" data-r="month" onclick="gsRange('month')">This month</button>
+                <button type="button" class="fchip" data-r="last" onclick="gsRange('last')">Last month</button>
+                <button type="button" class="fchip" data-r="year" onclick="gsRange('year')">This year</button>
+                <button type="button" class="fchip" data-r="all" onclick="gsRange('all')">All time</button>
+              </div>
+              <div id="gs-msg" style="font-size:12.5px;margin-bottom:6px;"></div>
+              <div id="gs-out"></div>
+            </div>
             <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">
               Both pull the full history straight from the sheet — not capped to what's currently loaded on the dashboard — and include voided/corrected records for audit purposes.
             </p>
@@ -7039,6 +7107,7 @@ function switchAdminTab(name){
   var _bm=document.getElementById('bnav-more');if(_bm)_bm.classList.toggle('active',!_onBar);
   _activeTab=name;_ensureTab(name);
   if(name==='logs')loadLogs();
+  if(name==='exporttab')gsOnOpen();
   if(name==='cashout')loadCashoutHistory();
   if(name==='memberapps')loadMemberApplications();
   if(name==='overview')renderCharts();
@@ -7194,6 +7263,155 @@ function _pagerHTML(tabKey,total,page,totalPages,pageSize){
   return '<div class="table-pager"><button class="btn btn-grey btn-sm" '+(page<=1?'disabled':'')+' onclick="_goPage(\''+escJs(tabKey)+'\',-1)">\u2190 Prev</button><span class="pager-info">'+start+'\u2013'+end+' of '+total+'</span><button class="btn btn-grey btn-sm" '+(page>=totalPages?'disabled':'')+' onclick="_goPage(\''+escJs(tabKey)+'\',1)">Next \u2192</button></div>';
 }
 function _goPage(tabKey,delta){_pages[tabKey]=(_pages[tabKey]||1)+delta;if(_dataRenderers[tabKey])_dataRenderers[tabKey]();}
+
+// ── General Statement ──
+var _gs={res:null,rows:[],kind:'all',q:'',memo:false,filtered:[],auto:false,req:0};
+var _GS_LABEL={contribution:'Contribution',repayment:'Loan repayment',penalty:'Penalty',defint:'Default interest',loan:'Loan issued',topup:'Loan top-up',dividend:'Dividend',cashout:'Year-end cashout'};
+var _GS_DIR={contribution:'in',repayment:'in',penalty:'in',defint:'in',loan:'out',topup:'out',dividend:'out',cashout:'out'};
+var _GS_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function _gsISO(d){var p=function(n){return String(n).padStart(2,'0');};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
+function _gsDate(iso){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?(parseInt(m[3],10)+' '+_GS_MON[parseInt(m[2],10)-1]+' '+m[1]):(iso||'');}
+function _gsM(v){v=parseFloat(v)||0;return (v<0?'−':'')+_fmt(Math.abs(v));}
+function gsOnOpen(){if(!_gs.auto){_gs.auto=true;gsRange('month');}}
+function gsDatesChanged(){document.querySelectorAll('#gs-ranges .fchip').forEach(function(b){b.classList.remove('on');});}
+function gsRange(k){
+  var n=new Date(),f='',t='';
+  if(k==='month'){f=_gsISO(new Date(n.getFullYear(),n.getMonth(),1));t=_gsISO(n);}
+  else if(k==='last'){f=_gsISO(new Date(n.getFullYear(),n.getMonth()-1,1));t=_gsISO(new Date(n.getFullYear(),n.getMonth(),0));}
+  else if(k==='year'){f=_gsISO(new Date(n.getFullYear(),0,1));t=_gsISO(n);}
+  setVal('gs-from',f);setVal('gs-to',t);
+  document.querySelectorAll('#gs-ranges .fchip').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-r')===k);});
+  loadGeneralStatement();
+}
+function loadGeneralStatement(){
+  var from=val('gs-from'),to=val('gs-to'),btn=document.getElementById('btn-gs-run'),out=document.getElementById('gs-out'),msg=document.getElementById('gs-msg');
+  if(msg){msg.style.display='none';msg.textContent='';}
+  if(from&&to&&from>to){showMsg('gs-msg','The From date is after the To date.','error');return;}
+  var seq=++_gs.req;btn.disabled=true;out.innerHTML=_skeletonRows(5);
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(seq!==_gs.req)return;btn.disabled=false;
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){out.innerHTML='';showMsg('gs-msg',(res&&res.error)||'Could not build the statement.','error');return;}
+      _gs.res=res;_gs.kind='all';_gs.q='';_gs.memo=false;_pages.gs=1;
+      _gs.rows=res.rows.map(function(r){return {date:r[0],kind:r[1],id:r[2],mid:r[3],name:r[4],desc:r[5],method:r[6],amt:r[7],status:r[8],cash:r[9]===1,before:r[10],after:r[11],prin:r[12],intr:r[13]};});
+      renderGsResult();
+    })
+    .withFailureHandler(function(){if(seq!==_gs.req)return;btn.disabled=false;out.innerHTML='';showMsg('gs-msg','Connection error. Try again.','error');})
+    .getGeneralStatement(currentAdminSessionToken,from,to);
+}
+function renderGsResult(){
+  var r=_gs.res,out=document.getElementById('gs-out');if(!r||!out)return;
+  function card(k,v,s,cls){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v '+(cls||'')+'">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>';}
+  var nIn=0,nOut=0;r.categories.forEach(function(c){if(c.dir==='in')nIn+=c.count;else nOut+=c.count;});
+  var h='<div class="gs-hero">'
+    +card('Balance before',_gsM(r.opening),(r.from?'at start of '+_gsDate(r.from):'start of records'),r.opening<0?'gs-neg':'')
+    +card('Money in',_fmt(r.totalIn),nIn+' payment'+(nIn===1?'':'s'),'gs-in')
+    +card('Money out',_fmt(r.totalOut),nOut+' payout'+(nOut===1?'':'s'),'gs-out')
+    +card('Balance after',_gsM(r.closing),(r.to?'at end of '+_gsDate(r.to):'now'),r.closing<0?'gs-neg':'')
+    +'</div>';
+  h+='<div class="gs-sub">Breakdown</div><div class="gs-break"><div class="gs-brow h"><span>Type</span><span class="n">Paid</span><span class="n mem">Members</span><span class="n">Amount</span></div>';
+  function brow(c){
+    var extra=c.kind==='repayment'&&c.count?'<small>principal '+_fmt(r.principalRecovered)+' &middot; interest '+_fmt(r.interestEarned)+'</small>':'';
+    return '<div class="gs-brow"><span>'+esc(c.label)+extra+'</span><span class="n">'+c.count+'</span><span class="n mem">'+c.members+'</span><span class="n '+(c.dir==='in'?'gs-in':'gs-out')+'">'+(c.dir==='in'?'+ ':'− ')+_fmt(c.amount)+'</span></div>';
+  }
+  r.categories.filter(function(c){return c.dir==='in'&&c.count;}).forEach(function(c){h+=brow(c);});
+  h+='<div class="gs-brow t"><span>Total money in</span><span class="n">'+nIn+'</span><span class="n mem"></span><span class="n gs-in">'+_fmt(r.totalIn)+'</span></div>';
+  r.categories.filter(function(c){return c.dir==='out'&&c.count;}).forEach(function(c){h+=brow(c);});
+  h+='<div class="gs-brow t"><span>Total money out</span><span class="n">'+nOut+'</span><span class="n mem"></span><span class="n gs-out">'+_fmt(r.totalOut)+'</span></div>'
+    +'<div class="gs-brow t"><span>Net movement</span><span class="n"></span><span class="n mem"></span><span class="n '+(r.net<0?'gs-neg':'')+'">'+_gsM(r.net)+'</span></div></div>';
+  var p=r.position||{};
+  h+='<div class="gs-sub">Where things stand today</div><div class="gs-pos">'
+    +card('Fund balance',_gsM(p.cashBalance),'all recorded entries to date',p.cashBalance<0?'gs-neg':'')
+    +card('Loans still owed',_fmt(p.loansOutstanding),'active, partial and overdue')
+    +card('Unpaid penalties',_fmt(p.unpaidPenalties),'not yet collected')
+    +card('Unpaid default interest',_fmt(p.unpaidDefaultInterest),'not yet collected')
+    +(p.pendingCashouts>0?card('Cashouts pending',_fmt(p.pendingCashouts),'recorded, not yet paid out'):'')
+    +'</div>';
+  var m=r.memo||{},noCash=(m.voided||0)+(m.waived||0)+(m.unpaidPenalties?m.unpaidPenalties.count:0)+(m.unpaidDefaultInterest?m.unpaidDefaultInterest.count:0)+(m.pendingCashouts?m.pendingCashouts.count:0);
+  h+='<div class="gs-sub">Entries</div>'
+    +'<div class="fchips" id="gs-chips"></div>'
+    +'<div class="gs-bar"><input type="search" id="gs-q" placeholder="Search member, ID or details" oninput="gsSearch(this.value)" aria-label="Search the statement"/>'
+    +'<label class="gs-chk"><input type="checkbox" id="gs-memo" onchange="gsMemo(this.checked)"/> Also show voided, waived &amp; unpaid ('+noCash+')</label>'
+    +'<button class="btn btn-blue btn-sm" onclick="gsCSV()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">file_download</span> CSV</button>'
+    +'<button class="btn btn-grey btn-sm" id="btn-gs-pdf" onclick="gsPDF()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">picture_as_pdf</span> PDF</button></div>'
+    +(r.truncated?'<div class="gs-tot" style="color:var(--orange);">This period has '+r.totalRows+' entries; only the latest '+r.rows.length+' are listed. The figures above still cover all of them.</div>':'')
+    +'<div class="gs-tot" id="gs-tot"></div><div id="gs-list"></div>';
+  h+='<div class="gs-tot" style="margin-top:10px;">Built '+esc(r.generatedAt||'')+'. Penalties, default interest and cashouts count as money in/out on the date they were marked paid (the activity log supplies that date; if it is missing, the date charged is used). Voided, waived and unpaid items never change the balance.</div>';
+  out.innerHTML=h;_pages.gs=1;renderGsTable();
+}
+function gsKind(k){_gs.kind=k;_pages.gs=1;renderGsTable();}
+function gsSearch(v){_gs.q=String(v||'').toLowerCase().trim();_pages.gs=1;renderGsTable();}
+function gsMemo(on){_gs.memo=!!on;_pages.gs=1;renderGsTable();}
+function _gsBase(){
+  var q=_gs.q;
+  return _gs.rows.filter(function(x){
+    if(!_gs.memo&&!x.cash)return false;
+    if(q&&(x.name+' '+x.mid+' '+x.id+' '+x.desc+' '+_GS_LABEL[x.kind]).toLowerCase().indexOf(q)===-1)return false;
+    return true;
+  });
+}
+function renderGsTable(){
+  var list=document.getElementById('gs-list');if(!list)return;
+  var base=_gsBase(),counts={all:base.length};
+  base.forEach(function(x){counts[x.kind]=(counts[x.kind]||0)+1;});
+  var ch=document.getElementById('gs-chips');
+  if(ch){
+    var hh='<button type="button" class="fchip'+(_gs.kind==='all'?' on':'')+'" onclick="gsKind(\'all\')">All <i>'+counts.all+'</i></button>';
+    Object.keys(_GS_LABEL).forEach(function(k){if(counts[k])hh+='<button type="button" class="fchip'+(_gs.kind===k?' on':'')+'" onclick="gsKind(\''+k+'\')">'+esc(_GS_LABEL[k])+' <i>'+counts[k]+'</i></button>';});
+    ch.innerHTML=hh;
+  }
+  var rows=_gs.kind==='all'?base:base.filter(function(x){return x.kind===_gs.kind;});
+  _gs.filtered=rows;
+  var ti=0,to=0;rows.forEach(function(x){if(!x.cash)return;if(_GS_DIR[x.kind]==='in')ti+=x.amt;else to+=x.amt;});
+  var tot=document.getElementById('gs-tot');
+  if(tot)tot.innerHTML=rows.length+' entr'+(rows.length===1?'y':'ies')+' shown &middot; in <b class="gs-in">'+_fmt(ti)+'</b> &middot; out <b class="gs-out">'+_fmt(to)+'</b>';
+  if(!rows.length){list.innerHTML='<div class="gs-empty">No entries match for this period and filter.</div>';return;}
+  var tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE)),pg=Math.min(Math.max(_pages.gs||1,1),tp);_pages.gs=pg;
+  var pageRows=rows.slice((pg-1)*_PAGE_SIZE,pg*_PAGE_SIZE);
+  function stBadge(x){if(x.cash)return '';var s=String(x.status||'');var c=s==='Voided'?'badge-voided':s==='Waived'?'badge-waived':s==='Pending'?'badge-pending':'badge-unpaid';return ' <span class="badge '+c+'">'+esc(s)+'</span>';}
+  function detail(x){var d=esc(x.desc||'');if(x.kind==='repayment'&&x.cash&&x.intr>0)d+=(d?' &middot; ':'')+'principal '+_fmt(x.prin)+', interest '+_fmt(x.intr);return d;}
+  var t='<div class="gs-table-wrap table-wrap"><table class="gs-table"><thead><tr><th>Date</th><th>Type</th><th>Member</th><th>Details</th><th class="n">In</th><th class="n">Out</th><th class="n">Before</th><th class="n">After</th></tr></thead><tbody>';
+  var c='<div class="gs-cards">';
+  pageRows.forEach(function(x){
+    var inn=_GS_DIR[x.kind]==='in',cls='gs-tr'+(x.cash?'':' memo'+(x.status==='Unpaid'||x.status==='Pending'?' unpaid':''));
+    t+='<tr class="'+cls+'"><td class="m">'+esc(_gsDate(x.date))+'</td><td>'+esc(_GS_LABEL[x.kind])+stBadge(x)+'<span class="gs-ref">'+esc(x.id)+'</span></td>'
+      +'<td>'+esc(x.name||'—')+'<span class="gs-ref">'+esc(x.mid)+'</span></td><td class="gs-det">'+detail(x)+'</td>'
+      +'<td class="n amt gs-in">'+(inn?_fmt(x.amt):'')+'</td><td class="n amt gs-out">'+(inn?'':_fmt(x.amt))+'</td>'
+      +'<td class="n">'+(x.cash?_gsM(x.before):'')+'</td><td class="n"><b>'+(x.cash?_gsM(x.after):'')+'</b></td></tr>';
+    c+='<div class="gs-cr'+(x.cash?'':' memo')+'"><div class="gs-cr-top"><b>'+esc(_GS_LABEL[x.kind])+stBadge(x)+'</b><span>'+esc(_gsDate(x.date))+'</span></div>'
+      +'<div class="gs-cr-mid"><span>'+esc(x.name||'—')+' <small>'+esc(x.mid)+'</small></span><span class="gs-cr-amt '+(inn?'gs-in':'gs-out')+'">'+(inn?'+ ':'− ')+_fmt(x.amt)+'</span></div>'
+      +(detail(x)?'<div class="gs-cr-desc">'+detail(x)+' &middot; '+esc(x.id)+'</div>':'<div class="gs-cr-desc">'+esc(x.id)+'</div>')
+      +(x.cash?'<div class="gs-cr-bal">Before '+_gsM(x.before)+' &rarr; after <b>'+_gsM(x.after)+'</b></div>':'')+'</div>';
+  });
+  t+='</tbody></table></div>';c+='</div>';
+  list.innerHTML=t+c+_pagerHTML('gs',rows.length,pg,tp,_PAGE_SIZE);
+}
+function gsCSV(){
+  var r=_gs.res;if(!r||!_gs.filtered.length){toast('Nothing to export for this view.','info');return;}
+  var hdr=['Date','Type','Reference','Member ID','Member','Details','Method','Direction','In (GHS)','Out (GHS)','Balance before (GHS)','Balance after (GHS)','Principal part (GHS)','Interest part (GHS)','Status','Counted in balance'];
+  var rows=_gs.filtered.map(function(x){
+    var inn=_GS_DIR[x.kind]==='in';
+    return [x.date,_GS_LABEL[x.kind],x.id,x.mid,x.name,x.desc,x.method,inn?'In':'Out',inn?x.amt.toFixed(2):'',inn?'':x.amt.toFixed(2),x.cash?x.before.toFixed(2):'',x.cash?x.after.toFixed(2):'',x.cash&&x.kind==='repayment'?x.prin.toFixed(2):'',x.cash&&x.kind==='repayment'?x.intr.toFixed(2):'',x.status,x.cash?'Yes':'No'];
+  });
+  downloadCSV('StackUpNest_General_Statement_'+(r.from||'start')+'_to_'+(r.to||'today')+'.csv',hdr,rows);
+}
+function gsPDF(){
+  var r=_gs.res;if(!r)return;
+  var btn=document.getElementById('btn-gs-pdf'),label=btn.innerHTML;btn.disabled=true;btn.textContent='Building PDF…';
+  function done(){btn.disabled=false;btn.innerHTML=label;}
+  google.script.run
+    .withSuccessHandler(function(res){
+      done();
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){showMsg('gs-msg',(res&&res.error)||'Could not build the PDF.','error');return;}
+      var a=document.createElement('a');a.href='data:application/pdf;base64,'+res.base64;a.download=res.filename;document.body.appendChild(a);a.click();document.body.removeChild(a);
+      toast('Downloading '+res.filename,'success');
+    })
+    .withFailureHandler(function(){done();showMsg('gs-msg','Connection error while building the PDF.','error');})
+    .generateGeneralStatementPDF(currentAdminSessionToken,r.from||'',r.to||'');
+}
+_dataRenderers.gs=renderGsTable;
 
 // \u2500\u2500 Member drill-down detail \u2500\u2500
 function openMemberDetail(memberId){
