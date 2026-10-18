@@ -526,6 +526,19 @@ function _logCommunication(channel, recipientName, recipientType, recipientConta
   }
 }
 
+// Resolves a name/type for the communications log from whatever the call site
+// has: a member / non-member ID when given, otherwise the contact itself.
+// Called by _sendSms() in AdminEmailService.gs - do not remove.
+function _resolveRecipientForLog(memberId, fallbackContact) {
+  if (memberId) {
+    var info = _getLoanContactInfo(memberId);
+    if (info) {
+      return { name: info.name, type: String(memberId).indexOf('NM-') === 0 ? 'Non-Member' : 'Member' };
+    }
+  }
+  return { name: fallbackContact || 'Unknown', type: 'Unknown' };
+}
+
 // ── Email failure tracking ───────────────────────────────────────────────────
 
 function _logEmailFailure(emailType, recipient, memberId, errorMessage) {
