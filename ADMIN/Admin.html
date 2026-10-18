@@ -2270,6 +2270,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .gs-rc.fin { border-color:var(--gold); background:rgba(240,194,51,.10); }
     .gs-neg { color:var(--red) !important; }
     .gs-flows { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+    .gs-flows.one { grid-template-columns:1fr; }
     .gs-ph { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:15px 18px 10px; }
     .gs-ph span { font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
     .gs-ph b { font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; }
@@ -2301,10 +2302,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .gs-lh span b { color:var(--text); font-variant-numeric:tabular-nums; }
     .gs-tools { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
     .gs-tools .fchips { padding:0; margin:0; flex:1 1 100%; }
-    .gs-find { position:relative; flex:1; min-width:200px; }
-    .gs-find .material-symbols-rounded { position:absolute; left:11px; top:50%; transform:translateY(-50%); font-size:18px; color:var(--muted); pointer-events:none; }
-    .gs-find input { width:100%; height:38px; padding:0 12px 0 36px; border-radius:12px; border:1px solid var(--hairline); background:var(--glass-fill); color:var(--text); font:500 13px 'DM Sans',sans-serif; box-sizing:border-box; }
-    .gs-find input:focus { outline:0; border-color:var(--gold); box-shadow:0 0 0 3px rgba(240,194,51,.25); }
     .gs-chk { display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--text-secondary); cursor:pointer; user-select:none; }
     .gs-ledger { overflow:hidden; }
     .gs-lcols, .gs-row { display:grid; grid-template-columns:34px minmax(150px,1.2fr) minmax(0,1.5fr) 124px 124px 132px; gap:14px; align-items:center; padding:0 18px; }
@@ -2336,16 +2333,40 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .gs-foot { margin-top:12px; font-size:11.5px; color:var(--muted); line-height:1.55; }
     .gs-skel { display:block; border-radius:18px; height:84px; }
     .gs-divider { margin:34px 0 6px; font-size:15px; font-weight:700; color:var(--text); }
+    .gs-tabs { display:flex; gap:4px; padding:4px; background:var(--chip); border-radius:16px; margin:16px 0 14px; }
+    .gs-tabs button { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:0; background:none; padding:10px 14px; border-radius:12px; font:600 13.5px 'DM Sans',sans-serif; color:var(--text-secondary); cursor:pointer; }
+    .gs-tabs button .material-symbols-rounded { font-size:18px; }
+    .gs-tabs button.on { background:var(--glass-fill); color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.08); }
+    .gs-fbar { padding:14px 16px; margin-bottom:14px; display:flex; flex-direction:column; gap:12px; }
+    .gs-frow { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .gs-frow .fchips { padding:0; margin:0; flex:1; }
+    .gs-fl { font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+    .gs-find { position:relative; flex:1; min-width:240px; }
+    .gs-find > .material-symbols-rounded { position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:19px; color:var(--muted); pointer-events:none; }
+    .gs-find input { -webkit-appearance:none; appearance:none; width:100%; height:44px; padding:0 44px 0 44px; border-radius:999px; border:1px solid transparent; background:var(--chip); color:var(--text); font:500 14px 'DM Sans',sans-serif; box-sizing:border-box; transition:background .15s,border-color .15s,box-shadow .15s; }
+    .gs-find input::placeholder { color:var(--muted); }
+    .gs-find input:focus { outline:0; background:var(--glass-fill); border-color:var(--gold); box-shadow:0 0 0 3px rgba(240,194,51,.28); }
+    .gs-x { position:absolute; right:8px; top:50%; transform:translateY(-50%); width:28px; height:28px; border:0; border-radius:50%; background:var(--hairline); color:var(--text-secondary); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+    .gs-x[hidden] { display:none; }
+    .gs-x .material-symbols-rounded { font-size:16px; }
+    .gs-det { overflow:hidden; white-space:normal; word-break:break-word; }
+    .gs-amt, .gs-b { min-width:0; }
+    @media (max-width: 720px) {
+      .gs-frow { align-items:stretch; }
+      .gs-frow .gs-seg { width:100%; } .gs-frow .gs-seg button { flex:1; padding:8px 4px; font-size:12px; }
+      .gs-go { display:none; }
+      .gs-frow > .gs-dates { width:100%; }
+      .gs-find { min-width:0; flex:1 1 100%; }
+    }
     @media (max-width: 900px) {
       .gs-recon { grid-template-columns:1fr 1fr; }
       .gs-op { display:none; }
-      .gs-rc.fin { grid-column:1/-1; }
       .gs-flows { grid-template-columns:1fr; }
     }
     @media (max-width: 720px) {
       .gs-head h2 { font-size:20px; }
       .gs-range { align-items:stretch; flex-direction:column; }
-      .gs-dates { width:100%; } .gs-dates label { flex:1; } .gs-dates input[type=date] { flex:1; min-width:0; }
+      .gs-dates { width:100%; gap:6px; } .gs-dates label { flex:1; min-width:0; gap:6px; } .gs-dates input[type=date] { flex:1; min-width:0; width:100%; padding:0 6px; font-size:12.5px; }
       .gs-arrow { display:none; }
       .gs-rc b { font-size:19px; }
       .gs-lcols { display:none; }
@@ -3490,22 +3511,36 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                   <button type="button" class="gs-act" id="btn-gs-pdf" onclick="gsPDF()" disabled><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>
                 </div>
               </header>
-              <div class="gs-range">
-                <div class="gs-seg" id="gs-ranges" role="group" aria-label="Quick ranges">
-                  <button type="button" data-r="month" onclick="gsRange('month')">This month</button>
-                  <button type="button" data-r="last" onclick="gsRange('last')">Last month</button>
-                  <button type="button" data-r="year" onclick="gsRange('year')">This year</button>
-                  <button type="button" data-r="all" onclick="gsRange('all')">All time</button>
-                </div>
-                <div class="gs-dates">
-                  <label><span>From</span><input type="date" id="gs-from" onchange="gsDatesChanged()"/></label>
-                  <span class="gs-arrow" aria-hidden="true">&rarr;</span>
-                  <label><span>To</span><input type="date" id="gs-to" onchange="gsDatesChanged()"/></label>
-                  <button type="button" class="gs-go" id="btn-gs-run" onclick="loadGeneralStatement()" aria-label="Refresh statement"><span class="material-symbols-rounded">refresh</span></button>
-                </div>
+              <div class="gs-tabs" role="tablist" aria-label="Statement views">
+                <button type="button" role="tab" class="on" data-t="b" onclick="gsTab('b')"><span class="material-symbols-rounded">stacked_bar_chart</span>Breakdown</button>
+                <button type="button" role="tab" data-t="e" onclick="gsTab('e')"><span class="material-symbols-rounded">receipt_long</span>Entries</button>
               </div>
-              <div id="gs-msg" style="font-size:12.5px;margin-bottom:10px;"></div>
-              <div id="gs-out"></div>
+              <div class="gs-pane" id="gs-pane-b">
+                <div class="gs-panel gs-fbar">
+                  <div class="gs-frow" id="gsb-bar"></div>
+                  <div class="gs-frow"><span class="gs-fl">Show</span>
+                    <div class="gs-seg" id="gsb-dir" role="group" aria-label="Direction">
+                      <button type="button" class="on" data-d="all" onclick="gsDir('all')">Everything</button>
+                      <button type="button" data-d="in" onclick="gsDir('in')">Money in</button>
+                      <button type="button" data-d="out" onclick="gsDir('out')">Money out</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="gsb-msg" style="font-size:12.5px;margin-bottom:10px;"></div>
+                <div id="gsb-out"></div>
+              </div>
+              <div class="gs-pane" id="gs-pane-e" hidden>
+                <div class="gs-panel gs-fbar">
+                  <div class="gs-frow" id="gse-bar"></div>
+                  <div class="gs-frow gs-frow-s">
+                    <div class="gs-find"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="text" inputmode="search" autocomplete="off" id="gs-q" placeholder="Search member, ID or details" oninput="gsSearch(this.value)" aria-label="Search entries"/><button type="button" class="gs-x" id="gs-qx" onclick="gsClearSearch()" aria-label="Clear search" hidden><span class="material-symbols-rounded">close</span></button></div>
+                    <label class="gs-chk"><input type="checkbox" id="gs-memo" onchange="gsMemo(this.checked)"/> Show voided, waived &amp; unpaid <span id="gs-memo-n"></span></label>
+                  </div>
+                  <div class="gs-frow"><div class="fchips" id="gs-chips"></div></div>
+                </div>
+                <div id="gse-msg" style="font-size:12.5px;margin-bottom:10px;"></div>
+                <div id="gse-out"></div>
+              </div>
             </section>
             <h3 class="gs-divider">Member statement &amp; data export</h3>
             <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">
@@ -7356,51 +7391,87 @@ function _pagerHTML(tabKey,total,page,totalPages,pageSize){
 function _goPage(tabKey,delta){_pages[tabKey]=(_pages[tabKey]||1)+delta;if(_dataRenderers[tabKey])_dataRenderers[tabKey]();}
 
 // ── General Statement ──
-var _gs={res:null,rows:[],kind:'all',q:'',memo:false,filtered:[],auto:false,req:0,timer:null};
 var _GS_LABEL={contribution:'Contribution',repayment:'Loan repayment',penalty:'Penalty',defint:'Default interest',loan:'Loan issued',topup:'Loan top-up',dividend:'Dividend',cashout:'Year-end cashout'};
 var _GS_DIR={contribution:'in',repayment:'in',penalty:'in',defint:'in',loan:'out',topup:'out',dividend:'out',cashout:'out'};
 var _GS_ICON={contribution:'savings',repayment:'payments',penalty:'gavel',defint:'percent',loan:'account_balance',topup:'add_card',dividend:'redeem',cashout:'logout'};
 var _GS_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var _GS_DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+// Two independent views. Each keeps its own period (and its own result), so
+// changing the dates in Breakdown never touches the list in Entries.
+var _gsP={b:{res:null,req:0,timer:null,dir:'all'},e:{res:null,req:0,timer:null,rows:[],filtered:[],kind:'all',q:'',memo:false}};
+var _gsTab='b',_gsInit=false;
 function _gsISO(d){var p=function(n){return String(n).padStart(2,'0');};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
 function _gsDate(iso){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?(parseInt(m[3],10)+' '+_GS_MON[parseInt(m[2],10)-1]+' '+m[1]):(iso||'');}
 function _gsDay(iso){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return iso||'No date';var d=new Date(+m[1],+m[2]-1,+m[3]);return _GS_DOW[d.getDay()]+' '+parseInt(m[3],10)+' '+_GS_MON[+m[2]-1]+' '+m[1];}
 function _gsNum(v){return (Math.abs(parseFloat(v)||0)).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function _gsM(v){v=parseFloat(v)||0;return (v<0?'−':'')+'GHS '+_gsNum(v);}
 function _gsBig(v){v=parseFloat(v)||0;return '<small>GHS</small>'+(v<0?'−':'')+_gsNum(v);}
-function gsOnOpen(){if(!_gs.auto){_gs.auto=true;gsRange('month');}}
-function gsDatesChanged(){
-  document.querySelectorAll('#gs-ranges button').forEach(function(b){b.classList.remove('on');});
-  clearTimeout(_gs.timer);_gs.timer=setTimeout(loadGeneralStatement,350);
+function _gsPeriodBar(p){
+  var chips=[['month','This month'],['last','Last month'],['year','This year'],['all','All time']].map(function(a){return '<button type="button" data-r="'+a[0]+'" onclick="gsRange(\''+p+'\',\''+a[0]+'\')">'+a[1]+'</button>';}).join('');
+  return '<div class="gs-seg" role="group" aria-label="Period">'+chips+'</div>'
+    +'<div class="gs-dates"><label><span>From</span><input type="date" id="gs'+p+'-from" onchange="gsDates(\''+p+'\')"/></label><span class="gs-arrow" aria-hidden="true">→</span>'
+    +'<label><span>To</span><input type="date" id="gs'+p+'-to" onchange="gsDates(\''+p+'\')"/></label>'
+    +'<button type="button" class="gs-go" id="gs'+p+'-run" onclick="gsLoad(\''+p+'\')" aria-label="Refresh"><span class="material-symbols-rounded">refresh</span></button></div>';
 }
-function gsRange(k){
+function gsOnOpen(){
+  if(_gsInit)return;_gsInit=true;
+  ['b','e'].forEach(function(p){document.getElementById('gs'+p+'-bar').innerHTML=_gsPeriodBar(p);});
+  gsRange('b','month');
+}
+function gsTab(t){
+  _gsTab=t;
+  document.querySelectorAll('.gs-tabs button').forEach(function(b){var on=b.getAttribute('data-t')===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
+  document.getElementById('gs-pane-b').hidden=(t!=='b');document.getElementById('gs-pane-e').hidden=(t!=='e');
+  if(t==='e'&&!_gsP.e.res&&!_gsP.e.loading)gsRange('e','month');
+  gsHeadSync();
+}
+function gsHeadSync(){
+  var st=_gsP[_gsTab],r=st.res;
+  ['btn-gs-csv','btn-gs-pdf'].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=!r;});
+  if(!r){setText('gs-period','Every recorded money in and out of the group, with the balance before and after each entry.');return;}
+  var per=(!r.from&&!r.to)?'All time':((r.from?_gsDate(r.from):'the start')+' – '+(r.to?_gsDate(r.to):'today'));
+  setText('gs-period',per+' · '+r.totalRows+' entr'+(r.totalRows===1?'y':'ies')+' · built '+(r.generatedAt||''));
+}
+function gsDates(p){
+  document.querySelectorAll('#gs'+p+'-bar .gs-seg button').forEach(function(b){b.classList.remove('on');});
+  clearTimeout(_gsP[p].timer);_gsP[p].timer=setTimeout(function(){gsLoad(p);},350);
+}
+function gsRange(p,k){
   var n=new Date(),f='',t='';
   if(k==='month'){f=_gsISO(new Date(n.getFullYear(),n.getMonth(),1));t=_gsISO(n);}
   else if(k==='last'){f=_gsISO(new Date(n.getFullYear(),n.getMonth()-1,1));t=_gsISO(new Date(n.getFullYear(),n.getMonth(),0));}
   else if(k==='year'){f=_gsISO(new Date(n.getFullYear(),0,1));t=_gsISO(n);}
-  setVal('gs-from',f);setVal('gs-to',t);
-  document.querySelectorAll('#gs-ranges button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-r')===k);});
-  clearTimeout(_gs.timer);loadGeneralStatement();
+  setVal('gs'+p+'-from',f);setVal('gs'+p+'-to',t);
+  document.querySelectorAll('#gs'+p+'-bar .gs-seg button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-r')===k);});
+  clearTimeout(_gsP[p].timer);gsLoad(p);
 }
-function loadGeneralStatement(){
-  var from=val('gs-from'),to=val('gs-to'),btn=document.getElementById('btn-gs-run'),out=document.getElementById('gs-out'),msg=document.getElementById('gs-msg');
+function gsLoad(p){
+  var st=_gsP[p],from=val('gs'+p+'-from'),to=val('gs'+p+'-to'),btn=document.getElementById('gs'+p+'-run'),out=document.getElementById('gs'+p+'-out'),msg=document.getElementById('gs'+p+'-msg');
   if(msg){msg.style.display='none';msg.textContent='';}
-  if(from&&to&&from>to){showMsg('gs-msg','The From date is after the To date.','error');return;}
-  var seq=++_gs.req;btn.disabled=true;
-  ['btn-gs-csv','btn-gs-pdf'].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=true;});
-  out.innerHTML='<div class="gs-recon"><span class="gs-skel skeleton"></span><span class="gs-op"></span><span class="gs-skel skeleton"></span><span class="gs-op"></span><span class="gs-skel skeleton"></span><span class="gs-op"></span><span class="gs-skel skeleton"></span></div><div style="height:16px"></div>'+_skeletonRows(5);
+  if(from&&to&&from>to){showMsg('gs'+p+'-msg','The From date is after the To date.','error');return;}
+  var seq=++st.req;st.loading=true;btn.disabled=true;
+  out.innerHTML=(p==='b'?'<div class="gs-recon"><span class="gs-skel skeleton"></span><span class="gs-op"></span><span class="gs-skel skeleton"></span><span class="gs-op"></span><span class="gs-skel skeleton"></span><span class="gs-op"></span><span class="gs-skel skeleton"></span></div><div style="height:16px"></div>':'')+_skeletonRows(5);
   google.script.run
     .withSuccessHandler(function(res){
-      if(seq!==_gs.req)return;btn.disabled=false;
+      if(seq!==st.req)return;st.loading=false;btn.disabled=false;
       if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
-      if(!res||!res.success){out.innerHTML='';showMsg('gs-msg',(res&&res.error)||'Could not build the statement.','error');return;}
-      _gs.res=res;_gs.kind='all';_gs.q='';_gs.memo=false;_pages.gs=1;
-      _gs.rows=res.rows.map(function(r){return {date:r[0],kind:r[1],id:r[2],mid:r[3],name:r[4],desc:r[5],method:r[6],amt:r[7],status:r[8],cash:r[9]===1,before:r[10],after:r[11],prin:r[12],intr:r[13]};});
-      ['btn-gs-csv','btn-gs-pdf'].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=false;});
-      renderGsResult();
+      if(!res||!res.success){out.innerHTML='';showMsg('gs'+p+'-msg',(res&&res.error)||'Could not build the statement.','error');return;}
+      st.res=res;
+      if(p==='e'){
+        st.kind='all';_pages.gs=1;
+        st.rows=res.rows.map(function(r){return {date:r[0],kind:r[1],id:r[2],mid:r[3],name:r[4],desc:r[5],method:r[6],amt:r[7],status:r[8],cash:r[9]===1,before:r[10],after:r[11],prin:r[12],intr:r[13]};});
+        renderGsEntries();
+      }else renderGsBreakdown();
+      if(p===_gsTab)gsHeadSync();
     })
-    .withFailureHandler(function(){if(seq!==_gs.req)return;btn.disabled=false;out.innerHTML='';showMsg('gs-msg','Connection error. Try again.','error');})
+    .withFailureHandler(function(){if(seq!==st.req)return;st.loading=false;btn.disabled=false;out.innerHTML='';showMsg('gs'+p+'-msg','Connection error. Try again.','error');})
     .getGeneralStatement(currentAdminSessionToken,from,to);
+}
+// ── Breakdown view ──
+function gsDir(d){
+  _gsP.b.dir=d;
+  document.querySelectorAll('#gsb-dir button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-d')===d);});
+  if(_gsP.b.res)renderGsBreakdown();
 }
 function _gsFlow(title,cls,cats,total,r){
   var rows=cats.filter(function(c){return c.count;});
@@ -7414,10 +7485,8 @@ function _gsFlow(title,cls,cats,total,r){
   });
   return h+'</div>';
 }
-function renderGsResult(){
-  var r=_gs.res,out=document.getElementById('gs-out');if(!r||!out)return;
-  var per=(!r.from&&!r.to)?'All time':((r.from?_gsDate(r.from):'the start')+' – '+(r.to?_gsDate(r.to):'today'));
-  setText('gs-period',per+' · '+r.totalRows+' entr'+(r.totalRows===1?'y':'ies')+' · built '+(r.generatedAt||''));
+function renderGsBreakdown(){
+  var st=_gsP.b,r=st.res,out=document.getElementById('gsb-out');if(!r||!out)return;
   var nIn=0,nOut=0;r.categories.forEach(function(c){if(c.dir==='in')nIn+=c.count;else nOut+=c.count;});
   var h='<div class="gs-recon">'
     +'<div class="gs-rc"><span class="k">Opening balance</span><b class="'+(r.opening<0?'gs-neg':'')+'">'+_gsBig(r.opening)+'</b><i>'+(r.from?'on '+_gsDate(r.from):'start of records')+'</i></div><span class="gs-op">+</span>'
@@ -7425,7 +7494,8 @@ function renderGsResult(){
     +'<div class="gs-rc out"><span class="k">Money out</span><b>'+_gsBig(r.totalOut)+'</b><i>'+nOut+' payout'+(nOut===1?'':'s')+'</i></div><span class="gs-op">=</span>'
     +'<div class="gs-rc fin"><span class="k">Closing balance</span><b class="'+(r.closing<0?'gs-neg':'')+'">'+_gsBig(r.closing)+'</b><i>'+(r.to?'on '+_gsDate(r.to):'now')+'</i></div></div>';
   var ins=r.categories.filter(function(c){return c.dir==='in';}),outs=r.categories.filter(function(c){return c.dir==='out';});
-  h+='<div class="gs-flows">'+_gsFlow('Money in','in',ins,r.totalIn,r)+_gsFlow('Money out','out',outs,r.totalOut,r)+'</div>';
+  var fl=(st.dir!=='out'?_gsFlow('Money in','in',ins,r.totalIn,r):'')+(st.dir!=='in'?_gsFlow('Money out','out',outs,r.totalOut,r):'');
+  h+='<div class="gs-flows'+(st.dir==='all'?'':' one')+'">'+fl+'</div>';
   var p=r.position||{};
   function ni(k,v,s,neg){return '<div class="gs-now-i"><span>'+k+'</span><b class="'+(neg?'gs-neg':'')+'">'+_gsM(v)+'</b><i>'+s+'</i></div>';}
   h+='<div class="gs-panel gs-now"><div class="gs-now-h">Where things stand today</div><div class="gs-now-g">'
@@ -7435,44 +7505,47 @@ function renderGsResult(){
     +ni('Unpaid default interest',p.unpaidDefaultInterest,'not yet collected')
     +(p.pendingCashouts>0?ni('Cashouts pending',p.pendingCashouts,'recorded, not paid out'):'')
     +'</div></div>';
-  var m=r.memo||{},noCash=(m.voided||0)+(m.waived||0)+(m.unpaidPenalties?m.unpaidPenalties.count:0)+(m.unpaidDefaultInterest?m.unpaidDefaultInterest.count:0)+(m.pendingCashouts?m.pendingCashouts.count:0);
-  h+='<div class="gs-lh"><h3>Entries</h3><span id="gs-tot"></span></div>'
-    +'<div class="gs-tools"><div class="gs-find"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="search" id="gs-q" placeholder="Search member, ID or details" oninput="gsSearch(this.value)" aria-label="Search the statement"/></div>'
-    +'<label class="gs-chk"><input type="checkbox" id="gs-memo" onchange="gsMemo(this.checked)"/> Show voided, waived &amp; unpaid ('+noCash+')</label>'
-    +'<div class="fchips" id="gs-chips"></div></div>'
-    +(r.truncated?'<div class="gs-foot" style="color:var(--orange);margin:0 0 10px;">This period has '+r.totalRows+' entries; only the latest '+r.rows.length+' are listed. The totals above cover all of them.</div>':'')
-    +'<div class="gs-panel gs-ledger" id="gs-list"></div>'
-    +'<p class="gs-foot">Penalties, default interest and cashouts count on the date they were marked paid, taken from the activity log (the charge date is used if the log has none). Voided, waived and unpaid items never change the balance.</p>';
-  out.innerHTML=h;_pages.gs=1;renderGsTable();
+  out.innerHTML=h;
 }
-function gsKind(k){_gs.kind=k;_pages.gs=1;renderGsTable();}
-function gsSearch(v){_gs.q=String(v||'').toLowerCase().trim();_pages.gs=1;renderGsTable();}
-function gsMemo(on){_gs.memo=!!on;_pages.gs=1;renderGsTable();}
+// ── Entries view ──
+function gsKind(k){_gsP.e.kind=k;_pages.gs=1;renderGsTable();}
+function gsSearch(v){_gsP.e.q=String(v||'').toLowerCase().trim();var x=document.getElementById('gs-qx');if(x)x.hidden=!v;_pages.gs=1;renderGsTable();}
+function gsClearSearch(){var i=document.getElementById('gs-q');if(i){i.value='';i.focus();}gsSearch('');}
+function gsMemo(on){_gsP.e.memo=!!on;_pages.gs=1;renderGsTable();}
 function _gsBase(){
-  var q=_gs.q;
-  return _gs.rows.filter(function(x){
-    if(!_gs.memo&&!x.cash)return false;
+  var st=_gsP.e,q=st.q;
+  return st.rows.filter(function(x){
+    if(!st.memo&&!x.cash)return false;
     if(q&&(x.name+' '+x.mid+' '+x.id+' '+x.desc+' '+_GS_LABEL[x.kind]).toLowerCase().indexOf(q)===-1)return false;
     return true;
   });
 }
+function renderGsEntries(){
+  var st=_gsP.e,r=st.res,out=document.getElementById('gse-out');if(!r||!out)return;
+  var m=r.memo||{},noCash=(m.voided||0)+(m.waived||0)+(m.unpaidPenalties?m.unpaidPenalties.count:0)+(m.unpaidDefaultInterest?m.unpaidDefaultInterest.count:0)+(m.pendingCashouts?m.pendingCashouts.count:0);
+  setText('gs-memo-n','('+noCash+')');
+  out.innerHTML=(r.truncated?'<div class="gs-foot" style="color:var(--orange);margin:0 0 10px;">This period has '+r.totalRows+' entries; only the latest '+r.rows.length+' are listed. The totals in Breakdown cover all of them.</div>':'')
+    +'<div class="gs-lh" style="margin-top:4px"><h3>Entries</h3><span id="gs-tot"></span></div>'
+    +'<div class="gs-panel gs-ledger" id="gs-list"></div>'
+    +'<p class="gs-foot">Penalties, default interest and cashouts count on the date they were marked paid, taken from the activity log (the charge date is used if the log has none). Voided, waived and unpaid items never change the balance.</p>';
+  _pages.gs=1;renderGsTable();
+}
 function renderGsTable(){
-  var list=document.getElementById('gs-list');if(!list)return;
+  var st=_gsP.e,list=document.getElementById('gs-list');if(!list)return;
   var base=_gsBase(),counts={all:base.length};
   base.forEach(function(x){counts[x.kind]=(counts[x.kind]||0)+1;});
   var ch=document.getElementById('gs-chips');
   if(ch){
-    var hh='<button type="button" class="fchip'+(_gs.kind==='all'?' on':'')+'" onclick="gsKind(\'all\')">All <i>'+counts.all+'</i></button>';
-    Object.keys(_GS_LABEL).forEach(function(k){if(counts[k])hh+='<button type="button" class="fchip'+(_gs.kind===k?' on':'')+'" onclick="gsKind(\''+k+'\')">'+esc(_GS_LABEL[k])+' <i>'+counts[k]+'</i></button>';});
+    var hh='<button type="button" class="fchip'+(st.kind==='all'?' on':'')+'" onclick="gsKind(\'all\')">All <i>'+counts.all+'</i></button>';
+    Object.keys(_GS_LABEL).forEach(function(k){if(counts[k])hh+='<button type="button" class="fchip'+(st.kind===k?' on':'')+'" onclick="gsKind(\''+k+'\')">'+esc(_GS_LABEL[k])+' <i>'+counts[k]+'</i></button>';});
     ch.innerHTML=hh;
   }
-  var rows=_gs.kind==='all'?base:base.filter(function(x){return x.kind===_gs.kind;});
-  _gs.filtered=rows;
+  var rows=st.kind==='all'?base:base.filter(function(x){return x.kind===st.kind;});
+  st.filtered=rows;
   var ti=0,to=0;rows.forEach(function(x){if(!x.cash)return;if(_GS_DIR[x.kind]==='in')ti+=x.amt;else to+=x.amt;});
   var tot=document.getElementById('gs-tot');
-  if(tot)tot.innerHTML=rows.length+' shown &middot; in <b class="gs-in" style="color:var(--green-2)">'+_gsM(ti)+'</b> &middot; out <b style="color:var(--orange)">'+_gsM(to)+'</b>';
+  if(tot)tot.innerHTML=rows.length+' shown &middot; in <b style="color:var(--green-2)">'+_gsM(ti)+'</b> &middot; out <b style="color:var(--orange)">'+_gsM(to)+'</b>';
   if(!rows.length){list.innerHTML='<div class="gs-empty"><b>No entries to show</b>Nothing matches this period and filter.</div>';return;}
-  // Per-day net and closing balance, from every row of that day (not just this page).
   var dayNet={},dayClose={};
   rows.forEach(function(x){if(!x.cash)return;dayNet[x.date]=(dayNet[x.date]||0)+(_GS_DIR[x.kind]==='in'?x.amt:-x.amt);dayClose[x.date]=x.after;});
   var tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE)),pg=Math.min(Math.max(_pages.gs||1,1),tp);_pages.gs=pg;
@@ -7480,47 +7553,52 @@ function renderGsTable(){
   var h='<div class="gs-lcols"><span></span><span>Entry</span><span>Details</span><span class="n">Amount</span><span class="n">Before</span><span class="n">After</span></div>',lastDay=null;
   pageRows.forEach(function(x){
     if(x.date!==lastDay){
-      lastDay=x.date;
-      var net=dayNet[x.date];
+      lastDay=x.date;var net=dayNet[x.date];
       h+='<div class="gs-day"><span>'+esc(_gsDay(x.date))+'</span><em>'+(net===undefined?'':('<span class="gs-dn">Net '+(net<0?'− ':'+ ')+_gsM(Math.abs(net))+' &middot; </span>closing '+_gsM(dayClose[x.date])))+'</em></div>';
     }
     var inn=_GS_DIR[x.kind]==='in',s=String(x.status||'');
     var tag=x.cash?'':'<span class="gs-tag '+(s==='Unpaid'?'unpaid':s==='Pending'?'pending':'')+'">'+esc(s)+'</span>';
     var d=esc(x.desc||'');if(x.kind==='repayment'&&x.cash&&x.intr>0)d+=(d?' &middot; ':'')+'principal '+_gsM(x.prin)+', interest '+_gsM(x.intr);
-    var amt=(x.cash?(inn?'+ ':'− '):'')+_gsM(x.amt);
     h+='<div class="gs-row'+(x.cash?'':' memo'+(s==='Voided'?' void':''))+'">'
       +'<span class="gs-ic '+(x.cash?(inn?'in':'out'):'')+'"><span class="material-symbols-rounded">'+_GS_ICON[x.kind]+'</span></span>'
       +'<div class="gs-who"><b>'+esc(x.name||'—')+tag+'</b><small>'+esc(_GS_LABEL[x.kind])+' &middot; '+esc(x.id)+(x.mid?' &middot; '+esc(x.mid):'')+'</small></div>'
       +'<div class="gs-det">'+d+'</div>'
-      +'<div class="gs-amt '+(x.cash?(inn?'in':'out'):'')+'">'+amt+'</div>'
+      +'<div class="gs-amt '+(x.cash?(inn?'in':'out'):'')+'">'+(x.cash?(inn?'+ ':'− '):'')+_gsM(x.amt)+'</div>'
       +'<div class="gs-b">'+(x.cash?_gsM(x.before):'')+'</div><div class="gs-b a">'+(x.cash?_gsM(x.after):'')+'</div>'
       +(x.cash?'<div class="gs-bm">Before '+_gsM(x.before)+' &rarr; after <b>'+_gsM(x.after)+'</b></div>':'')
       +'</div>';
   });
   list.innerHTML=h+_pagerHTML('gs',rows.length,pg,tp,_PAGE_SIZE);
 }
+// ── Downloads (act on whichever view is open) ──
 function gsCSV(){
-  var r=_gs.res;if(!r||!_gs.filtered.length){toast('Nothing to export for this view.','info');return;}
+  var st=_gsP[_gsTab],r=st.res;if(!r){toast('Nothing to export yet.','info');return;}
+  var tag='StackUpNest_'+(_gsTab==='b'?'Breakdown_':'Statement_')+(r.from||'start')+'_to_'+(r.to||'today')+'.csv';
+  if(_gsTab==='b'){
+    var rows=r.categories.filter(function(c){return c.count;}).map(function(c){return [c.label,c.dir==='in'?'Money in':'Money out',c.count,c.members,c.amount.toFixed(2)];});
+    rows.push(['Opening balance','','','',r.opening.toFixed(2)],['Total money in','','','',r.totalIn.toFixed(2)],['Total money out','','','',r.totalOut.toFixed(2)],['Closing balance','','','',r.closing.toFixed(2)]);
+    downloadCSV(tag,['Type','Direction','Paid entries','Members','Amount (GHS)'],rows);return;
+  }
+  if(!st.filtered.length){toast('Nothing to export for this view.','info');return;}
   var hdr=['Date','Type','Reference','Member ID','Member','Details','Method','Direction','In (GHS)','Out (GHS)','Balance before (GHS)','Balance after (GHS)','Principal part (GHS)','Interest part (GHS)','Status','Counted in balance'];
-  var rows=_gs.filtered.map(function(x){
+  downloadCSV(tag,hdr,st.filtered.map(function(x){
     var inn=_GS_DIR[x.kind]==='in';
     return [x.date,_GS_LABEL[x.kind],x.id,x.mid,x.name,x.desc,x.method,inn?'In':'Out',inn?x.amt.toFixed(2):'',inn?'':x.amt.toFixed(2),x.cash?x.before.toFixed(2):'',x.cash?x.after.toFixed(2):'',x.cash&&x.kind==='repayment'?x.prin.toFixed(2):'',x.cash&&x.kind==='repayment'?x.intr.toFixed(2):'',x.status,x.cash?'Yes':'No'];
-  });
-  downloadCSV('StackUpNest_General_Statement_'+(r.from||'start')+'_to_'+(r.to||'today')+'.csv',hdr,rows);
+  }));
 }
 function gsPDF(){
-  var r=_gs.res;if(!r)return;
-  var btn=document.getElementById('btn-gs-pdf'),label=btn.innerHTML;btn.disabled=true;btn.textContent='Building PDF…';
-  function done(){btn.disabled=false;btn.innerHTML=label;}
+  var st=_gsP[_gsTab],r=st.res;if(!r)return;
+  var btn=document.getElementById('btn-gs-pdf'),label=btn.innerHTML,mid='gs'+_gsTab+'-msg';btn.disabled=true;btn.textContent='Building PDF…';
+  function done(){btn.innerHTML=label;gsHeadSync();}
   google.script.run
     .withSuccessHandler(function(res){
       done();
       if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
-      if(!res||!res.success){showMsg('gs-msg',(res&&res.error)||'Could not build the PDF.','error');return;}
+      if(!res||!res.success){showMsg(mid,(res&&res.error)||'Could not build the PDF.','error');return;}
       var a=document.createElement('a');a.href='data:application/pdf;base64,'+res.base64;a.download=res.filename;document.body.appendChild(a);a.click();document.body.removeChild(a);
       toast('Downloading '+res.filename,'success');
     })
-    .withFailureHandler(function(){done();showMsg('gs-msg','Connection error while building the PDF.','error');})
+    .withFailureHandler(function(){done();showMsg(mid,'Connection error while building the PDF.','error');})
     .generateGeneralStatementPDF(currentAdminSessionToken,r.from||'',r.to||'');
 }
 _dataRenderers.gs=renderGsTable;
