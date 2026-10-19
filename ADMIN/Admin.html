@@ -2332,6 +2332,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .gs-pop[hidden] { display:none; }
     .gs-pop h4 { margin:0 0 2px; font-size:14px; font-weight:700; }
     .gs-pop .sub { color:var(--muted); font-size:11.5px; margin-bottom:10px; }
+    .gs-note { line-height:1.5; color:var(--text-secondary); white-space:pre-wrap; overflow-wrap:anywhere; }
     .gs-pop dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 14px; }
     .gs-pop dt { color:var(--muted); } .gs-pop dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
     .gs-pop dd.w { grid-column:1 / -1; text-align:left; padding-top:8px; border-top:1px solid var(--hairline); line-height:1.5; color:var(--text-secondary); }
@@ -2372,8 +2373,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     @container gs (max-width: 760px) {
       .gs-tbl .x-bef { display:none; } .gs-tbl th, .gs-tbl td { padding-left:8px; padding-right:8px; font-size:12.5px; }
       .gs-tbl .gs-tl { display:none; } .gs-tbl .gs-tag { margin-left:0; }
-      .gs-tbl .gs-mem b { white-space:normal; max-width:130px; line-height:1.25; }
-      .gs-tbl td.dt { white-space:normal; width:64px; }
+      .gs-tbl .gs-mem b { max-width:none; overflow:visible; white-space:nowrap; }
     }
     @container gs (max-width: 640px) {
       .gs-head h2 { font-size:20px; }
@@ -7553,7 +7553,7 @@ function renderGsTable(){
   if(!rows.length){list.innerHTML='<div class="gs-empty"><b>No entries to show</b>Nothing matches this period and filter.</div>';return;}
   var tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE)),pg=Math.min(Math.max(_pages.gs||1,1),tp);_pages.gs=pg;
   var off=(pg-1)*_PAGE_SIZE,pageRows=rows.slice(off,pg*_PAGE_SIZE);
-  var h='<div class="gs-tw"><table class="gs-tbl"><thead><tr><th>Date</th><th class="x-ref">Ref</th><th>Type</th><th>Member</th><th class="x-meth">Method</th><th class="n">Amount</th><th class="n x-bef">Before</th><th class="n">After</th><th class="c">Details</th></tr></thead><tbody>';
+  var h='<div class="gs-tw"><table class="gs-tbl"><thead><tr><th>Date</th><th class="x-ref">Ref</th><th>Type</th><th>Member</th><th class="x-meth">Method</th><th class="n">Amount</th><th class="n x-bef">Before</th><th class="n">After</th><th class="c">Note</th></tr></thead><tbody>';
   pageRows.forEach(function(x,k){
     var inn=_GS_DIR[x.kind]==='in',s=String(x.status||'');
     var tag=x.cash?'':'<span class="gs-tag '+(s==='Unpaid'?'unpaid':s==='Pending'?'pending':'')+'">'+esc(s)+'</span>';
@@ -7565,7 +7565,7 @@ function renderGsTable(){
       +'<td class="x-meth">'+esc(x.method||'—')+'</td>'
       +'<td class="n gs-amt '+(x.cash?(inn?'in':'out'):'')+'">'+(x.cash?(inn?'+ ':'− '):'')+_gsM(x.amt)+'</td>'
       +'<td class="n gs-b x-bef">'+(x.cash?_gsM(x.before):'—')+'</td><td class="n gs-b a">'+(x.cash?_gsM(x.after):'—')+'</td>'
-      +'<td class="c"><button type="button" class="gs-i" data-i="'+(off+k)+'" aria-label="Show details"><span class="material-symbols-rounded">info</span></button></td>'
+      +'<td class="c">'+(x.desc?'<button type="button" class="gs-i" data-i="'+(off+k)+'" aria-label="Show note"><span class="material-symbols-rounded">info</span></button>':'')+'</td>'
       +'</tr>';
   });
   h+='</tbody></table></div>';
@@ -7574,15 +7574,7 @@ function renderGsTable(){
 // ── Details popover (tap, or hover on a mouse) ──
 var _gsPop=null,_gsPopBtn=null;
 function _gsInfoHTML(x){
-  var inn=_GS_DIR[x.kind]==='in',row=function(k,v){return '<dt>'+k+'</dt><dd>'+v+'</dd>';};
-  var h='<h4>'+esc(x.name||'—')+'</h4><div class="sub">'+esc(_GS_LABEL[x.kind])+' &middot; '+esc(x.id)+(x.mid?' &middot; '+esc(x.mid):'')+'</div><dl>'
-    +row('Date',esc(_gsDate(x.date)))+row('Method',esc(x.method||'—'))
-    +row(x.cash?(inn?'Money in':'Money out'):'Amount (not counted)',_gsM(x.amt));
-  if(x.kind==='repayment'&&x.cash&&x.intr>0)h+=row('Principal part',_gsM(x.prin))+row('Interest part',_gsM(x.intr));
-  if(x.cash)h+=row('Balance before',_gsM(x.before))+row('Balance after','<b>'+_gsM(x.after)+'</b>');
-  if(x.status)h+=row('Status',esc(x.status));
-  if(x.desc)h+='<dd class="w">'+esc(x.desc)+'</dd>';
-  return h+'</dl>';
+  return '<h4>'+esc(x.name||'—')+'</h4><div class="sub">'+esc(_GS_LABEL[x.kind])+' &middot; '+esc(x.id)+' &middot; '+esc(_gsDate(x.date))+'</div><div class="gs-note">'+esc(x.desc)+'</div>';
 }
 function gsPopHide(){if(_gsPop)_gsPop.hidden=true;if(_gsPopBtn)_gsPopBtn.classList.remove('on');_gsPopBtn=null;}
 function gsPopShow(btn){
