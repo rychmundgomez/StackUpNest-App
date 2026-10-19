@@ -2304,27 +2304,37 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .gs-tools .fchips { padding:0; margin:0; flex:1 1 100%; }
     .gs-chk { display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--text-secondary); cursor:pointer; user-select:none; }
     .gs-ledger { overflow:hidden; }
-    .gs-lcols, .gs-row { display:grid; grid-template-columns:34px minmax(150px,1.2fr) minmax(0,1.5fr) 112px 104px 116px; gap:14px; align-items:center; padding:0 18px; }
-    .gs-lcols { padding-top:11px; padding-bottom:11px; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--hairline); }
-    .gs-lcols .n { text-align:right; }
-    .gs-day { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:9px 18px; background:var(--chip); font-size:12px; font-weight:700; color:var(--text-secondary); border-top:1px solid var(--hairline); }
-    .gs-day > span { white-space:nowrap; }
-    .gs-day em { font-style:normal; font-weight:500; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
-    .gs-row { padding-top:11px; padding-bottom:11px; border-top:1px solid var(--hairline); font-size:13px; }
-    .gs-day + .gs-row { border-top:0; }
-    .gs-row:hover { background:rgba(127,127,120,.06); }
-    .gs-who { min-width:0; }
-    .gs-who b { display:block; font-weight:600; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .gs-who small { display:block; font-size:11.5px; color:var(--muted); margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .gs-det { min-width:0; font-size:12px; line-height:1.45; color:var(--text-secondary); overflow-wrap:anywhere; }
-    .gs-amt, .gs-b { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .gs-tw { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    .gs-tbl { width:100%; border-collapse:collapse; font-size:13px; }
+    .gs-tbl th { position:static; background:var(--glass-fill); backdrop-filter:none; color:var(--muted); padding:12px 14px; font-size:10.5px; letter-spacing:.07em; border-bottom:1px solid var(--hairline); text-align:left; }
+    .gs-tbl td { padding:11px 14px; border-bottom:1px solid var(--hairline); background:transparent !important; vertical-align:middle; white-space:nowrap; }
+    .gs-tbl tbody tr:last-child td { border-bottom:0; }
+    .gs-tbl tbody tr:hover td { background:rgba(127,127,120,.07) !important; }
+    .gs-tbl .n { text-align:right; font-variant-numeric:tabular-nums; }
+    .gs-tbl .c { text-align:center; width:1%; }
+    .gs-tbl .mono { font-family:'DM Mono',monospace; font-size:11.5px; color:var(--muted); }
+    .gs-tbl .gs-mem b { display:block; font-weight:600; color:var(--text); max-width:200px; overflow:hidden; text-overflow:ellipsis; }
+    .gs-tbl .gs-mem small { display:block; font-size:11px; color:var(--muted); margin-top:1px; }
+    .gs-ty { display:inline-flex; align-items:center; gap:8px; font-weight:600; }
+    .gs-ty .gs-ic { width:28px; height:28px; border-radius:9px; }
+    .gs-ty .gs-ic .material-symbols-rounded { font-size:16px; }
     .gs-amt { font-weight:700; }
     .gs-amt.in { color:var(--green-2); } .gs-amt.out { color:var(--orange); }
-    .gs-b { color:var(--muted); font-size:12.5px; } .gs-b.a { color:var(--text); font-weight:600; }
-    .gs-bm { display:none; }
-    .gs-row.memo .gs-ic, .gs-row.memo .gs-who, .gs-row.memo .gs-det { opacity:.6; }
-    .gs-row.memo .gs-amt { color:var(--muted); }
-    .gs-row.memo.void .gs-amt { text-decoration:line-through; }
+    .gs-b { color:var(--muted); } .gs-b.a { color:var(--text); font-weight:600; }
+    .gs-tbl tr.memo td { opacity:.62; }
+    .gs-tbl tr.memo .gs-amt { color:var(--muted); }
+    .gs-tbl tr.memo.void .gs-amt { text-decoration:line-through; }
+    .gs-i { width:30px; height:30px; border:0; border-radius:50%; background:transparent; color:var(--muted); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; -webkit-tap-highlight-color:transparent; }
+    .gs-i .material-symbols-rounded { font-size:20px; }
+    .gs-i:hover, .gs-i.on { background:var(--chip); color:var(--text); }
+    .gs-i:focus-visible { outline:2px solid var(--gold); outline-offset:1px; }
+    .gs-pop { position:fixed; z-index:9999; width:320px; max-width:calc(100vw - 24px); padding:14px 16px; border-radius:16px; background:var(--glass-fill); border:1px solid var(--glass-border); box-shadow:0 12px 36px rgba(0,0,0,.22); font-size:12.5px; color:var(--text); }
+    .gs-pop[hidden] { display:none; }
+    .gs-pop h4 { margin:0 0 2px; font-size:14px; font-weight:700; }
+    .gs-pop .sub { color:var(--muted); font-size:11.5px; margin-bottom:10px; }
+    .gs-pop dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 14px; }
+    .gs-pop dt { color:var(--muted); } .gs-pop dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .gs-pop dd.w { grid-column:1 / -1; text-align:left; padding-top:8px; border-top:1px solid var(--hairline); line-height:1.5; color:var(--text-secondary); }
     .gs-tag { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; vertical-align:1px; background:var(--chip); color:var(--text-secondary); }
     .gs-tag.unpaid { background:rgba(239,68,68,.14); color:var(--red); }
     .gs-tag.pending { background:rgba(245,158,11,.16); color:var(--orange); }
@@ -2349,8 +2359,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .gs-x { position:absolute; right:8px; top:50%; transform:translateY(-50%); width:28px; height:28px; border:0; border-radius:50%; background:var(--hairline); color:var(--text-secondary); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
     .gs-x[hidden] { display:none; }
     .gs-x .material-symbols-rounded { font-size:16px; }
-    .gs-det { overflow:hidden; white-space:normal; word-break:break-word; }
-    .gs-amt, .gs-b { min-width:0; }
     /* Layout follows the width of the statement itself (not the screen), so it
        also holds on an iPad in portrait and a phone in landscape, where the
        sidebar leaves only a narrow column. */
@@ -2358,16 +2366,14 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       .gs-recon { grid-template-columns:1fr 1fr; }
       .gs-op { display:none; }
       .gs-flows { grid-template-columns:1fr; }
-      .gs-lcols { display:none; }
-      .gs-row { grid-template-columns:34px 1fr auto; gap:3px 12px; align-items:start; padding-top:12px; padding-bottom:12px; }
-      .gs-ic { grid-row:1 / span 2; }
-      .gs-who { grid-column:2; } .gs-amt { grid-column:3; grid-row:1; }
-      .gs-det { grid-column:2 / 4; grid-row:2; }
-      .gs-b { display:none; }
-      .gs-who small { white-space:normal; }
-      .gs-bm { display:block; grid-column:2 / 4; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
-      .gs-bm b { color:var(--text); font-weight:600; }
       .gs-find { min-width:0; flex:1 1 100%; }
+    }
+    @container gs (max-width: 900px) { .gs-tbl .x-ref, .gs-tbl .x-meth { display:none; } .gs-tbl th, .gs-tbl td { padding-left:10px; padding-right:10px; } }
+    @container gs (max-width: 760px) {
+      .gs-tbl .x-bef { display:none; } .gs-tbl th, .gs-tbl td { padding-left:8px; padding-right:8px; font-size:12.5px; }
+      .gs-tbl .gs-tl { display:none; } .gs-tbl .gs-tag { margin-left:0; }
+      .gs-tbl .gs-mem b { white-space:normal; max-width:130px; line-height:1.25; }
+      .gs-tbl td.dt { white-space:normal; width:64px; }
     }
     @container gs (max-width: 640px) {
       .gs-head h2 { font-size:20px; }
@@ -2378,7 +2384,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       .gs-dates { width:100%; gap:6px; } .gs-dates label { flex:1; min-width:0; gap:6px; } .gs-dates input[type=date] { flex:1; min-width:0; width:100%; padding:0 6px; font-size:12.5px; }
       .gs-arrow { display:none; }
       .gs-rc b { font-size:19px; }
-      .gs-day em .gs-dn { display:none; }
       .gs-now-g { grid-template-columns:1fr 1fr; row-gap:14px; }
       .gs-now-i:nth-child(odd) { padding-left:0; border-left:0; }
     }
@@ -7508,7 +7513,7 @@ function renderGsBreakdown(){
   out.innerHTML=h;
 }
 // ── Entries view ──
-function gsKind(k){_gsP.e.kind=k;_pages.gs=1;renderGsTable();}
+function gsKind(k){gsPopHide();_gsP.e.kind=k;_pages.gs=1;renderGsTable();}
 function gsSearch(v){_gsP.e.q=String(v||'').toLowerCase().trim();var x=document.getElementById('gs-qx');if(x)x.hidden=!v;_pages.gs=1;renderGsTable();}
 function gsClearSearch(){var i=document.getElementById('gs-q');if(i){i.value='';i.focus();}gsSearch('');}
 function gsMemo(on){_gsP.e.memo=!!on;_pages.gs=1;renderGsTable();}
@@ -7546,30 +7551,66 @@ function renderGsTable(){
   var tot=document.getElementById('gs-tot');
   if(tot)tot.innerHTML=rows.length+' shown &middot; in <b style="color:var(--green-2)">'+_gsM(ti)+'</b> &middot; out <b style="color:var(--orange)">'+_gsM(to)+'</b>';
   if(!rows.length){list.innerHTML='<div class="gs-empty"><b>No entries to show</b>Nothing matches this period and filter.</div>';return;}
-  var dayNet={},dayClose={};
-  rows.forEach(function(x){if(!x.cash)return;dayNet[x.date]=(dayNet[x.date]||0)+(_GS_DIR[x.kind]==='in'?x.amt:-x.amt);dayClose[x.date]=x.after;});
   var tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE)),pg=Math.min(Math.max(_pages.gs||1,1),tp);_pages.gs=pg;
-  var pageRows=rows.slice((pg-1)*_PAGE_SIZE,pg*_PAGE_SIZE);
-  var h='<div class="gs-lcols"><span></span><span>Entry</span><span>Details</span><span class="n">Amount</span><span class="n">Before</span><span class="n">After</span></div>',lastDay=null;
-  pageRows.forEach(function(x){
-    if(x.date!==lastDay){
-      lastDay=x.date;var net=dayNet[x.date];
-      h+='<div class="gs-day"><span>'+esc(_gsDay(x.date))+'</span><em>'+(net===undefined?'':('<span class="gs-dn">Net '+(net<0?'− ':'+ ')+_gsM(Math.abs(net))+' &middot; </span>closing '+_gsM(dayClose[x.date])))+'</em></div>';
-    }
+  var off=(pg-1)*_PAGE_SIZE,pageRows=rows.slice(off,pg*_PAGE_SIZE);
+  var h='<div class="gs-tw"><table class="gs-tbl"><thead><tr><th>Date</th><th class="x-ref">Ref</th><th>Type</th><th>Member</th><th class="x-meth">Method</th><th class="n">Amount</th><th class="n x-bef">Before</th><th class="n">After</th><th class="c">Details</th></tr></thead><tbody>';
+  pageRows.forEach(function(x,k){
     var inn=_GS_DIR[x.kind]==='in',s=String(x.status||'');
     var tag=x.cash?'':'<span class="gs-tag '+(s==='Unpaid'?'unpaid':s==='Pending'?'pending':'')+'">'+esc(s)+'</span>';
-    var d=esc(x.desc||'');if(x.kind==='repayment'&&x.cash&&x.intr>0)d+=(d?' &middot; ':'')+'principal '+_gsM(x.prin)+', interest '+_gsM(x.intr);
-    h+='<div class="gs-row'+(x.cash?'':' memo'+(s==='Voided'?' void':''))+'">'
-      +'<span class="gs-ic '+(x.cash?(inn?'in':'out'):'')+'"><span class="material-symbols-rounded">'+_GS_ICON[x.kind]+'</span></span>'
-      +'<div class="gs-who"><b>'+esc(x.name||'—')+tag+'</b><small>'+esc(_GS_LABEL[x.kind])+' &middot; '+esc(x.id)+(x.mid?' &middot; '+esc(x.mid):'')+'</small></div>'
-      +'<div class="gs-det">'+d+'</div>'
-      +'<div class="gs-amt '+(x.cash?(inn?'in':'out'):'')+'">'+(x.cash?(inn?'+ ':'− '):'')+_gsM(x.amt)+'</div>'
-      +'<div class="gs-b">'+(x.cash?_gsM(x.before):'')+'</div><div class="gs-b a">'+(x.cash?_gsM(x.after):'')+'</div>'
-      +(x.cash?'<div class="gs-bm">Before '+_gsM(x.before)+' &rarr; after <b>'+_gsM(x.after)+'</b></div>':'')
-      +'</div>';
+    h+='<tr class="'+(x.cash?'':'memo'+(s==='Voided'?' void':''))+'">'
+      +'<td class="dt">'+esc(_gsDate(x.date))+'</td>'
+      +'<td class="mono x-ref">'+esc(x.id)+'</td>'
+      +'<td><span class="gs-ty" title="'+esc(_GS_LABEL[x.kind])+'"><span class="gs-ic '+(x.cash?(inn?'in':'out'):'')+'"><span class="material-symbols-rounded">'+_GS_ICON[x.kind]+'</span></span>'+'<span class="gs-tl">'+esc(_GS_LABEL[x.kind])+'</span>'+tag+'</span></td>'
+      +'<td class="gs-mem"><b>'+esc(x.name||'—')+'</b>'+(x.mid?'<small>'+esc(x.mid)+'</small>':'')+'</td>'
+      +'<td class="x-meth">'+esc(x.method||'—')+'</td>'
+      +'<td class="n gs-amt '+(x.cash?(inn?'in':'out'):'')+'">'+(x.cash?(inn?'+ ':'− '):'')+_gsM(x.amt)+'</td>'
+      +'<td class="n gs-b x-bef">'+(x.cash?_gsM(x.before):'—')+'</td><td class="n gs-b a">'+(x.cash?_gsM(x.after):'—')+'</td>'
+      +'<td class="c"><button type="button" class="gs-i" data-i="'+(off+k)+'" aria-label="Show details"><span class="material-symbols-rounded">info</span></button></td>'
+      +'</tr>';
   });
+  h+='</tbody></table></div>';
   list.innerHTML=h+_pagerHTML('gs',rows.length,pg,tp,_PAGE_SIZE);
 }
+// ── Details popover (tap, or hover on a mouse) ──
+var _gsPop=null,_gsPopBtn=null;
+function _gsInfoHTML(x){
+  var inn=_GS_DIR[x.kind]==='in',row=function(k,v){return '<dt>'+k+'</dt><dd>'+v+'</dd>';};
+  var h='<h4>'+esc(x.name||'—')+'</h4><div class="sub">'+esc(_GS_LABEL[x.kind])+' &middot; '+esc(x.id)+(x.mid?' &middot; '+esc(x.mid):'')+'</div><dl>'
+    +row('Date',esc(_gsDate(x.date)))+row('Method',esc(x.method||'—'))
+    +row(x.cash?(inn?'Money in':'Money out'):'Amount (not counted)',_gsM(x.amt));
+  if(x.kind==='repayment'&&x.cash&&x.intr>0)h+=row('Principal part',_gsM(x.prin))+row('Interest part',_gsM(x.intr));
+  if(x.cash)h+=row('Balance before',_gsM(x.before))+row('Balance after','<b>'+_gsM(x.after)+'</b>');
+  if(x.status)h+=row('Status',esc(x.status));
+  if(x.desc)h+='<dd class="w">'+esc(x.desc)+'</dd>';
+  return h+'</dl>';
+}
+function gsPopHide(){if(_gsPop)_gsPop.hidden=true;if(_gsPopBtn)_gsPopBtn.classList.remove('on');_gsPopBtn=null;}
+function gsPopShow(btn){
+  var x=_gsP.e.filtered[+btn.getAttribute('data-i')];if(!x)return;
+  if(!_gsPop){_gsPop=document.createElement('div');_gsPop.className='gs-pop';_gsPop.setAttribute('role','dialog');document.body.appendChild(_gsPop);}
+  if(_gsPopBtn)_gsPopBtn.classList.remove('on');
+  _gsPopBtn=btn;btn.classList.add('on');_gsPop.innerHTML=_gsInfoHTML(x);_gsPop.hidden=false;
+  var r=btn.getBoundingClientRect(),w=_gsPop.offsetWidth,hh=_gsPop.offsetHeight,vw=window.innerWidth,vh=window.innerHeight;
+  var left=Math.min(Math.max(12,r.right-w),vw-w-12),top=r.bottom+8;
+  if(top+hh>vh-12)top=Math.max(12,r.top-hh-8);
+  _gsPop.style.left=left+'px';_gsPop.style.top=top+'px';
+}
+(function(){
+  var hover=window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches,t=null;
+  function btnOf(e){return e.target.closest?e.target.closest('.gs-i'):null;}
+  document.addEventListener('click',function(e){
+    var b=btnOf(e);
+    if(b){e.stopPropagation();if(_gsPopBtn===b)gsPopHide();else gsPopShow(b);return;}
+    if(_gsPop&&!_gsPop.hidden&&!(e.target.closest&&e.target.closest('.gs-pop')))gsPopHide();
+  });
+  if(hover){
+    document.addEventListener('mouseover',function(e){var b=btnOf(e);if(b){clearTimeout(t);if(_gsPopBtn!==b)gsPopShow(b);}else if(e.target.closest&&e.target.closest('.gs-pop'))clearTimeout(t);});
+    document.addEventListener('mouseout',function(e){if((btnOf(e)||(e.target.closest&&e.target.closest('.gs-pop')))&&_gsPop&&!_gsPop.hidden){clearTimeout(t);t=setTimeout(gsPopHide,180);}});
+  }
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')gsPopHide();});
+  window.addEventListener('resize',gsPopHide);
+  window.addEventListener('scroll',gsPopHide,true);
+})();
 // ── Downloads (act on whichever view is open) ──
 function gsCSV(){
   var st=_gsP[_gsTab],r=st.res;if(!r){toast('Nothing to export yet.','info');return;}
