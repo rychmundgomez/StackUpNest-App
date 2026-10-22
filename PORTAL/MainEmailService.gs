@@ -13,7 +13,7 @@ var ADMIN_EMAIL = "stackupnest@gmail.com";
 var LOGO_URL_LOGIN = "https://res.cloudinary.com/bqr0kh0x/image/upload/v1784350995/StuckUp_Nest_Logo_jdcwvx.png";
 var LOGO_URL_MAIN  = "https://res.cloudinary.com/bqr0kh0x/image/upload/v1784350995/StackUp_Nest_Logo_nsq2qw.png";
 var LOGO_URL    = LOGO_URL_MAIN; // kept for any other code still referencing LOGO_URL directly
-var PORTAL_URL  = "https://stackupnest-portal.pages.dev"; // replace after deploying Member Portal
+var PORTAL_URL  = "https://script.google.com/macros/s/AKfycbxL7tR86AawPZ-2rQXOCQG8tPCGOYECjZS5ySM24pPIdd-waxgeXAAruzcgSISQfamh/exec"; // replace after deploying Member Portal
 
 // ── SMS (Arkesel) ─────────────────────────────────────────────────────────
 // Separate Apps Script project from Admin Dashboard — ARKESEL_API_KEY must
@@ -124,7 +124,8 @@ function _emailFooter() {
   return (
     '<div style="background:#f0f2f5;padding:18px 32px;text-align:center;border-top:1px solid #dde3ea;">' +
       '<p style="margin:0;font-size:12px;color:#888;font-family:Arial,sans-serif;">' +
-        'StackUp Nest &nbsp;|&nbsp; This is an automated message — please do not reply.' +
+        'StackUp Nest &nbsp;|&nbsp; Ameriya Junction, Accra, Ghana<br/>' +
+        'Questions? Just reply to this email or contact stackupnest@gmail.com.' +
       '</p>' +
     '</div>'
   );
