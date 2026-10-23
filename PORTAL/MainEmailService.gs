@@ -124,7 +124,8 @@ function _emailFooter() {
   return (
     '<div style="background:#f0f2f5;padding:18px 32px;text-align:center;border-top:1px solid #dde3ea;">' +
       '<p style="margin:0;font-size:12px;color:#888;font-family:Arial,sans-serif;">' +
-        'StackUp Nest &nbsp;|&nbsp; This is an automated message — please do not reply.' +
+        'StackUp Nest &nbsp;|&nbsp; Ameriya Junction, Accra, Ghana<br/>' +
+        'Questions? Just reply to this email or contact stackupnest@gmail.com.' +
       '</p>' +
     '</div>'
   );
