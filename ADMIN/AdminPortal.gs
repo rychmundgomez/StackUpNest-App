@@ -2073,11 +2073,7 @@ function sendCustomEmail(sessionToken, payload) {
           '<div style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' +
           body +
           '</div>' +
-          _emailDivider() +
-          '<p style="font-family:Arial,sans-serif;font-size:12px;color:#888;line-height:1.5;">' +
-          'You are receiving this because you are a StackUp Nest member or applicant. ' +
-          'To stop receiving group announcements, reply to this email with "STOP".<br/>' +
-          'StackUp Nest, Ameriya Junction, Accra, Ghana.</p>'
+          _emailDivider()
         );
 
         GmailApp.sendEmail(r.email, subject, '', {

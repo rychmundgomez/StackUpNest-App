@@ -113,8 +113,8 @@ function _sendSms(toPhone, message, context, memberId, sentBy) {
 
 function _emailHeader() {
   return (
-    '<div style="background:#1a1a2e;padding:28px 32px;text-align:center;">' +
-      '<img src="' + LOGO_URL + '" alt="StackUp Nest" style="height:80px;max-width:320px;" />' +
+    '<div style="background:#ffffff;padding:26px 32px 22px;text-align:center;border-bottom:3px solid #16b877;">' +
+      '<img src="' + LOGO_URL + '" alt="StackUp Nest" width="220" style="height:auto;width:220px;max-width:80%;display:inline-block;border:0;" />' +
     '</div>'
   );
 }
@@ -122,10 +122,12 @@ function _emailHeader() {
 
 function _emailFooter() {
   return (
-    '<div style="background:#f0f2f5;padding:18px 32px;text-align:center;border-top:1px solid #dde3ea;">' +
-      '<p style="margin:0;font-size:12px;color:#888;font-family:Arial,sans-serif;">' +
-        'StackUp Nest &nbsp;|&nbsp; Ameriya Junction, Accra, Ghana<br/>' +
-        'Questions? Just reply to this email or contact stackupnest@gmail.com.' +
+    '<div style="background:#f0f2f5;padding:20px 28px;text-align:center;border-top:1px solid #dde3ea;">' +
+      '<p style="margin:0;font-size:12px;line-height:1.7;color:#666666;font-family:Arial,sans-serif;">' +
+        'StackUp Nest &nbsp;|&nbsp; This is an automated message &nbsp;|&nbsp; ' +
+        'You are receiving this because you are a StackUp Nest member. ' +
+        'Reply with "STOP" to stop receiving group announcements &nbsp;|&nbsp; ' +
+        'Ameriya Junction, Accra, Ghana.' +
       '</p>' +
     '</div>'
   );
@@ -133,7 +135,7 @@ function _emailFooter() {
 
 
 function _emailDivider() {
-  return '<hr style="border:none;border-top:2px dashed #dde3ea;margin:24px 0;" />';
+  return '<hr style="border:none;border-top:1px solid #e3e8ee;margin:24px 0;" />';
 }
 
 
