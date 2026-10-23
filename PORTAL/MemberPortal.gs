@@ -124,20 +124,6 @@ function submitMemberApplication(data) {
       return { success: false, error: 'Please enter a valid contribution amount.' };
     }
 
-    // ── Age check: applicants must be 18 or older ──
-    if (data.ageConfirmed === false || data.ageConfirmed === 'false') {
-      return { success: false, error: 'You must be 18 or older to apply.' };
-    }
-    if (dob) {
-      var _dobDate = new Date(dob);
-      if (isNaN(_dobDate.getTime())) return { success: false, error: 'Please enter a valid date of birth.' };
-      var _now = new Date();
-      var _age = _now.getFullYear() - _dobDate.getFullYear();
-      var _md  = _now.getMonth() - _dobDate.getMonth();
-      if (_md < 0 || (_md === 0 && _now.getDate() < _dobDate.getDate())) _age--;
-      if (_age < 18) return { success: false, error: 'You must be 18 or older to apply.' };
-    }
-
     var normalizedPhone = _normalizePhone(phone);
 
     // ── Duplicate check: already a member? ──
@@ -387,6 +373,272 @@ function getMemberProfile(sessionToken, memberId) {
       }
     }
     return { success: false, error: 'Member not found.' };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+
+// ── Member personal details (editable profile) ───────────────────────────────
+// Extra personal details live in a MEMBER_PROFILES sheet (created on first use),
+// one row per member, so the MEMBERS column layout used by both projects is not
+// touched. Name, email and (Ghana Card) ID number are also written back to MEMBERS
+// so the admin side stays in sync. Existing details are prefilled from
+// MEMBER_PROFILES first, then the member's original APPLICATIONS row, then MEMBERS.
+//
+// MEMBER_PROFILES columns: A Member ID, B First Name, C Other Name(s), D Last Name,
+// E Date of Birth, F Gender, G Residential Address, H Region, I Nationality,
+// J Occupation, K ID Type, L ID Number, M Next of Kin Name, N Next of Kin Relationship,
+// O Next of Kin Phone, P Next of Kin Address, Q Last Updated
+
+var _PROFILE_HEADERS = ['Member ID', 'First Name', 'Other Name(s)', 'Last Name', 'Date of Birth',
+  'Gender', 'Residential Address', 'Region', 'Nationality', 'Occupation', 'ID Type', 'ID Number',
+  'Next of Kin Name', 'Next of Kin Relationship', 'Next of Kin Phone', 'Next of Kin Address', 'Last Updated'];
+
+function _profileSheet(ss) {
+  var sheet = ss.getSheetByName('MEMBER_PROFILES');
+  if (!sheet) {
+    sheet = ss.insertSheet('MEMBER_PROFILES');
+    var hr = sheet.getRange(1, 1, 1, _PROFILE_HEADERS.length);
+    hr.setValues([_PROFILE_HEADERS]);
+    hr.setFontWeight('bold').setBackground('#1a1a2e').setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+    try { sheet.getRange(1, 1, sheet.getMaxRows(), _PROFILE_HEADERS.length).setNumberFormat('@'); } catch (e) {}
+  }
+  return sheet;
+}
+
+function _cleanText(v, max) {
+  return String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max || 120);
+}
+
+function _isoDate(v) {
+  if (!v) return '';
+  var d = v instanceof Date ? v : new Date(v);
+  if (isNaN(d.getTime())) return '';
+  return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+}
+
+function _splitName(full) {
+  var parts = String(full || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { first: '', other: '', last: '' };
+  if (parts.length === 1) return { first: parts[0], other: '', last: '' };
+  return { first: parts[0], other: parts.slice(1, -1).join(' '), last: parts[parts.length - 1] };
+}
+
+function getMemberPersonalDetails(sessionToken, memberId) {
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var mData = ss.getSheetByName('MEMBERS').getDataRange().getValues();
+    var mRow = null;
+    for (var i = 1; i < mData.length; i++) {
+      if (String(mData[i][0]).trim() === verifiedId) { mRow = mData[i]; break; }
+    }
+    if (!mRow) return { success: false, error: 'Member not found.' };
+
+    var nm = _splitName(mRow[1]);
+    var d = {
+      firstName: nm.first, otherNames: nm.other, lastName: nm.last,
+      dob: '', gender: '', email: String(mRow[4] || ''), address: '', region: '', nationality: '',
+      occupation: '', idType: '', idNumber: '', nokName: '', nokRelationship: '', nokPhone: '', nokAddress: ''
+    };
+    var ghanaCard = String(mRow[11] || '').trim();
+    if (ghanaCard) { d.idType = 'Ghana Card'; d.idNumber = ghanaCard; }
+
+    // Original application: DOB, gender, location, occupation, next of kin.
+    var appSheet = ss.getSheetByName('APPLICATIONS');
+    if (appSheet) {
+      var a = appSheet.getDataRange().getValues();
+      var phoneNorm = _normalizePhone(String(mRow[2]));
+      var found = null;
+      for (var j = 1; j < a.length; j++) {
+        if (String(a[j][10] || '').indexOf('Created as ' + verifiedId) === 0) { found = a[j]; break; }
+      }
+      if (!found) {
+        for (var k = a.length - 1; k >= 1; k--) {
+          if (String(a[k][7]) === 'Approved' && _normalizePhone(String(a[k][3])) === phoneNorm) { found = a[k]; break; }
+        }
+      }
+      if (found) {
+        d.dob         = _isoDate(found[11]);
+        d.gender      = String(found[12] || '');
+        d.address     = String(found[13] || '');
+        d.occupation  = String(found[14] || '');
+        d.nokName     = String(found[15] || '');
+        d.nokPhone    = String(found[16] || '');
+        if (!d.idNumber && found[6]) { d.idType = 'Ghana Card'; d.idNumber = String(found[6]); }
+      }
+    }
+
+    // Saved profile wins over everything above.
+    var pSheet = ss.getSheetByName('MEMBER_PROFILES');
+    if (pSheet) {
+      var p = pSheet.getDataRange().getValues();
+      for (var r = 1; r < p.length; r++) {
+        if (String(p[r][0]).trim() === verifiedId) {
+          var row = p[r];
+          d.firstName = String(row[1] || ''); d.otherNames = String(row[2] || ''); d.lastName = String(row[3] || '');
+          d.dob = _isoDate(row[4]); d.gender = String(row[5] || ''); d.address = String(row[6] || '');
+          d.region = String(row[7] || ''); d.nationality = String(row[8] || ''); d.occupation = String(row[9] || '');
+          d.idType = String(row[10] || ''); d.idNumber = String(row[11] || '');
+          d.nokName = String(row[12] || ''); d.nokRelationship = String(row[13] || '');
+          d.nokPhone = String(row[14] || ''); d.nokAddress = String(row[15] || '');
+          break;
+        }
+      }
+    }
+    return { success: true, details: d, photoUrl: String(mRow[10] || '') };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+var _PROFILE_GENDERS = ['Male', 'Female'];
+var _PROFILE_ID_TYPES = ['Ghana Card', 'Passport', "Driver's Licence", "Voter's ID", 'SSNIT Card'];
+var _PROFILE_RELATIONSHIPS = ['Spouse', 'Parent', 'Child', 'Sibling', 'Other Relative', 'Friend', 'Guardian'];
+var _PROFILE_REGIONS = ['Greater Accra', 'Ashanti', 'Central', 'Eastern', 'Western', 'Western North', 'Volta', 'Oti',
+  'Northern', 'Savannah', 'North East', 'Upper East', 'Upper West', 'Bono', 'Bono East', 'Ahafo'];
+
+function saveMemberPersonalDetails(sessionToken, memberId, d) {
+  var lock = LockService.getScriptLock();
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+    d = d || {};
+
+    var first = _cleanText(d.firstName, 60), other = _cleanText(d.otherNames, 80), last = _cleanText(d.lastName, 60);
+    if (!first || !last) return { success: false, error: 'First name and last name are required.' };
+
+    var email = _cleanText(d.email, 120).toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { success: false, error: 'Enter a valid email address.' };
+
+    var dob = _cleanText(d.dob, 10);
+    if (dob) {
+      var dobDate = new Date(dob + 'T00:00:00');
+      var now = new Date();
+      var age = (now - dobDate) / (365.25 * 86400000);
+      if (isNaN(dobDate.getTime()) || age < 16 || age > 110) return { success: false, error: 'Check the date of birth.' };
+    }
+
+    var gender = _cleanText(d.gender, 20);
+    if (gender && _PROFILE_GENDERS.indexOf(gender) < 0) return { success: false, error: 'Choose a gender from the list.' };
+    var region = _cleanText(d.region, 40);
+    if (region && _PROFILE_REGIONS.indexOf(region) < 0) return { success: false, error: 'Choose a region from the list.' };
+    var idType = _cleanText(d.idType, 40);
+    if (idType && _PROFILE_ID_TYPES.indexOf(idType) < 0) return { success: false, error: 'Choose an ID type from the list.' };
+    var rel = _cleanText(d.nokRelationship, 40);
+    if (rel && _PROFILE_RELATIONSHIPS.indexOf(rel) < 0) return { success: false, error: 'Choose a relationship from the list.' };
+
+    var idNumber = _cleanText(d.idNumber, 40).toUpperCase();
+    if (idNumber && !idType) return { success: false, error: 'Choose the ID type for your ID number.' };
+    if (idType === 'Ghana Card' && idNumber && !/^GHA-?\d{9}-?\d$/.test(idNumber)) {
+      return { success: false, error: 'Ghana Card numbers look like GHA-123456789-0.' };
+    }
+
+    var nokPhone = _cleanText(d.nokPhone, 20);
+    if (nokPhone && !/^[+\d][\d\s-]{8,16}$/.test(nokPhone)) return { success: false, error: "Enter a valid phone number for your next of kin." };
+
+    var rowVals = [
+      verifiedId, first, other, last, dob, gender, _cleanText(d.address, 200), region,
+      _cleanText(d.nationality, 60), _cleanText(d.occupation, 80), idType, idNumber,
+      _cleanText(d.nokName, 100), rel, nokPhone, _cleanText(d.nokAddress, 200),
+      Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss')
+    ];
+
+    lock.waitLock(15000);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    // Profile row (insert or replace)
+    var pSheet = _profileSheet(ss);
+    var p = pSheet.getDataRange().getValues();
+    var target = -1;
+    for (var r = 1; r < p.length; r++) { if (String(p[r][0]).trim() === verifiedId) { target = r + 1; break; } }
+    if (target < 0) target = pSheet.getLastRow() + 1;
+    // Plain text where the sheet allows it, so phone and ID numbers keep leading zeros.
+    // Columns turned into a Sheets "table" with a column type refuse number formats,
+    // so that step is optional; the read-back check below protects the digits instead.
+    var rowRange = pSheet.getRange(target, 1, 1, rowVals.length);
+    try { rowRange.setNumberFormat('@'); } catch (fmtErr) { /* typed column: ignore */ }
+    rowRange.setValues([rowVals]);
+    [12, 15].forEach(function(col) {            // ID Number, Next of Kin Phone
+      var want = rowVals[col - 1];
+      if (!want) return;
+      var cell = pSheet.getRange(target, col);
+      if (typeof cell.getValue() !== 'string') cell.setValue("'" + want);
+    });
+
+    // Keep MEMBERS in sync (name, email, Ghana Card number)
+    var mSheet = ss.getSheetByName('MEMBERS');
+    var m = mSheet.getDataRange().getValues();
+    var fullName = [first, other, last].filter(Boolean).join(' ');
+    var oldName = '', oldEmail = '';
+    for (var i = 1; i < m.length; i++) {
+      if (String(m[i][0]).trim() === verifiedId) {
+        oldName = String(m[i][1]); oldEmail = String(m[i][4]);
+        mSheet.getRange(i + 1, 2).setValue(fullName);
+        mSheet.getRange(i + 1, 5).setValue(email);
+        if (idType === 'Ghana Card' && idNumber) mSheet.getRange(i + 1, 12).setValue(idNumber);
+        break;
+      }
+    }
+    SpreadsheetApp.flush();
+
+    var changes = [];
+    if (oldName && oldName !== fullName) changes.push('name');
+    if (oldEmail && oldEmail.toLowerCase() !== email) changes.push('email');
+    _logMemberAction(verifiedId, fullName, 'Profile Updated', changes.length ? 'Changed: ' + changes.join(', ') : 'Details saved');
+
+    return { success: true, name: fullName, email: email };
+  } catch (err) {
+    return { success: false, error: err.message };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+// Member changes their own profile picture. The browser shrinks the photo first
+// (about 400px square JPEG), so the upload stays small even on slow connections.
+function updateMemberPhoto(sessionToken, memberId, base64, mime) {
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+    if (!base64 || ['image/jpeg', 'image/png', 'image/webp'].indexOf(mime) < 0) {
+      return { success: false, error: 'Please choose a JPG or PNG photo.' };
+    }
+    if (String(base64).length > 1500000) return { success: false, error: 'That photo is too large. Try a smaller one.' };
+
+    // Same folder the admin dashboard uses: <root>/Member Photos, file "<memberId>_photo".
+    var props = PropertiesService.getScriptProperties();
+    var rootId = props.getProperty('DOCS_FOLDER_ID') || props.getProperty('ROOT_FOLDER_ID');
+    if (!rootId) return { success: false, error: 'Photo storage is not set up yet. Please contact the admin.' };
+    var root = DriveApp.getFolderById(rootId);
+    var it = root.getFoldersByName('Member Photos');
+    var folder = it.hasNext() ? it.next() : root.createFolder('Member Photos');
+
+    var old = folder.getFilesByName(verifiedId + '_photo');
+    while (old.hasNext()) old.next().setTrashed(true);
+
+    var blob = Utilities.newBlob(Utilities.base64Decode(base64), mime, verifiedId + '_photo');
+    var file = folder.createFile(blob);
+    file.setName(verifiedId + '_photo');
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    var url = 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w300';
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var mSheet = ss.getSheetByName('MEMBERS');
+    var m = mSheet.getDataRange().getValues();
+    var name = '';
+    for (var i = 1; i < m.length; i++) {
+      if (String(m[i][0]).trim() === verifiedId) { name = m[i][1]; mSheet.getRange(i + 1, 11).setValue(url); break; }
+    }
+    _logMemberAction(verifiedId, name, 'Profile Photo Updated', '');
+    return { success: true, photoUrl: url };
   } catch (err) {
     return { success: false, error: err.message };
   }
@@ -655,6 +907,19 @@ function getMemberLoanData(sessionToken, memberId) {
       }
       return Math.round(total * 100) / 100;
     }
+    // Unpaid one-time "Loan Default" penalty per loan (matched by its notes
+    // text, same convention as the admin overdue job) so the Loans tab can show
+    // one honest "total you owe" figure.
+    var penSheetL = ss.getSheetByName('PENALTIES');
+    var penDataL  = penSheetL ? penSheetL.getDataRange().getValues() : [];
+    function unpaidPenaltyFor(loanId) {
+      var t = 0;
+      for (var p = 1; p < penDataL.length; p++) {
+        if (penDataL[p][4] === 'Loan Default' && penDataL[p][6] === 'Unpaid' &&
+            String(penDataL[p][7]) === ('Auto-applied: Loan ' + loanId + ' overdue')) t += parseFloat(penDataL[p][5]) || 0;
+      }
+      return Math.round(t * 100) / 100;
+    }
     var loans      = [];
     for (var i = 1; i < loanData.length; i++) {
       var row = loanData[i];
@@ -673,7 +938,8 @@ function getMemberLoanData(sessionToken, memberId) {
         status:        row[11],
         repaymentMethod: row[17] || 'One-Time',
         tenureMonths:  row[18] ? parseInt(row[18], 10) : 0,
-        defaultInterest: defaultInterestFor(row[0])
+        defaultInterest: defaultInterestFor(row[0]),
+        defaultPenalty:  unpaidPenaltyFor(row[0])
       });
     }
     var repayments = [];
@@ -1093,6 +1359,71 @@ function generateMemberStatement(sessionToken, memberId, fromDate, toDate) {
 }
 
 
+// ── Payment receipts (PDF) ───────────────────────────────────────────────────
+// kind: 'contribution' | 'repayment'. Looks the record up server-side by id and
+// checks it belongs to the signed-in member, so a receipt can't be pulled for
+// someone else's payment by guessing an id. Voided records get no receipt.
+function _rcEsc(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function generateMemberReceipt(sessionToken, memberId, kind, recordId) {
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    var memberName = memberId;
+    var mData = ss.getSheetByName('MEMBERS').getDataRange().getValues();
+    for (var m = 1; m < mData.length; m++) {
+      if (String(mData[m][0]).trim() === memberId) { memberName = mData[m][1]; break; }
+    }
+
+    var rows = [], title = 'Payment Receipt', receiptNo = String(recordId);
+    if (kind === 'contribution') {
+      var cData = ss.getSheetByName('CONTRIBUTIONS').getDataRange().getValues();
+      var found = null;
+      for (var i = 1; i < cData.length; i++) {
+        if (String(cData[i][0]) === String(recordId) && String(cData[i][2]).trim() === memberId) { found = cData[i]; break; }
+      }
+      if (!found) return { success: false, error: 'Receipt not found.' };
+      if (found[8] === true || found[8] === 'TRUE') return { success: false, error: 'This payment was voided, so no receipt is available.' };
+      title = 'Savings Contribution Receipt';
+      rows = [['Receipt no.', found[0]], ['Date', _formatDate(found[1])], ['Member', memberName + ' (' + memberId + ')'],
+              ['Payment method', found[5] || '—'], ['Amount received', 'GHS ' + (parseFloat(found[4]) || 0).toFixed(2)]];
+      if (found[6]) rows.push(['Notes', found[6]]);
+    } else if (kind === 'repayment') {
+      var rData = ss.getSheetByName('REPAYMENTS').getDataRange().getValues();
+      var rf = null;
+      for (var j = 1; j < rData.length; j++) {
+        if (String(rData[j][0]) === String(recordId) && String(rData[j][3]).trim() === memberId) { rf = rData[j]; break; }
+      }
+      if (!rf) return { success: false, error: 'Receipt not found.' };
+      if (rf[8] === true || rf[8] === 'TRUE') return { success: false, error: 'This payment was voided, so no receipt is available.' };
+      title = 'Loan Repayment Receipt';
+      rows = [['Receipt no.', rf[0]], ['Date', _formatDate(rf[1])], ['Member', memberName + ' (' + memberId + ')'],
+              ['Loan', rf[2]], ['Payment method', rf[6] || '—'], ['Amount received', 'GHS ' + (parseFloat(rf[5]) || 0).toFixed(2)]];
+      if (rf[7]) rows.push(['Notes', rf[7]]);
+    } else {
+      return { success: false, error: 'Unknown receipt type.' };
+    }
+
+    var body = rows.map(function(r) {
+      return '<tr><td style="padding:10px 0;color:#6b7280;width:38%;border-bottom:1px solid #eee;">' + _rcEsc(r[0]) +
+        '</td><td style="padding:10px 0;font-weight:600;border-bottom:1px solid #eee;">' + _rcEsc(r[1]) + '</td></tr>';
+    }).join('');
+    var html = '<html><body style="font-family:Arial,Helvetica,sans-serif;color:#111;padding:36px;">' +
+      '<div style="font-size:22px;font-weight:700;color:#1a7f4b;">StackUp Nest</div>' +
+      '<div style="font-size:15px;margin:6px 0 24px;color:#374151;">' + _rcEsc(title) + '</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:14px;">' + body + '</table>' +
+      '<div style="margin-top:28px;font-size:12px;color:#6b7280;">Generated ' + _rcEsc(_formatDate(new Date())) +
+      '. This receipt was produced from the StackUp Nest records and needs no signature.</div></body></html>';
+    var pdf = Utilities.newBlob(html, 'text/html', 'receipt.html').getAs('application/pdf');
+    return { success: true, base64: Utilities.base64Encode(pdf.getBytes()), filename: 'StackUp_Nest_Receipt_' + receiptNo + '.pdf' };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
 // ── Shared utilities ─────────────────────────────────────────────────────────
 // _formatDate, _getSetting, _autoGenerateId are declared in EmailService.gs.
 
@@ -1138,61 +1469,6 @@ function getAdminUrl() {
     }
     return { url: '' };
   } catch (err) { return { url: '' }; }
-}
-
-// ── Contribution month status ────────────────────────────────────────────
-// A contribution counts toward whichever calendar month it's made in — no
-// rolling window. "Closes" simply means the end of the current month.
-// Returns only aggregate counts (never other members' identities) so it's
-// safe for any authenticated member to see.
-function getCycleStatus(sessionToken, memberId) {
-  try {
-    var verifiedId = _verifyMemberSession(sessionToken);
-    if (!verifiedId) return { success: false, sessionExpired: true };
-    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
-
-    var now = new Date(); now.setHours(0, 0, 0, 0);
-    var monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    var monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0); // last day of this month
-
-    var monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-    var cycleLabel    = monthNames[now.getMonth()];
-    var closesInDays  = Math.max(0, Math.round((monthEnd - now) / 86400000));
-
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var membersData = ss.getSheetByName('MEMBERS').getDataRange().getValues();
-    var activeMemberIds = {};
-    for (var i = 1; i < membersData.length; i++) {
-      if (membersData[i][8] === 'Active') activeMemberIds[String(membersData[i][0]).trim()] = true;
-    }
-    var totalActive = Object.keys(activeMemberIds).length;
-
-    var paidThisMonth = {};
-    var memberHasPaid = false;
-    var contribData = ss.getSheetByName('CONTRIBUTIONS').getDataRange().getValues();
-    for (var k = 1; k < contribData.length; k++) {
-      var row = contribData[k];
-      if (row[8] === true || row[8] === 'TRUE') continue; // voided
-      var cid = String(row[2]).trim();
-      if (!activeMemberIds[cid]) continue;
-      var d = new Date(row[1]); d.setHours(0, 0, 0, 0);
-      if (d >= monthStart && d <= monthEnd) {
-        paidThisMonth[cid] = true;
-        if (cid === verifiedId) memberHasPaid = true;
-      }
-    }
-
-    return {
-      success:        true,
-      cycleLabel:     cycleLabel,
-      closesInDays:   closesInDays,
-      totalActive:    totalActive,
-      paidCount:      Object.keys(paidThisMonth).length,
-      memberHasPaid:  memberHasPaid
-    };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
 }
 
 function getNotificationCounts(sessionToken, memberId) {
@@ -1253,13 +1529,9 @@ function getNotificationCounts(sessionToken, memberId) {
   }
 }
 // ── Projected Earnings ───────────────────────────────────────────────────────
-// Members earn a fixed rate on their savings, credited gradually rather
-// than all at once — like bank interest. Each non-voided contribution
-// accrues daily, straight-line, from its own date, and caps at that
-// contribution's own full per-period return once one period's worth of
-// days has passed (it does not keep compounding beyond that). New
-// contributions join the calculation automatically from the date
-// they're recorded.
+// Members share half of the pool's total revenue in proportion to their
+// savings. See "Earnings model" below for the exact rules. Every new deposit,
+// repaid loan or paid penalty is picked up automatically.
 //
 // Visibility (ON/OFF/AUTO) is an Admin Dashboard setting — see
 // _projectedEarningsVisibleNow() in AdminPortal.gs for the mirrored
@@ -1293,141 +1565,69 @@ function _peVisibleNow(ss) {
 }
 
 // ── Earnings model ───────────────────────────────────────────────────────
-// Annual cycle, not quarterly: money held before the freeze cutoff (default
-// November 1) earns the full rate by year-end; the freeze itself covers the
-// cutoff through 31 Dec (no loans are issued Nov/Dec, so there's no interest
-// income funding further growth then); a new cycle opens 1 Jan, at which
-// point everything held so far — principal AND all prior years' earned
-// interest — starts earning again for the new year (so it compounds
-// annually, not within-year). Money contributed after the cutoff just
-// waits, uncredited, until the next cycle opens.
-//
-// Only the month/day of "Projected Earnings Stop Date" is used — the year
-// is ignored, so this recurs every year without needing an update. Blank
-// setting = no freeze; compounds continuously all year with no dead zone.
-// Duplicated in AdminPortal.gs for the liability report — keep in sync.
-function _peFreezeMonthDay(ss) {
-  var raw = _peGetSetting(ss, 'Projected Earnings Stop Date');
-  if (!raw) return null;
-  var d = raw instanceof Date ? raw : new Date(raw);
-  if (isNaN(d.getTime())) return null;
-  return { month: d.getMonth(), day: d.getDate() };
-}
-function _peYearWindow(year, freeze) {
-  var start = new Date(year, 0, 1);
-  var end = freeze ? new Date(year, freeze.month, freeze.day - 1) : new Date(year, 11, 31);
-  end.setHours(0, 0, 0, 0);
-  return { start: start, end: end };
-}
+// Revenue sharing by savings (ratio and proportion):
+//   1. Total revenue = interest on fully repaid loans + penalties paid. This is
+//      the same "Total Revenue" figure the Admin Dashboard shows.
+//   2. Revenue is split into two equal parts. One half is kept for other
+//      purposes; the other half is the pool shared among members.
+//   3. A member's earnings = (their savings / total savings of all members)
+//      x the shared half.
+// Savings = every non-voided contribution on record. Nothing else (time held,
+// rates, compounding, freeze dates) affects the figure any more.
+// A duplicate of this model lives in AdminPortal.gs (_peModelAdmin) for the
+// liability report and cashout - the two projects share no library, keep them in sync.
+var PE_SHARE_OF_REVENUE = 0.5;
 
-// Runs the annual compounding + freeze model up to `asOf`. `contribs` must
-// be this member's non-voided contributions, sorted ascending by date.
-// Used both for the live figures and for historical trend points (called
-// with a past `asOf`).
-function _peComputeAsOf(contribs, rate, freeze, asOf) {
-  var totalContributions = 0;
-  for (var k = 0; k < contribs.length; k++) totalContributions += contribs[k].amount;
-  if (!contribs.length) return { totalContributions: 0, includedContributions: 0, principal: 0, yearTarget: 0, pctThisYear: 0, frozen: false };
-
-  var firstYear   = contribs[0].date.getFullYear();
-  var currentYear = asOf.getFullYear();
-  var principal = 0, idx = 0, includedContributions = 0;
-  var yearTarget = 0, pctThisYear = 0, frozen = false;
-
-  for (var year = firstYear; year <= currentYear; year++) {
-    var win = _peYearWindow(year, freeze);
-    while (idx < contribs.length && contribs[idx].date <= win.end) {
-      principal += contribs[idx].amount;
-      includedContributions += contribs[idx].amount;
-      idx++;
-    }
-    if (year < currentYear) {
-      principal += principal * rate; // year completed — compounds in full
-    } else if (asOf <= win.end) {
-      var span = win.end - win.start;
-      var frac = span > 0 ? Math.max(0, Math.min(1, (asOf - win.start) / span)) : 1;
-      yearTarget = principal * rate;
-      principal += yearTarget * frac;
-      pctThisYear = Math.round(frac * 1000) / 10;
-      frozen = false;
-    } else {
-      yearTarget = principal * rate;
-      principal += yearTarget; // full year earned and locked in, compounds in at next 1 Jan
-      pctThisYear = 100;
-      frozen = true;
-    }
+function _peRevenue(ss) {
+  var interest = 0, penalties = 0;
+  var loanSheet = ss.getSheetByName('LOANS');
+  var loans = loanSheet ? loanSheet.getDataRange().getValues() : [];
+  for (var i = 1; i < loans.length; i++) {
+    if (loans[i][11] === 'Paid') interest += parseFloat(loans[i][6]) || 0;   // col G interest, col L status
   }
-  // includedContributions (not totalContributions) is the right baseline for
-  // accruedEarnings = principal - includedContributions: a contribution made
-  // during the freeze window is real money the member has saved (so it
-  // belongs in totalContributions for display) but hasn't been folded into
-  // the compounding principal yet, so subtracting the full total here would
-  // make "earnings" go negative even though nothing was ever lost.
-  return { totalContributions: totalContributions, includedContributions: includedContributions, principal: principal, yearTarget: yearTarget, pctThisYear: pctThisYear, frozen: frozen };
+  var penSheet = ss.getSheetByName('PENALTIES');
+  var pens = penSheet ? penSheet.getDataRange().getValues() : [];
+  for (var p = 1; p < pens.length; p++) {
+    if (pens[p][6] === 'Paid') penalties += parseFloat(pens[p][5]) || 0;     // col F amount, col G status
+  }
+  return interest + penalties;
 }
 
-function _peContributionsForMember(ss, memberId) {
-  var contribSheet = ss.getSheetByName('CONTRIBUTIONS');
-  var contribData  = contribSheet ? contribSheet.getDataRange().getValues() : [];
-  var contribs = [];
-  for (var i = 1; i < contribData.length; i++) {
-    var row = contribData[i];
-    if (String(row[2]).trim() !== memberId) continue;
+function _peSavingsByMember(ss) {
+  var sheet = ss.getSheetByName('CONTRIBUTIONS');
+  var data = sheet ? sheet.getDataRange().getValues() : [];
+  var byMember = {}, total = 0;
+  for (var i = 1; i < data.length; i++) {
+    var row = data[i];
     if (row[8] === true || row[8] === 'TRUE') continue; // voided
     var amount = parseFloat(row[4]) || 0;
-    if (amount <= 0) continue;
-    var d = new Date(row[1]); d.setHours(0, 0, 0, 0);
-    contribs.push({ date: d, amount: amount });
+    var mid = String(row[2]).trim();
+    if (amount <= 0 || !mid) continue;
+    byMember[mid] = (byMember[mid] || 0) + amount;
+    total += amount;
   }
-  contribs.sort(function(a, b) { return a.date - b.date; });
-  return contribs;
-}
-
-function _peRate(ss) {
-  var rate = parseFloat(_peGetSetting(ss, 'Projected Earnings Rate %'));
-  if (isNaN(rate)) rate = 10;
-  return rate / 100;
+  return { byMember: byMember, total: total };
 }
 
 function _peAccruedForMember(ss, memberId) {
-  var rate      = _peRate(ss);
-  var freeze    = _peFreezeMonthDay(ss);
-  var contribs  = _peContributionsForMember(ss, memberId);
-  var today     = new Date(); today.setHours(0, 0, 0, 0);
-  var r = _peComputeAsOf(contribs, rate, freeze, today);
+  var revenue = _peRevenue(ss);
+  var sharedPool = revenue * PE_SHARE_OF_REVENUE;
+  var savings = _peSavingsByMember(ss);
+  var mine = savings.byMember[memberId] || 0;
+  var sharePct = savings.total > 0 ? mine / savings.total * 100 : 0;
   return {
-    totalContributions: Math.round(r.totalContributions * 100) / 100,
-    yearTarget:      Math.round(r.yearTarget * 100) / 100,
-    accruedEarnings: Math.round((r.principal - r.includedContributions) * 100) / 100,
-    pctThisYear:     r.pctThisYear,
-    rate:   rate * 100,
-    frozen: r.frozen
+    totalContributions: Math.round(mine * 100) / 100,
+    accruedEarnings:    Math.round(sharedPool * (savings.total > 0 ? mine / savings.total : 0) * 100) / 100,
+    sharePct:           Math.round(sharePct * 10) / 10,
+    sharedPool:         Math.round(sharedPool * 100) / 100,
+    totalRevenue:       Math.round(revenue * 100) / 100,
+    totalSavings:       Math.round(savings.total * 100) / 100
   };
 }
 
-// Accrued earnings at the end of each of the last N months, for a simple
-// trend line on the member's Projected Earnings tab. Skips months before
-// the member's first contribution.
-function _peHistoryForMember(ss, memberId, months) {
-  var rate     = _peRate(ss);
-  var freeze   = _peFreezeMonthDay(ss);
-  var contribs = _peContributionsForMember(ss, memberId);
-  if (!contribs.length) return [];
-
-  var out = [];
-  var now = new Date(); now.setHours(0, 0, 0, 0);
-  for (var m = months - 1; m >= 0; m--) {
-    var asOf = new Date(now.getFullYear(), now.getMonth() - m + 1, 0); // last day of that month
-    if (asOf < contribs[0].date) continue;
-    if (asOf > now) asOf = now;
-    var r = _peComputeAsOf(contribs, rate, freeze, asOf);
-    out.push({
-      label:           Utilities.formatDate(asOf, Session.getScriptTimeZone(), 'MMM yyyy'),
-      accruedEarnings: Math.round((r.principal - r.includedContributions) * 100) / 100
-    });
-  }
-  return out;
-}
+// The old month-by-month trend came from the time-weighted model. Revenue has no
+// per-day history under the sharing model, so there is no trend to draw.
+function _peHistoryForMember(ss, memberId, months) { return []; }
 
 function getProjectedEarnings(sessionToken, memberId) {
   try {
@@ -1451,25 +1651,9 @@ function getProjectedEarnings(sessionToken, memberId) {
       success: true,
       visible: true,
       totalContributions: figures.totalContributions,
-      yearTarget:          figures.yearTarget,
       accruedEarnings:     figures.accruedEarnings,
-      pctThisYear:         figures.pctThisYear,
-      rate:                figures.rate,
-      frozen:              figures.frozen
+      sharePct:            figures.sharePct
     };
-  } catch (err) {
-    return { success: false, error: err.message };
-  }
-}
-
-function getProjectedEarningsHistory(sessionToken, memberId) {
-  try {
-    var verifiedId = _verifyMemberSession(sessionToken);
-    if (!verifiedId) return { success: false, sessionExpired: true };
-    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    if (!_peVisibleNow(ss)) return { success: true, visible: false, history: [] };
-    return { success: true, visible: true, history: _peHistoryForMember(ss, verifiedId, 12) };
   } catch (err) {
     return { success: false, error: err.message };
   }
@@ -1727,5 +1911,168 @@ function markNotificationsSeen(sessionToken, memberId, ids) {
     clean.forEach(function(id) { if (seen.indexOf(id) === -1) seen.push(id); });
     PropertiesService.getScriptProperties().setProperty(_notifSeenKey(verifiedId), JSON.stringify(seen.slice(-80)));
     return { success: true };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// Round 3: loan limit + calculator, attendance, dividends, annual report.
+// All of these only read; nothing here changes anyone's records.
+// ══════════════════════════════════════════════════════════════════════════
+function _r3Sheet(name) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  return sh ? sh.getDataRange().getValues() : [[]];
+}
+function _r3Auth(sessionToken, memberId) {
+  var verifiedId = _verifyMemberSession(sessionToken);
+  if (!verifiedId) return { err: { success: false, sessionExpired: true } };
+  if (verifiedId !== String(memberId).trim()) return { err: { success: false, error: 'Not authorized.' } };
+  return { id: verifiedId };
+}
+function _r3Round(x) { return Math.round((Number(x) || 0) * 100) / 100; }
+
+// How much this member can borrow right now, using the same rule the admin
+// side enforces when a loan is issued (total repayable <= Loan Limit % of savings).
+function getLoanLimit(sessionToken, memberId) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    var rawPct = parseFloat(_getSetting('Loan Limit %'));
+    var limitPct = isNaN(rawPct) ? 80 : rawPct;
+    var rateRaw = parseFloat(_getSetting('Interest Rate Default %'));
+    var rate = isNaN(rateRaw) ? 10 : rateRaw;
+    var savings = 0;
+    _r3Sheet('MEMBERS').forEach(function(r, i) { if (i && String(r[0]).trim() === a.id) savings = parseFloat(r[6]) || 0; });
+    var limit = _r3Round(savings * limitPct / 100);
+    var activeBal = 0, hasActive = false, activeId = '';
+    _r3Sheet('LOANS').forEach(function(r, i) {
+      if (!i || String(r[2]).trim() !== a.id) return;
+      var st = String(r[11] || '');
+      if (st === 'Active' || st === 'Partial' || st === 'Overdue') { hasActive = true; activeBal += parseFloat(r[9]) || 0; activeId = r[0]; }
+    });
+    var pending = false;
+    _r3Sheet('LOAN APPLICATIONS').forEach(function(r, i) { if (i && String(r[2]).trim() === a.id && r[7] === 'Pending') pending = true; });
+    var c = _loanCycleConstraints();
+    return { success: true, savings: _r3Round(savings), limitPct: limitPct, limit: limit, interestRate: rate,
+      maxOneTimePrincipal: _r3Round(limit / (1 + rate / 100)), hasActiveLoan: hasActive, activeLoanId: activeId,
+      activeBalance: _r3Round(activeBal), hasPending: pending, blocked: c.blocked, oneTimeOnly: c.oneTimeOnly, maxTenure: c.maxTenure };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+// The walkthrough is shown once per member. The flag lives on the server so a
+// new phone or cleared browser doesn't bring it back.
+function claimTour(sessionToken, memberId) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    var props = PropertiesService.getScriptProperties(), key = 'TOUR_' + a.id;
+    if (props.getProperty(key)) return { success: true, show: false };
+    props.setProperty(key, '1');
+    return { success: true, show: true };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function getMemberAttendance(sessionToken, memberId) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    var meets = {};
+    _r3Sheet('MEETINGS').forEach(function(r, i) { if (i && r[0]) meets[r[0]] = r; });
+    var items = [], present = 0, counted = 0;
+    _r3Sheet('ATTENDANCE').forEach(function(r, i) {
+      if (!i || String(r[1]).trim() !== a.id) return;
+      var m = meets[r[0]]; if (!m) return;
+      var d = new Date(m[1]);
+      items.push({ meetingId: r[0], title: m[2] || 'Meeting', date: _formatDate(m[1]), ts: isNaN(d.getTime()) ? 0 : d.getTime(), status: r[3] });
+      if (r[3] !== 'Excused') { counted++; if (r[3] === 'Present' || r[3] === 'Late') present++; }
+    });
+    items.sort(function(x, y) { return y.ts - x.ts; });
+    return { success: true, items: items.slice(0, 40), attended: present, counted: counted, rate: counted ? Math.round(present / counted * 100) : null };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function getMemberDividends(sessionToken, memberId) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    var items = [], total = 0, byYear = {};
+    _r3Sheet('DIVIDENDS').forEach(function(r, i) {
+      if (!i || String(r[2]).trim() !== a.id || r[9] === true || r[9] === 'TRUE') return;
+      var amt = parseFloat(r[4]) || 0, d = new Date(r[1]);
+      items.push({ dividendId: r[0], date: _formatDate(r[1]), ts: isNaN(d.getTime()) ? 0 : d.getTime(), amount: _r3Round(amt), year: r[5], method: r[6] });
+      total += amt; byYear[r[5]] = (byYear[r[5]] || 0) + amt;
+    });
+    items.sort(function(x, y) { return y.ts - x.ts; });
+    return { success: true, items: items, total: _r3Round(total), byYear: byYear };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function _annualReportData(memberId, year) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var inYear = function(v) { var d = new Date(v); return !isNaN(d.getTime()) && d.getFullYear() === year; };
+  var months = []; for (var m = 0; m < 12; m++) months.push(0);
+  var saved = 0, nContrib = 0;
+  _r3Sheet('CONTRIBUTIONS').forEach(function(r, i) {
+    if (!i || String(r[2]).trim() !== memberId || r[8] === true || r[8] === 'TRUE' || !inYear(r[1])) return;
+    var amt = parseFloat(r[4]) || 0; saved += amt; nContrib++; months[new Date(r[1]).getMonth()] += amt;
+  });
+  var loansN = 0, loansSum = 0;
+  _r3Sheet('LOANS').forEach(function(r, i) { if (i && String(r[2]).trim() === memberId && r[11] !== 'Voided' && inYear(r[1])) { loansN++; loansSum += parseFloat(r[4]) || 0; } });
+  var repaid = 0;
+  _r3Sheet('REPAYMENTS').forEach(function(r, i) { if (i && String(r[3]).trim() === memberId && r[8] !== true && r[8] !== 'TRUE' && inYear(r[1])) repaid += parseFloat(r[5]) || 0; });
+  _r3Sheet('MONTHLY_SPLIT_PAYMENTS').forEach(function(r, i) { if (i && String(r[2]).trim() === memberId && r[11] === 'Paid' && inYear(r[12])) repaid += parseFloat(r[9]) || 0; });
+  var penN = 0, penSum = 0;
+  _r3Sheet('PENALTIES').forEach(function(r, i) { if (i && String(r[2]).trim() === memberId && r[6] !== 'Voided' && r[6] !== 'Waived' && inYear(r[1])) { penN++; penSum += parseFloat(r[5]) || 0; } });
+  var div = 0;
+  _r3Sheet('DIVIDENDS').forEach(function(r, i) { if (i && String(r[2]).trim() === memberId && r[9] !== true && r[9] !== 'TRUE' && parseInt(r[5], 10) === year) div += parseFloat(r[4]) || 0; });
+  var meets = {}; _r3Sheet('MEETINGS').forEach(function(r, i) { if (i && r[0] && inYear(r[1])) meets[r[0]] = true; });
+  var present = 0, counted = 0;
+  _r3Sheet('ATTENDANCE').forEach(function(r, i) {
+    if (!i || String(r[1]).trim() !== memberId || !meets[r[0]] || r[3] === 'Excused') return;
+    counted++; if (r[3] === 'Present' || r[3] === 'Late') present++;
+  });
+  var name = memberId, since = '', total = 0;
+  _r3Sheet('MEMBERS').forEach(function(r, i) { if (i && String(r[0]).trim() === memberId) { name = r[1]; since = _formatDate(r[5]); total = parseFloat(r[6]) || 0; } });
+  var earned = null;
+  try { if (_peVisibleNow(ss)) earned = _peAccruedForMember(ss, memberId).accruedEarnings; } catch (e) {}
+  var best = 0; for (var k = 1; k < 12; k++) if (months[k] > months[best]) best = k;
+  var mn = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return { year: year, name: name, memberId: memberId, since: since, totalSavingsAllTime: _r3Round(total),
+    saved: _r3Round(saved), contributionCount: nContrib, months: months.map(_r3Round), bestMonth: saved > 0 ? mn[best] : '',
+    loans: { count: loansN, amount: _r3Round(loansSum), repaid: _r3Round(repaid) }, penalties: { count: penN, amount: _r3Round(penSum) },
+    dividends: _r3Round(div), earnings: earned, attendance: { attended: present, counted: counted, rate: counted ? Math.round(present / counted * 100) : null } };
+}
+
+function getAnnualReport(sessionToken, memberId, year) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    year = parseInt(year, 10) || new Date().getFullYear();
+    return { success: true, report: _annualReportData(a.id, year) };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function generateAnnualReportPdf(sessionToken, memberId, year) {
+  try {
+    var a = _r3Auth(sessionToken, memberId); if (a.err) return a.err;
+    year = parseInt(year, 10) || new Date().getFullYear();
+    var r = _annualReportData(a.id, year);
+    function g(n) { return 'GHS ' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    var rows = [
+      ['Saved in ' + year, g(r.saved) + ' across ' + r.contributionCount + ' payment(s)'],
+      ['Total savings to date', g(r.totalSavingsAllTime)],
+      ['Best month', r.bestMonth || '—'],
+      ['Loans taken', r.loans.count + ' loan(s), ' + g(r.loans.amount)],
+      ['Repaid this year', g(r.loans.repaid)],
+      ['Penalties', r.penalties.count + ' (' + g(r.penalties.amount) + ')'],
+      ['Dividends received', g(r.dividends)]
+    ];
+    if (r.earnings !== null) rows.push(['Projected earnings share', g(r.earnings)]);
+    if (r.attendance.rate !== null) rows.push(['Meeting attendance', r.attendance.attended + ' of ' + r.attendance.counted + ' (' + r.attendance.rate + '%)']);
+    var body = rows.map(function(x) {
+      return '<tr><td style="padding:10px 0;color:#6b7280;width:40%;border-bottom:1px solid #eee;">' + _rcEsc(x[0]) + '</td><td style="padding:10px 0;font-weight:600;border-bottom:1px solid #eee;">' + _rcEsc(x[1]) + '</td></tr>';
+    }).join('');
+    var html = '<html><body style="font-family:Arial,Helvetica,sans-serif;color:#111;padding:36px;">' +
+      '<div style="font-size:22px;font-weight:700;color:#1a7f4b;">StackUp Nest</div>' +
+      '<div style="font-size:15px;margin:6px 0 4px;color:#374151;">Your ' + year + ' in review</div>' +
+      '<div style="font-size:13px;margin-bottom:22px;color:#6b7280;">' + _rcEsc(r.name) + ' (' + _rcEsc(r.memberId) + ')' + (r.since ? ' · member since ' + _rcEsc(r.since) : '') + '</div>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:14px;">' + body + '</table>' +
+      '<div style="margin-top:26px;font-size:12px;color:#6b7280;">Generated ' + _rcEsc(_formatDate(new Date())) + ' from the StackUp Nest records.</div></body></html>';
+    var pdf = Utilities.newBlob(html, 'text/html', 'annual.html').getAs('application/pdf');
+    return { success: true, base64: Utilities.base64Encode(pdf.getBytes()), filename: 'StackUp_Nest_' + year + '_Review.pdf' };
   } catch (err) { return { success: false, error: err.message }; }
 }
