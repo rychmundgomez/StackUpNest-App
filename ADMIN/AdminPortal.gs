@@ -7,7 +7,7 @@
 var _SP = PropertiesService.getScriptProperties();
 var SPREADSHEET_ID    = _SP.getProperty('SPREADSHEET_ID')    || '';
 var MEMBER_PORTAL_URL = _SP.getProperty('MEMBER_PORTAL_URL') || '';
-var LOGO_URL          = 'https://res.cloudinary.com/bqr0kh0x/image/upload/v1792782080/779F2B9A-8258-4C32-91F3-257A320D40F2_my2kga.png';
+var LOGO_URL          = _SP.getProperty('LOGO_URL')          || '';
 
 var ROOT_FOLDER_ID = _SP.getProperty('ROOT_FOLDER_ID') || '';
 
