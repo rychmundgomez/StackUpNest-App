@@ -124,6 +124,20 @@ function submitMemberApplication(data) {
       return { success: false, error: 'Please enter a valid contribution amount.' };
     }
 
+    // ── Age check: applicants must be 18 or older ──
+    if (data.ageConfirmed === false || data.ageConfirmed === 'false') {
+      return { success: false, error: 'You must be 18 or older to apply.' };
+    }
+    if (dob) {
+      var _dobDate = new Date(dob);
+      if (isNaN(_dobDate.getTime())) return { success: false, error: 'Please enter a valid date of birth.' };
+      var _now = new Date();
+      var _age = _now.getFullYear() - _dobDate.getFullYear();
+      var _md  = _now.getMonth() - _dobDate.getMonth();
+      if (_md < 0 || (_md === 0 && _now.getDate() < _dobDate.getDate())) _age--;
+      if (_age < 18) return { success: false, error: 'You must be 18 or older to apply.' };
+    }
+
     var normalizedPhone = _normalizePhone(phone);
 
     // ── Duplicate check: already a member? ──
