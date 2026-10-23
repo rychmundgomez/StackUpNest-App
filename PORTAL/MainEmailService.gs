@@ -114,7 +114,7 @@ function _sendSms(toPhone, message, context, memberId, sentBy) {
 function _emailHeader() {
   return (
     '<div style="background:#ffffff;padding:26px 32px 22px;text-align:center;border-bottom:3px solid #16b877;">' +
-      '<img src="' + LOGO_URL + '" alt="StackUp Nest" width="220" style="height:auto;width:220px;max-width:80%;display:inline-block;border:0;" />' +
+      '<img src="' + LOGO_URL + '" alt="StackUp Nest" width="170" style="height:auto;width:170px;max-width:70%;display:inline-block;border:0;" />' +
     '</div>'
   );
 }
@@ -126,7 +126,7 @@ function _emailFooter() {
       '<p style="margin:0;font-size:12px;line-height:1.7;color:#666666;font-family:Arial,sans-serif;">' +
         'StackUp Nest &nbsp;|&nbsp; This is an automated message &nbsp;|&nbsp; ' +
         'You are receiving this because you are a StackUp Nest member. ' +
-        'Reply with "STOP" to stop receiving group announcements &nbsp;|&nbsp; ' +
+        'Reply "STOP" to stop receiving group announcements &nbsp;|&nbsp; ' +
         'Ameriya Junction, Accra, Ghana.' +
       '</p>' +
     '</div>'
