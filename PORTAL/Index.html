@@ -2701,7 +2701,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       <div class="tab-panel" id="panel-year">
         <div class="panel-header"><div><div class="panel-title">My Year</div></div></div>
         <div class="r3-seg" id="yr-seg"></div>
-        <div id="yr-body"><div class="empty-state"><div class="empty-icon"><span class="ms">hourglass_empty</span></div>Loading…</div></div>
+        <div id="yr-body"><div class="sk-stack"><span class="sk sk-line" style="width:44%;height:16px;"></span><span class="sk sk-card" style="height:108px;"></span><div class="sk-grid2"><span class="sk sk-card" style="height:84px;"></span><span class="sk sk-card" style="height:84px;"></span></div><div class="sk-panel"><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:56%"></span><span class="sk sk-line sm" style="width:34%"></span></div></div></div></div></div>
       </div>
 
       <div class="tab-panel" id="panel-settings">
@@ -4231,6 +4231,15 @@ function loadLoans() {
       // balance/due-date cards, so we don't show a hero with no progress
       // bar for loans that don't have installments.
       var oneTimeActive = activeLoans.filter(function(l){ return l.repaymentMethod !== 'Monthly Split'; });
+      window._loanRepaidBar = function(l, compact) {
+        var total = Number(l.totalRepayable) || 0, paid = Number(l.amountRepaid) || 0;
+        if (total <= 0) return '';
+        var pct = Math.max(0, Math.min(100, Math.round(paid / total * 100)));
+        return '<div class="lp-wrap' + (compact ? ' lp-compact' : '') + '">' +
+          '<div class="lp-label"><span>Repaid ' + _esc(_fmt(paid)) + ' of ' + _esc(_fmt(total)) + '</span><b>' + pct + '%</b></div>' +
+          (compact ? '' : '<div class="lp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>') +
+          '</div>';
+      };
       function _renderSimpleLoanHero(l) {
         var sc = (l.status||'active').toLowerCase().replace(' ','-');
         return '<div class="loan-hero-card" onclick="openLoanDetailById(\'' + _esc(l.loanId) + '\')" style="cursor:pointer;">' +
@@ -4238,6 +4247,7 @@ function loadLoans() {
             '<span class="loan-hero-title">Loan ' + _esc(l.loanId) + '</span>' +
             '<span class="badge badge-' + sc + '">' + _esc(l.status) + '</span>' +
           '</div>' +
+          _loanRepaidBar(l) +
           '<div class="loan-stat-grid">' +
             '<div class="loan-stat-box"><div class="loan-stat-box-label">Balance</div><div class="loan-stat-box-value">' + _fmt(l.balance) + '</div></div>' +
             '<div class="loan-stat-box"><div class="loan-stat-box-label">Due date</div><div class="loan-stat-box-value">' + _esc(l.dueDate) + '</div></div>' +
@@ -4349,6 +4359,7 @@ function loadRepaymentSchedule(hasOneTimeActive) {
             '<span class="loan-hero-progress-label">' + l.paymentsCompleted + ' of ' + l.numInstallments + ' installments paid</span>' +
           '</div>' +
           '<div class="loan-progress-track">' + segs.join('') + '</div>' +
+          (cached ? _loanRepaidBar(cached, true) : '') +
           '<div class="loan-stat-grid">' +
             '<div class="loan-stat-box"><div class="loan-stat-box-label">Balance</div><div class="loan-stat-box-value">' + _fmt(l.remainingBalance) + '</div></div>' +
             '<div class="loan-stat-box"><div class="loan-stat-box-label">Next due</div><div class="loan-stat-box-value">' + (l.nextDueDate ? _esc(l.nextDueDate) : '—') + '</div></div>' +
@@ -5149,7 +5160,7 @@ function _yrEmpty(icon, t) { return '<div class="empty-state" style="padding:22p
 function loadYear() {
   if (!currentSession) { _handleSessionExpired(); return; }
   var body = document.getElementById('yr-body'), yr = _yrYear;
-  body.innerHTML = _yrEmpty('hourglass_empty', 'Loading…');
+  body.innerHTML = '<div class="sk-stack"><span class="sk sk-line" style="width:44%;height:16px;"></span><span class="sk sk-card" style="height:108px;"></span><div class="sk-grid2"><span class="sk sk-card" style="height:84px;"></span><span class="sk sk-card" style="height:84px;"></span></div><div class="sk-panel"><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:56%"></span><span class="sk sk-line sm" style="width:34%"></span></div></div></div></div>';
   var id = currentMember.memberId, got = {};
   function done() {
     if (!got.rep || !got.div || !got.att) return;
@@ -5318,6 +5329,69 @@ handleLogin = function() { var p = document.getElementById('input-phone'); if (p
 var _origShow = showPortal;
 showPortal = function() { _origShow(); setTimeout(tourMaybe, 900); _paintMoney(); };
 window.addEventListener('load', bioInitLogin);
+</script>
+<style>
+  .lp-wrap{margin:2px 0 14px}
+  .lp-label{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--muted);margin-bottom:6px}
+  .lp-label b{color:var(--text);font-weight:700}
+  .lp-bar{height:7px;border-radius:999px;background:var(--glass-border-soft);overflow:hidden}
+  .lp-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--green-2),var(--green));transition:width .6s}
+  .lp-compact{margin:-6px 0 14px}
+  #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);width:38px;height:38px;margin-left:-19px;border-radius:50%;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--hairline,rgba(0,0,0,.1));box-shadow:0 6px 18px rgba(0,0,0,.22);display:grid;place-items:center;z-index:2500;opacity:0;transform:translateY(-60px);pointer-events:none}
+  #ptr.anim{transition:opacity .2s,transform .2s}
+  #ptr .ms{font-size:20px}
+  #ptr.spin .ms{animation:ptrSpin .8s linear infinite}
+  @keyframes ptrSpin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){#ptr.spin .ms{animation:none}}
+</style>
+<div id="ptr" aria-hidden="true"><span class="ms">refresh</span></div>
+<script>
+// Pull down at the top of any screen to reload its data.
+(function () {
+  var el = document.getElementById('ptr'); if (!el) return;
+  var ic = el.firstChild, y0 = 0, dy = 0, on = false, busy = false, TH = 70;
+  function blocked(t) {
+    if (busy || typeof currentSession === 'undefined' || !currentSession) return true;
+    if ((window.pageYOffset || document.documentElement.scrollTop) > 0) return true;
+    var sb = document.getElementById('sidebar'); if (sb && sb.classList.contains('open')) return true;
+    if (document.body.style.overflow === 'hidden') return true;
+    if (t && t.closest && t.closest('[id$="-backdrop"],input,textarea,select,[contenteditable]')) return true;
+    return false;
+  }
+  function reset() { el.classList.add('anim'); el.style.opacity = 0; el.style.transform = 'translateY(-60px)'; }
+  function reload() {
+    var p = document.querySelector('.tab-panel.active'); var n = p ? p.id.replace('panel-', '') : 'overview';
+    if (n === 'overview') loadOverview();
+    else if (n === 'profile') { refreshProfile(); loadPersonalDetails(); }
+    else if (n === 'loans') loadLoans();
+    else if (n === 'savings') { loadSavings(); loadNotificationCounts(); }
+    else if (n === 'penalties') loadPenalties();
+    else if (n === 'earnings') loadProjectedEarnings();
+    else if (n === 'notifications') loadNotifications();
+    else if (n === 'year') loadYear();
+    try { refreshNotifBadge(); } catch (e) {}
+  }
+  function go() {
+    busy = true; el.classList.add('anim', 'spin'); el.style.opacity = 1; el.style.transform = 'translateY(40px)';
+    try { reload(); } catch (e) {}
+    setTimeout(function () { el.classList.remove('spin'); reset(); busy = false; }, 900);
+  }
+  window.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1 || blocked(e.target)) return;
+    y0 = e.touches[0].clientY; dy = 0; on = true; el.classList.remove('anim');
+  }, { passive: true });
+  window.addEventListener('touchmove', function (e) {
+    if (!on) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || (window.pageYOffset || document.documentElement.scrollTop) > 0) { on = false; reset(); return; }
+    el.style.opacity = Math.min(1, dy / TH);
+    el.style.transform = 'translateY(' + (Math.min(dy * 0.5, 64) - 4) + 'px)';
+    ic.style.transform = 'rotate(' + (dy * 3) + 'deg)';
+  }, { passive: true });
+  function end() { if (!on) return; on = false; if (dy >= TH) go(); else reset(); }
+  window.addEventListener('touchend', end);
+  window.addEventListener('touchcancel', function () { on = false; reset(); });
+})();
 </script>
 <div class="ok-pop" id="ok-pop" aria-live="polite"><div class="ok-card"><svg class="ok-ring" viewBox="0 0 68 68"><circle cx="34" cy="34" r="28"></circle><path d="M22 35 L31 44 L47 26"></path></svg><div class="ok-txt" id="ok-txt"></div></div></div>
 </body>
