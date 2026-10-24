@@ -3512,6 +3512,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                   <p id="gs-period">Every recorded money in and out of the group, with the balance before and after each entry.</p>
                 </div>
                 <div class="gs-head-a">
+                  <button type="button" class="gs-act" id="btn-gs-xlsx" onclick="gsXLSX()" disabled><span class="material-symbols-rounded">table_view</span>Excel</button>
                   <button type="button" class="gs-act" id="btn-gs-csv" onclick="gsCSV()" disabled><span class="material-symbols-rounded">file_download</span>CSV</button>
                   <button type="button" class="gs-act" id="btn-gs-pdf" onclick="gsPDF()" disabled><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>
                 </div>
@@ -3591,7 +3592,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                     <option value="penalties">Penalties</option>
                     <option value="members">Members</option>
                     <option value="requests">Loan Requests</option>
-                    <option value="defaultinterest">Default Interest</option>
                     <option value="logs">Activity Log</option>
                   </select>
                 </div>
@@ -3611,7 +3611,11 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                     <input type="date" id="exp-to"/>
                   </div>
                 </div>
-                <button class="btn btn-blue btn-sm" id="btn-exp-run" onclick="runExport()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">file_download</span> Export CSV</button>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button class="btn btn-blue btn-sm" id="btn-exp-xlsx" onclick="runExport('xlsx')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">table_view</span> Excel</button>
+                  <button class="btn btn-blue btn-sm" id="btn-exp-pdf" onclick="runExport('pdf')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">picture_as_pdf</span> PDF</button>
+                  <button class="btn btn-blue btn-sm" id="btn-exp-csv" onclick="runExport('csv')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">file_download</span> CSV</button>
+                </div>
                 <div id="exp-msg" style="margin-top:10px;font-size:12.5px;"></div>
               </div>
             </div>
@@ -7432,7 +7436,7 @@ function gsTab(t){
 }
 function gsHeadSync(){
   var st=_gsP[_gsTab],r=st.res;
-  ['btn-gs-csv','btn-gs-pdf'].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=!r;});
+  ['btn-gs-xlsx','btn-gs-csv','btn-gs-pdf'].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=!r;});
   if(!r){setText('gs-period','Every recorded money in and out of the group, with the balance before and after each entry.');return;}
   var per=(!r.from&&!r.to)?'All time':((r.from?_gsDate(r.from):'the start')+' – '+(r.to?_gsDate(r.to):'today'));
   setText('gs-period',per+' · '+r.totalRows+' entr'+(r.totalRows===1?'y':'ies')+' · built '+(r.generatedAt||''));
@@ -7604,20 +7608,21 @@ function gsPopShow(btn){
   window.addEventListener('scroll',gsPopHide,true);
 })();
 // ── Downloads (act on whichever view is open) ──
-function gsCSV(){
+function gsXLSX(){gsCSV('xlsx');}
+function gsCSV(fmt){
   var st=_gsP[_gsTab],r=st.res;if(!r){toast('Nothing to export yet.','info');return;}
-  var tag='StackUpNest_'+(_gsTab==='b'?'Breakdown_':'Statement_')+(r.from||'start')+'_to_'+(r.to||'today')+'.csv';
+  var tag='StackUpNest_'+(_gsTab==='b'?'Breakdown_':'Statement_')+(r.from||'start')+'_to_'+(r.to||'today');
   if(_gsTab==='b'){
     var rows=r.categories.filter(function(c){return c.count;}).map(function(c){return [c.label,c.dir==='in'?'Money in':'Money out',c.count,c.members,c.amount.toFixed(2)];});
     rows.push(['Opening balance','','','',r.opening.toFixed(2)],['Total money in','','','',r.totalIn.toFixed(2)],['Total money out','','','',r.totalOut.toFixed(2)],['Closing balance','','','',r.closing.toFixed(2)]);
-    downloadCSV(tag,['Type','Direction','Paid entries','Members','Amount (GHS)'],rows);return;
+    _dlTable(fmt||'csv',tag,['Type','Direction','Paid entries','Members','Amount (GHS)'],rows,'General Statement - Breakdown');return;
   }
   if(!st.filtered.length){toast('Nothing to export for this view.','info');return;}
   var hdr=['Date','Type','Reference','Member ID','Member','Details','Method','Direction','In (GHS)','Out (GHS)','Balance before (GHS)','Balance after (GHS)','Principal part (GHS)','Interest part (GHS)','Status','Counted in balance'];
-  downloadCSV(tag,hdr,st.filtered.map(function(x){
+  _dlTable(fmt||'csv',tag,hdr,st.filtered.map(function(x){
     var inn=_GS_DIR[x.kind]==='in';
     return [x.date,_GS_LABEL[x.kind],x.id,x.mid,x.name,x.desc,x.method,inn?'In':'Out',inn?x.amt.toFixed(2):'',inn?'':x.amt.toFixed(2),x.cash?x.before.toFixed(2):'',x.cash?x.after.toFixed(2):'',x.cash&&x.kind==='repayment'?x.prin.toFixed(2):'',x.cash&&x.kind==='repayment'?x.intr.toFixed(2):'',x.status,x.cash?'Yes':'No'];
-  }));
+  }),'General Statement - Entries');
 }
 function gsPDF(){
   var st=_gsP[_gsTab],r=st.res;if(!r)return;
@@ -7787,6 +7792,123 @@ function downloadCSV(filename,headers,rows){
   setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},150);
   toast('Exported '+rows.length+' row'+(rows.length===1?'':'s')+' \u2192 '+filename,'success');
 }
+
+// ── Excel (.xlsx) and PDF table downloads (no extra libraries for Excel) ──
+var _crcT=null;
+function _crc32(u8){
+  if(!_crcT){_crcT=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);_crcT[n]=c>>>0;}}
+  var c2=0xFFFFFFFF;for(var i=0;i<u8.length;i++)c2=_crcT[(c2^u8[i])&0xFF]^(c2>>>8);
+  return (c2^0xFFFFFFFF)>>>0;
+}
+function _zipStore(files){
+  var enc=new TextEncoder(),parts=[],cen=[],off=0;
+  function u16(v){return [v&255,(v>>>8)&255];}
+  function u32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];}
+  files.forEach(function(f){
+    var name=enc.encode(f.name),data=enc.encode(f.text),crc=_crc32(data);
+    var lh=[0x50,0x4b,3,4].concat(u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0));
+    parts.push(new Uint8Array(lh),name,data);
+    cen.push(new Uint8Array([0x50,0x4b,1,2].concat(u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off))),name);
+    off+=lh.length+name.length+data.length;
+  });
+  var cenSize=0;cen.forEach(function(c){cenSize+=c.length;});
+  var end=new Uint8Array([0x50,0x4b,5,6].concat(u16(0),u16(0),u16(files.length),u16(files.length),u32(cenSize),u32(off),u16(0)));
+  var all=parts.concat(cen,[end]),len=0;all.forEach(function(a){len+=a.length;});
+  var out=new Uint8Array(len),p=0;all.forEach(function(a){out.set(a,p);p+=a.length;});
+  return out;
+}
+function _xmlEsc(v){return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function _xlsxCol(n){var s='';n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
+function _xlsxNum(v){return (typeof v==='number')?isFinite(v):(typeof v==='string'&&/^-?(0|[1-9]\d{0,8})(\.\d+)?$/.test(v));}
+function _buildXLSX(headers,rows,sheetName){
+  var money=headers.map(function(h){return /GHS|amount|balance|principal|repayable|repaid|contributions/i.test(h)&&!/entries|members|count/i.test(h);});
+  var widths=headers.map(function(h){return String(h).length;});
+  rows.forEach(function(r){r.forEach(function(v,i){var l=String(v==null?'':v).length;if(l>widths[i])widths[i]=l;});});
+  var X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  var sh=X+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>';
+  widths.forEach(function(w,i){sh+='<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.min(Math.max(w+2,10),44)+'" customWidth="1"/>';});
+  sh+='</cols><sheetData><row r="1">';
+  headers.forEach(function(h,i){sh+='<c r="'+_xlsxCol(i)+'1" s="1" t="inlineStr"><is><t xml:space="preserve">'+_xmlEsc(h)+'</t></is></c>';});
+  sh+='</row>';
+  rows.forEach(function(r,ri){
+    var rn=ri+2;sh+='<row r="'+rn+'">';
+    r.forEach(function(v,i){
+      if(v==null||v==='')return;
+      var ref=_xlsxCol(i)+rn;
+      if(_xlsxNum(v)){sh+='<c r="'+ref+'"'+(money[i]?' s="2"':'')+'><v>'+Number(v)+'</v></c>';}
+      else{sh+='<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+_xmlEsc(v)+'</t></is></c>';}
+    });
+    sh+='</row>';
+  });
+  sh+='</sheetData><autoFilter ref="A1:'+_xlsxCol(headers.length-1)+(rows.length+1)+'"/></worksheet>';
+  var styles=X+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B6B4A"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var name=String(sheetName||'Export').replace(/[\[\]:*?\/\\]/g,' ').slice(0,31)||'Export';
+  return _zipStore([
+    {name:'[Content_Types].xml',text:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name:'_rels/.rels',text:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml',text:X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+_xmlEsc(name)+'" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+    {name:'xl/_rels/workbook.xml.rels',text:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:'xl/worksheets/sheet1.xml',text:sh},
+    {name:'xl/styles.xml',text:styles}
+  ]);
+}
+function _saveBlob(blob,filename){
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();
+  setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},150);
+}
+function downloadXLSX(filename,headers,rows,sheetName){
+  _saveBlob(new Blob([_buildXLSX(headers,rows,sheetName)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),filename);
+  toast('Exported '+rows.length+' row'+(rows.length===1?'':'s')+' → '+filename,'success');
+}
+function _pdfText(v){
+  return String(v==null?'':v).replace(/[–—]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,'...').replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ]/g,'?');
+}
+function downloadTablePDF(filename,title,subtitle,headers,rows){
+  if(!window.jspdf||!window.jspdf.jsPDF){toast('The PDF tool did not load. Refresh the page and try again, or use Excel.','error');return;}
+  var doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  var W=297,H=210,M=10,usable=W-2*M,fs=7.5,lh=3.4;
+  var hd=headers.map(_pdfText),body=rows.map(function(r){return r.map(_pdfText);});
+  var wt=hd.map(function(h){return Math.min(Math.max(h.length,6),14);});
+  body.slice(0,400).forEach(function(r){r.forEach(function(c,i){var l=Math.min(c.length,36);if(l>wt[i])wt[i]=l;});});
+  var tot=0;wt.forEach(function(w){tot+=w;});
+  var cw=wt.map(function(w){return w/tot*usable;});
+  function head(y){
+    doc.setFont('helvetica','bold');doc.setFontSize(fs);
+    var lines=hd.map(function(h,i){return doc.splitTextToSize(h,cw[i]-2);});
+    var n=1;lines.forEach(function(l){if(l.length>n)n=l.length;});
+    var h=n*lh+2.5;
+    doc.setFillColor(11,107,74);doc.rect(M,y,usable,h,'F');doc.setTextColor(255,255,255);
+    var x=M;lines.forEach(function(l,i){doc.text(l,x+1,y+3.6);x+=cw[i];});
+    doc.setFont('helvetica','normal');doc.setTextColor(30,30,30);
+    return h;
+  }
+  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(11,107,74);doc.text('StackUp Nest',M,14);
+  doc.setFontSize(11);doc.setTextColor(30,30,30);doc.text(_pdfText(title),M,20);
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(110,110,110);
+  doc.text(_pdfText(subtitle+' · '+rows.length+' row'+(rows.length===1?'':'s')+' · generated '+new Date().toLocaleString('en-GB')),M,25);
+  var y=29;y+=head(y);
+  doc.setFontSize(fs);
+  body.forEach(function(r,ri){
+    var cells=r.map(function(c,i){var l=doc.splitTextToSize(c,cw[i]-2);if(l.length>6){l=l.slice(0,6);l[5]=l[5].replace(/.{0,3}$/,'...');}return l;});
+    var n=1;cells.forEach(function(l){if(l.length>n)n=l.length;});
+    var h=n*lh+2;
+    if(y+h>H-12){doc.addPage();y=M;y+=head(y);doc.setFontSize(fs);}
+    if(ri%2){doc.setFillColor(244,246,245);doc.rect(M,y,usable,h,'F');}
+    var x=M;cells.forEach(function(l,i){doc.text(l,x+1,y+3.2);x+=cw[i];});
+    y+=h;
+  });
+  var pages=doc.getNumberOfPages();
+  for(var p=1;p<=pages;p++){doc.setPage(p);doc.setFontSize(7.5);doc.setTextColor(120,120,120);doc.text('Page '+p+' of '+pages,W-M,H-5,{align:'right'});doc.text('StackUp Nest - confidential',M,H-5);}
+  doc.save(filename);
+  toast('Exported '+rows.length+' row'+(rows.length===1?'':'s')+' → '+filename,'success');
+}
+// One entry point: fmt is 'csv', 'xlsx' or 'pdf'. `name` has no extension.
+function _dlTable(fmt,name,headers,rows,title,subtitle){
+  if(fmt==='xlsx'){downloadXLSX(name+'.xlsx',headers,rows,title||'Export');return;}
+  if(fmt==='pdf'){downloadTablePDF(name+'.pdf',title||'Export',subtitle||'',headers,rows);return;}
+  downloadCSV(name+'.csv',headers,rows);
+}
 function _csvDate(){return new Date().toISOString().slice(0,10);}
 var _EXPORT_COLUMNS = {
   members:      { hdr:['Member ID','Name','Phone','WhatsApp','Email','Status','Total Contributions','Loan Balance'],
@@ -7804,20 +7926,27 @@ var _EXPORT_COLUMNS = {
   logs:         { hdr:['Log ID','Timestamp','Admin','Action','Details'],
                   mapper:function(l){return [l.logId,l.timestamp,l.admin,l.action,l.details];} }
 };
-function runExport(){
+function _expBtns(busy, label){
+  [['btn-exp-xlsx','table_view','Excel'],['btn-exp-pdf','picture_as_pdf','PDF'],['btn-exp-csv','file_download','CSV']].forEach(function(x){
+    var e=document.getElementById(x[0]); if(!e) return;
+    e.disabled = busy;
+    e.innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;">'+x[1]+'</span> '+(busy && label ? 'Working…' : x[2]);
+  });
+}
+function runExport(fmt){
+  fmt = fmt || 'csv';
   var type = val('exp-type');
   var memberId = val('exp-member');
   var from = val('exp-from');
   var to   = val('exp-to');
   var col  = _EXPORT_COLUMNS[type];
-  var btn  = document.getElementById('btn-exp-run');
   var msgEl= document.getElementById('exp-msg');
   if(!col){ msgEl.textContent = 'Unknown export type.'; return; }
-  btn.disabled = true; btn.textContent = 'Exporting…';
+  _expBtns(true, true);
   msgEl.textContent = '';
   google.script.run
     .withSuccessHandler(function(res){
-      btn.disabled = false; btn.innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;">file_download</span> Export CSV';
+      _expBtns(false);
       if(!res.success){
         if(res.sessionExpired){ msgEl.textContent = 'Your session expired — log out and back in, then try again.'; return; }
         msgEl.textContent = ' ' + (res.error || 'Export failed.');
@@ -7826,10 +7955,12 @@ function runExport(){
       if(!res.rows || !res.rows.length){ toast('Nothing to export for that selection.','info'); return; }
       var rangeTag = (from||to) ? ('_'+(from||'start')+'_to_'+(to||'now')) : '_all-time';
       var memberTag = memberId ? ('_'+memberId) : '_all-members';
-      downloadCSV('StackUpNest_'+type+memberTag+rangeTag+'_'+_csvDate()+'.csv', col.hdr, res.rows.map(col.mapper));
+      var typeLabel = (document.getElementById('exp-type').selectedOptions[0]||{}).text || type;
+      var sub = (memberId ? 'Member '+memberId : 'All members') + ' · ' + ((from||to) ? ((from||'start')+' to '+(to||'today')) : 'All time');
+      _dlTable(fmt, 'StackUpNest_'+type+memberTag+rangeTag+'_'+_csvDate(), col.hdr, res.rows.map(col.mapper), typeLabel, sub);
     })
     .withFailureHandler(function(err){
-      btn.disabled = false; btn.innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;">file_download</span> Export CSV';
+      _expBtns(false);
       msgEl.textContent = ' Connection error: ' + (err && err.message || '');
     })
     .exportData(currentAdminSessionToken, type, from || null, to || null, memberId || null);
