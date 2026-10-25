@@ -21,34 +21,34 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#050816" id="meta-theme-color" />
   <title>StackUp Nest — Admin Dashboard</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <script>
 /* Hide icon ligature names (e.g. "account_balance") until the icon font has loaded; give up waiting after 2.5s. */
 (function(){var h=document.documentElement;h.classList.add('icons-wait');function go(){h.classList.remove('icons-wait');}
 try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounded'","home").then(function(){clearTimeout(t);go();},function(){});}catch(e){go();}})();
 </script>
 <style>.icons-wait .ms,.icons-wait .material-symbols-rounded{color:transparent!important;overflow:hidden;max-width:1.1em;white-space:nowrap;}</style>
-<link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&amp;family=DM+Mono:wght@400;500&amp;family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&amp;display=swap"
-    rel="stylesheet" />
-  <!-- Subresource Integrity added on all three: without it a compromised CDN can
-       execute arbitrary JavaScript inside a dashboard that moves money.
-       NOTE: the previous jsPDF URL (cdnjs .../jspdf/2.5.2/jspdf.umd.min.js)
-       returns HTTP 404 - that version was never published on cdnjs - so every
-       page load was silently falling through to the onerror fallback. Primary is
-       now jsDelivr, which serves the real 2.5.2 build. -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
-    integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD"
+<style>/* Fonts and icons are served from our own site, not Google */
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:300;font-display:swap;src:url(https://stackupnest.pages.dev/fonts/dm-sans-latin-300-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400;font-display:swap;src:url(https://stackupnest.pages.dev/fonts/dm-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:500;font-display:swap;src:url(https://stackupnest.pages.dev/fonts/dm-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:600;font-display:swap;src:url(https://stackupnest.pages.dev/fonts/dm-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:700;font-display:swap;src:url(https://stackupnest.pages.dev/fonts/dm-sans-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:800;font-display:swap;src:url(https://stackupnest.pages.dev/fonts/dm-sans-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Mono';font-style:normal;font-weight:400;font-display:swap;src:url(https://stackupnest.pages.dev/fonts/dm-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Mono';font-style:normal;font-weight:500;font-display:swap;src:url(https://stackupnest.pages.dev/fonts/dm-mono-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Material Symbols Rounded';font-style:normal;font-weight:100 700;font-display:block;src:url(https://stackupnest.pages.dev/fonts/material-symbols-rounded-subset.woff2) format('woff2')}
+</style>
+  <!-- Libraries are served from our own site (stackupnest.pages.dev/vendor) with Subresource Integrity,
+       so no third-party CDN is contacted and a changed file will not run. -->
+  <script src="https://stackupnest.pages.dev/vendor/chart-4.4.1.umd.min.js"
+    integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG"
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"
+  <script src="https://stackupnest.pages.dev/vendor/jspdf-2.5.2.umd.min.js"
     integrity="sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/"
-    crossorigin="anonymous" referrerpolicy="no-referrer"
-    onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js';s.integrity='sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/';s.crossOrigin='anonymous';document.head.appendChild(s);"></script>
-  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"
-    integrity="sha384-FycsogZbaX8lWofCovAsu/4Zn+hNlGu29U1sGJnT30r7WWPzA4071wlpUKFPCw/m"
-    crossorigin="anonymous" referrerpolicy="no-referrer"
-    onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/docx@8.5.0/build/index.umd.min.js';s.integrity='sha384-FycsogZbaX8lWofCovAsu/4Zn+hNlGu29U1sGJnT30r7WWPzA4071wlpUKFPCw/m';s.crossOrigin='anonymous';document.head.appendChild(s);"></script>
+    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://stackupnest.pages.dev/vendor/docx-8.5.0.umd.min.js"
+    integrity="sha384-9bHzQFJ7H0OuECqIkODDdbW4lKmsVVbMqYdh3Dkl1JBLYnT1WpLm7LSpX2Hzqk6B"
+    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <style>
     /* ════════════════════════════════════════════════════════════════════
        APPLE LIQUID GLASS — DESIGN TOKENS
