@@ -2525,7 +2525,100 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .sw-card { position:relative; background:var(--glass-fill) !important; transition:transform .2s ease; touch-action:pan-y; }
     .sw-card.sw-drag { transition:none; }
     @media (min-width: 641px) { .sw-actions { display:none; } }
-  </style>
+  
+/* ===== Email & SMS Center ===== */
+#tab-emailcenter .ecx{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;align-items:start}
+#tab-emailcenter .ecx-main{min-width:0}
+#tab-emailcenter .ecx-card{padding:0 !important;overflow:hidden}
+#tab-emailcenter .ecx-head{padding:22px 24px 18px;border-bottom:1px solid var(--hairline)}
+#tab-emailcenter .ecx-head .sc-title{margin:0;font-size:17px}
+#tab-emailcenter .ecx-head p{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}
+#tab-emailcenter .ecx-head-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#tab-emailcenter .ecx-body{padding:0 24px;counter-reset:ecs}
+#tab-emailcenter .ecx-step{padding:22px 0;border-bottom:1px solid var(--hairline);counter-increment:ecs}
+#tab-emailcenter .ecx-step:last-child{border-bottom:0}
+#tab-emailcenter .ecx-label{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:13.5px;font-weight:700;color:var(--text)}
+#tab-emailcenter .ecx-label::before{content:counter(ecs);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--chip);color:var(--text-secondary);font-size:11.5px;font-weight:700}
+#tab-emailcenter .ecx-hide{display:none !important}
+#tab-emailcenter .ecx-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+#tab-emailcenter .ecx-seg button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:13px 14px;border-radius:14px;border:1px solid var(--hairline);background:transparent;color:var(--text);font:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+#tab-emailcenter .ecx-seg button .material-symbols-rounded{font-size:20px;color:var(--muted);margin-bottom:2px}
+#tab-emailcenter .ecx-seg button small{font-size:11.5px;font-weight:500;color:var(--muted);line-height:1.3}
+#tab-emailcenter .ecx-seg button:hover{border-color:var(--glass-border)}
+#tab-emailcenter .ecx-seg button.on{border-color:var(--gold);background:rgba(240,194,51,.12);box-shadow:inset 0 0 0 1px var(--gold)}
+#tab-emailcenter .ecx-seg button.on .material-symbols-rounded{color:var(--gold-ink)}
+#tab-emailcenter .ecx-seg-sm{grid-auto-columns:minmax(0,160px)}
+#tab-emailcenter .ecx-seg-sm button{flex-direction:row;align-items:center;gap:8px;padding:11px 14px}
+#tab-emailcenter .ecx-seg-sm button .material-symbols-rounded{margin:0}
+#tab-emailcenter .ecx-picker{margin-top:16px}
+#tab-emailcenter .ecx-search{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--hairline);border-radius:12px;margin-bottom:10px}
+#tab-emailcenter .ecx-search .material-symbols-rounded{font-size:19px;color:var(--muted)}
+#tab-emailcenter .ecx-search input{flex:1;min-width:0;border:0 !important;background:transparent !important;box-shadow:none !important;padding:11px 0 !important;font-size:14px;color:var(--text);outline:none}
+#tab-emailcenter .ecx-list{max-height:230px;overflow-y:auto;border:1px solid var(--hairline);border-radius:12px;padding:6px}
+#tab-emailcenter .ecx-list .ec-member-item.selected{background:rgba(240,194,51,.14)}
+#tab-emailcenter .ecx-list .ec-member-item:hover{background:rgba(var(--tint-rgb),.05)}
+#tab-emailcenter .ecx-list .ec-member-item input[type=checkbox]{accent-color:var(--gold)}
+#tab-emailcenter .ecx-mini{margin:14px 0 8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#tab-emailcenter .ecx-chips{display:flex;flex-wrap:wrap;gap:6px}
+#tab-emailcenter .ecx-chips .ec-chip{background:var(--chip);color:var(--text);border:1px solid var(--hairline)}
+#tab-emailcenter .ecx-field{margin-bottom:18px}
+#tab-emailcenter .ecx-field:last-child{margin-bottom:0}
+#tab-emailcenter .ecx-field>label{display:block;margin-bottom:8px;font-size:12px;font-weight:600;color:var(--text-secondary)}
+#tab-emailcenter .ecx-input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid var(--hairline);border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:15px;outline:none;resize:vertical}
+#tab-emailcenter .ecx-input:focus,#tab-emailcenter .ecx-ed:focus-within,#tab-emailcenter .ecx-search:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,194,51,.18)}
+#tab-emailcenter .ecx-ed{border:1px solid var(--hairline);border-radius:12px;overflow:hidden}
+#tab-emailcenter .ecx-tools{display:flex;align-items:center;gap:2px;padding:6px 8px;border-bottom:1px solid var(--hairline);background:rgba(var(--tint-rgb),.03)}
+#tab-emailcenter .ecx-tools button{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--text-secondary);cursor:pointer}
+#tab-emailcenter .ecx-tools button:hover{background:rgba(var(--tint-rgb),.07);color:var(--text)}
+#tab-emailcenter .ecx-tools .material-symbols-rounded{font-size:19px}
+#tab-emailcenter .ecx-tsep{width:1px;height:18px;background:var(--hairline);margin:0 6px}
+#tab-emailcenter .ecx-editor{min-height:200px;padding:14px 16px;font-size:15px;line-height:1.65;color:var(--text);outline:none}
+#tab-emailcenter .ecx-editor:empty::before{content:attr(data-ph);color:var(--muted);pointer-events:none}
+#tab-emailcenter .ecx-count{margin-top:8px;font-size:12px;color:var(--muted)}
+#tab-emailcenter .ecx-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 24px;border-top:1px solid var(--hairline);background:rgba(var(--tint-rgb),.03)}
+#tab-emailcenter .ecx-sum{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);min-width:0}
+#tab-emailcenter .ecx-sum .material-symbols-rounded{font-size:18px;color:var(--muted)}
+#tab-emailcenter .ecx-foot .btn{min-width:150px;justify-content:center}
+#tab-emailcenter .ecx-tabs{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--chip)}
+#tab-emailcenter .ecx-tabs button{border:0;background:transparent;padding:6px 14px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:600;color:var(--text-secondary);cursor:pointer}
+#tab-emailcenter .ecx-tabs button.on{background:var(--sheet-bg);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+#tab-emailcenter .ecx-pane{padding:16px 24px 22px}
+#tab-emailcenter .ecx-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#tab-emailcenter .ecx-quota{font-size:12.5px;color:var(--muted);flex:1;min-width:0}
+#tab-emailcenter .ecx-side{position:sticky;top:16px}
+#tab-emailcenter .ecx-live{border:1px solid var(--hairline);border-radius:var(--radius-lg);background:var(--glass-fill);overflow:hidden}
+#tab-emailcenter .ecx-live-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 12px}
+#tab-emailcenter .ecx-live-t{font-size:14px;font-weight:700;color:var(--text)}
+#tab-emailcenter .ecx-live-s{font-size:12px;color:var(--muted);margin-top:2px}
+#tab-emailcenter .ecx-dev{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--chip)}
+#tab-emailcenter .ecx-dev button{display:grid;place-items:center;width:30px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+#tab-emailcenter .ecx-dev button.on{background:var(--sheet-bg);color:var(--text)}
+#tab-emailcenter .ecx-dev .material-symbols-rounded{font-size:18px}
+#tab-emailcenter .ecx-meta{padding:0 18px 12px;font-size:12px;line-height:1.6;color:var(--text-secondary);border-bottom:1px solid var(--hairline)}
+#tab-emailcenter .ecx-meta b{color:var(--muted);font-weight:600;display:inline-block;min-width:52px}
+#tab-emailcenter .ecx-stage{padding:16px;background:rgba(var(--tint-rgb),.05);min-height:380px}
+#tab-emailcenter .ecx-frame{display:block;width:100%;height:520px;border:0;border-radius:10px;background:#f0f2f5;margin:0 auto;transition:width .2s}
+#tab-emailcenter .ecx-stage.phone .ecx-frame{width:340px;max-width:100%}
+#tab-emailcenter .ecx-sms{padding:18px 6px}
+#tab-emailcenter .ecx-bubble{max-width:88%;padding:11px 14px;border-radius:18px 18px 18px 6px;background:var(--sheet-bg);color:var(--text);font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#tab-emailcenter .ecx-bsub{margin:8px 4px 0;font-size:11.5px;color:var(--muted)}
+#ecx-review.ecx-ov{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:18px}
+#ecx-review .ecx-rv{width:100%;max-width:620px;max-height:calc(100vh - 36px);display:flex;flex-direction:column;background:var(--sheet-bg);border:1px solid var(--hairline);border-radius:22px;box-shadow:var(--shadow-float);overflow:hidden}
+#ecx-review .ecx-rv-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 22px 14px}
+#ecx-review .ecx-rv-t{font-size:17px;font-weight:700;color:var(--text)}
+#ecx-review .ecx-rv-s{font-size:12.5px;color:var(--muted);margin-top:3px}
+#ecx-review .ecx-x{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:var(--chip);color:var(--text);cursor:pointer}
+#ecx-review .ecx-rv-meta{margin:0;padding:0 22px 14px;display:grid;grid-template-columns:72px 1fr;gap:6px 12px;font-size:13px;border-bottom:1px solid var(--hairline)}
+#ecx-review .ecx-rv-meta dt{color:var(--muted);font-weight:600}
+#ecx-review .ecx-rv-meta dd{margin:0;color:var(--text);min-width:0;overflow-wrap:anywhere}
+#ecx-review .ecx-rv-stage{padding:14px 22px;overflow-y:auto;flex:1;background:rgba(var(--tint-rgb),.05)}
+#ecx-review .ecx-frame{display:block;width:100%;height:min(440px,52vh);border:0;border-radius:10px;background:#f0f2f5}
+#ecx-review .ecx-sms{padding:6px 0}
+#ecx-review .ecx-bubble{max-width:90%;padding:11px 14px;border-radius:18px 18px 18px 6px;background:var(--sheet-bg);color:var(--text);font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#ecx-review .ecx-rv-f{display:flex;gap:10px;justify-content:flex-end;padding:14px 22px 18px;border-top:1px solid var(--hairline);flex-wrap:wrap}
+@media (max-width:1080px){#tab-emailcenter .ecx{grid-template-columns:minmax(0,1fr)}#tab-emailcenter .ecx-side{display:none}}
+@media (max-width:560px){#tab-emailcenter .ecx-head,#tab-emailcenter .ecx-body,#tab-emailcenter .ecx-pane,#tab-emailcenter .ecx-foot{padding-left:16px;padding-right:16px}#tab-emailcenter .ecx-seg{grid-auto-flow:row;grid-auto-columns:auto}#tab-emailcenter .ecx-seg-sm{grid-auto-flow:column;grid-auto-columns:1fr}#tab-emailcenter .ecx-foot .btn{width:100%}#ecx-review .ecx-rv-f .btn{flex:1}}
+</style>
 </head>
 
 <body>
@@ -3360,114 +3453,150 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
           <!-- ── Email & SMS Center ── -->
           <div class="tab-pane" id="tab-emailcenter">
-            <div class="section-card">
-              <div class="sc-header">
-                <h2 class="sc-title">Email & SMS Center</h2>
-              </div>
-              <p style="font-size:12.5px;color:var(--muted);margin:0 0 18px;line-height:1.5;">
-                Compose and send emails or SMS directly to members, or SMS to non-member contacts, from the dashboard.
-              </p>
+            <div class="ecx">
+              <div class="ecx-main">
 
-              <!-- Recipients -->
-              <div class="field" style="margin-bottom:16px;">
-                <label for="ec-recipient-type">Recipients</label>
-                <select id="ec-recipient-type" onchange="onRecipientTypeChange()" style="margin-bottom:10px;">
-                  <option value="all">All Members</option>
-                  <option value="individual">Individual Members</option>
-                  <option value="nonmembers">Non-Member Contacts</option>
-                </select>
+                <section class="section-card ecx-card" aria-labelledby="ecx-h">
+                  <header class="ecx-head">
+                    <h2 class="sc-title" id="ecx-h">Email &amp; SMS Center</h2>
+                    <p>Send an update to your members, or a text message to non-member contacts.</p>
+                  </header>
+
+                  <div class="ecx-body">
+
+                    <div class="ecx-step">
+                      <div class="ecx-label">Who is it for?</div>
+                      <div class="ecx-seg" id="ecx-aud" role="radiogroup" aria-label="Recipients">
+                        <button type="button" role="radio" aria-checked="true" class="on" data-v="all" onclick="ecxSetAud('all')"><span class="material-symbols-rounded">groups</span>All members<small id="ecx-n-all">Every active member</small></button>
+                        <button type="button" role="radio" aria-checked="false" data-v="individual" onclick="ecxSetAud('individual')"><span class="material-symbols-rounded">person_search</span>Choose members<small>Pick people one by one</small></button>
+                        <button type="button" role="radio" aria-checked="false" data-v="nonmembers" onclick="ecxSetAud('nonmembers')"><span class="material-symbols-rounded">contact_phone</span>Non-members<small>SMS only</small></button>
+                      </div>
+                      <select id="ec-recipient-type" class="ecx-hide" onchange="onRecipientTypeChange()" aria-hidden="true" tabindex="-1">
+                        <option value="all">All Members</option>
+                        <option value="individual">Individual Members</option>
+                        <option value="nonmembers">Non-Member Contacts</option>
+                      </select>
+
+                      <div id="ec-individual-wrap" class="ecx-picker" style="display:none;">
+                        <div class="ecx-search"><span class="material-symbols-rounded">search</span><input type="text" id="ec-member-search" placeholder="Search by name, ID or email…" oninput="filterEcMembers()" autocomplete="off"/></div>
+                        <div id="ec-member-list" class="ecx-list"></div>
+                        <div id="ec-selected-wrap" style="display:none;">
+                          <div class="ecx-mini">Selected <span id="ec-selected-count">0</span></div>
+                          <div id="ec-selected-chips" class="ecx-chips"></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="ecx-step" id="ec-channel-wrap">
+                      <div class="ecx-label">How should it be sent?</div>
+                      <div class="ecx-seg ecx-seg-sm" id="ecx-ch" role="radiogroup" aria-label="Channel">
+                        <button type="button" role="radio" aria-checked="true" class="on" data-v="email" onclick="ecxSetCh('email')"><span class="material-symbols-rounded">mail</span>Email</button>
+                        <button type="button" role="radio" aria-checked="false" data-v="sms" onclick="ecxSetCh('sms')"><span class="material-symbols-rounded">sms</span>SMS</button>
+                      </div>
+                      <select id="ec-channel" class="ecx-hide" onchange="updateEcComposeMode()" aria-hidden="true" tabindex="-1">
+                        <option value="email">Email</option>
+                        <option value="sms">SMS</option>
+                      </select>
+                    </div>
+
+                    <div class="ecx-step">
+                      <div class="ecx-label">Write your message</div>
+
+                      <div id="ec-subject-field" class="ecx-field">
+                        <label for="ec-subject">Subject</label>
+                        <input type="text" id="ec-subject" class="ecx-input" placeholder="e.g. Monthly update — October 2026" autocomplete="off"/>
+                      </div>
+
+                      <div id="ec-email-body-field" class="ecx-field">
+                        <label for="ec-body">Message</label>
+                        <div class="ecx-ed">
+                          <div id="ec-toolbar" class="ecx-tools" role="toolbar" aria-label="Formatting">
+                            <button type="button" onclick="ecFormat('bold')" title="Bold" aria-label="Bold"><span class="material-symbols-rounded">format_bold</span></button>
+                            <button type="button" onclick="ecFormat('italic')" title="Italic" aria-label="Italic"><span class="material-symbols-rounded">format_italic</span></button>
+                            <button type="button" onclick="ecFormat('underline')" title="Underline" aria-label="Underline"><span class="material-symbols-rounded">format_underlined</span></button>
+                            <span class="ecx-tsep"></span>
+                            <button type="button" onclick="ecInsertLink()" title="Insert link" aria-label="Insert link"><span class="material-symbols-rounded">link</span></button>
+                            <button type="button" onclick="ecFormat('insertUnorderedList')" title="Bullet list" aria-label="Bullet list"><span class="material-symbols-rounded">format_list_bulleted</span></button>
+                          </div>
+                          <div id="ec-body" class="ecx-editor" contenteditable="true" role="textbox" aria-multiline="true" data-ph="Write your message here. We add “Hi [first name],” and the StackUp Nest header and footer for you."></div>
+                        </div>
+                      </div>
+
+                      <div id="ec-sms-body-field" class="ecx-field" style="display:none;">
+                        <label for="ec-sms-body">SMS message</label>
+                        <textarea id="ec-sms-body" class="ecx-input" oninput="_updateSmsCharCount()" maxlength="459" rows="5" placeholder="Plain text only. Keep it short."></textarea>
+                        <div id="ec-sms-count" class="ecx-count">0 / 459 characters (~1 SMS segment)</div>
+                      </div>
+                    </div>
+
+                  </div>
+
+                  <footer class="ecx-foot">
+                    <div class="ecx-sum" id="ecx-sum"><span class="material-symbols-rounded">send</span><span id="ecx-sum-t">All members · Email</span></div>
+                    <button class="btn btn-blue" id="btn-ec-send" onclick="sendCustomEmail()"><span class="material-symbols-rounded" style="font-size:16px;">send</span> Send Email</button>
+                  </footer>
+                  <div class="form-msg" id="ec-msg" style="margin:0 24px 18px;"></div>
+                </section>
+
+                <section class="section-card ecx-card" aria-labelledby="ecx-act">
+                  <header class="ecx-head ecx-head-row">
+                    <h2 class="sc-title" id="ecx-act">Activity</h2>
+                    <div class="ecx-tabs" role="tablist" aria-label="Activity">
+                      <button type="button" role="tab" aria-selected="true" class="on" id="ecx-t-recent" onclick="ecxAct('recent')">Recent sends</button>
+                      <button type="button" role="tab" aria-selected="false" id="ecx-t-failed" onclick="ecxAct('failed')">Failed</button>
+                    </div>
+                  </header>
+
+                  <div class="ecx-pane" id="ecx-p-recent">
+                    <div class="ecx-bar">
+                      <div class="seg-toggle" role="tablist" aria-label="Message type">
+                        <button type="button" class="seg-btn active" id="rs-filter-All" onclick="setRecentSendsFilter('All')">All</button>
+                        <button type="button" class="seg-btn" id="rs-filter-Email" onclick="setRecentSendsFilter('Email')">Email</button>
+                        <button type="button" class="seg-btn" id="rs-filter-SMS" onclick="setRecentSendsFilter('SMS')">SMS</button>
+                      </div>
+                      <button class="btn btn-grey btn-sm" onclick="loadEmailHistory()">Refresh</button>
+                    </div>
+                    <div class="table-wrap responsiveCards" id="ec-history-wrap"></div>
+                  </div>
+
+                  <div class="ecx-pane" id="ecx-p-failed" style="display:none;">
+                    <div class="ecx-bar">
+                      <div id="ec-quota-wrap" class="ecx-quota"></div>
+                      <button class="btn btn-grey btn-sm" onclick="loadEmailFailures()">Refresh</button>
+                    </div>
+                    <div id="ec-failures-wrap">
+                      <p style="color:var(--muted);font-size:13px;">Click refresh to load failed-email details.</p>
+                    </div>
+                  </div>
+                </section>
+
               </div>
 
-              <!-- Channel (members only — non-members are SMS-only) -->
-              <div class="field" id="ec-channel-wrap" style="margin-bottom:16px;">
-                <label for="ec-channel">Send As</label>
-                <select id="ec-channel" onchange="updateEcComposeMode()">
-                  <option value="email">Email</option>
-                  <option value="sms">SMS</option>
-                </select>
-              </div>
-
-              <!-- Individual member search -->
-              <div id="ec-individual-wrap" style="display:none;margin-bottom:16px;">
-                <div class="field" style="margin-bottom:8px;">
-                  <label for="ec-member-search">Search & Select Recipients</label>
-                  <input type="text" id="ec-member-search" placeholder="Search by name, ID or email…" oninput="filterEcMembers()" style="padding:10px 14px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:16px;color:var(--text);outline:none;width:100%;"/>
+              <aside class="ecx-side" aria-label="Live preview">
+                <div class="ecx-live">
+                  <div class="ecx-live-h">
+                    <div><div class="ecx-live-t">Live preview</div><div class="ecx-live-s" id="ecx-live-s">How members will see it</div></div>
+                    <div class="ecx-dev" id="ecx-dev" role="group" aria-label="Preview size">
+                      <button type="button" class="on" data-d="desk" onclick="ecxDev('desk')" title="Desktop" aria-label="Desktop"><span class="material-symbols-rounded">desktop_windows</span></button>
+                      <button type="button" data-d="phone" onclick="ecxDev('phone')" title="Phone" aria-label="Phone"><span class="material-symbols-rounded">smartphone</span></button>
+                    </div>
+                  </div>
+                  <div class="ecx-meta" id="ecx-meta"></div>
+                  <div class="ecx-stage" id="ecx-stage">
+                    <iframe id="ecx-frame" class="ecx-frame" title="Email preview" sandbox="" referrerpolicy="no-referrer"></iframe>
+                    <div id="ecx-sms" class="ecx-sms" style="display:none;"><div class="ecx-bubble" id="ecx-bubble"></div><div class="ecx-bsub" id="ecx-bsub"></div></div>
+                  </div>
                 </div>
-                <div id="ec-member-list" style="max-height:220px;overflow-y:auto;border:1px solid var(--glass-border-soft);border-radius:var(--radius-md);padding:10px;background:var(--glass-fill-soft);margin-bottom:10px;"></div>
-                <div id="ec-selected-wrap" style="display:none;">
-                  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;">Selected <span id="ec-selected-count">0</span> recipient(s)</div>
-                  <div id="ec-selected-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-                </div>
-              </div>
-
-              <!-- Subject (email only) -->
-              <div class="field" id="ec-subject-field" style="margin-bottom:16px;">
-                <label for="ec-subject">Email Subject <span style="color:var(--risk)">*</span></label>
-                <input type="text" id="ec-subject" placeholder="e.g. Monthly Update — September 2026" style="font-size:16px;"/>
-              </div>
-
-              <!-- Message (email only) -->
-              <div class="field" id="ec-email-body-field" style="margin-bottom:16px;">
-                <label>Message <span style="color:var(--risk)">*</span></label>
-                <!-- Formatting toolbar -->
-                <div id="ec-toolbar" style="display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);border-radius:var(--radius-sm) var(--radius-sm) 0 0;border-bottom:none;">
-                  <button type="button" onclick="ecFormat('bold')" title="Bold" style="background:var(--glass-fill);border:1px solid var(--glass-border-soft);border-radius:6px;padding:5px 10px;font-weight:700;color:var(--text);cursor:pointer;font-size:13px;">B</button>
-                  <button type="button" onclick="ecFormat('italic')" title="Italic" style="background:var(--glass-fill);border:1px solid var(--glass-border-soft);border-radius:6px;padding:5px 10px;font-style:italic;color:var(--text);cursor:pointer;font-size:13px;">I</button>
-                  <button type="button" onclick="ecFormat('underline')" title="Underline" style="background:var(--glass-fill);border:1px solid var(--glass-border-soft);border-radius:6px;padding:5px 10px;text-decoration:underline;color:var(--text);cursor:pointer;font-size:13px;">U</button>
-                  <button type="button" onclick="ecInsertLink()" title="Insert Link" style="background:var(--glass-fill);border:1px solid var(--glass-border-soft);border-radius:6px;padding:5px 10px;color:var(--blue-2);cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:4px;"><span class="material-symbols-rounded" style="font-size:16px;">link</span> Link</button>
-                  <button type="button" onclick="ecFormat('insertUnorderedList')" title="Bullet List" style="background:var(--glass-fill);border:1px solid var(--glass-border-soft);border-radius:6px;padding:5px 10px;color:var(--text);cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:4px;"><span class="material-symbols-rounded" style="font-size:16px;">format_list_bulleted</span> List</button>
-                </div>
-                <div id="ec-body" contenteditable="true" style="min-height:180px;padding:14px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);border-radius:0 0 var(--radius-sm) var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.6;outline:none;" placeholder="Write your message here…"></div>
-              </div>
-
-              <!-- Message (SMS only, non-member contacts) -->
-              <div class="field" id="ec-sms-body-field" style="display:none;margin-bottom:16px;">
-                <label for="ec-sms-body">SMS Message <span style="color:var(--risk)">*</span></label>
-                <textarea id="ec-sms-body" oninput="_updateSmsCharCount()" maxlength="459" rows="5" placeholder="Plain text only — no formatting. Keep it short." style="width:100%;padding:14px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.6;outline:none;resize:vertical;"></textarea>
-                <div id="ec-sms-count" style="font-size:11px;color:var(--muted);margin-top:4px;">0 / 459 characters (~1 SMS segment)</div>
-              </div>
-
-              <!-- Preview -->
-              <div id="ec-preview-wrap" style="display:none;margin-bottom:16px;">
-                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px;">Preview</div>
-                <div id="ec-preview-box" style="background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);border-radius:var(--radius-sm);padding:16px;font-size:14px;line-height:1.6;color:var(--text);max-height:300px;overflow-y:auto;"></div>
-              </div>
-
-              <div class="form-actions" style="flex-wrap:wrap;">
-                <button class="btn btn-grey" id="btn-ec-preview" onclick="toggleEcPreview()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">visibility</span> Preview</button>
-                <button class="btn btn-blue" id="btn-ec-send" onclick="sendCustomEmail()" style="display:inline-flex;align-items:center;gap:6px;">
-                  <span class="material-symbols-rounded" style="font-size:16px;">send</span>
-                  Send Email
-                </button>
-              </div>
-              <div class="form-msg" id="ec-msg"></div>
+              </aside>
             </div>
 
-            <!-- Email History -->
-            <div class="section-card">
-              <div class="sc-header">
-                <h2 class="sc-title">Recent Sends</h2>
-                <button class="btn btn-grey btn-sm" onclick="loadEmailHistory()">Refresh</button>
-              </div>
-              <div class="seg-toggle" role="tablist" aria-label="Message type" style="margin-bottom:14px;">
-                <button type="button" class="seg-btn active" id="rs-filter-All" onclick="setRecentSendsFilter('All')">All</button>
-                <button type="button" class="seg-btn" id="rs-filter-Email" onclick="setRecentSendsFilter('Email')">Email</button>
-                <button type="button" class="seg-btn" id="rs-filter-SMS" onclick="setRecentSendsFilter('SMS')">SMS</button>
-              </div>
-              <div class="table-wrap responsiveCards" id="ec-history-wrap">
-                <div><span class="sk-sr" role="status">Loading</span><div class="sk-list"><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div></div></div>
-              </div>
-            </div>
-
-            <!-- Failed Emails -->
-            <div class="section-card" id="ec-failures-card">
-              <div class="sc-header">
-                <h2 class="sc-title">Failed Emails</h2>
-                <button class="btn btn-grey btn-sm" onclick="loadEmailFailures()">Refresh</button>
-              </div>
-              <div id="ec-quota-wrap" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;"></div>
-              <div id="ec-failures-wrap">
-                <p style="color:var(--muted);font-size:13px;">Click refresh to load failed-email details.</p>
+            <!-- Review before sending -->
+            <div class="ecx-ov" id="ecx-review" role="dialog" aria-modal="true" aria-labelledby="ecx-rv-t" style="display:none;">
+              <div class="ecx-rv">
+                <div class="ecx-rv-h"><div><div class="ecx-rv-t" id="ecx-rv-t">Review before sending</div><div class="ecx-rv-s">Nothing is sent until you press Send.</div></div><button type="button" class="ecx-x" onclick="ecxCloseReview()" aria-label="Close"><span class="material-symbols-rounded">close</span></button></div>
+                <dl class="ecx-rv-meta" id="ecx-rv-meta"></dl>
+                <div class="ecx-rv-stage"><iframe id="ecx-rv-frame" class="ecx-frame" title="Email preview" sandbox="" referrerpolicy="no-referrer"></iframe><div id="ecx-rv-sms" class="ecx-sms" style="display:none;"><div class="ecx-bubble" id="ecx-rv-bubble"></div></div></div>
+                <div class="ecx-rv-f"><button type="button" class="btn btn-grey" onclick="ecxCloseReview()">Back to editing</button><button type="button" class="btn btn-blue" id="ecx-rv-go" onclick="ecxConfirmSend()"><span class="material-symbols-rounded" style="font-size:16px;">send</span> Send now</button></div>
               </div>
             </div>
           </div>
@@ -7246,7 +7375,7 @@ function switchAdminTab(name){
   if(name==='cashout')loadCashoutHistory();
   if(name==='memberapps')loadMemberApplications();
   if(name==='overview')renderCharts();
-  if(name==='emailcenter'){loadEmailHistory();loadEmailFailures();}
+  if(name==='emailcenter'){ecxInit();loadEmailHistory();loadEmailFailures();}
   if(name==='settings')loadSettingsHub();
   if(name==='installments')loadInstallments();
   if(name==='defaultinterest'){loadDefaultInterest();}
@@ -7994,6 +8123,114 @@ function renderAttention(){
 // ── Email Center ────────────────────────────────────────────────────────────
 var _ecSelectedMembers = {};
 
+// ── Email & SMS Center: layout helpers, live preview, review-before-send ──
+var _ecxOk = false, _ecxT = null, _ecxLast = '';
+var ECX_LOGO = 'https://res.cloudinary.com/bqr0kh0x/image/upload/v1792782080/779F2B9A-8258-4C32-91F3-257A320D40F2_my2kga.png';
+function _ecxIsSms() { return val('ec-recipient-type') === 'nonmembers' || val('ec-channel') === 'sms'; }
+function _ecxSegSync() {
+  [['ecx-aud', 'ec-recipient-type'], ['ecx-ch', 'ec-channel']].forEach(function(p) {
+    var v = val(p[1]);
+    document.querySelectorAll('#' + p[0] + ' button').forEach(function(b) {
+      var on = b.getAttribute('data-v') === v;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  });
+}
+function ecxSetAud(v) { setVal('ec-recipient-type', v); _ecxSegSync(); onRecipientTypeChange(); }
+function ecxSetCh(v)  { setVal('ec-channel', v); _ecxSegSync(); updateEcComposeMode(); }
+function ecxDev(d) {
+  var st = document.getElementById('ecx-stage'); if (st) st.classList.toggle('phone', d === 'phone');
+  document.querySelectorAll('#ecx-dev button').forEach(function(b) { b.classList.toggle('on', b.getAttribute('data-d') === d); });
+}
+function ecxAct(t) {
+  document.getElementById('ecx-p-recent').style.display = t === 'recent' ? '' : 'none';
+  document.getElementById('ecx-p-failed').style.display = t === 'failed' ? '' : 'none';
+  [['ecx-t-recent', 'recent'], ['ecx-t-failed', 'failed']].forEach(function(x) {
+    var b = document.getElementById(x[0]); b.classList.toggle('on', x[1] === t); b.setAttribute('aria-selected', x[1] === t ? 'true' : 'false');
+  });
+}
+function _ecxRecips() {
+  var type = val('ec-recipient-type'), sms = _ecxIsSms();
+  if (type === 'all') return (D && D.members || []).filter(function(m) { return m.status === 'Active' && (sms ? m.phone : m.email); });
+  return Object.values(_ecSelectedMembers).filter(function(m) { return sms ? m.phone : m.email; });
+}
+function _ecxEmailHtml(subject, body, name) {
+  var hdr = '<div style="background:#ffffff;padding:26px 32px 22px;text-align:center;border-bottom:3px solid #16b877;">'
+    + '<img src="' + ECX_LOGO + '" alt="StackUp Nest" width="170" style="height:auto;width:170px;max-width:70%;display:inline-block;border:0;" /></div>';
+  var ftr = '<div style="background:#f0f2f5;padding:20px 28px;text-align:center;border-top:1px solid #dde3ea;">'
+    + '<p style="margin:0;font-size:12px;line-height:1.7;color:#666666;font-family:Arial,sans-serif;">'
+    + 'StackUp Nest &nbsp;|&nbsp; This is an automated message &nbsp;|&nbsp; You are receiving this because you are a StackUp Nest member. Reply &quot;STOP&quot; to stop receiving group announcements &nbsp;|&nbsp; Ameriya Junction, Accra, Ghana.</p></div>';
+  var content = body && body.replace(/<[^>]*>|&nbsp;|\s/g, '')
+    ? body : '<p style="color:#9aa0a6;margin:0;">Your message will appear here.</p>';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><base target="_blank"></head><body style="margin:0;padding:0;background:#f0f2f5;">'
+    + '<div style="max-width:600px;margin:16px auto;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">' + hdr
+    + '<div style="padding:28px 28px 24px;"><p style="font-family:Arial,sans-serif;font-size:14px;color:#444;">Hi ' + esc(name) + ',</p>'
+    + '<div style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' + content + '</div>'
+    + '<hr style="border:none;border-top:1px solid #e3e8ee;margin:24px 0;" /></div>' + ftr + '</div></body></html>';
+}
+function _ecxSmsSegments(n) { return Math.max(1, Math.ceil(n / 153)); }
+function ecxCounts() {
+  var m = (D && D.members || []).filter(function(x) { return x.status === 'Active'; });
+  var e = m.filter(function(x) { return x.email; }).length;
+  var el = document.getElementById('ecx-n-all');
+  if (el) el.textContent = m.length ? (m.length + ' active · ' + e + ' with email') : 'Every active member';
+}
+function ecxSoon() { clearTimeout(_ecxT); _ecxT = setTimeout(ecxRefresh, 160); }
+function ecxRefresh() {
+  if (!document.getElementById('ecx-sum-t')) return;
+  var sms = _ecxIsSms(), type = val('ec-recipient-type'), r = _ecxRecips(), n = r.length;
+  var who = type === 'all' ? 'All members' : (type === 'nonmembers' ? 'Non-member contacts' : 'Chosen members');
+  document.getElementById('ecx-sum-t').textContent = who + ' · ' + n + ' recipient' + (n === 1 ? '' : 's') + ' · ' + (sms ? 'SMS' : 'Email');
+  var frame = document.getElementById('ecx-frame'), box = document.getElementById('ecx-sms'), meta = document.getElementById('ecx-meta');
+  if (sms) {
+    var t = document.getElementById('ec-sms-body').value;
+    frame.style.display = 'none'; box.style.display = 'block';
+    document.getElementById('ecx-bubble').textContent = t || 'Your message will appear here.';
+    document.getElementById('ecx-bsub').textContent = t.length + ' characters · ' + _ecxSmsSegments(t.length) + ' SMS segment' + (_ecxSmsSegments(t.length) > 1 ? 's' : '');
+    meta.innerHTML = '<div><b>From</b> StackUp Nest</div><div><b>To</b> ' + n + ' recipient' + (n === 1 ? '' : 's') + '</div>';
+  } else {
+    var subject = val('ec-subject').trim(), body = document.getElementById('ec-body').innerHTML.trim();
+    var name = String((r[0] && r[0].name) || '').split(' ')[0] || 'Ama';
+    frame.style.display = 'block'; box.style.display = 'none';
+    var html = _ecxEmailHtml(subject, body, name);
+    if (html !== _ecxLast) { _ecxLast = html; frame.srcdoc = html; }
+    meta.innerHTML = '<div><b>From</b> StackUp Nest</div><div><b>To</b> ' + n + ' recipient' + (n === 1 ? '' : 's') + '</div><div><b>Subject</b> ' + esc(subject || '(no subject yet)') + '</div>';
+  }
+}
+function ecxInit() {
+  var ov = document.getElementById('ecx-review');
+  if (ov && ov.parentNode !== document.body) document.body.appendChild(ov);
+  var tab = document.getElementById('tab-emailcenter');
+  if (tab && !tab._ecx) {
+    tab._ecx = 1; tab.addEventListener('input', ecxSoon);
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') ecxCloseReview(); });
+  }
+  _ecxSegSync(); ecxCounts(); ecxRefresh();
+}
+function ecxOpenReview(recips, subject, message) {
+  var sms = _ecxIsSms(), n = recips.length;
+  var names = recips.slice(0, 3).map(function(r) { return esc(r.name || r.email || r.phone || ''); }).join(', ') + (n > 3 ? ' and ' + (n - 3) + ' more' : '');
+  document.getElementById('ecx-rv-meta').innerHTML =
+    '<dt>To</dt><dd><strong>' + n + ' recipient' + (n === 1 ? '' : 's') + '</strong><br><span style="color:var(--muted);">' + names + '</span></dd>'
+    + '<dt>Via</dt><dd>' + (sms ? 'SMS' : 'Email') + '</dd>'
+    + (sms ? '' : '<dt>Subject</dt><dd>' + esc(subject) + '</dd>');
+  var fr = document.getElementById('ecx-rv-frame'), sb = document.getElementById('ecx-rv-sms');
+  if (sms) { fr.style.display = 'none'; sb.style.display = 'block'; document.getElementById('ecx-rv-bubble').textContent = message; }
+  else {
+    fr.style.display = 'block'; sb.style.display = 'none';
+    fr.srcdoc = _ecxEmailHtml(subject, document.getElementById('ec-body').innerHTML.trim(), String((recips[0] && recips[0].name) || '').split(' ')[0] || 'Member');
+  }
+  document.getElementById('ecx-rv-go').innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;">send</span> Send to ' + n + ' recipient' + (n === 1 ? '' : 's');
+  document.getElementById('ecx-review').style.display = 'flex';
+  document.getElementById('ecx-rv-go').focus();
+}
+function ecxCloseReview() { var o = document.getElementById('ecx-review'); if (o) o.style.display = 'none'; }
+function ecxConfirmSend() { _ecxOk = true; ecxCloseReview(); sendCustomEmail(); }
+['renderEcChips', 'updateEcComposeMode', 'onRecipientTypeChange'].forEach(function(n) {
+  var f = window[n]; window[n] = function() { var r = f.apply(this, arguments); ecxSoon(); return r; };
+});
+
 function onRecipientTypeChange() {
   var type = val('ec-recipient-type');
   var channelWrap = document.getElementById('ec-channel-wrap');
@@ -8016,8 +8253,6 @@ function updateEcComposeMode() {
   document.getElementById('ec-subject-field').style.display    = isSms ? 'none' : 'block';
   document.getElementById('ec-email-body-field').style.display = isSms ? 'none' : 'block';
   document.getElementById('ec-sms-body-field').style.display   = isSms ? 'block' : 'none';
-  document.getElementById('btn-ec-preview').style.display      = isSms ? 'none' : 'inline-flex';
-  document.getElementById('ec-preview-wrap').style.display     = 'none';
   document.getElementById('ec-member-search').placeholder = (type === 'nonmembers')
     ? 'Search by name, ID or phone…' : 'Search by name, ID or email…';
   document.getElementById('btn-ec-send').innerHTML = isSms
@@ -8158,25 +8393,6 @@ function ecInsertLink() {
   document.execCommand('insertHTML', false, '<a href="' + url + '" target="_blank">' + text + '</a>');
 }
 
-function toggleEcPreview() {
-  var subject = val('ec-subject').trim();
-  var body    = document.getElementById('ec-body').innerHTML.trim();
-  var wrap    = document.getElementById('ec-preview-wrap');
-  var box     = document.getElementById('ec-preview-box');
-  if (wrap.style.display === 'none') {
-    if (!subject && !body) { showMsg('ec-msg', 'Nothing to preview yet.', 'error'); return; }
-    box.innerHTML =
-      '<div style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--glass-border-soft);">'
-      + '<span style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);">Subject</span><br>'
-      + '<strong style="font-size:15px;">' + esc(subject || '(no subject)') + '</strong>'
-      + '</div>'
-      + (body || '<em style="color:var(--muted);">(empty message)</em>');
-    wrap.style.display = 'block';
-  } else {
-    wrap.style.display = 'none';
-  }
-}
-
 function sendCustomEmail() {
   var type    = val('ec-recipient-type');
   var channel = val('ec-channel');
@@ -8203,10 +8419,8 @@ function sendCustomEmail() {
     }
   }
 
-  var confirmed = confirm(
-    'Send this email to ' + recipients.length + ' recipient' + (recipients.length > 1 ? 's' : '') + '?\n\nSubject: ' + subject
-  );
-  if (!confirmed) return;
+  if (!_ecxOk) { ecxOpenReview(recipients, subject, ''); return; }
+  _ecxOk = false;
 
   var btn = document.getElementById('btn-ec-send');
   btn.disabled = true;
@@ -8225,7 +8439,6 @@ function sendCustomEmail() {
         _ecSelectedMembers = {};
         renderEcChips();
         renderEcMemberList();
-        document.getElementById('ec-preview-wrap').style.display = 'none';
       } else {
         showMsg('ec-msg', res.error || 'Failed to send email.', 'error');
       }
@@ -8257,8 +8470,8 @@ function sendEcSms() {
     }
   }
 
-  var confirmed = confirm('Send this SMS to ' + recipients.length + ' recipient' + (recipients.length > 1 ? 's' : '') + '?');
-  if (!confirmed) return;
+  if (!_ecxOk) { ecxOpenReview(recipients, '', message); return; }
+  _ecxOk = false;
 
   var btn = document.getElementById('btn-ec-send');
   btn.disabled = true;
