@@ -2347,7 +2347,16 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .gs-tabs { display:flex; gap:4px; padding:4px; background:var(--chip); border-radius:16px; margin:16px 0 14px; }
     .gs-tabs button { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:0; background:none; padding:10px 14px; border-radius:12px; font:600 13.5px 'DM Sans',sans-serif; color:var(--text-secondary); cursor:pointer; }
     .gs-tabs button .material-symbols-rounded { font-size:18px; }
-    .gs-tabs button.on { background:var(--glass-fill); color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.08); }
+    .gs-tabs button.on { background:var(--text); color:#fff; box-shadow:0 1px 2px rgba(0,0,0,.12); }
+    :root[data-theme="dark"] .gs-tabs button.on { color:#1c1c1a; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gs-tabs button.on { color:#1c1c1a; } }
+    @media (max-width:520px){ .gs-tabs button{padding:10px 6px;font-size:12.5px;gap:4px} .gs-tabs button .material-symbols-rounded{display:none} }
+    .gs-tabs button[hidden], .gs-head-a[hidden], #gs-export[hidden], .gs-seg button[hidden] { display:none !important; }
+    #tab-dividends .dvx-seg { margin:6px 0 14px; }
+    #tab-dividends .dvx-note { font-size:12px; color:var(--muted); line-height:1.5; margin:0 0 6px; }
+    #tab-dividends .dvx-pane[hidden] { display:none; }
+    #tab-dividends .dvx-bar { height:6px; border-radius:99px; background:var(--chip); overflow:hidden; margin-top:6px; }
+    #tab-dividends .dvx-bar i { display:block; height:100%; border-radius:99px; background:var(--gold,#F0C233); }
     .gs-fbar { padding:14px 16px; margin-bottom:14px; display:flex; flex-direction:column; gap:12px; }
     .gs-frow { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
     .gs-frow .fchips { padding:0; margin:0; flex:1; }
@@ -2673,12 +2682,10 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
         <div class="side-group" role="presentation"><span>Payouts</span></div>
         <button class="side-tab" data-tab="dividends" onclick="switchAdminTab('dividends');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">redeem</span><span class="side-tab-label">Dividends</span></button>
         <button class="side-tab" data-tab="cashout" onclick="switchAdminTab('cashout');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">payments</span><span class="side-tab-label">Cashout</span></button>
-        <button class="side-tab" data-tab="projectedearnings" onclick="switchAdminTab('projectedearnings');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">trending_up</span><span class="side-tab-label">Projected Earnings</span></button>
         <div class="side-group" role="presentation"><span>System</span></div>
         <button class="side-tab" data-tab="summary" onclick="switchAdminTab('summary');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">summarize</span><span class="side-tab-label">Monthly Summary</span></button>
         <button class="side-tab" data-tab="emailcenter" onclick="switchAdminTab('emailcenter');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">mail</span><span class="side-tab-label">Email &amp; SMS</span></button>
         <button class="side-tab" data-tab="logs" onclick="switchAdminTab('logs');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">history</span><span class="side-tab-label">Logs</span></button>
-        <button class="side-tab" data-tab="exporttab" onclick="switchAdminTab('exporttab');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">receipt_long</span><span class="side-tab-label">Statement</span></button>
         <button class="side-tab" data-tab="settings" onclick="switchAdminTab('settings');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">settings</span><span class="side-tab-label">Settings</span></button>
         <div class="sidebar-spacer"></div>
         <button class="side-tab" onclick="adminLogout()"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">lock</span><span class="side-tab-label">Lock</span></button>
@@ -2750,10 +2757,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
             <button class="mobile-nav-tab" data-tab="cashout" onclick="switchAdminTab('cashout')">Cashout</button>
             <button class="mobile-nav-tab" data-tab="dividends" onclick="switchAdminTab('dividends')">Dividends</button>
             <button class="mobile-nav-tab" data-tab="summary" onclick="switchAdminTab('summary')">Monthly Summary</button>
-            <button class="mobile-nav-tab" data-tab="projectedearnings" onclick="switchAdminTab('projectedearnings')">Projected Earnings</button>
             <button class="mobile-nav-tab" data-tab="emailcenter" onclick="switchAdminTab('emailcenter')">Email & SMS</button>
             <button class="mobile-nav-tab" data-tab="logs" onclick="switchAdminTab('logs')">Logs</button>
-            <button class="mobile-nav-tab" data-tab="exporttab" onclick="switchAdminTab('exporttab')">Statement</button>
             <button class="mobile-nav-tab" data-tab="settings" onclick="switchAdminTab('settings')">Settings</button>
           </div>
 
@@ -3315,18 +3320,131 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
           <!-- ── Monthly Summary ── -->
           <div class="tab-pane" id="tab-summary">
-            <div class="section-card">
-              <div class="sc-header">
+            <section class="gs" id="gs-card" aria-labelledby="gs-h">
+              <header class="gs-head">
                 <div>
-                  <h2 class="sc-title">Monthly Summary</h2>
-                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Everything that happened in one month, ready to keep or print.</div>
+                  <h2 id="gs-h">Statements &amp; Summary</h2>
+                  <p id="gs-period">Every recorded money in and out of the group, with the balance before and after each entry.</p>
                 </div>
-                <div class="r3-actions">
-                  <input type="month" id="sum-month" class="r3-input" onchange="loadSummary()"/>
-                  <button class="btn btn-blue btn-sm" id="sum-pdf-btn" onclick="downloadSummaryPdf()">Download PDF</button>
+                <div class="gs-head-a" id="gs-head-a">
+                  <button type="button" class="gs-act" id="btn-gs-xlsx" onclick="gsXLSX()" disabled><span class="material-symbols-rounded">table_view</span>Excel</button>
+                  <button type="button" class="gs-act" id="btn-gs-csv" onclick="gsCSV()" disabled><span class="material-symbols-rounded">file_download</span>CSV</button>
+                  <button type="button" class="gs-act" id="btn-gs-pdf" onclick="gsPDF()" disabled><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>
                 </div>
+              </header>
+              <div class="gs-tabs" role="tablist" aria-label="Statement views">
+                <button type="button" role="tab" class="on" data-t="b" onclick="gsTab('b')"><span class="material-symbols-rounded">stacked_bar_chart</span>Breakdown</button>
+                <button type="button" role="tab" data-t="e" onclick="gsTab('e')"><span class="material-symbols-rounded">receipt_long</span>Entries</button>
+                <button type="button" role="tab" data-t="m" onclick="gsTab('m')"><span class="material-symbols-rounded">summarize</span>Monthly Summary</button>
               </div>
-              <div id="summary-body"></div>
+              <div class="gs-pane" id="gs-pane-b">
+                <div class="gs-panel gs-fbar">
+                  <div class="gs-frow" id="gsb-bar"></div>
+                  <div class="gs-frow"><span class="gs-fl">Show</span>
+                    <div class="gs-seg" id="gsb-dir" role="group" aria-label="Direction">
+                      <button type="button" class="on" data-d="all" onclick="gsDir('all')">Everything</button>
+                      <button type="button" data-d="in" onclick="gsDir('in')">Money in</button>
+                      <button type="button" data-d="out" onclick="gsDir('out')">Money out</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="gsb-msg" style="font-size:12.5px;margin-bottom:10px;"></div>
+                <div id="gsb-out"></div>
+              </div>
+              <div class="gs-pane" id="gs-pane-e" hidden>
+                <div class="gs-panel gs-fbar">
+                  <div class="gs-frow" id="gse-bar"></div>
+                  <div class="gs-frow gs-frow-s">
+                    <div class="gs-find"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="text" inputmode="search" autocomplete="off" id="gs-q" placeholder="Search member, ID or details" oninput="gsSearch(this.value)" aria-label="Search entries"/><button type="button" class="gs-x" id="gs-qx" onclick="gsClearSearch()" aria-label="Clear search" hidden><span class="material-symbols-rounded">close</span></button></div>
+                    <label class="gs-chk"><input type="checkbox" id="gs-memo" onchange="gsMemo(this.checked)"/> Show voided, waived &amp; unpaid <span id="gs-memo-n"></span></label>
+                  </div>
+                  <div class="gs-frow"><div class="fchips" id="gs-chips"></div></div>
+                </div>
+                <div id="gse-msg" style="font-size:12.5px;margin-bottom:10px;"></div>
+                <div id="gse-out"></div>
+              </div>
+                          <div class="gs-pane" id="gs-pane-m" hidden>
+                <div class="gs-panel gs-fbar">
+                  <div class="gs-frow"><span class="gs-fl">Month</span>
+                    <input type="month" id="sum-month" class="r3-input" onchange="loadSummary()"/>
+                    <button class="btn btn-blue btn-sm" id="sum-pdf-btn" onclick="downloadSummaryPdf()">Download PDF</button>
+                  </div>
+                </div>
+                <div id="summary-body"></div>
+              </div>
+            </section>
+            <div id="gs-export">
+            <h3 class="gs-divider">Member statement &amp; data export</h3>
+            <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">
+              Both pull the full history straight from the sheet — not capped to what's currently loaded on the dashboard — and include voided/corrected records for audit purposes.
+            </p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start;">
+              <div class="section-card">
+                <div class="sc-header">
+                  <div class="sc-title" style="display:flex;align-items:center;gap:8px;"><span class="material-symbols-rounded" style="font-size:18px;color:var(--blue-2);">description</span> PDF Statement</div>
+                </div>
+                <p style="font-size:12.5px;color:var(--muted);margin:0 0 16px;line-height:1.5;">One member's full statement — contributions, loans, repayments and penalties in a date range — as a downloadable PDF.</p>
+                <div class="field" style="margin-bottom:14px;">
+                  <label for="stmt-member">Member</label>
+                  <select id="stmt-member">
+                    <option value="">Select a member…</option>
+                  </select>
+                </div>
+                <div class="lockout-row" style="margin-bottom:18px;">
+                  <div class="field" style="flex:1;">
+                    <label for="stmt-from">From</label>
+                    <input type="date" id="stmt-from"/>
+                  </div>
+                  <div class="field" style="flex:1;">
+                    <label for="stmt-to">To</label>
+                    <input type="date" id="stmt-to"/>
+                  </div>
+                </div>
+                <button class="btn btn-navy" id="btn-gen-stmt" onclick="generateAdminStatement()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">description</span> Generate PDF Statement</button>
+                <div id="stmt-admin-msg" style="margin-top:10px;font-size:12.5px;"></div>
+              </div>
+
+              <div class="section-card">
+                <div class="sc-header">
+                  <div class="sc-title" style="display:flex;align-items:center;gap:8px;"><span class="material-symbols-rounded" style="font-size:18px;color:var(--green-2);">file_download</span> CSV Export</div>
+                </div>
+                <p style="font-size:12.5px;color:var(--muted);margin:0 0 16px;line-height:1.5;">Bulk export for AGM/audit use — pick a data type, optionally narrow it to one member or a date range. Leave both blank for the complete all-time history.</p>
+                <div class="field" style="margin-bottom:14px;">
+                  <label for="exp-type">Data</label>
+                  <select id="exp-type">
+                    <option value="contributions">Contributions</option>
+                    <option value="loans">Loans</option>
+                    <option value="repayments">Repayments</option>
+                    <option value="penalties">Penalties</option>
+                    <option value="members">Members</option>
+                    <option value="requests">Loan Requests</option>
+                    <option value="logs">Activity Log</option>
+                  </select>
+                </div>
+                <div class="field" style="margin-bottom:14px;">
+                  <label for="exp-member">Member <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
+                  <select id="exp-member">
+                    <option value="">All Members</option>
+                  </select>
+                </div>
+                <div class="lockout-row" style="margin-bottom:18px;">
+                  <div class="field" style="flex:1;">
+                    <label for="exp-from">From <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
+                    <input type="date" id="exp-from"/>
+                  </div>
+                  <div class="field" style="flex:1;">
+                    <label for="exp-to">To <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
+                    <input type="date" id="exp-to"/>
+                  </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button class="btn btn-blue btn-sm" id="btn-exp-xlsx" onclick="runExport('xlsx')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">table_view</span> Excel</button>
+                  <button class="btn btn-blue btn-sm" id="btn-exp-pdf" onclick="runExport('pdf')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">picture_as_pdf</span> PDF</button>
+                  <button class="btn btn-blue btn-sm" id="btn-exp-csv" onclick="runExport('csv')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">file_download</span> CSV</button>
+                </div>
+                <div id="exp-msg" style="margin-top:10px;font-size:12.5px;"></div>
+              </div>
+            </div>
             </div>
           </div>
 
@@ -3349,8 +3467,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
             <div class="section-card">
               <div class="sc-header">
                 <div>
-                  <h2 class="sc-title">Dividend Payouts</h2>
-                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Record what each member is actually paid out of the shared earnings.</div>
+                  <h2 class="sc-title">Dividends</h2>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">What the group has earned, each member's share of it, and what has been paid out so far.</div>
                 </div>
                 <select id="div-year" class="r3-input" onchange="loadDividends()"></select>
               </div>
@@ -3418,40 +3536,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           </div>
 
           <!-- ── Projected Earnings ── -->
-          <div class="tab-pane" id="tab-projectedearnings">
-            <div class="section-card">
-              <div class="sc-header">
-                <h2 class="sc-title">Projected Earnings Liability</h2>
-              </div>
-              <div id="pe-liab-loading"><span class="sk-sr" role="status">Loading</span><div class="sk-list"><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div></div></div>
-              <div id="pe-liab-body" style="display:none;">
-                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
-                  <div style="flex:1;min-width:160px;padding:14px 16px;border-radius:12px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);">
-                    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Shared With Members</div>
-                    <div style="font-size:23px;font-weight:700;margin-top:4px;" id="pe-liab-total">—</div>
-                  </div>
-                  <div style="flex:1;min-width:160px;padding:14px 16px;border-radius:12px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);">
-                    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Members Earning</div>
-                    <div style="font-size:23px;font-weight:700;margin-top:4px;" id="pe-liab-count">—</div>
-                  </div>
-                  <div style="flex:1;min-width:160px;padding:14px 16px;border-radius:12px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);">
-                    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Total Revenue</div>
-                    <div style="font-size:23px;font-weight:700;margin-top:4px;" id="pe-liab-revenue">—</div>
-                  </div>
-                  <div style="flex:1;min-width:160px;padding:14px 16px;border-radius:12px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);">
-                    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Kept for Other Purposes</div>
-                    <div style="font-size:23px;font-weight:700;margin-top:4px;" id="pe-liab-kept">—</div>
-                  </div>
-                </div>
-                <p style="font-size:11.5px;color:var(--muted);margin:0 0 14px;">Total revenue (loan interest on fully repaid loans + penalties paid) is split in two equal halves. One half is kept for other purposes; the other is shared by members in proportion to their savings.</p>
-                <div class="sc-title" style="font-size:13px;margin:20px 0 6px;">By Member</div>
-                <div class="table-wrap responsiveCards" id="pe-liab-table"></div>
-              </div>
-              <div id="pe-liab-msg" style="margin-top:10px;font-size:12.5px;"></div>
-            </div>
-          </div>
-
-          <!-- ── Email & SMS Center ── -->
+<!-- ── Email & SMS Center ── -->
           <div class="tab-pane" id="tab-emailcenter">
             <div class="ecx">
               <div class="ecx-main">
@@ -3633,124 +3718,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           </div>
 
           <!-- ── Export ── -->
-          <div class="tab-pane" id="tab-exporttab">
-            <section class="gs" id="gs-card" aria-labelledby="gs-h">
-              <header class="gs-head">
-                <div>
-                  <h2 id="gs-h">General Statement</h2>
-                  <p id="gs-period">Every recorded money in and out of the group, with the balance before and after each entry.</p>
-                </div>
-                <div class="gs-head-a">
-                  <button type="button" class="gs-act" id="btn-gs-xlsx" onclick="gsXLSX()" disabled><span class="material-symbols-rounded">table_view</span>Excel</button>
-                  <button type="button" class="gs-act" id="btn-gs-csv" onclick="gsCSV()" disabled><span class="material-symbols-rounded">file_download</span>CSV</button>
-                  <button type="button" class="gs-act" id="btn-gs-pdf" onclick="gsPDF()" disabled><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>
-                </div>
-              </header>
-              <div class="gs-tabs" role="tablist" aria-label="Statement views">
-                <button type="button" role="tab" class="on" data-t="b" onclick="gsTab('b')"><span class="material-symbols-rounded">stacked_bar_chart</span>Breakdown</button>
-                <button type="button" role="tab" data-t="e" onclick="gsTab('e')"><span class="material-symbols-rounded">receipt_long</span>Entries</button>
-              </div>
-              <div class="gs-pane" id="gs-pane-b">
-                <div class="gs-panel gs-fbar">
-                  <div class="gs-frow" id="gsb-bar"></div>
-                  <div class="gs-frow"><span class="gs-fl">Show</span>
-                    <div class="gs-seg" id="gsb-dir" role="group" aria-label="Direction">
-                      <button type="button" class="on" data-d="all" onclick="gsDir('all')">Everything</button>
-                      <button type="button" data-d="in" onclick="gsDir('in')">Money in</button>
-                      <button type="button" data-d="out" onclick="gsDir('out')">Money out</button>
-                    </div>
-                  </div>
-                </div>
-                <div id="gsb-msg" style="font-size:12.5px;margin-bottom:10px;"></div>
-                <div id="gsb-out"></div>
-              </div>
-              <div class="gs-pane" id="gs-pane-e" hidden>
-                <div class="gs-panel gs-fbar">
-                  <div class="gs-frow" id="gse-bar"></div>
-                  <div class="gs-frow gs-frow-s">
-                    <div class="gs-find"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="text" inputmode="search" autocomplete="off" id="gs-q" placeholder="Search member, ID or details" oninput="gsSearch(this.value)" aria-label="Search entries"/><button type="button" class="gs-x" id="gs-qx" onclick="gsClearSearch()" aria-label="Clear search" hidden><span class="material-symbols-rounded">close</span></button></div>
-                    <label class="gs-chk"><input type="checkbox" id="gs-memo" onchange="gsMemo(this.checked)"/> Show voided, waived &amp; unpaid <span id="gs-memo-n"></span></label>
-                  </div>
-                  <div class="gs-frow"><div class="fchips" id="gs-chips"></div></div>
-                </div>
-                <div id="gse-msg" style="font-size:12.5px;margin-bottom:10px;"></div>
-                <div id="gse-out"></div>
-              </div>
-            </section>
-            <h3 class="gs-divider">Member statement &amp; data export</h3>
-            <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">
-              Both pull the full history straight from the sheet — not capped to what's currently loaded on the dashboard — and include voided/corrected records for audit purposes.
-            </p>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start;">
-              <div class="section-card">
-                <div class="sc-header">
-                  <div class="sc-title" style="display:flex;align-items:center;gap:8px;"><span class="material-symbols-rounded" style="font-size:18px;color:var(--blue-2);">description</span> PDF Statement</div>
-                </div>
-                <p style="font-size:12.5px;color:var(--muted);margin:0 0 16px;line-height:1.5;">One member's full statement — contributions, loans, repayments and penalties in a date range — as a downloadable PDF.</p>
-                <div class="field" style="margin-bottom:14px;">
-                  <label for="stmt-member">Member</label>
-                  <select id="stmt-member">
-                    <option value="">Select a member…</option>
-                  </select>
-                </div>
-                <div class="lockout-row" style="margin-bottom:18px;">
-                  <div class="field" style="flex:1;">
-                    <label for="stmt-from">From</label>
-                    <input type="date" id="stmt-from"/>
-                  </div>
-                  <div class="field" style="flex:1;">
-                    <label for="stmt-to">To</label>
-                    <input type="date" id="stmt-to"/>
-                  </div>
-                </div>
-                <button class="btn btn-navy" id="btn-gen-stmt" onclick="generateAdminStatement()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">description</span> Generate PDF Statement</button>
-                <div id="stmt-admin-msg" style="margin-top:10px;font-size:12.5px;"></div>
-              </div>
-
-              <div class="section-card">
-                <div class="sc-header">
-                  <div class="sc-title" style="display:flex;align-items:center;gap:8px;"><span class="material-symbols-rounded" style="font-size:18px;color:var(--green-2);">file_download</span> CSV Export</div>
-                </div>
-                <p style="font-size:12.5px;color:var(--muted);margin:0 0 16px;line-height:1.5;">Bulk export for AGM/audit use — pick a data type, optionally narrow it to one member or a date range. Leave both blank for the complete all-time history.</p>
-                <div class="field" style="margin-bottom:14px;">
-                  <label for="exp-type">Data</label>
-                  <select id="exp-type">
-                    <option value="contributions">Contributions</option>
-                    <option value="loans">Loans</option>
-                    <option value="repayments">Repayments</option>
-                    <option value="penalties">Penalties</option>
-                    <option value="members">Members</option>
-                    <option value="requests">Loan Requests</option>
-                    <option value="logs">Activity Log</option>
-                  </select>
-                </div>
-                <div class="field" style="margin-bottom:14px;">
-                  <label for="exp-member">Member <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
-                  <select id="exp-member">
-                    <option value="">All Members</option>
-                  </select>
-                </div>
-                <div class="lockout-row" style="margin-bottom:18px;">
-                  <div class="field" style="flex:1;">
-                    <label for="exp-from">From <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
-                    <input type="date" id="exp-from"/>
-                  </div>
-                  <div class="field" style="flex:1;">
-                    <label for="exp-to">To <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
-                    <input type="date" id="exp-to"/>
-                  </div>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                  <button class="btn btn-blue btn-sm" id="btn-exp-xlsx" onclick="runExport('xlsx')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">table_view</span> Excel</button>
-                  <button class="btn btn-blue btn-sm" id="btn-exp-pdf" onclick="runExport('pdf')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">picture_as_pdf</span> PDF</button>
-                  <button class="btn btn-blue btn-sm" id="btn-exp-csv" onclick="runExport('csv')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">file_download</span> CSV</button>
-                </div>
-                <div id="exp-msg" style="margin-top:10px;font-size:12.5px;"></div>
-              </div>
-            </div>
-
-          </div>
-
           <!-- ── Admins (Full Admins only) ── -->
           <div class="tab-pane" id="tab-settings">
             <div class="section-card">
@@ -4640,6 +4607,12 @@ function loadMeetings(){
   }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getMeetings(currentAdminSessionToken);
 }
 // Dividends
+var _dvView='shares';
+function dvView(v){
+  _dvView=v;
+  document.querySelectorAll('#dv-seg button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});
+  document.querySelectorAll('#dividends-body .dvx-pane').forEach(function(p){p.hidden=(p.getAttribute('data-v')!==v);});
+}
 function loadDividends(){
   var box=document.getElementById('dividends-body'),sel=document.getElementById('div-year');if(!box)return;
   if(!sel.options.length){var y=new Date().getFullYear();for(var i=0;i<4;i++){var o=document.createElement('option');o.value=y-i;o.textContent=y-i;sel.appendChild(o);}}
@@ -4648,23 +4621,50 @@ function loadDividends(){
     if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
     if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load.')+'</div>';return;}
     function card(k,v,sub){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
-    var left=Math.max(0,res.totalEarning-res.totalPaid);
+    var left=Math.max(0,res.totalEarning-res.totalPaid),kept=Math.max(0,(res.revenue||0)-(res.pool||0));
+    var totSav=res.members.reduce(function(a,m){return a+(parseFloat(m.savings)||0);},0);
     var h='<div class="r3-grid">'+card('Revenue so far',_fmt(res.revenue),'interest + paid penalties')+card('Shared with members',_fmt(res.pool),'half of revenue')+card('Paid out ('+res.year+')',_fmt(res.totalPaid),'')+card('Still to pay',_fmt(left),'')+'</div>';
+    h+='<p class="dvx-note">Revenue (loan interest on fully repaid loans plus penalties paid) is split into two equal halves. One half, '+_fmt(kept)+', is kept for other purposes. The other half is shared by members in proportion to their savings.</p>';
+    h+='<div class="gs-seg dvx-seg" id="dv-seg" role="group" aria-label="Dividend views">'
+      +'<button type="button" data-v="shares" onclick="dvView(\'shares\')">Member shares</button>'
+      +'<button type="button" data-v="pay" onclick="dvView(\'pay\')">Record payouts</button>'
+      +'<button type="button" data-v="hist" onclick="dvView(\'hist\')">Payout history ('+res.history.length+')</button></div>';
+    // 1) Member shares: what each member has earned, been paid and is still owed
+    h+='<div class="dvx-pane" data-v="shares">';
+    if(!res.members.length)h+='<div class="at-empty">No members with recognised savings yet.</div>';
+    else{
+      h+='<div class="table-wrap responsiveCards"><table><thead><tr><th scope="col">Member</th><th scope="col">Saved</th><th scope="col">Share</th><th scope="col">Earned</th><th scope="col">Paid</th><th scope="col">Still owed</th></tr></thead><tbody>'
+        +res.members.map(function(m){
+          var sh=totSav>0?(m.savings/totSav*100):0,pct=m.earning>0?Math.min(100,Math.round(m.paid/m.earning*100)):0;
+          return '<tr><td style="font-weight:600;">'+esc(m.name)+'<br><span style="font-size:11px;color:var(--muted)">'+esc(m.memberId)+'</span></td><td>'+_fmt(m.savings)+'</td><td>'+sh.toFixed(1)+'%</td><td class="amount-pos">'+_fmt(m.earning)+'</td><td>'+_fmt(m.paid)+'<div class="dvx-bar" title="'+pct+'% paid"><i style="width:'+pct+'%"></i></div></td><td><b>'+_fmt(m.remaining)+'</b></td></tr>';
+        }).join('')+'</tbody></table></div>'
+        +'<div class="cardList">'+res.members.map(function(m){
+          var sh=totSav>0?(m.savings/totSav*100):0;
+          return '<div class="recordCard"><div class="rcTop"><span class="rcTitle">'+esc(m.name)+'</span></div><div class="rcSub"><span class="mono">'+esc(m.memberId)+'</span></div>'
+            +'<div class="rcRow"><span>Saved</span><b>'+_fmt(m.savings)+'</b></div><div class="rcRow"><span>Share</span><b>'+sh.toFixed(1)+'%</b></div>'
+            +'<div class="rcRow"><span>Earned</span><b>'+_fmt(m.earning)+'</b></div><div class="rcRow"><span>Paid</span><b>'+_fmt(m.paid)+'</b></div><div class="rcRow"><span>Still owed</span><b>'+_fmt(m.remaining)+'</b></div></div>';
+        }).join('')+'</div>';
+    }
+    h+='</div>';
+    // 2) Record payouts
+    h+='<div class="dvx-pane" data-v="pay" hidden>';
     h+='<div class="form-row triple"><div class="field"><label for="dv-date">Payout date *</label><input type="date" id="dv-date" value="'+new Date().toISOString().slice(0,10)+'"/></div>'
       +'<div class="field"><label for="dv-method">Method *</label><select id="dv-method"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option></select></div>'
       +'<div class="field"><label for="dv-notes">Notes</label><input type="text" id="dv-notes"/></div></div>'
       +'<div class="r3-actions" style="margin:6px 0 10px;"><button type="button" class="btn btn-grey btn-sm" onclick="_dvFill()">Fill what is still owed</button><button type="button" class="btn btn-grey btn-sm" onclick="_dvClear()">Clear</button></div>';
     h+='<div class="r3-list">'+res.members.map(function(m){
-      return '<div class="r3-row"><div class="r3-who">'+esc(m.name)+'<small>'+esc(m.memberId)+' &middot; saved '+_fmt(m.savings)+' &middot; share '+_fmt(m.earning)+' &middot; paid '+_fmt(m.paid)+'</small></div><input type="number" class="r3-input" min="0" step="0.01" inputmode="decimal" placeholder="0.00" data-mid="'+esc(m.memberId)+'" data-owed="'+m.remaining+'"/></div>';
+      return '<div class="r3-row"><div class="r3-who">'+esc(m.name)+'<small>'+esc(m.memberId)+' &middot; share '+_fmt(m.earning)+' &middot; paid '+_fmt(m.paid)+' &middot; owed '+_fmt(m.remaining)+'</small></div><input type="number" class="r3-input" min="0" step="0.01" inputmode="decimal" placeholder="0.00" data-mid="'+esc(m.memberId)+'" data-owed="'+m.remaining+'"/></div>';
     }).join('')+'</div>'
-      +'<div class="form-actions"><button class="btn btn-green" onclick="submitDividends(this)">Record payouts</button></div><div class="form-msg" id="dv-msg"></div>';
-    h+='<div class="at-h">Payout history</div>';
+      +'<div class="form-actions"><button class="btn btn-green" onclick="submitDividends(this)">Record payouts</button></div><div class="form-msg" id="dv-msg"></div></div>';
+    // 3) History
+    h+='<div class="dvx-pane" data-v="hist" hidden>';
     if(!res.history.length)h+='<div class="at-empty">No payouts recorded yet.</div>';
     res.history.forEach(function(d){
       h+='<div class="at-card"><div class="at-top"><div><div class="at-name">'+esc(d.memberName)+(d.voided?' <span class="badge badge-voided">Voided</span>':'')+'</div><div class="at-sub">'+esc(d.date)+' &middot; '+esc(d.dividendId)+' &middot; '+esc(d.method||'')+' &middot; '+esc(String(d.year))+'</div></div>'
         +'<div class="at-total" style="'+(d.voided?'text-decoration:line-through;color:var(--muted)':'')+'">'+_fmt(d.amount)+(d.voided?'':'<small><a href="#" onclick="event.preventDefault();voidDividendUi(\''+escJs(d.dividendId)+'\')" style="color:var(--red)">Void</a></small>')+'</div></div></div>';
     });
-    box.innerHTML=h;
+    h+='</div>';
+    box.innerHTML=h;dvView(_dvView);
   }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getDividendOverview(currentAdminSessionToken,parseInt(sel.value||new Date().getFullYear(),10));
 }
 function _dvFill(){document.querySelectorAll('#dividends-body input[data-mid]').forEach(function(i){var o=parseFloat(i.getAttribute('data-owed'))||0;i.value=o>0?o.toFixed(2):'';});}
@@ -7371,7 +7371,6 @@ function switchAdminTab(name){
   var _bm=document.getElementById('bnav-more');if(_bm)_bm.classList.toggle('active',!_onBar);
   _activeTab=name;_ensureTab(name);
   if(name==='logs')loadLogs();
-  if(name==='exporttab')gsOnOpen();
   if(name==='cashout')loadCashoutHistory();
   if(name==='memberapps')loadMemberApplications();
   if(name==='overview')renderCharts();
@@ -7380,10 +7379,9 @@ function switchAdminTab(name){
   if(name==='installments')loadInstallments();
   if(name==='defaultinterest'){loadDefaultInterest();}
   if(name==='attention')loadAttention();
-  if(name==='summary')loadSummary();
+  if(name==='summary')gsOnOpen();
   if(name==='attendance')loadMeetings();
   if(name==='dividends')loadDividends();
-  if(name==='projectedearnings')loadProjectedEarningsLiabilityReport();
 }
 
 // ── Permission-aware UI ────────────────────────────────────────────────────
@@ -7395,23 +7393,22 @@ function switchAdminTab(name){
 var _TAB_PERMISSIONS = {
   cashout:    'CASHOUTS',
   emailcenter:'COMMUNICATIONS',
-  exporttab:  'DATA_EXPORT',
   installments:'LOANS',
   defaultinterest:'LOANS',
   attention:'LOANS',
-  summary:'REPORTS',
+  summary:['REPORTS','DATA_EXPORT'],
   attendance:'ATTENDANCE',
-  dividends:'DIVIDENDS',
-  projectedearnings: 'ADMIN_MANAGEMENT'
+  dividends:'DIVIDENDS'
 };
 
 function hasPerm(key){
   if(!key) return true;
+  if(Array.isArray(key)) return key.some(hasPerm);
   return !!(currentAdminPermissions && currentAdminPermissions[key]);
 }
 function _canOpenTab(name){ return hasPerm(_TAB_PERMISSIONS[name]); }
 function _tabDeniedMessage(name){
-  var k=_TAB_PERMISSIONS[name]||'';
+  var k=[].concat(_TAB_PERMISSIONS[name]||'').join(' or ');
   return 'You don\'t have the "'+k.replace(/_/g,' ').toLowerCase()+'" permission for this section. Ask an admin with Admin Management access to grant it.';
 }
 
@@ -7552,18 +7549,27 @@ function _gsPeriodBar(p){
     +'<button type="button" class="gs-go" id="gs'+p+'-run" onclick="gsLoad(\''+p+'\')" aria-label="Refresh"><span class="material-symbols-rounded">refresh</span></button></div>';
 }
 function gsOnOpen(){
-  if(_gsInit)return;_gsInit=true;
-  ['b','e'].forEach(function(p){document.getElementById('gs'+p+'-bar').innerHTML=_gsPeriodBar(p);});
-  gsRange('b','month');
+  var canX=hasPerm('DATA_EXPORT'),canR=hasPerm('REPORTS');
+  document.querySelectorAll('.gs-tabs button').forEach(function(b){b.hidden=(b.getAttribute('data-t')==='m')?!canR:!canX;});
+  if(!_gsInit){
+    _gsInit=true;
+    if(canX){['b','e'].forEach(function(p){document.getElementById('gs'+p+'-bar').innerHTML=_gsPeriodBar(p);});gsRange('b','month');}
+  }
+  if(!canX&&_gsTab!=='m'){gsTab('m');return;}
+  if(_gsTab==='m')loadSummary();
 }
 function gsTab(t){
   _gsTab=t;
   document.querySelectorAll('.gs-tabs button').forEach(function(b){var on=b.getAttribute('data-t')===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
-  document.getElementById('gs-pane-b').hidden=(t!=='b');document.getElementById('gs-pane-e').hidden=(t!=='e');
+  document.getElementById('gs-pane-b').hidden=(t!=='b');document.getElementById('gs-pane-e').hidden=(t!=='e');document.getElementById('gs-pane-m').hidden=(t!=='m');
+  var _xp=document.getElementById('gs-export');if(_xp)_xp.hidden=(t==='m'||!hasPerm('DATA_EXPORT'));
+  var _ha=document.getElementById('gs-head-a');if(_ha)_ha.hidden=(t==='m');
   if(t==='e'&&!_gsP.e.res&&!_gsP.e.loading)gsRange('e','month');
+  if(t==='m')loadSummary();
   gsHeadSync();
 }
 function gsHeadSync(){
+  if(_gsTab==='m'){setText('gs-period','Everything that happened in one month, ready to keep or print.');return;}
   var st=_gsP[_gsTab],r=st.res;
   ['btn-gs-xlsx','btn-gs-csv','btn-gs-pdf'].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=!r;});
   if(!r){setText('gs-period','Every recorded money in and out of the group, with the balance before and after each entry.');return;}
@@ -7597,7 +7603,7 @@ function gsLoad(p){
       st.res=res;
       if(p==='e'){
         st.kind='all';_pages.gs=1;
-        st.rows=res.rows.map(function(r){return {date:r[0],kind:r[1],id:r[2],mid:r[3],name:r[4],desc:r[5],method:r[6],amt:r[7],status:r[8],cash:r[9]===1,before:r[10],after:r[11],prin:r[12],intr:r[13]};});
+        st.rows=res.rows.map(function(r){return {date:r[0],kind:r[1],id:r[2],mid:r[3],name:r[4],desc:r[5],method:r[6],amt:r[7],status:r[8],cash:r[9]===1,before:r[10],after:r[11],prin:r[12],intr:r[13]};}).reverse(); // newest first
         renderGsEntries();
       }else renderGsBreakdown();
       if(p===_gsTab)gsHeadSync();
@@ -7748,7 +7754,7 @@ function gsCSV(fmt){
   }
   if(!st.filtered.length){toast('Nothing to export for this view.','info');return;}
   var hdr=['Date','Type','Reference','Member ID','Member','Details','Method','Direction','In (GHS)','Out (GHS)','Balance before (GHS)','Balance after (GHS)','Principal part (GHS)','Interest part (GHS)','Status','Counted in balance'];
-  _dlTable(fmt||'csv',tag,hdr,st.filtered.map(function(x){
+  _dlTable(fmt||'csv',tag,hdr,st.filtered.slice().reverse().map(function(x){
     var inn=_GS_DIR[x.kind]==='in';
     return [x.date,_GS_LABEL[x.kind],x.id,x.mid,x.name,x.desc,x.method,inn?'In':'Out',inn?x.amt.toFixed(2):'',inn?'':x.amt.toFixed(2),x.cash?x.before.toFixed(2):'',x.cash?x.after.toFixed(2):'',x.cash&&x.kind==='repayment'?x.prin.toFixed(2):'',x.cash&&x.kind==='repayment'?x.intr.toFixed(2):'',x.status,x.cash?'Yes':'No'];
   }),'General Statement - Entries');
@@ -7908,7 +7914,7 @@ function toggleMemberDetailSection(key){
 function closeMemberDetailBtn(){document.getElementById('member-detail-backdrop').classList.remove('show');}
 function closeMemberDetail(e){if(e.target===document.getElementById('member-detail-backdrop'))closeMemberDetailBtn();}
 function _editFromDetail(id){closeMemberDetailBtn();openEditMember(id);}
-function _statementFromDetail(id){closeMemberDetailBtn();switchAdminTab('exporttab');setVal('stmt-member',id);}
+function _statementFromDetail(id){closeMemberDetailBtn();switchAdminTab('summary');gsTab('b');setVal('stmt-member',id);var _e=document.getElementById('gs-export');if(_e&&_e.scrollIntoView)_e.scrollIntoView({behavior:'smooth',block:'start'});}
 
 function _csvCell(v){v=(v==null)?'':String(v);if(/[",\n\r]/.test(v)){v='"'+v.replace(/"/g,'""')+'"';}return v;}
 function downloadCSV(filename,headers,rows){
