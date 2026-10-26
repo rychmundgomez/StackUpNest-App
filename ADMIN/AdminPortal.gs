@@ -3421,13 +3421,18 @@ function _applyLoanDefaultInterestUnlocked(adminNameForLog, dryRun, sendSms) {
       diSheet.getRange(diSheet.getLastRow() + 1, 1, newRows.length, newRows[0].length).setValues(newRows);
     }
 
-    // No SMS on charge posting: members are only ever texted by the scheduled
-    // 7-day / 3-day reminders below.
+    // The scheduled run (sendSms) texts the borrower once when a new charge is
+    // posted, members and non-members alike. Manual runs never send SMS.
+    var noticesSent = 0;
     if (!dryRun) {
       if (newRows.length) {
         _logAction('LOAN_DEFAULT_INTEREST_APPLIED', newRows.length + ' charge(s) applied across ' + Object.keys(perLoanNewTotal).length + ' loan(s)' +
           (truncated ? ' (run stopped early at the time limit — re-run to continue)' : ''), adminNameForLog);
         _invalidateDashboardCache();
+        if (sendSms) {
+          try { noticesSent = _sendDefaultInterestChargeNotices(perLoanNewTotal, perLoanInfo, targets, adminNameForLog); }
+          catch (eN) { Logger.log('Default interest charge notices failed: ' + eN.message); }
+        }
       }
     }
 
@@ -3443,10 +3448,55 @@ function _applyLoanDefaultInterestUnlocked(adminNameForLog, dryRun, sendSms) {
     return {
       success: true, dryRun: !!dryRun, charged: newRows.length,
       loans: Object.keys(perLoanNewTotal).length, truncated: truncated,
-      remindersSent: reminderResult.sent,
+      remindersSent: reminderResult.sent, noticesSent: noticesSent,
       preview: dryRun ? newRows.map(function(r) { return { loanId: r[2], installment: r[5], cycle: r[6], principalBase: r[7], rate: r[8], amount: r[9] }; }) : undefined
     };
   } catch (err) { return { success: false, error: err.message }; }
+}
+
+// One text per loan when new default interest has just been posted: what was
+// added, the total now outstanding and when the next charge lands. Works for
+// members and non-members (non-members are looked up in NON_MEMBERS). A loan
+// with no usable phone number shows up in the Failed list instead of being
+// skipped silently.
+function _sendDefaultInterestChargeNotices(perLoanNew, perLoanInfo, targets, adminNameForLog) {
+  var tz = Session.getScriptTimeZone();
+  var loanById = {};
+  _getSheet('LOANS').getDataRange().getValues().forEach(function(r, ix) { if (ix) loanById[r[0]] = r; });
+  var penData = _getSheet('PENALTIES').getDataRange().getValues();
+  var diAll = _getSheet('LOAN_DEFAULT_INTEREST').getDataRange().getValues();
+  var sent = 0;
+  Object.keys(perLoanNew).forEach(function(loanId) {
+    var info = perLoanInfo[loanId] || {};
+    var mi = _getLoanContactInfo(info.memberId);
+    if (!mi || !mi.phone) {
+      _recordSmsFailure('Default Interest Notice', mi ? mi.phone : '', info.memberId, 'No phone number on file for ' + (info.memberName || info.memberId));
+      return;
+    }
+    var lr = loanById[loanId] || [];
+    var balance = parseFloat(lr[9]) || 0;
+    var penalty = _unpaidPenaltyFor(penData, loanId);
+    var accrued = _sumLoanDefaultInterest(diAll, loanId, null);
+    var totalDue = Math.round((balance + penalty + accrued) * 100) / 100;
+    var next = null, rate = 0;
+    targets.forEach(function(tg) {
+      if (tg.loanId !== loanId) return;
+      rate = tg.rate;
+      if (!next || tg.nextChargeDate < next) next = tg.nextChargeDate;
+    });
+    var first = String(mi.name || '').split(' ')[0] || 'there';
+    var msg = 'Hi ' + first + ', your loan ' + loanId + ' is still unpaid, so default interest of GHS ' + perLoanNew[loanId].toFixed(2) +
+      (rate ? ' (' + rate + '% of the outstanding principal)' : '') + ' has been added. Default interest so far: GHS ' + accrued.toFixed(2) +
+      '. Total outstanding: GHS ' + totalDue.toFixed(2) + ' (loan balance GHS ' + balance.toFixed(2) + ' + penalty GHS ' + penalty.toFixed(2) +
+      ' + default interest GHS ' + accrued.toFixed(2) + ').' +
+      (next ? ' Another charge follows on ' + Utilities.formatDate(next, tz, 'dd MMM yyyy') + ' if it stays unpaid.' : '') +
+      ' Please pay as soon as you can. — StackUp Nest';
+    try {
+      var res = _sendSms(mi.phone, msg, 'Default Interest Notice', info.memberId, adminNameForLog);
+      if (res && res.success) sent++;
+    } catch (e) { Logger.log('Default interest notice failed for ' + info.memberId + ': ' + e.message); }
+  });
+  return sent;
 }
 
 // Warns a defaulter 7 days and 3 days before their NEXT default-interest
@@ -3500,17 +3550,16 @@ function _sendDefaultInterestAdvanceReminders(targets, today, adminNameForLog) {
     if (!sent[key + '|seven'] && today.getTime() >= sevenDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) {
       var msg7 = 'Hi ' + first + ', ' + who + ' is still unpaid. If it remains unpaid, a further ' + tg.rate + '% default interest will be added on the outstanding principal on ' + nextChargeStr + ' — that\'s in 7 days.' + figures + ' Please repay to avoid this. - StackUp Nest';
       try {
-        _sendSms(mi.phone, msg7, 'Default Interest Reminder (7-day)', tg.memberId, adminNameForLog);
-        toAppend.push([tg.loanId, tg.installment || '', targetCycle, 'seven', nowStr]);
-        count++;
+        var r7 = _sendSms(mi.phone, msg7, 'Default Interest Reminder (7-day)', tg.memberId, adminNameForLog);
+        // Only log it as sent when it really went; a failed text is retried on the next run.
+        if (r7 && r7.success) { toAppend.push([tg.loanId, tg.installment || '', targetCycle, 'seven', nowStr]); count++; }
       } catch (e) { Logger.log('Default interest 7-day reminder failed for ' + tg.memberId + ': ' + e.message); }
     }
     if (!sent[key + '|three'] && today.getTime() >= threeDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) {
       var msg3 = 'Hi ' + first + ', a reminder: ' + who + ' is still unpaid. ' + tg.rate + '% default interest will be added on the outstanding principal on ' + nextChargeStr + ' — that\'s in 3 days.' + figures + ' Please arrange repayment. - StackUp Nest';
       try {
-        _sendSms(mi.phone, msg3, 'Default Interest Reminder (3-day)', tg.memberId, adminNameForLog);
-        toAppend.push([tg.loanId, tg.installment || '', targetCycle, 'three', nowStr]);
-        count++;
+        var r3 = _sendSms(mi.phone, msg3, 'Default Interest Reminder (3-day)', tg.memberId, adminNameForLog);
+        if (r3 && r3.success) { toAppend.push([tg.loanId, tg.installment || '', targetCycle, 'three', nowStr]); count++; }
       } catch (e) { Logger.log('Default interest 3-day reminder failed for ' + tg.memberId + ': ' + e.message); }
     }
   });
@@ -3673,7 +3722,7 @@ function scheduledLoanDefaultInterestCheck(e) {
     try { var dr = _runDueReminders(false, 'System (Scheduled)'); Logger.log('Due-soon reminders sent: ' + dr.sent); } catch (eDr) { Logger.log('Due reminders failed: ' + eDr.message); }
     var result = _applyLoanDefaultInterestCore('System (Scheduled)', false, true); // only the scheduled run sends SMS reminders
     if (result.success) {
-      Logger.log('scheduledLoanDefaultInterestCheck: ' + result.charged + ' charge(s) applied across ' + result.loans + ' loan(s), ' + result.remindersSent + ' advance reminder(s) sent.');
+      Logger.log('scheduledLoanDefaultInterestCheck: ' + result.charged + ' charge(s) applied across ' + result.loans + ' loan(s), ' + result.noticesSent + ' charge notice(s) and ' + result.remindersSent + ' advance reminder(s) sent.');
     } else {
       throw new Error(result.error || 'Unknown error from applyLoanDefaultInterest()');
     }

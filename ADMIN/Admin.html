@@ -2351,6 +2351,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     :root[data-theme="dark"] .gs-tabs button.on { color:#1c1c1a; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gs-tabs button.on { color:#1c1c1a; } }
     @media (max-width:520px){ .gs-tabs button{padding:10px 6px;font-size:12.5px;gap:4px} .gs-tabs button .material-symbols-rounded{display:none} }
+    .sum-ex { display:inline-flex; gap:6px; flex-wrap:wrap; margin-left:auto; }
     .gs-tabs button[hidden], .gs-head-a[hidden], #gs-export[hidden], .gs-seg button[hidden] { display:none !important; }
     #tab-dividends .dvx-seg { margin:6px 0 14px; }
     #tab-dividends .dvx-note { font-size:12px; color:var(--muted); line-height:1.5; margin:0 0 6px; }
@@ -3367,7 +3368,11 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 <div class="gs-panel gs-fbar">
                   <div class="gs-frow"><span class="gs-fl">Month</span>
                     <input type="month" id="sum-month" class="r3-input" onchange="loadSummary()"/>
-                    <button class="btn btn-blue btn-sm" id="sum-pdf-btn" onclick="downloadSummaryPdf()">Download PDF</button>
+                    <span class="sum-ex">
+                      <button type="button" class="gs-act" id="sum-xlsx-btn" onclick="sumExport('xlsx')" disabled><span class="material-symbols-rounded">table_view</span>Excel</button>
+                      <button type="button" class="gs-act" id="sum-csv-btn" onclick="sumExport('csv')" disabled><span class="material-symbols-rounded">file_download</span>CSV</button>
+                      <button type="button" class="gs-act" id="sum-pdf-btn" onclick="sumExport('pdf')"><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>
+                    </span>
                   </div>
                 </div>
                 <div id="summary-body"></div>
@@ -4559,10 +4564,11 @@ function _qaContribute(id){_qaClose();switchAdminTab('contributions');var f=docu
 function _sumMonthParts(){var v=val('sum-month');if(!v){var n=new Date();v=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');setVal('sum-month',v);}var p=v.split('-');return {y:parseInt(p[0],10),m:parseInt(p[1],10)};}
 function loadSummary(){
   var box=document.getElementById('summary-body');if(!box)return;
-  var pm=_sumMonthParts();box.innerHTML=_skeletonRows(5);
+  var pm=_sumMonthParts();box.innerHTML=_skeletonRows(5);_sumLast=null;_sumBtns(false);
   google.script.run.withSuccessHandler(function(res){
     if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
     if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load.')+'</div>';return;}
+    _sumLast={res:res,pm:pm};_sumBtns(true);
     var s=res.summary,c=s.contributions,max=Math.max.apply(null,c.byDay.concat([1]));
     var delta=c.previous>0?Math.round((c.total-c.previous)/c.previous*100):null;
     function card(k,v,sub){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
@@ -4580,14 +4586,37 @@ function loadSummary(){
     box.innerHTML=h;
   }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getMonthlySummary(currentAdminSessionToken,pm.y,pm.m);
 }
+var _sumLast=null;
+function _sumBtns(on){['sum-xlsx-btn','sum-csv-btn'].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=!on;});}
+function sumExport(fmt){
+  if(fmt==='pdf'){downloadSummaryPdf();return;}
+  if(!_sumLast){toast('Wait for the summary to finish loading.','info');return;}
+  var s=_sumLast.res.summary,c=s.contributions,pm=_sumLast.pm,rows=[];
+  function r(sec,item,count,amt){rows.push([sec,item,count===''||count==null?'':count,amt===''||amt==null?'':(parseFloat(amt)||0).toFixed(2)]);}
+  r('Contributions','Collected this month',c.count,c.total);
+  r('Contributions','Members who paid',c.payers,'');
+  r('Contributions','Collected last month','',c.previous);
+  (c.methods||[]).forEach(function(m){r('Contributions by method',m.method,'',m.amount);});
+  (c.byDay||[]).forEach(function(v,i){if(v)r('Collections by day','Day '+(i+1),'',v);});
+  r('Repayments','Loan repayments received',s.repayments.count,s.repayments.total);
+  r('Repayments','Instalments paid',s.repayments.installmentCount,'');
+  r('Loans','Loans issued',s.loansIssued.count,s.loansIssued.amount);
+  r('Penalties','Penalties raised',s.penalties.count,s.penalties.amount);
+  r('Penalties','Penalties paid','',s.penalties.paid);
+  r('Dividends','Dividends paid',s.dividends.count,s.dividends.amount);
+  r('Members','New members',s.newMembers,'');
+  r('Overdue','Overdue loans now',s.overdueNow.count,s.overdueNow.amount);
+  var ym=pm.y+'-'+String(pm.m).padStart(2,'0');
+  _dlTable(fmt,'StackUp_Nest_Monthly_Summary_'+ym,['Section','Item','Count','Amount (GHS)'],rows,'Monthly Summary - '+(s.label||ym));
+}
 function downloadSummaryPdf(){
-  var pm=_sumMonthParts(),btn=document.getElementById('sum-pdf-btn');btn.disabled=true;var o=btn.textContent;btn.textContent='Preparing…';
+  var pm=_sumMonthParts(),btn=document.getElementById('sum-pdf-btn');btn.disabled=true;var o=btn.innerHTML;btn.textContent='Preparing…';
   google.script.run.withSuccessHandler(function(res){
-    btn.disabled=false;btn.textContent=o;
+    btn.disabled=false;btn.innerHTML=o;
     if(!res||!res.success){toast((res&&res.error)||'Could not create the PDF.','error');return;}
     var a=document.createElement('a');a.href='data:application/pdf;base64,'+res.base64;a.download=res.filename;document.body.appendChild(a);a.click();document.body.removeChild(a);
     toast('Summary downloaded.','success');
-  }).withFailureHandler(function(){btn.disabled=false;btn.textContent=o;toast('Connection error.','error');}).generateMonthlySummaryPdf(currentAdminSessionToken,pm.y,pm.m);
+  }).withFailureHandler(function(){btn.disabled=false;btn.innerHTML=o;toast('Connection error.','error');}).generateMonthlySummaryPdf(currentAdminSessionToken,pm.y,pm.m);
 }
 
 // Attendance
