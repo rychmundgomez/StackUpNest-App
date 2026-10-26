@@ -469,6 +469,125 @@ function getMemberLogs(sessionToken) {
   }
 }
 
+// Delivery tracking lives in three extra columns on COMMUNICATIONS_LOG:
+// J Provider Ref, K Delivery Status, L Checked At. Added in place the first
+// time they are needed, so existing sheets keep working with no migration.
+function _commLogEnsureDeliveryCols(sheet) {
+  try {
+    if (sheet.getLastColumn() >= 12 && String(sheet.getRange(1, 11).getValue()) === 'Delivery Status') return;
+    sheet.getRange(1, 10, 1, 3).setValues([['Provider Ref', 'Delivery Status', 'Checked At']]);
+    sheet.getRange(1, 10, 1, 3).setFontWeight('bold');
+  } catch (e) { Logger.log('_commLogEnsureDeliveryCols: ' + e.message); }
+}
+
+// Maps whatever status word the provider returns onto four buckets.
+function _normaliseDelivery(raw) {
+  var t = String(raw || '').toLowerCase();
+  if (!t) return '';
+  if (/deliver/.test(t) && !/undeliver|not/.test(t)) return 'Delivered';
+  if (/fail|reject|undeliver|expired|invalid|blocked|error/.test(t)) return 'Failed';
+  if (/pend|queue|submit|sent|accepted|process|enroute/.test(t)) return 'Pending';
+  return 'Unknown';
+}
+
+// Asks the SMS provider about messages that are not yet Delivered/Failed and
+// writes the answer back to the log. Capped per call to stay inside the
+// Apps Script time limit; call again to continue.
+function refreshSmsDelivery(sessionToken) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'COMMUNICATIONS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('COMMUNICATIONS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var apiKey = PropertiesService.getScriptProperties().getProperty('ARKESEL_API_KEY');
+    if (!apiKey) return { success: false, error: 'SMS is not configured (missing API key).' };
+    var sheet = _ss().getSheetByName('COMMUNICATIONS_LOG');
+    if (!sheet) return { success: true, checked: 0, remaining: 0 };
+    _commLogEnsureDeliveryCols(sheet);
+    var data = sheet.getDataRange().getValues();
+    var cutoff = Date.now() - 14 * 86400000;
+    var todo = [];
+    for (var i = data.length - 1; i >= 1; i--) {
+      var r = data[i];
+      if (r[1] !== 'SMS' || !r[9]) continue;
+      if (new Date(r[0]).getTime() < cutoff) continue;
+      var st = String(r[10] || '');
+      if (st === 'Delivered' || st === 'Failed') continue;
+      todo.push(i);
+    }
+    var batch = todo.slice(0, 40), checked = 0, unavailable = 0;
+    var now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+    batch.forEach(function(i) {
+      var ref = String(data[i][9]);
+      var status = 'Unknown';
+      try {
+        var resp = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/' + encodeURIComponent(ref), {
+          method: 'get', muteHttpExceptions: true, headers: { 'api-key': apiKey }
+        });
+        if (resp.getResponseCode() === 200) {
+          var j = null; try { j = JSON.parse(resp.getContentText()); } catch (e) {}
+          var d = j && (Array.isArray(j.data) ? j.data[0] : j.data);
+          var raw = (d && (d.status || d.delivery_status || d.deliveryStatus)) || (j && (j.delivery_status || j.status));
+          // 'success' alone only means the lookup worked, not that the phone got it.
+          if (String(raw).toLowerCase() === 'success' && !(d && (d.status || d.delivery_status))) raw = '';
+          status = _normaliseDelivery(raw) || 'Unknown';
+        } else { unavailable++; }
+      } catch (e) { unavailable++; }
+      sheet.getRange(i + 1, 11, 1, 2).setValues([[status, now]]);
+      checked++;
+    });
+    return { success: true, checked: checked, remaining: Math.max(0, todo.length - batch.length), unavailable: unavailable };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+// Per-reason totals so a campaign (Bulk SMS, Default Interest Notice, ...) can
+// be judged at a glance: how many went out, how many reached the phone.
+function getSmsDeliveryReport(sessionToken, days) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'COMMUNICATIONS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('COMMUNICATIONS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    days = Math.max(1, Math.min(365, parseInt(days, 10) || 30));
+    var cutoff = Date.now() - days * 86400000;
+    var by = {}, tot = { sent: 0, delivered: 0, failed: 0, pending: 0, unknown: 0, noRef: 0, providerFailed: 0 };
+    function bucket(k) { return by[k] || (by[k] = { reason: k, sent: 0, delivered: 0, failed: 0, pending: 0, unknown: 0, noRef: 0, providerFailed: 0, last: 0 }); }
+    var sheet = _ss().getSheetByName('COMMUNICATIONS_LOG');
+    if (sheet) {
+      sheet.getDataRange().getValues().forEach(function(r, i) {
+        if (!i || r[1] !== 'SMS' || !r[0]) return;
+        var ts = new Date(r[0]).getTime(); if (ts < cutoff) return;
+        var b = bucket(String(r[7] || 'Other'));
+        var st = String(r[10] || '');
+        b.sent++; tot.sent++;
+        if (ts > b.last) b.last = ts;
+        if (!r[9]) { b.noRef++; tot.noRef++; }
+        else if (st === 'Delivered') { b.delivered++; tot.delivered++; }
+        else if (st === 'Failed') { b.failed++; tot.failed++; }
+        else if (st === 'Unknown') { b.unknown++; tot.unknown++; }
+        else { b.pending++; tot.pending++; }
+      });
+    }
+    var fs = _ss().getSheetByName('EMAIL_FAILURES');
+    var failures = [];
+    if (fs) {
+      fs.getDataRange().getValues().forEach(function(r, i) {
+        if (!i || !r[0]) return;
+        var kind = String(r[1] || '');
+        if (kind.indexOf('SMS') !== 0) return;
+        var ts = new Date(r[0]).getTime(); if (ts < cutoff) return;
+        var reason = kind.replace(/^SMS\s*[—-]\s*/, '') || 'Other';
+        var b = bucket(reason); b.providerFailed++; tot.providerFailed++;
+        if (ts > b.last) b.last = ts;
+      });
+    }
+    var rows = Object.keys(by).map(function(k) {
+      var b = by[k];
+      b.last = b.last ? Utilities.formatDate(new Date(b.last), Session.getScriptTimeZone(), 'dd MMM yyyy') : '';
+      return b;
+    }).sort(function(a, b) { return (b.sent + b.providerFailed) - (a.sent + a.providerFailed); });
+    return { success: true, days: days, totals: tot, rows: rows };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
 // ── Communications log (Recent Sends) ───────────────────────────────────────
 // Powers the Email & SMS tab's Recent Sends section. Returns the most
 // recent sends (newest first) across both channels — filtering by channel
@@ -497,7 +616,10 @@ function getRecentCommunications(sessionToken) {
         subject:           row[5],
         content:           row[6],
         context:           row[7],
-        sentBy:            row[8]
+        sentBy:            row[8],
+        providerRef:       row[9] || '',
+        delivery:          row[1] === 'SMS' ? (row[10] || (row[9] ? 'Sent' : '')) : '',
+        deliveryChecked:   row[11] ? Utilities.formatDate(new Date(row[11]), Session.getScriptTimeZone(), 'dd MMM, HH:mm') : ''
       });
     }
     items.sort(function(a, b) { return b._sortKey - a._sortKey; });
@@ -512,14 +634,16 @@ function getRecentCommunications(sessionToken) {
 // Records every successfully sent email/SMS — admin-triggered or automated —
 // so the Email & SMS tab's Recent Sends section has a real history instead
 // of nothing behind it. Failures stay in EMAIL_FAILURES; this is sends only.
-function _logCommunication(channel, recipientName, recipientType, recipientContact, subject, content, context, sentBy) {
+function _logCommunication(channel, recipientName, recipientType, recipientContact, subject, content, context, sentBy, providerRef) {
   try {
     var sheet = _ss().getSheetByName('COMMUNICATIONS_LOG');
     if (!sheet) return;
     var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+    _commLogEnsureDeliveryCols(sheet);
     sheet.appendRow([
       timestamp, channel, recipientName || 'Unknown', recipientType || 'Unknown',
-      recipientContact || '', subject || '', String(content || ''), context || '', sentBy || 'System'
+      recipientContact || '', subject || '', String(content || ''), context || '', sentBy || 'System',
+      providerRef || '', providerRef ? 'Sent' : '', ''
     ]);
   } catch (e) {
     Logger.log('_logCommunication error: ' + e.message);
@@ -2270,6 +2394,7 @@ function _issueLoanImpl(sessionToken, formData) {
         principal, interestRate, interestAmt, totalRepayable, 0, totalRepayable,
         dueDate, 'Active', notes, '', '', '', '', repaymentMethod, tenureMonths || ''
       ]);
+      if (formData.agreementRef) _linkAgreementToLoan(formData.agreementRef, loanId, memberId, memberName);
 
       if (schedule) {
         // One ID scan + one batched write, instead of _autoId() (a sheet read)
@@ -3886,6 +4011,113 @@ function getMemberActiveLoans(sessionToken, memberId) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
+// ── Non-member borrower history ──────────────────────────────────────────────
+// One place per borrower: every loan they have taken (any status), how they
+// repaid, default interest, penalties, agreements and texts sent.
+function _nmBorrowerStats(nmId, loans, repays, dis) {
+  var st = { loans: 0, borrowed: 0, repaid: 0, outstanding: 0, active: 0, paid: 0, paidOnTime: 0, paidLate: 0, overdueNow: 0, defaultInterest: 0 };
+  var lastRepay = {};
+  repays.forEach(function(r) {
+    if (r[8] === true || r[8] === 'TRUE') return;
+    var d = new Date(r[1]).getTime(); if (isNaN(d)) return;
+    if (!lastRepay[r[2]] || d > lastRepay[r[2]]) lastRepay[r[2]] = d;
+  });
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  loans.forEach(function(l) {
+    if (l[11] === 'Voided') return;
+    st.loans++; st.borrowed += parseFloat(l[4]) || 0; st.repaid += parseFloat(l[8]) || 0;
+    var bal = parseFloat(l[9]) || 0, due = new Date(l[10]);
+    if (l[11] === 'Paid') {
+      st.paid++;
+      var lr = lastRepay[l[0]];
+      if (lr && !isNaN(due.getTime())) { if (lr <= due.getTime() + 86400000 - 1) st.paidOnTime++; else st.paidLate++; }
+    } else {
+      st.active++; st.outstanding += bal;
+      if (!isNaN(due.getTime()) && due < today && bal > 0) st.overdueNow++;
+    }
+  });
+  dis.forEach(function(d) { if (String(d[10]) !== 'Voided') st.defaultInterest += parseFloat(d[9]) || 0; });
+  ['borrowed', 'repaid', 'outstanding', 'defaultInterest'].forEach(function(k) { st[k] = Math.round(st[k] * 100) / 100; });
+  return st;
+}
+
+function _nmReadSheetSafe(name) { try { return _getSheet(name).getDataRange().getValues(); } catch (e) { return [[]]; } }
+
+// List of every non-member with headline numbers.
+function getNonMemberBorrowers(sessionToken) {
+  var _admin = _requireAdminSession(sessionToken);
+  if (!_admin) return { success: false, sessionExpired: true };
+  try {
+    var nm = _nmReadSheetSafe('NON_MEMBERS');
+    var loans = _nmReadSheetSafe('LOANS'), repays = _nmReadSheetSafe('REPAYMENTS'), dis = _nmReadSheetSafe('LOAN_DEFAULT_INTEREST');
+    var out = [];
+    for (var i = 1; i < nm.length; i++) {
+      var id = String(nm[i][0] || ''); if (!id) continue;
+      var myLoans = loans.filter(function(r, k) { return k && String(r[2]) === id; });
+      var ids = {}; myLoans.forEach(function(r) { ids[r[0]] = true; });
+      var st = _nmBorrowerStats(id,
+        myLoans,
+        repays.filter(function(r, k) { return k && ids[r[2]]; }),
+        dis.filter(function(r, k) { return k && String(r[3]) === id; }));
+      out.push({ id: id, name: nm[i][1], phone: nm[i][2], guarantor: nm[i][3], status: nm[i][6] || '', stats: st });
+    }
+    out.sort(function(a, b) { return (b.stats.outstanding - a.stats.outstanding) || String(a.name).localeCompare(String(b.name)); });
+    return { success: true, borrowers: out };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function getNonMemberHistory(sessionToken, nmId) {
+  var _admin = _requireAdminSession(sessionToken);
+  if (!_admin) return { success: false, sessionExpired: true };
+  try {
+    nmId = String(nmId || '').trim();
+    if (nmId.indexOf('NM-') !== 0) return { success: false, error: 'Not a non-member ID.' };
+    var nm = _nmReadSheetSafe('NON_MEMBERS'), contact = null;
+    for (var i = 1; i < nm.length; i++) {
+      if (String(nm[i][0]) === nmId) { contact = { id: nmId, name: nm[i][1], phone: nm[i][2], guarantor: nm[i][3], added: _fmtDate(nm[i][4]), status: nm[i][6] || '', notes: nm[i][7] || '' }; break; }
+    }
+    if (!contact) return { success: false, error: 'Non-member not found.' };
+    var loansAll = _nmReadSheetSafe('LOANS'), repAll = _nmReadSheetSafe('REPAYMENTS'), disAll = _nmReadSheetSafe('LOAN_DEFAULT_INTEREST'), penAll = _nmReadSheetSafe('PENALTIES');
+    var myLoans = loansAll.filter(function(r, k) { return k && String(r[2]) === nmId; });
+    var ids = {}; myLoans.forEach(function(r) { ids[r[0]] = true; });
+    var myRep = repAll.filter(function(r, k) { return k && ids[r[2]]; });
+    var myDis = disAll.filter(function(r, k) { return k && String(r[3]) === nmId; });
+    var stats = _nmBorrowerStats(nmId, myLoans, myRep, myDis);
+
+    var diByLoan = {};
+    myDis.forEach(function(d) { if (String(d[10]) !== 'Voided') diByLoan[d[2]] = (diByLoan[d[2]] || 0) + (parseFloat(d[9]) || 0); });
+    var loans = myLoans.map(function(l) {
+      return { loanId: l[0], dateIssued: _fmtDate(l[1]), principal: parseFloat(l[4]) || 0, rate: l[5], interest: parseFloat(l[6]) || 0,
+               totalRepayable: parseFloat(l[7]) || 0, repaid: parseFloat(l[8]) || 0, balance: parseFloat(l[9]) || 0,
+               dueDate: _fmtDate(l[10]), status: l[11], defaultInterest: Math.round((diByLoan[l[0]] || 0) * 100) / 100 };
+    }).reverse();
+    var repayments = myRep.filter(function(r) { return !(r[8] === true || r[8] === 'TRUE'); }).map(function(r) {
+      return { date: _fmtDate(r[1]), loanId: r[2], amount: parseFloat(r[5]) || 0, method: r[6] || '', _t: new Date(r[1]).getTime() || 0 };
+    }).sort(function(a, b) { return b._t - a._t; }).slice(0, 100);
+    repayments.forEach(function(r) { delete r._t; });
+    var charges = myDis.map(function(d) {
+      return { date: _fmtDate(d[1]), loanId: d[2], cycle: d[6], amount: parseFloat(d[9]) || 0, status: d[10] };
+    }).reverse();
+    var penalties = penAll.filter(function(r, k) { return k && String(r[2]) === nmId; }).map(function(r) {
+      return { date: _fmtDate(r[1]), type: r[4], amount: parseFloat(r[5]) || 0, status: r[6] };
+    }).reverse();
+
+    // Texts sent to this borrower's number (last 20).
+    var texts = [];
+    try {
+      var digits = String(contact.phone || '').replace(/\D/g, '').slice(-9);
+      var cl = _nmReadSheetSafe('COMMUNICATIONS_LOG');
+      for (var c = cl.length - 1; c >= 1 && texts.length < 20; c--) {
+        if (cl[c][1] !== 'SMS' || !digits) continue;
+        if (String(cl[c][4]).replace(/\D/g, '').slice(-9) !== digits) continue;
+        texts.push({ when: Utilities.formatDate(new Date(cl[c][0]), Session.getScriptTimeZone(), 'dd MMM yyyy, HH:mm'),
+                     reason: cl[c][7] || '', message: String(cl[c][6] || ''), delivery: cl[c][10] || (cl[c][9] ? 'Sent' : '') });
+      }
+    } catch (e) {}
+    return { success: true, contact: contact, stats: stats, loans: loans, repayments: repayments, charges: charges, penalties: penalties, texts: texts };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
 function getNonMemberLoans(sessionToken) {
   var _admin = _requireAdminSession(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
@@ -5236,60 +5468,98 @@ function exportFullBackup(sessionToken) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-// ── Loan agreements ───────────────────────────────────────────────────
-// LoanAgreementGenerator.html keeps generated agreements in the admin's
-// localStorage and nowhere else, so the binding contracts for the lending book
-// live in one browser profile: they survive neither a cleared cache nor a change
-// of device, and exportFullBackup() never sees them. These functions give the
-// generator a durable, auditable home so it can persist server-side instead.
-// Requires a LOAN_AGREEMENTS sheet with headers:
+// ── Loan agreements (archive) ─────────────────────────────────────────
+// Every agreement the generator produces is saved here (LOAN_AGREEMENTS sheet,
+// created on first use) so it can be reopened and re-downloaded later from the
+// loan, the borrower's history, or the archive list. The full render-ready
+// data is stored as JSON; PDF/DOCX are rebuilt from it on demand.
 //   A Agreement ID | B Created At | C Loan ID | D Member/Borrower ID
-//   E Borrower Name | F Principal | G Payload JSON | H Created By
+//   E Borrower Name | F Principal | G Payload JSON | H Created By | I Agreement No
+var LOAN_AGREEMENT_HEADERS = ['Agreement ID', 'Created At', 'Loan ID', 'Member/Borrower ID', 'Borrower Name', 'Principal', 'Payload JSON', 'Created By', 'Agreement No'];
+function _agreementsSheet() { return _ensureSheet('LOAN_AGREEMENTS', LOAN_AGREEMENT_HEADERS); }
+
+// Saves (or refreshes, when the same agreement number is generated again).
 function saveLoanAgreement(sessionToken, agreement) {
   try {
     var _admin = _requirePermission(sessionToken, 'LOANS');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
     if (!_admin) return { success: false, sessionExpired: true };
     if (!agreement || typeof agreement !== 'object') return { success: false, error: 'No agreement data supplied.' };
+    var agNo = String(agreement.agreementNumber || (agreement.data && agreement.data.agreementNumber) || '').trim();
+    if (!agNo) return { success: false, error: 'The agreement has no reference number.' };
 
-    var sheet = _ss().getSheetByName('LOAN_AGREEMENTS');
-    if (!sheet) return { success: false, error: 'Agreement storage is not set up yet. Create a LOAN_AGREEMENTS sheet first.' };
-
+    var sheet = _agreementsSheet();
+    var json = JSON.stringify(agreement.data || agreement);
+    if (json.length > 45000) return { success: false, error: 'The agreement is too large to store.' };
+    var principal = parseFloat(agreement.principal) || 0;
+    var rows = sheet.getDataRange().getValues();
+    // The number's daily sequence is counted per browser, so two devices can
+    // produce the same number for different borrowers. Only overwrite when the
+    // borrower matches; otherwise keep both.
+    var newPhone = String((agreement.data && agreement.data.borrowerPhone) || '').replace(/\D/g, '');
+    for (var i = 1; i < rows.length; i++) {
+      var oldPhone = '';
+      try { oldPhone = String(JSON.parse(rows[i][6]).borrowerPhone || '').replace(/\D/g, ''); } catch (e) {}
+      if (String(rows[i][8]).trim() === agNo && (!newPhone || !oldPhone || newPhone === oldPhone)) {
+        sheet.getRange(i + 1, 5, 1, 3).setValues([[
+          String(agreement.borrowerName || rows[i][4] || ''), principal || rows[i][5], json ]]);
+        return { success: true, agreementId: rows[i][0], updated: true };
+      }
+    }
     var agId = _autoId('LOAN_AGREEMENTS', 'AG-', 1);
     sheet.appendRow([
       agId,
       Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'),
       String(agreement.loanId || ''),
       String(agreement.memberId || agreement.borrowerId || ''),
-      String(agreement.borrowerName || agreement.memberName || ''),
-      parseFloat(agreement.principal) || 0,
-      JSON.stringify(agreement).substring(0, 45000), // stay inside the cell limit
-      _admin.name
+      String(agreement.borrowerName || ''),
+      principal, json, _admin.name, agNo
     ]);
-    _logAction('LOAN_AGREEMENT_SAVED', agId + (agreement.loanId ? (' — loan ' + agreement.loanId) : ''), _admin.name);
+    _logAction('LOAN_AGREEMENT_SAVED', agId + ' (' + agNo + ')', _admin.name);
     return { success: true, agreementId: agId };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function getLoanAgreements(sessionToken, loanId) {
+// Called when a loan is issued with an agreement attached: ties the saved
+// agreement to the loan and borrower so it shows up in their history.
+function _linkAgreementToLoan(agreementNo, loanId, memberId, borrowerName) {
+  try {
+    if (!agreementNo) return;
+    var sheet = _ss().getSheetByName('LOAN_AGREEMENTS');
+    if (!sheet) return;
+    var rows = sheet.getDataRange().getValues();
+    var hit = -1;
+    for (var i = rows.length - 1; i >= 1; i--) {
+      if (String(rows[i][8]).trim() !== String(agreementNo).trim()) continue;
+      if (hit < 0) hit = i;
+      if (borrowerName && String(rows[i][4]).trim().toLowerCase() === String(borrowerName).trim().toLowerCase()) { hit = i; break; }
+    }
+    if (hit > 0) sheet.getRange(hit + 1, 3, 1, 3).setValues([[loanId, memberId, borrowerName || rows[hit][4]]]);
+  } catch (e) { Logger.log('_linkAgreementToLoan: ' + e.message); }
+}
+
+// filter: { loanId, memberId } (a bare loan ID string also works). No filter = all.
+function getLoanAgreements(sessionToken, filter) {
   try {
     var _admin = _requirePermission(sessionToken, 'LOANS');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
     if (!_admin) return { success: false, sessionExpired: true };
+    var f = (filter && typeof filter === 'object') ? filter : { loanId: filter };
     var sheet = _ss().getSheetByName('LOAN_AGREEMENTS');
     if (!sheet) return { success: true, agreements: [] };
     var data = sheet.getDataRange().getValues();
     var out = [];
     for (var i = 1; i < data.length; i++) {
       if (!data[i][0]) continue;
-      if (loanId && String(data[i][2]).trim() !== String(loanId).trim()) continue;
+      if (f.loanId && String(data[i][2]).trim() !== String(f.loanId).trim()) continue;
+      if (f.memberId && String(data[i][3]).trim() !== String(f.memberId).trim()) continue;
       var payload = null;
       try { payload = JSON.parse(data[i][6]); } catch (e) { payload = null; }
       out.push({ agreementId:data[i][0], createdAt:_fmtDate(data[i][1]), loanId:data[i][2],
-                 memberId:data[i][3], borrowerName:data[i][4],
+                 memberId:data[i][3], borrowerName:data[i][4], agreementNo:data[i][8] || (payload && payload.agreementNumber) || '',
                  principal:parseFloat(data[i][5])||0, payload:payload, createdBy:data[i][7] });
     }
-    return { success: true, agreements: out.reverse() };
+    return { success: true, agreements: out.reverse().slice(0, 300) };
   } catch (err) { return { success: false, error: err.message }; }
 }
 

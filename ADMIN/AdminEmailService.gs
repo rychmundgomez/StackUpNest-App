@@ -101,8 +101,9 @@ function _sendSms(toPhone, message, context, memberId, sentBy, recipientNameOver
     // including unparseable responses — is treated as failure.
     if (parsed && String(parsed.status).toLowerCase() === 'success') {
       var _who = memberId ? _resolveRecipientForLog(memberId, toPhone) : { name: recipientNameOverride || toPhone, type: 'Unknown' };
-      _logCommunication('SMS', _who.name, _who.type, toPhone, '', message, context || '', sentBy);
-      return { success: true };
+      var _ref = _smsProviderRef(parsed);
+      _logCommunication('SMS', _who.name, _who.type, toPhone, '', message, context || '', sentBy, _ref);
+      return { success: true, ref: _ref };
     }
     Logger.log('_sendSms provider error: ' + body);
     var provErr = (parsed && parsed.message) ? parsed.message : ('Unexpected SMS response: ' + body);
@@ -113,6 +114,19 @@ function _sendSms(toPhone, message, context, memberId, sentBy, recipientNameOver
     _recordSmsFailure(context, toPhone, memberId, err.message);
     return { success: false, error: err.message };
   }
+}
+
+// Pulls the provider's message reference out of a v2 send response so the
+// Delivery report can look the message up later. Tolerant of the shapes the
+// API has used (data as array or object, id or reference); '' if none found.
+function _smsProviderRef(parsed) {
+  try {
+    if (!parsed) return '';
+    var d = parsed.data;
+    if (Array.isArray(d)) d = d[0];
+    var r = (d && (d.id || d.reference || d.request_id || d.message_id)) || parsed.id || parsed.reference || '';
+    return r ? String(r) : '';
+  } catch (e) { return ''; }
 }
 
 // SMS is the ONLY channel non-member borrowers have on file, yet failures used to
