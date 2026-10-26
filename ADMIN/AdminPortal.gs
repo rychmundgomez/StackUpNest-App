@@ -5631,14 +5631,14 @@ function recordContributionList(sessionToken, payload) {
           skipped.push(mid); return;
         }
         var res = _recordContributionCore({ memberId: mid, date: payload.date, amount: r.amount,
-          paymentMethod: payload.paymentMethod || 'Cash', notes: payload.notes || 'Meeting entry' }, adminName);
+          paymentMethod: payload.paymentMethod || 'Cash', notes: payload.notes || 'Bulk contribution' }, adminName);
         if (res.success) { recorded.push(res.contributionId); total += parseFloat(r.amount) || 0; }
         else errors.push(mid + ': ' + res.error);
       } catch (e) { errors.push(String(r.memberId) + ': ' + e.message); }
     });
     if (recorded.length) {
-      _logAction('BULK_CONTRIBUTION', 'Meeting entry: ' + recorded.length + ' members, GHS ' + total.toFixed(2), adminName);
-      _pushUndo(adminName, 'bulk', recorded, 'Meeting entry of GHS ' + total.toFixed(2) + ' for ' + recorded.length + ' members');
+      _logAction('BULK_CONTRIBUTION', 'Bulk contribution: ' + recorded.length + ' members, GHS ' + total.toFixed(2), adminName);
+      _pushUndo(adminName, 'bulk', recorded, 'Bulk contribution of GHS ' + total.toFixed(2) + ' for ' + recorded.length + ' members');
     }
     return { success: true, recorded: recorded.length, total: Math.round(total * 100) / 100, skipped: skipped, errors: errors };
   } catch (err) { return { success: false, error: err.message }; }
