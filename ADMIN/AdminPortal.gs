@@ -3743,7 +3743,30 @@ function getAttentionReport(sessionToken) {
     var mspSheet = optSheet('MONTHLY_SPLIT_PAYMENTS');
     var diData = diSheet ? diSheet.getDataRange().getValues() : [['h']];
     var targets = [];
-    try { if (diSheet && mspSheet) targets = _collectDefaultInterestTargets(loansData, mspSheet.getDataRange().getValues(), diData, today); } catch (e0) { targets = []; }
+    var mspData = mspSheet ? mspSheet.getDataRange().getValues() : [['h']];
+    try { if (diSheet && mspSheet) targets = _collectDefaultInterestTargets(loansData, mspData, diData, today); } catch (e0) { targets = []; }
+
+    // Monthly Split loans: the LOANS due date is the LAST installment, so a
+    // missed installment never made the loan look overdue. Collect every
+    // unpaid installment that has already fallen due, per loan.
+    var splitOverdue = {};
+    for (var mi0 = 1; mi0 < mspData.length; mi0++) {
+      var mr0 = mspData[mi0];
+      if (!mr0[1] || mr0[11] === 'Paid' || mr0[11] === 'Voided') continue;
+      var idue = _safeDate(mr0[6]); if (!idue) continue;
+      idue.setHours(0, 0, 0, 0);
+      if (idue >= today) continue;
+      (splitOverdue[mr0[1]] = splitOverdue[mr0[1]] || []).push({ n: parseInt(mr0[3], 10) || 0, due: idue, amount: parseFloat(mr0[9]) || 0 });
+    }
+    function incurredAll(loanId, inst) {
+      var t = 0;
+      for (var q = 1; q < diData.length; q++) {
+        if (String(diData[q][2]) !== String(loanId) || diData[q][10] === 'Voided') continue;
+        if (inst != null && String(diData[q][5]) !== String(inst)) continue;
+        t += parseFloat(diData[q][9]) || 0;
+      }
+      return t;
+    }
 
     function unpaidPenalty(loanId) { return _unpaidPenaltyFor(penData, loanId); }
 
@@ -3751,30 +3774,51 @@ function getAttentionReport(sessionToken) {
     for (var i = 1; i < loansData.length; i++) {
       var row = loansData[i];
       if (row[11] === 'Paid' || row[11] === 'Voided') continue;
-      var due = _safeDate(row[10]);
-      if (!due) continue;
-      due.setHours(0, 0, 0, 0);
-      if (due >= today) continue;
+      var loanId = row[0];
+      var isSplit = row[17] === 'Monthly Split' || !!splitOverdue[loanId];
+      var due, dueNow = 0, instList = [];
+      if (isSplit) {
+        var od = (splitOverdue[loanId] || []).slice().sort(function(a, b) { return a.n - b.n; });
+        if (!od.length) continue;
+        due = od[0].due;
+        od.forEach(function(x) { dueNow += x.amount; });
+        instList = od;
+      } else {
+        due = _safeDate(row[10]);
+        if (!due) continue;
+        due.setHours(0, 0, 0, 0);
+        if (due >= today) continue;
+      }
       var balance = parseFloat(row[9]) || 0;
       if (balance <= 0) continue;
-      var loanId = row[0];
       var interest = _sumLoanDefaultInterest(diData, loanId, null);
-      var nextDate = null, nextAmt = 0;
+      var pendingInterest = 0;
+      var nextDate = null, nextAmt = 0, byInst = {};
       for (var t = 0; t < targets.length; t++) {
         var tg = targets[t];
         if (String(tg.loanId) !== String(loanId)) continue;
         var pending = Math.max(0, tg.cyclesElapsed - tg.cyclesCharged);
-        interest += pending * Math.round(tg.principal * (tg.rate / 100) * 100) / 100;
+        var chargeEach = Math.round(tg.principal * (tg.rate / 100) * 100) / 100;
+        interest += pending * chargeEach;
+        pendingInterest += pending * chargeEach;
+        if (tg.installment) byInst[tg.installment] = { cycles: tg.cyclesCharged + pending, interest: Math.round((incurredAll(loanId, tg.installment) + pending * chargeEach) * 100) / 100 };
         var nd = new Date(tg.dueDate.getTime() + (Math.max(tg.cyclesElapsed, tg.cyclesCharged) + 1) * tg.cycleDays * 86400000);
-        if (!nextDate || nd < nextDate) { nextDate = nd; nextAmt = Math.round(tg.principal * (tg.rate / 100) * 100) / 100; }
+        if (!nextDate || nd < nextDate) { nextDate = nd; nextAmt = chargeEach; }
       }
       interest = Math.round(interest * 100) / 100;
+      var incurred = Math.round((incurredAll(loanId) + pendingInterest) * 100) / 100;
       var pen = unpaidPenalty(loanId);
       var mi = _getLoanContactInfo(row[2]);
+      var owedBase = isSplit ? dueNow : balance;
       overdue.push({
         loanId: loanId, memberId: row[2], memberName: mi ? mi.name : row[3], phone: mi ? mi.phone : '',
-        balance: balance, penalty: pen, interest: interest,
-        total: Math.round((balance + pen + interest) * 100) / 100,
+        isSplit: isSplit, balance: balance, dueNow: Math.round(dueNow * 100) / 100,
+        installments: instList.map(function(x) {
+          var bi = byInst[x.n] || { cycles: 0, interest: 0 };
+          return { n: x.n, due: Utilities.formatDate(x.due, tz, 'dd MMM yyyy'), amount: x.amount, cycles: bi.cycles, interest: bi.interest };
+        }),
+        penalty: pen, interest: interest, interestIncurred: incurred,
+        total: Math.round((owedBase + pen + interest) * 100) / 100,
         dueDate: Utilities.formatDate(due, tz, 'dd MMM yyyy'),
         daysOverdue: Math.round((today.getTime() - due.getTime()) / 86400000),
         nextInterestDate: nextDate ? Utilities.formatDate(nextDate, tz, 'dd MMM yyyy') : '',
@@ -3834,6 +3878,7 @@ function getAttentionReport(sessionToken) {
       success: true,
       overdue: overdue,
       overdueTotal: Math.round(overdue.reduce(function(s, o) { return s + o.total; }, 0) * 100) / 100,
+      interestIncurredTotal: Math.round(overdue.reduce(function(s, o) { return s + o.interestIncurred; }, 0) * 100) / 100,
       inactive: inactive,
       profiles: { complete: completeCount, total: activeMembers.length, incomplete: incomplete }
     };
