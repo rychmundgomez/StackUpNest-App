@@ -1397,7 +1397,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
        across rows). Under 640px the table hides and a purpose-built list
        of cards takes over — each card shows the couple of fields that
        actually matter at a glance, no tap needed to see them. */
-    .at-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+    .at-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
     @media (max-width: 560px) { .at-stats { grid-template-columns: 1fr; } }
     .at-stat { border: 1px solid var(--glass-border-soft); background: var(--glass-fill); border-radius: 16px; padding: 14px 16px; }
     .at-stat-k { font-size: 12px; color: var(--muted); }
@@ -4798,6 +4798,7 @@ function renderAttentionReport(r){
   var pct=pf.total?Math.round(pf.complete/pf.total*100):0;
   var h='<div class="at-stats">'
     +'<div class="at-stat"><div class="at-stat-k">Total owed on overdue loans</div><div class="at-stat-v'+(r.overdueTotal>0?' bad':'')+'">'+_fmt(r.overdueTotal)+'</div></div>'
+    +'<div class="at-stat"><div class="at-stat-k">Default interest incurred</div><div class="at-stat-v'+(r.interestIncurredTotal>0?' bad':'')+'">'+_fmt(r.interestIncurredTotal||0)+'</div></div>'
     +'<div class="at-stat"><div class="at-stat-k">Inactive savers (60+ days)</div><div class="at-stat-v">'+(r.inactive||[]).length+'</div></div>'
     +'<div class="at-stat"><div class="at-stat-k">Profiles completed</div><div class="at-stat-v">'+pf.complete+' of '+pf.total+'</div><div class="at-bar"><i style="width:'+pct+'%"></i></div></div>'
     +'</div>';
@@ -4807,9 +4808,16 @@ function renderAttentionReport(r){
   (r.overdue||[]).forEach(function(o){
     h+='<div class="at-card late"><div class="at-top"><div><div class="at-name">'+esc(o.memberName)+'</div><div class="at-sub">'+esc(o.loanId)+' · due '+esc(o.dueDate)+' · '+o.daysOverdue+' day'+(o.daysOverdue===1?'':'s')+' overdue</div></div>'
       +'<div class="at-total">'+_fmt(o.total)+'<small>total owed</small></div></div>'
-      +'<div class="at-rows"><div class="at-row"><span>Loan balance</span><b>'+_fmt(o.balance)+'</b></div>'
+      +'<div class="at-rows">'
+      +(o.isSplit
+        ?'<div class="at-row"><span>Overdue installment'+((o.installments||[]).length===1?'':'s')+' ('+(o.installments||[]).map(function(x){return '#'+x.n;}).join(', ')+')</span><b>'+_fmt(o.dueNow)+'</b></div>'
+          +'<div class="at-row"><span>Remaining loan balance</span><b>'+_fmt(o.balance)+'</b></div>'
+        :'<div class="at-row"><span>Loan balance</span><b>'+_fmt(o.balance)+'</b></div>')
       +(o.penalty>0?'<div class="at-row bad"><span>Late penalty</span><b>'+_fmt(o.penalty)+'</b></div>':'')
-      +(o.interest>0?'<div class="at-row bad"><span>Unpaid default interest</span><b>'+_fmt(o.interest)+'</b></div>':'')+'</div>'
+      +(o.interest>0?'<div class="at-row bad"><span>Unpaid default interest</span><b>'+_fmt(o.interest)+'</b></div>':'')
+      +(o.interestIncurred>0?'<div class="at-row"><span>Default interest incurred so far</span><b>'+_fmt(o.interestIncurred)+'</b></div>':'')
+      +((o.isSplit&&(o.installments||[]).length>1)?(o.installments||[]).map(function(x){return '<div class="at-row"><span>Installment #'+x.n+' · due '+esc(x.due)+'</span><b>'+_fmt(x.amount)+(x.interest>0?' + '+_fmt(x.interest)+' interest':'')+'</b></div>';}).join(''):'')
+      +'</div>'
       +(o.nextInterestDate?'<div class="at-next">Next interest of '+_fmt(o.nextInterestAmount)+' lands on '+esc(o.nextInterestDate)+'</div>':'')
       +call(o.phone)+'</div>';
   });
