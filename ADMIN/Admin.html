@@ -1532,9 +1532,63 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .badge-distributed { background: rgba(74, 222, 128, .14); color: var(--green-2); border: 1px solid rgba(74, 222, 128, .3); }
     .badge-delivered { background: rgba(74, 222, 128, .14); color: var(--green-2); border: 1px solid rgba(74, 222, 128, .3); }
     .badge-failed    { background: rgba(239, 68, 68, .14); color: var(--red); border: 1px solid rgba(239, 68, 68, .3); }
-    .badge-sent, .badge-unknown { background: rgba(141, 141, 160, .14); color: var(--muted); border: 1px solid rgba(141, 141, 160, .3); }
-    #nb-inner th, #aa-inner th { background:transparent; color:var(--muted); border-bottom:1px solid var(--glass-border-soft); }
-    #nb-inner table { width:100%; }
+    .badge-sent, .badge-unknown, .badge-posted { background: rgba(141, 141, 160, .14); color: var(--muted); border: 1px solid rgba(141, 141, 160, .3); }
+    /* Borrowers + agreement archive */
+    .nbx-head { display:flex; align-items:center; gap:12px; padding-right:38px; margin-bottom:16px; }
+    .nbx-av { width:44px; height:44px; flex:none; border-radius:50%; display:grid; place-items:center; font:700 15px 'DM Sans',sans-serif; background:rgba(74,222,128,.16); color:var(--green-2); }
+    .nbx-av.owing { background:rgba(245,158,11,.16); color:var(--orange); }
+    .nbx-av.late { background:rgba(239,68,68,.14); color:var(--red); }
+    .nbx-av.doc { border-radius:12px; background:rgba(141,141,160,.14); color:var(--text-secondary); }
+    .nbx-av .material-symbols-rounded { font-size:22px; }
+    .nbx-title { font:700 19px 'DM Sans',sans-serif; margin:0; color:var(--text); line-height:1.2; }
+    .nbx-sub { font-size:12.5px; color:var(--muted); margin-top:2px; }
+    .nbx-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
+    .nbx-strip > div { background:rgba(141,141,160,.09); border-radius:12px; padding:10px 12px; min-width:0; }
+    .nbx-strip b { display:block; font:700 17px 'DM Sans',sans-serif; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nbx-strip span { font-size:11.5px; color:var(--muted); }
+    .nbx-strip .bad b { color:var(--red); }
+    .nbx-search { position:relative; margin-bottom:10px; }
+    .nbx-search .material-symbols-rounded { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:20px; color:var(--muted); pointer-events:none; }
+    .nbx-search input { width:100%; box-sizing:border-box; padding:11px 14px 11px 40px; border-radius:12px; border:1px solid var(--glass-border-soft); background:rgba(141,141,160,.07); color:var(--text); font:500 14px 'DM Sans',sans-serif; outline:none; }
+    .nbx-search input:focus { border-color:var(--blue-2); background:transparent; }
+    .nbx-chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+    .nbx-list { border:1px solid var(--glass-border-soft); border-radius:14px; overflow:hidden; }
+    .nbx-row { display:flex; align-items:center; gap:12px; width:100%; box-sizing:border-box; padding:12px 14px; background:transparent; border:0; border-bottom:1px solid var(--glass-border-soft); text-align:left; cursor:pointer; color:inherit; font:inherit; transition:background-color 120ms ease; }
+    .nbx-row:last-child { border-bottom:0; }
+    .nbx-row:hover, .nbx-row:focus-visible { background:rgba(141,141,160,.09); outline:none; }
+    .nbx-mid { flex:1; min-width:0; }
+    .nbx-nm { font-weight:600; font-size:14px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nbx-ph { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nbx-end { text-align:right; flex:none; }
+    .nbx-amt { font-weight:700; font-size:14px; color:var(--text); }
+    .nbx-amt.bad { color:var(--red); }
+    .nbx-chev { font-size:20px; color:var(--muted); flex:none; }
+    .nbx-empty { text-align:center; padding:30px 12px; color:var(--muted); font-size:13px; line-height:1.5; }
+    .nbx-empty .material-symbols-rounded { display:block; font-size:34px; margin-bottom:6px; opacity:.6; }
+    .nbx-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .nbx-actions .btn { display:inline-flex; align-items:center; gap:6px; }
+    .nbx-actions .material-symbols-rounded { font-size:17px; }
+    .nbx-h { display:flex; justify-content:space-between; align-items:baseline; margin:22px 0 10px; font:700 11.5px 'DM Sans',sans-serif; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+    .nbx-h em { font-style:normal; font-weight:600; letter-spacing:0; text-transform:none; }
+    .nbx-card { border:1px solid var(--glass-border-soft); border-radius:14px; padding:13px 14px; margin-bottom:10px; }
+    .nbx-card-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .nbx-card-id { font-weight:700; font-size:14px; color:var(--text); }
+    .nbx-card-sub { font-size:12px; color:var(--muted); margin:2px 0 10px; }
+    .nbx-bar { height:6px; border-radius:99px; background:rgba(141,141,160,.2); overflow:hidden; margin-bottom:10px; }
+    .nbx-bar i { display:block; height:100%; background:var(--green-2); border-radius:99px; }
+    .nbx-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+    .nbx-3 span { display:block; font-size:11px; color:var(--muted); }
+    .nbx-3 b { font-size:13.5px; color:var(--text); }
+    .nbx-line { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid var(--glass-border-soft); font-size:13px; }
+    .nbx-line:last-child { border-bottom:0; }
+    .nbx-line small { display:block; font-size:11.5px; color:var(--muted); }
+    .nbx-line b { white-space:nowrap; }
+    .nbx-msg { padding:10px 12px; border-radius:12px; background:rgba(141,141,160,.09); margin-bottom:8px; font-size:12.5px; line-height:1.45; }
+    .nbx-msg small { display:flex; justify-content:space-between; gap:8px; color:var(--muted); margin-bottom:4px; font-size:11.5px; }
+    .nbx-meter { display:flex; height:8px; border-radius:99px; overflow:hidden; gap:2px; margin:6px 0 4px; }
+    .nbx-meter i { display:block; height:100%; }
+    .nbx-legend { font-size:12px; color:var(--text-secondary); display:flex; gap:14px; flex-wrap:wrap; }
+    @media (max-width:480px) { .nbx-row .badge { display:none; } .nbx-row { gap:10px; padding:12px; } .nbx-strip { grid-template-columns:1fr; gap:6px; } .nbx-strip > div { padding:10px 12px; display:flex; flex-direction:row-reverse; justify-content:space-between; align-items:center; } .nbx-strip b { font-size:16px; } .nbx-3 b { font-size:12.5px; } }
     .dv-rep-tot { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; margin:12px 0; }
     .dv-rep-tot div { background:rgba(141,141,160,.08); border-radius:10px; padding:10px 12px; }
     .dv-rep-tot b { display:block; font-size:20px; }
@@ -3923,13 +3977,13 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
   <!-- ── Borrowers (non-member history) + Agreement archive ── -->
   <div id="nb-backdrop" class="loan-req-detail-backdrop" onclick="if(event.target===this)closeNb()">
-    <div class="loan-req-detail-card" style="max-width:720px;" role="dialog" aria-modal="true" aria-label="Borrowers">
+    <div class="loan-req-detail-card" style="max-width:600px;padding:26px 22px 22px;" role="dialog" aria-modal="true" aria-label="Borrowers">
       <button class="loan-req-detail-close" onclick="closeNb()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div id="nb-inner"></div>
     </div>
   </div>
   <div id="aa-backdrop" class="loan-req-detail-backdrop" style="z-index:2200;" onclick="if(event.target===this)closeAa()">
-    <div class="loan-req-detail-card" style="max-width:640px;" role="dialog" aria-modal="true" aria-label="Saved agreements">
+    <div class="loan-req-detail-card" style="max-width:560px;padding:26px 22px 22px;" role="dialog" aria-modal="true" aria-label="Saved agreements">
       <button class="loan-req-detail-close" onclick="closeAa()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div id="aa-inner"></div>
     </div>
@@ -6631,7 +6685,7 @@ function openAgreementArchive(filter){
   _aaFilter = filter || null;
   var bd=document.getElementById('aa-backdrop');bd.style.display='flex';requestAnimationFrame(function(){bd.classList.add('show');});
   var inner=document.getElementById('aa-inner');
-  inner.innerHTML='<h3 style="margin:0 0 4px;">Saved agreements</h3><div style="margin-top:12px;">'+_skeletonRows(3)+'</div>';
+  inner.innerHTML='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">description</span></div><div><h3 class="nbx-title">Loan agreements</h3></div></div>'+_skeletonRows(3);
   google.script.run.withSuccessHandler(function(res){
     if(!res||res.sessionExpired){inner.innerHTML='<p style="color:var(--muted);">Your session expired. Log out and back in.</p>';return;}
     if(!res.success){inner.innerHTML='<p style="color:var(--muted);">'+esc(res.error||'Could not load.')+'</p>';return;}
@@ -6642,19 +6696,25 @@ function openAgreementArchive(filter){
 function _aaRender(q){
   q=String(q||'').toLowerCase();
   var items=_aaItems.filter(function(x){return !q||(x.agreementNo+' '+x.borrowerName+' '+x.loanId).toLowerCase().indexOf(q)!==-1;});
-  var sub=_aaFilter&&_aaFilter.loanId?'For loan '+esc(_aaFilter.loanId):(_aaFilter&&_aaFilter.memberId?'For '+esc(_aaFilter.memberId):'Every agreement you have generated');
-  var h='<h3 style="margin:0 0 4px;">Saved agreements</h3><div style="color:var(--muted);font-size:12.5px;margin-bottom:12px;">'+sub+'</div>'
-    +'<input type="text" id="aa-q" placeholder="Search by name, agreement no. or loan" value="'+esc(q)+'" oninput="_aaRender(this.value)" style="width:100%;margin-bottom:12px;"/>';
-  if(!items.length){h+='<p style="color:var(--muted);font-size:13px;">'+(_aaItems.length?'No match.':'No agreements saved yet. They are saved automatically when you generate one.')+'</p>';}
+  var sub=_aaFilter&&_aaFilter.loanId?'For loan '+esc(_aaFilter.loanId):(_aaFilter&&_aaFilter.memberId?'For '+esc(_aaFilter.memberId):_aaItems.length+' saved');
+  var h='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">description</span></div><div><h3 class="nbx-title">Loan agreements</h3><div class="nbx-sub">'+sub+'</div></div></div>'
+    +'<div class="nbx-search"><span class="material-symbols-rounded">search</span><input type="text" id="aa-q" placeholder="Search name, agreement no. or loan" value="'+esc(q)+'" oninput="_aaRender(this.value)" autocomplete="off"/></div>';
+  if(!items.length){
+    h+='<div class="nbx-empty"><span class="material-symbols-rounded">description</span>'+(_aaItems.length?'No agreement matches your search.':'Nothing saved yet.<br>Agreements are saved automatically when you generate one.')+'</div>';
+  }
   h+=items.map(function(x){
     var i=_aaItems.indexOf(x);
-    return '<div class="recordCard" style="display:block;margin-bottom:10px;">'
-      +'<div class="rcTop"><span class="rcTitle">'+esc(x.borrowerName||'Unnamed')+'</span><span class="badge">'+(x.loanId?esc(x.loanId):'Not attached')+'</span></div>'
-      +'<div class="rcSub">'+esc(x.agreementNo)+' · '+esc(x.createdAt)+(x.principal?' · '+_fmt(x.principal):'')+'</div>'
-      +(x.payload?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"><button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'pdf\')">PDF</button><button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'docx\')">DOCX</button><button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'copy\')">Copy text</button></div>':'<div style="color:var(--muted);font-size:12px;margin-top:6px;">The saved data could not be read.</div>')
+    return '<div class="nbx-card"><div class="nbx-card-top"><div style="min-width:0;"><div class="nbx-card-id">'+esc(x.borrowerName||'Unnamed')+'</div>'
+      +'<div class="nbx-card-sub" style="margin-bottom:0;">'+esc(x.agreementNo)+' &middot; '+esc(x.createdAt)+'</div></div>'
+      +'<div class="nbx-end"><div class="nbx-amt">'+(x.principal?_fmt(x.principal):'')+'</div>'+(x.loanId?'<span class="badge badge-active">'+esc(x.loanId)+'</span>':'<span class="badge badge-pending">Not attached</span>')+'</div></div>'
+      +(x.payload?'<div class="nbx-actions" style="margin-top:12px;">'
+        +'<button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'pdf\')"><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>'
+        +'<button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'docx\')"><span class="material-symbols-rounded">description</span>Word</button>'
+        +'<button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'copy\')"><span class="material-symbols-rounded">content_copy</span>Copy text</button></div>'
+       :'<div class="nbx-card-sub" style="margin:10px 0 0;">The saved data could not be read.</div>')
       +'</div>';
   }).join('');
-  var inner=document.getElementById('aa-inner');inner.innerHTML=h;
+  document.getElementById('aa-inner').innerHTML=h;
   var el=document.getElementById('aa-q');if(el&&q){el.focus();el.setSelectionRange(q.length,q.length);}
 }
 function _aaDl(i,kind){
@@ -6679,7 +6739,7 @@ function openBorrowers(nmId){
   var bd=document.getElementById('nb-backdrop');bd.style.display='flex';requestAnimationFrame(function(){bd.classList.add('show');});
   if(nmId){_nbOpen(nmId);return;}
   var inner=document.getElementById('nb-inner');
-  inner.innerHTML='<h3 style="margin:0 0 4px;">Non-member borrowers</h3><div style="margin-top:12px;">'+_skeletonRows(4)+'</div>';
+  inner.innerHTML='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">person</span></div><div><h3 class="nbx-title">Non-member borrowers</h3></div></div>'+_skeletonRows(4);
   google.script.run.withSuccessHandler(function(res){
     if(!res||res.sessionExpired){inner.innerHTML='<p style="color:var(--muted);">Your session expired. Log out and back in.</p>';return;}
     if(!res.success){inner.innerHTML='<p style="color:var(--muted);">'+esc(res.error||'Could not load.')+'</p>';return;}
@@ -6687,27 +6747,44 @@ function openBorrowers(nmId){
   }).withFailureHandler(function(){inner.innerHTML='<p style="color:var(--muted);">Could not load borrowers.</p>';})
     .getNonMemberBorrowers(currentAdminSessionToken);
 }
+var _nbChip='all';
+function _nbInitials(n){var p=String(n||'?').trim().split(/\s+/);return ((p[0]||'?').charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase();}
+function _nbState(st){return st.overdueNow?'late':(st.outstanding>0?'owing':'clear');}
+function _nbSetChip(c){_nbChip=c;_nbRenderList(document.getElementById('nb-q')?document.getElementById('nb-q').value:'');}
 function _nbRenderList(q){
   q=String(q||'').toLowerCase();
-  var items=_nbList.filter(function(b){return !q||(b.name+' '+b.phone+' '+b.id).toLowerCase().indexOf(q)!==-1;});
-  var h='<h3 style="margin:0 0 4px;">Non-member borrowers</h3><div style="color:var(--muted);font-size:12.5px;margin-bottom:12px;">'+_nbList.length+' on record. Tap one for the full history.</div>'
-    +'<input type="text" id="nb-q" placeholder="Search by name, phone or ID" value="'+esc(q)+'" oninput="_nbRenderList(this.value)" style="width:100%;margin-bottom:12px;"/>';
-  if(!items.length)h+='<p style="color:var(--muted);font-size:13px;">'+(_nbList.length?'No match.':'No non-member borrowers yet.')+'</p>';
-  h+=items.map(function(b){
-    var st=b.stats,flag=st.overdueNow?badge('Overdue'):(st.active?badge('Active'):(st.loans?badge('Paid'):''));
-    return '<button class="recordCard" style="display:block;width:100%;text-align:left;margin-bottom:10px;" onclick="_nbOpen(\''+escJs(b.id)+'\')">'
-      +'<div class="rcTop"><span class="rcTitle">'+esc(b.name)+'</span>'+flag+'</div>'
-      +'<div class="rcSub">'+esc(b.phone||'No phone')+' · '+esc(b.id)+'</div>'
-      +'<div class="rcRow"><span>Loans taken</span><b>'+st.loans+'</b></div>'
-      +'<div class="rcRow"><span>Owes now</span><b>'+_fmt(st.outstanding)+'</b></div>'
-      +'</button>';
-  }).join('');
+  var tot=0,late=0,owing=0;
+  _nbList.forEach(function(b){tot+=b.stats.outstanding;if(b.stats.overdueNow)late++;if(b.stats.outstanding>0)owing++;});
+  var counts={all:_nbList.length,owing:owing,late:late,clear:_nbList.length-owing};
+  var items=_nbList.filter(function(b){
+    if(q&&(b.name+' '+b.phone+' '+b.id).toLowerCase().indexOf(q)===-1)return false;
+    var st=_nbState(b.stats);
+    return _nbChip==='all'||(_nbChip==='owing'&&b.stats.outstanding>0)||(_nbChip==='late'&&st==='late')||(_nbChip==='clear'&&b.stats.outstanding<=0);
+  });
+  var h='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">person</span></div><div><h3 class="nbx-title">Non-member borrowers</h3><div class="nbx-sub">Tap a borrower for their full history</div></div></div>'
+    +'<div class="nbx-strip"><div><b>'+_nbList.length+'</b><span>Borrowers</span></div><div class="'+(tot>0?'bad':'')+'"><b>'+_fmt(tot)+'</b><span>Owed now</span></div><div class="'+(late?'bad':'')+'"><b>'+late+'</b><span>Overdue</span></div></div>'
+    +'<div class="nbx-search"><span class="material-symbols-rounded">search</span><input type="text" id="nb-q" placeholder="Search name, phone or ID" value="'+esc(q)+'" oninput="_nbRenderList(this.value)" autocomplete="off"/></div>'
+    +'<div class="nbx-chips">'+[['all','All'],['owing','Owing'],['late','Overdue'],['clear','Cleared']].map(function(c){
+      return '<button type="button" class="fchip'+(_nbChip===c[0]?' on':'')+'" onclick="_nbSetChip(\''+c[0]+'\')">'+c[1]+' <i>'+counts[c[0]]+'</i></button>';}).join('')+'</div>';
+  if(!items.length){
+    h+='<div class="nbx-empty"><span class="material-symbols-rounded">person</span>'+(_nbList.length?'No borrower matches.':'No non-member borrowers yet.<br>They appear here after you issue them a loan.')+'</div>';
+  }else{
+    h+='<div class="nbx-list">'+items.map(function(b){
+      var st=b.stats,state=_nbState(st);
+      return '<button type="button" class="nbx-row" onclick="_nbOpen(\''+escJs(b.id)+'\')">'
+        +'<div class="nbx-av '+(state==='clear'?'':state)+'">'+esc(_nbInitials(b.name))+'</div>'
+        +'<div class="nbx-mid"><div class="nbx-nm">'+esc(b.name)+'</div><div class="nbx-ph">'+esc(b.phone||'No phone')+' &middot; '+st.loans+' loan'+(st.loans===1?'':'s')+'</div></div>'
+        +'<div class="nbx-end"><div class="nbx-amt'+(state==='late'?' bad':'')+'">'+(st.outstanding>0?_fmt(st.outstanding):'Cleared')+'</div>'
+        +(state==='late'?'<span class="badge badge-overdue">Overdue</span>':'')+'</div>'
+        +'<span class="material-symbols-rounded nbx-chev">chevron_right</span></button>';
+    }).join('')+'</div>';
+  }
   document.getElementById('nb-inner').innerHTML=h;
   var el=document.getElementById('nb-q');if(el&&q){el.focus();el.setSelectionRange(q.length,q.length);}
 }
 function _nbOpen(id){
   var inner=document.getElementById('nb-inner');
-  inner.innerHTML='<div style="margin-top:24px;">'+_skeletonRows(4)+'</div>';
+  inner.innerHTML=_skeletonRows(5);
   google.script.run.withSuccessHandler(function(res){
     if(!res||res.sessionExpired){inner.innerHTML='<p style="color:var(--muted);">Your session expired. Log out and back in.</p>';return;}
     if(!res.success){inner.innerHTML='<p style="color:var(--muted);">'+esc(res.error||'Could not load.')+'</p>';return;}
@@ -6715,38 +6792,44 @@ function _nbOpen(id){
   }).withFailureHandler(function(){inner.innerHTML='<p style="color:var(--muted);">Could not load this borrower.</p>';})
     .getNonMemberHistory(currentAdminSessionToken,id);
 }
-function _nbSection(title,count,body){return '<div style="margin-top:18px;"><div class="comm-detail-label" style="margin-bottom:6px;">'+title+(count!=null?' ('+count+')':'')+'</div>'+body+'</div>';}
-function _nbTable(heads,rows){
-  if(!rows.length)return '<div style="color:var(--muted);font-size:12.5px;">None.</div>';
-  return '<div style="overflow-x:auto;"><table><thead><tr>'+heads.map(function(x){return '<th scope="col">'+x+'</th>';}).join('')+'</tr></thead><tbody>'
-    +rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
-}
+function _nbSec(title,right,body){return '<div class="nbx-h"><span>'+title+'</span>'+(right?'<em>'+right+'</em>':'')+'</div>'+body;}
 function _nbRenderDetail(){
-  var r=_nbCur,c=r.contact,st=r.stats;
-  var h='<button class="btn btn-grey btn-sm" onclick="openBorrowers()" style="margin-bottom:10px;">&larr; All borrowers</button>'
-    +'<h3 style="margin:0 0 4px;">'+esc(c.name)+'</h3>'
-    +'<div style="color:var(--muted);font-size:12.5px;margin-bottom:14px;">'+esc(c.id)+' · '+esc(c.phone||'No phone')+(c.guarantor?' · Guarantor: '+esc(c.guarantor):'')+(c.added?' · Added '+esc(c.added):'')+'</div>'
-    +'<div class="dv-rep-tot">'
-      +'<div><b>'+st.loans+'</b><span>Loans taken</span></div>'
-      +'<div><b>'+_fmt(st.borrowed)+'</b><span>Total borrowed</span></div>'
-      +'<div><b>'+_fmt(st.outstanding)+'</b><span>Owes now</span></div>'
-      +'<div><b>'+st.paidOnTime+' / '+st.paid+'</b><span>Paid on time</span></div>'
-      +'<div><b>'+st.overdueNow+'</b><span>Overdue now</span></div>'
-      +'<div><b>'+_fmt(st.defaultInterest)+'</b><span>Default interest</span></div></div>'
-    +'<div style="display:flex;gap:8px;flex-wrap:wrap;">'
-      +'<button class="btn btn-grey btn-sm" onclick="openAgreementArchive({memberId:\''+escJs(c.id)+'\'})">Agreements</button>'
-      +'<button class="btn btn-grey btn-sm" onclick="_nbExport(\'xlsx\')">Excel</button>'
-      +'<button class="btn btn-grey btn-sm" onclick="_nbExport(\'csv\')">CSV</button>'
-      +'<button class="btn btn-grey btn-sm" onclick="_nbExport(\'pdf\')">PDF</button></div>';
-  h+=_nbSection('Loans',r.loans.length,_nbTable(['Loan','Issued','Principal','Repaid','Balance','Due','Status'],r.loans.map(function(l){
-    return [esc(l.loanId),esc(l.dateIssued),_fmt(l.principal),_fmt(l.repaid),_fmt(l.balance),esc(l.dueDate),badge(l.status)];})));
-  h+=_nbSection('Repayments',r.repayments.length,_nbTable(['Date','Loan','Amount','Method'],r.repayments.map(function(x){return [esc(x.date),esc(x.loanId),_fmt(x.amount),esc(x.method)];})));
-  h+=_nbSection('Default interest',r.charges.length,_nbTable(['Date','Loan','Cycle','Amount','Status'],r.charges.map(function(x){return [esc(x.date),esc(x.loanId),esc(x.cycle),_fmt(x.amount),badge(x.status)];})));
-  if(r.penalties.length)h+=_nbSection('Penalties',r.penalties.length,_nbTable(['Date','Type','Amount','Status'],r.penalties.map(function(x){return [esc(x.date),esc(x.type),_fmt(x.amount),badge(x.status)];})));
-  h+=_nbSection('Texts sent',r.texts.length,r.texts.length?r.texts.map(function(t){
-    return '<div style="border-top:1px solid var(--glass-border-soft);padding:8px 0;font-size:12.5px;"><div style="color:var(--muted);">'+esc(t.when)+' · '+esc(t.reason)+(t.delivery?' · '+esc(t.delivery):'')+'</div><div style="white-space:pre-wrap;">'+esc(t.message)+'</div></div>';
-  }).join(''):'<div style="color:var(--muted);font-size:12.5px;">None on record.</div>');
+  var r=_nbCur,c=r.contact,st=r.stats,state=_nbState(st);
+  var h='<button class="btn btn-grey btn-sm nbx-actions" onclick="openBorrowers()" style="margin-bottom:14px;"><span class="material-symbols-rounded">arrow_back</span>All borrowers</button>'
+    +'<div class="nbx-head"><div class="nbx-av '+(state==='clear'?'':state)+'">'+esc(_nbInitials(c.name))+'</div><div style="min-width:0;"><h3 class="nbx-title">'+esc(c.name)+'</h3>'
+    +'<div class="nbx-sub">'+esc(c.id)+' &middot; '+esc(c.phone||'No phone')+(c.guarantor?' &middot; Guarantor: '+esc(c.guarantor):'')+'</div></div></div>'
+    +'<div class="nbx-strip"><div class="'+(st.outstanding>0?'bad':'')+'"><b>'+_fmt(st.outstanding)+'</b><span>Owes now</span></div><div><b>'+_fmt(st.borrowed)+'</b><span>Borrowed ('+st.loans+')</span></div><div class="'+(st.defaultInterest>0?'bad':'')+'"><b>'+_fmt(st.defaultInterest)+'</b><span>Default interest</span></div></div>';
+  // repayment record
+  var settled=st.paidOnTime+st.paidLate;
+  if(settled||st.overdueNow){
+    var tot=settled+st.overdueNow;
+    h+='<div class="nbx-card" style="margin-bottom:0;"><div class="nbx-card-id" style="font-size:13px;">Repayment record</div>'
+      +'<div class="nbx-meter">'+(st.paidOnTime?'<i style="flex:'+st.paidOnTime+';background:var(--green-2);"></i>':'')+(st.paidLate?'<i style="flex:'+st.paidLate+';background:var(--orange);"></i>':'')+(st.overdueNow?'<i style="flex:'+st.overdueNow+';background:var(--red);"></i>':'')+'</div>'
+      +'<div class="nbx-legend"><span>'+st.paidOnTime+' on time</span><span>'+st.paidLate+' late</span><span>'+st.overdueNow+' overdue now</span></div></div>';
+  }
+  h+='<div class="nbx-actions" style="margin-top:14px;">'
+    +'<button class="btn btn-grey btn-sm" onclick="openAgreementArchive({memberId:\''+escJs(c.id)+'\'})"><span class="material-symbols-rounded">description</span>Agreements</button>'
+    +'<button class="btn btn-grey btn-sm" onclick="_nbExport(\'xlsx\')"><span class="material-symbols-rounded">table_view</span>Excel</button>'
+    +'<button class="btn btn-grey btn-sm" onclick="_nbExport(\'csv\')"><span class="material-symbols-rounded">download</span>CSV</button>'
+    +'<button class="btn btn-grey btn-sm" onclick="_nbExport(\'pdf\')"><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button></div>';
+  h+=_nbSec('Loans',r.loans.length+' total',r.loans.length?r.loans.map(function(l){
+    var pct=l.totalRepayable>0?Math.min(100,Math.round(l.repaid/l.totalRepayable*100)):0;
+    return '<div class="nbx-card"><div class="nbx-card-top"><span class="nbx-card-id">'+esc(l.loanId)+'</span>'+badge(l.status)+'</div>'
+      +'<div class="nbx-card-sub">Issued '+esc(l.dateIssued)+' &middot; due '+esc(l.dueDate)+'</div>'
+      +'<div class="nbx-bar"><i style="width:'+pct+'%"></i></div>'
+      +'<div class="nbx-3"><div><span>Principal</span><b>'+_fmt(l.principal)+'</b></div><div><span>Repaid</span><b>'+_fmt(l.repaid)+'</b></div><div><span>Balance</span><b>'+_fmt(l.balance)+'</b></div></div>'
+      +(l.defaultInterest>0?'<div class="nbx-card-sub" style="margin:10px 0 0;color:var(--red);">Default interest on this loan: '+_fmt(l.defaultInterest)+'</div>':'')+'</div>';
+  }).join(''):'<div class="nbx-empty">No loans.</div>');
+  h+=_nbSec('Repayments',r.repayments.length?r.repayments.length+' recorded':'',r.repayments.length?'<div class="nbx-list" style="padding:0 14px;">'+r.repayments.map(function(x){
+    return '<div class="nbx-line"><div>'+_fmt(x.amount)+'<small>'+esc(x.date)+' &middot; '+esc(x.loanId)+(x.method?' &middot; '+esc(x.method):'')+'</small></div></div>';}).join('')+'</div>':'<div class="nbx-empty" style="padding:16px;">No repayments yet.</div>');
+  if(r.charges.length)h+=_nbSec('Default interest',r.charges.length+' charge'+(r.charges.length===1?'':'s'),'<div class="nbx-list" style="padding:0 14px;">'+r.charges.map(function(x){
+    return '<div class="nbx-line"><div>'+_fmt(x.amount)+'<small>'+esc(x.date)+' &middot; '+esc(x.loanId)+' &middot; cycle '+esc(x.cycle)+'</small></div>'+badge(x.status)+'</div>';}).join('')+'</div>');
+  if(r.penalties.length)h+=_nbSec('Penalties',String(r.penalties.length),'<div class="nbx-list" style="padding:0 14px;">'+r.penalties.map(function(x){
+    return '<div class="nbx-line"><div>'+_fmt(x.amount)+'<small>'+esc(x.date)+' &middot; '+esc(x.type)+'</small></div>'+badge(x.status)+'</div>';}).join('')+'</div>');
+  h+=_nbSec('Texts sent',r.texts.length?'latest '+r.texts.length:'',r.texts.length?r.texts.map(function(t){
+    return '<div class="nbx-msg"><small><span>'+esc(t.when)+' &middot; '+esc(t.reason)+'</span>'+(t.delivery?badge(t.delivery):'')+'</small>'+esc(t.message)+'</div>';}).join(''):'<div class="nbx-empty" style="padding:16px;">No texts on record.</div>');
   document.getElementById('nb-inner').innerHTML=h;
+  document.getElementById('nb-backdrop').scrollTop=0;
 }
 function _nbExport(fmt){
   var r=_nbCur;if(!r)return;
