@@ -2547,7 +2547,12 @@ function rescheduleLoan(sessionToken, loanId, newDueDate, reason) {
       sheet.getRange(i + 1, 13).setValue(_noteAppend_(row[12], 'Rescheduled ' + _fmtDate(new Date()) + ': due ' + oldTxt + ' to ' + newTxt + ' (' + why + ') by ' + _admin.name + '.'));
       var contact = _getLoanContactInfo(String(row[2]).trim());
       if (contact && contact.phone) {
-        _sendSms(contact.phone, 'Hi ' + (row[3] || '') + ', the due date for your loan ' + loanId + ' has been moved from ' + oldTxt + ' to ' + newTxt + '. Balance: GHS ' + (parseFloat(row[9]) || 0).toFixed(2) + '.', 'Loan Rescheduled', row[2], _admin.name);
+        var rsBal = (parseFloat(row[9]) || 0).toFixed(2), rsName = row[3] || '';
+        _sendSms(contact.phone, _pickVariant([
+          'Hi ' + rsName + ', the due date for your loan ' + loanId + ' has been moved from ' + oldTxt + ' to ' + newTxt + '. Balance: GHS ' + rsBal + '.',
+          'Hi ' + rsName + ', good news: your loan ' + loanId + ' now falls due on ' + newTxt + ' instead of ' + oldTxt + '. Balance: GHS ' + rsBal + '.',
+          'Dear ' + rsName + ', we have rescheduled loan ' + loanId + '. The new due date is ' + newTxt + ' (it was ' + oldTxt + '). Balance: GHS ' + rsBal + '.'
+        ]), 'Loan Rescheduled', row[2], _admin.name);
       }
       _logAction('LOAN_RESCHEDULED', loanId + ' — due ' + oldTxt + ' to ' + newTxt + ' (' + why + ')', _admin.name);
       _invalidateDashboardCache();
@@ -2622,7 +2627,12 @@ function topUpLoan(sessionToken, loanId, amount, interestRate, newDueDate, reaso
       }
       var contact = _getLoanContactInfo(memberId);
       if (contact && contact.phone) {
-        _sendSms(contact.phone, 'Hi ' + (row[3] || '') + ', GHS ' + add.toFixed(2) + ' has been added to your loan ' + loanId + '. New balance: GHS ' + nBal.toFixed(2) + (nd ? ', due ' + _fmtDate(nd) : ', due ' + _fmtDate(row[10])) + '.', 'Loan Top-up', memberId, _admin.name);
+        var tuName = row[3] || '', tuDue = nd ? _fmtDate(nd) : _fmtDate(row[10]);
+        _sendSms(contact.phone, _pickVariant([
+          'Hi ' + tuName + ', GHS ' + add.toFixed(2) + ' has been added to your loan ' + loanId + '. New balance: GHS ' + nBal.toFixed(2) + ', due ' + tuDue + '.',
+          'Hi ' + tuName + ', your loan ' + loanId + ' has been topped up by GHS ' + add.toFixed(2) + '. You now owe GHS ' + nBal.toFixed(2) + ', due ' + tuDue + '.',
+          'Dear ' + tuName + ', we have added GHS ' + add.toFixed(2) + ' to loan ' + loanId + '. The balance is now GHS ' + nBal.toFixed(2) + ' and the due date is ' + tuDue + '.'
+        ]), 'Loan Top-up', memberId, _admin.name);
       }
       _logAction('LOAN_TOPUP', loanId + ' — +GHS ' + add.toFixed(2) + ' at ' + rate + '% (' + why + ')', _admin.name);
       _invalidateDashboardCache();
@@ -3182,14 +3192,26 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
       // appropriate warning, so a missed day self-heals.
       if (daysOverdue >= 1 && daysOverdue <= GRACE_DAYS) {
         if (mi && mi.phone) {
+          var graceEnd = _fmtDate(new Date(due.getTime() + GRACE_DAYS * 86400000));
+          var dTxt = daysOverdue + ' day' + (daysOverdue === 1 ? '' : 's');
           var graceMsg = (daysOverdue < GRACE_DAYS)
-            ? 'Hi ' + mi.name + ', loan ' + loanId + ' (balance GHS ' + balance.toFixed(2) + ') was due on ' +
-              _fmtDate(row[10]) + ' and is now ' + daysOverdue + ' day' + (daysOverdue === 1 ? '' : 's') +
-              ' overdue. You have a grace period until ' +
-              _fmtDate(new Date(due.getTime() + GRACE_DAYS * 86400000)) + ' to settle before a late penalty applies.'
-            : 'Hi ' + mi.name + ', reminder: loan ' + loanId + ' (balance GHS ' + balance.toFixed(2) + ') is now ' +
-              GRACE_DAYS + ' days overdue — today is the last day of the grace period. A late penalty will be applied ' +
-              'from tomorrow if this is not settled today.';
+            ? _pickVariant([
+              'Hi ' + mi.name + ', loan ' + loanId + ' (balance GHS ' + balance.toFixed(2) + ') was due on ' +
+                _fmtDate(row[10]) + ' and is now ' + dTxt + ' overdue. You have a grace period until ' + graceEnd + ' to settle before a late penalty applies.',
+              'Hi ' + mi.name + ', loan ' + loanId + ' is ' + dTxt + ' past its ' + _fmtDate(row[10]) + ' due date (balance GHS ' + balance.toFixed(2) +
+                '). Please pay by ' + graceEnd + ', the end of your grace period, to avoid a late penalty.',
+              'Dear ' + mi.name + ', a reminder that loan ' + loanId + ' (GHS ' + balance.toFixed(2) + ' outstanding) was due ' + _fmtDate(row[10]) +
+                '. Settle it by ' + graceEnd + ' and no late penalty will be charged.',
+              mi.name + ', your loan ' + loanId + ' is now ' + dTxt + ' overdue with GHS ' + balance.toFixed(2) + ' outstanding. A late penalty applies after ' + graceEnd + ', so please pay before then.'
+            ])
+            : _pickVariant([
+              'Hi ' + mi.name + ', reminder: loan ' + loanId + ' (balance GHS ' + balance.toFixed(2) + ') is now ' +
+                GRACE_DAYS + ' days overdue — today is the last day of the grace period. A late penalty will be applied from tomorrow if this is not settled today.',
+              'Hi ' + mi.name + ', today is the last day of your grace period for loan ' + loanId + ' (GHS ' + balance.toFixed(2) +
+                '). Please pay today; from tomorrow a late penalty will be added.',
+              'Dear ' + mi.name + ', final day to avoid a penalty: loan ' + loanId + ' is ' + GRACE_DAYS + ' days overdue with GHS ' + balance.toFixed(2) +
+                ' outstanding. Pay today, or a late penalty applies from tomorrow.'
+            ]);
           _sendSms(mi.phone, graceMsg, 'Grace Period Warning', row[2]);
         }
         loansSheet.getRange(i + 1, 17).setValue(todayStr);
@@ -3610,12 +3632,20 @@ function _sendDefaultInterestChargeNotices(perLoanNew, perLoanInfo, targets, adm
       if (!next || tg.nextChargeDate < next) next = tg.nextChargeDate;
     });
     var first = String(mi.name || '').split(' ')[0] || 'there';
-    var msg = 'Hi ' + first + ', your loan ' + loanId + ' is still unpaid, so default interest of GHS ' + perLoanNew[loanId].toFixed(2) +
-      (rate ? ' (' + rate + '% of the outstanding principal)' : '') + ' has been added. Default interest so far: GHS ' + accrued.toFixed(2) +
-      '. Total outstanding: GHS ' + totalDue.toFixed(2) + ' (loan balance GHS ' + balance.toFixed(2) + ' + penalty GHS ' + penalty.toFixed(2) +
-      ' + default interest GHS ' + accrued.toFixed(2) + ').' +
-      (next ? ' Another charge follows on ' + Utilities.formatDate(next, tz, 'dd MMM yyyy') + ' if it stays unpaid.' : '') +
-      ' Please pay as soon as you can. — StackUp Nest';
+    var addedTxt = 'GHS ' + perLoanNew[loanId].toFixed(2);
+    var rateTxt = rate ? ' (' + rate + '% of the outstanding principal)' : '';
+    var splitTxt = 'loan balance GHS ' + balance.toFixed(2) + ' + penalty GHS ' + penalty.toFixed(2) + ' + default interest GHS ' + accrued.toFixed(2);
+    var nextTxt = next ? ' Another charge follows on ' + Utilities.formatDate(next, tz, 'dd MMM yyyy') + ' if it stays unpaid.' : '';
+    var msg = _pickVariant([
+      'Hi ' + first + ', your loan ' + loanId + ' is still unpaid, so default interest of ' + addedTxt + rateTxt + ' has been added. Default interest so far: GHS ' + accrued.toFixed(2) +
+        '. Total outstanding: GHS ' + totalDue.toFixed(2) + ' (' + splitTxt + ').' + nextTxt + ' Please pay as soon as you can. — StackUp Nest',
+      'Hi ' + first + ', loan ' + loanId + ' is still unpaid, so a further ' + addedTxt + ' default interest was added today' + rateTxt + '. Accrued so far: GHS ' + accrued.toFixed(2) +
+        '. You now owe GHS ' + totalDue.toFixed(2) + ' in total (' + splitTxt + ').' + nextTxt + ' Please settle soon. — StackUp Nest',
+      'Dear ' + first + ', because loan ' + loanId + ' remains unpaid, ' + addedTxt + ' default interest has been added' + rateTxt + '. Default interest to date is GHS ' + accrued.toFixed(2) +
+        ', and the amount outstanding is GHS ' + totalDue.toFixed(2) + ' (' + splitTxt + ').' + nextTxt + ' Kindly pay as soon as possible. — StackUp Nest',
+      first + ', notice for loan ' + loanId + ': it is still unpaid and ' + addedTxt + ' more default interest has been charged' + rateTxt + '. Interest so far: GHS ' + accrued.toFixed(2) +
+        '. To clear the loan you need GHS ' + totalDue.toFixed(2) + ' (' + splitTxt + ').' + nextTxt + ' Please make a payment today. — StackUp Nest'
+    ]);
     try {
       var res = _sendSms(mi.phone, msg, 'Default Interest Notice', info.memberId, adminNameForLog);
       if (res && res.success) sent++;
@@ -3673,7 +3703,12 @@ function _sendDefaultInterestAdvanceReminders(targets, today, adminNameForLog) {
     // >= rather than === , same as the loan-issuance reminders: a skipped
     // day self-heals on the next run instead of silently losing the warning.
     if (!sent[key + '|seven'] && today.getTime() >= sevenDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) {
-      var msg7 = 'Hi ' + first + ', ' + who + ' is still unpaid. If it remains unpaid, a further ' + tg.rate + '% default interest will be added on the outstanding principal on ' + nextChargeStr + ' — that\'s in 7 days.' + figures + ' Please repay to avoid this. - StackUp Nest';
+      var msg7 = _pickVariant([
+        'Hi ' + first + ', ' + who + ' is still unpaid. If it remains unpaid, a further ' + tg.rate + '% default interest will be added on the outstanding principal on ' + nextChargeStr + ' — that\'s in 7 days.' + figures + ' Please repay to avoid this. - StackUp Nest',
+        'Hi ' + first + ', ' + who + ' is still unpaid. A further ' + tg.rate + '% default interest will be added on ' + nextChargeStr + ' (7 days from now) unless it is paid.' + figures + ' Please settle before then. - StackUp Nest',
+        'Dear ' + first + ', a week from now (' + nextChargeStr + '), another ' + tg.rate + '% default interest will be charged on the outstanding principal of ' + who + ' if it is still unpaid.' + figures + ' Please arrange payment. - StackUp Nest',
+        'Hi ' + first + ', early notice: ' + who + ' remains unpaid, and ' + tg.rate + '% default interest will be charged on the outstanding principal on ' + nextChargeStr + ' (7 days away).' + figures + ' Paying now avoids it. - StackUp Nest'
+      ]);
       try {
         var r7 = _sendSms(mi.phone, msg7, 'Default Interest Reminder (7-day)', tg.memberId, adminNameForLog);
         // Only log it as sent when it really went; a failed text is retried on the next run.
@@ -3681,7 +3716,12 @@ function _sendDefaultInterestAdvanceReminders(targets, today, adminNameForLog) {
       } catch (e) { Logger.log('Default interest 7-day reminder failed for ' + tg.memberId + ': ' + e.message); }
     }
     if (!sent[key + '|three'] && today.getTime() >= threeDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) {
-      var msg3 = 'Hi ' + first + ', a reminder: ' + who + ' is still unpaid. ' + tg.rate + '% default interest will be added on the outstanding principal on ' + nextChargeStr + ' — that\'s in 3 days.' + figures + ' Please arrange repayment. - StackUp Nest';
+      var msg3 = _pickVariant([
+        'Hi ' + first + ', a reminder: ' + who + ' is still unpaid. ' + tg.rate + '% default interest will be added on the outstanding principal on ' + nextChargeStr + ' — that\'s in 3 days.' + figures + ' Please arrange repayment. - StackUp Nest',
+        'Hi ' + first + ', only 3 days left: ' + who + ' is still unpaid and ' + tg.rate + '% default interest will be added on ' + nextChargeStr + '.' + figures + ' Please pay before then. - StackUp Nest',
+        'Dear ' + first + ', this is a reminder that ' + who + ' remains unpaid. On ' + nextChargeStr + ' (in 3 days) another ' + tg.rate + '% default interest will be charged on the outstanding principal.' + figures + ' Kindly make a payment. - StackUp Nest',
+        'Hi ' + first + ', final reminder: ' + who + ' is unpaid, and ' + tg.rate + '% default interest lands on ' + nextChargeStr + ' (3 days from now).' + figures + ' Please repay today to avoid it. - StackUp Nest'
+      ]);
       try {
         var r3 = _sendSms(mi.phone, msg3, 'Default Interest Reminder (3-day)', tg.memberId, adminNameForLog);
         if (r3 && r3.success) { toAppend.push([tg.loanId, tg.installment || '', targetCycle, 'three', nowStr]); count++; }
@@ -4147,12 +4187,12 @@ function getNonMemberHistory(sessionToken, nmId) {
       return { date: _fmtDate(r[1]), type: r[4], amount: parseFloat(r[5]) || 0, status: r[6] };
     }).reverse();
 
-    // Texts sent to this borrower's number (last 20).
+    // Texts sent to this borrower's number (latest 60; the page shows a few at a time).
     var texts = [];
     try {
       var digits = String(contact.phone || '').replace(/\D/g, '').slice(-9);
       var cl = _nmReadSheetSafe('COMMUNICATIONS_LOG');
-      for (var c = cl.length - 1; c >= 1 && texts.length < 20; c--) {
+      for (var c = cl.length - 1; c >= 1 && texts.length < 60; c--) {
         if (cl[c][1] !== 'SMS' || !digits) continue;
         if (String(cl[c][4]).replace(/\D/g, '').slice(-9) !== digits) continue;
         texts.push({ when: Utilities.formatDate(new Date(cl[c][0]), Session.getScriptTimeZone(), 'dd MMM yyyy, HH:mm'),
@@ -4464,9 +4504,12 @@ function resendInstallmentReminder(sessionToken, scheduleId) {
         if (row[11] === 'Paid') return { success: false, error: 'This installment is already paid.' };
         var mi = _getLoanContactInfo(row[2]);
         if (!mi || !mi.phone) return { success: false, error: 'No phone number on file for this borrower.' };
-        _sendSms(mi.phone, 'Reminder: installment ' + row[3] + ' of loan ' + row[1] + ', GHS ' +
-          (parseFloat(row[9])||0).toFixed(2) + ', is due ' + _fmtDate(row[6]) + '. Please arrange payment. Thank you.',
-          'Installment Reminder (resent)', row[2], adminName);
+        var ir = { n: row[3], loan: row[1], amt: (parseFloat(row[9])||0).toFixed(2), due: _fmtDate(row[6]) };
+        _sendSms(mi.phone, _pickVariant([
+          'Reminder: installment ' + ir.n + ' of loan ' + ir.loan + ', GHS ' + ir.amt + ', is due ' + ir.due + '. Please arrange payment. Thank you.',
+          'Hi, installment ' + ir.n + ' of your loan ' + ir.loan + ' (GHS ' + ir.amt + ') falls due on ' + ir.due + '. Please make your payment on time. Thank you.',
+          'Friendly reminder: GHS ' + ir.amt + ' for installment ' + ir.n + ' of loan ' + ir.loan + ' is due on ' + ir.due + '. Kindly pay by then. Thank you.'
+        ]), 'Installment Reminder (resent)', row[2], adminName);
         var todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
         mspSheet.getRange(i+1,14).setValue(true);
         mspSheet.getRange(i+1,15).setValue(todayStr);

@@ -84,6 +84,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       --bg-grad: radial-gradient(ellipse at top left, #eef3ff 0%, #f4f6fb 45%, #eef1f6 100%);
       --sheet-bg: #ffffff;
       --glass-fill: rgba(255, 255, 255, 0.55);
+      --th-bg: #eef0f6;
+      --th-fg: #5b6478;
       --glass-fill-strong: rgba(255, 255, 255, 0.72);
       --glass-fill-soft: rgba(255, 255, 255, 0.35);
       --glass-border: rgba(255, 255, 255, 0.6);
@@ -125,6 +127,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
         --tint-rgb: 255, 255, 255;
         --bg-grad: radial-gradient(ellipse at top left, #1c1f33 0%, #11131f 45%, #0a0b12 100%);
         --sheet-bg: #171a2b;
+        --th-bg: rgba(15, 18, 35, 0.7);
+        --th-fg: #8993a4;
         --glass-fill: rgba(40, 42, 64, 0.50);
         --glass-fill-strong: rgba(48, 50, 74, 0.65);
         --glass-fill-soft: rgba(40, 42, 64, 0.30);
@@ -150,6 +154,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       --tint-rgb: 255, 255, 255;
       --bg-grad: radial-gradient(ellipse at top left, #1c1f33 0%, #11131f 45%, #0a0b12 100%);
       --sheet-bg: #171a2b;
+      --th-bg: rgba(15, 18, 35, 0.7);
+      --th-fg: #8993a4;
       --glass-fill: rgba(40, 42, 64, 0.50);
       --glass-fill-strong: rgba(48, 50, 74, 0.65);
       --glass-fill-soft: rgba(40, 42, 64, 0.30);
@@ -1374,10 +1380,10 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
     th {
       text-align: left; padding: 12px 12px; font-size: 11px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .06em; color: var(--th-fg);
       border-bottom: 1px solid var(--glass-border-soft); white-space: nowrap;
       position: sticky; top: 0;
-      background: rgba(15, 18, 35, 0.7);
+      background: var(--th-bg);
       backdrop-filter: var(--glass-blur-light);
     }
 
@@ -6733,7 +6739,7 @@ function _aaDl(i,kind){
 }
 
 // ── Borrowers (non-member history) ──
-var _nbList = [], _nbCur = null;
+var _nbList = [], _nbCur = null, _nbTxt = 3;
 function closeNb(){var b=document.getElementById('nb-backdrop');b.classList.remove('show');setTimeout(function(){b.style.display='none';},280);}
 function openBorrowers(nmId){
   var bd=document.getElementById('nb-backdrop');bd.style.display='flex';requestAnimationFrame(function(){bd.classList.add('show');});
@@ -6788,12 +6794,13 @@ function _nbOpen(id){
   google.script.run.withSuccessHandler(function(res){
     if(!res||res.sessionExpired){inner.innerHTML='<p style="color:var(--muted);">Your session expired. Log out and back in.</p>';return;}
     if(!res.success){inner.innerHTML='<p style="color:var(--muted);">'+esc(res.error||'Could not load.')+'</p>';return;}
-    _nbCur=res;_nbRenderDetail();
+    _nbCur=res;_nbTxt=3;_nbRenderDetail();
   }).withFailureHandler(function(){inner.innerHTML='<p style="color:var(--muted);">Could not load this borrower.</p>';})
     .getNonMemberHistory(currentAdminSessionToken,id);
 }
+function _nbMoreTexts(){var y=document.getElementById('nb-backdrop').scrollTop;_nbTxt+=5;_nbRenderDetail(true);document.getElementById('nb-backdrop').scrollTop=y;}
 function _nbSec(title,right,body){return '<div class="nbx-h"><span>'+title+'</span>'+(right?'<em>'+right+'</em>':'')+'</div>'+body;}
-function _nbRenderDetail(){
+function _nbRenderDetail(keepScroll){
   var r=_nbCur,c=r.contact,st=r.stats,state=_nbState(st);
   var h='<button class="btn btn-grey btn-sm nbx-actions" onclick="openBorrowers()" style="margin-bottom:14px;"><span class="material-symbols-rounded">arrow_back</span>All borrowers</button>'
     +'<div class="nbx-head"><div class="nbx-av '+(state==='clear'?'':state)+'">'+esc(_nbInitials(c.name))+'</div><div style="min-width:0;"><h3 class="nbx-title">'+esc(c.name)+'</h3>'
@@ -6826,10 +6833,13 @@ function _nbRenderDetail(){
     return '<div class="nbx-line"><div>'+_fmt(x.amount)+'<small>'+esc(x.date)+' &middot; '+esc(x.loanId)+' &middot; cycle '+esc(x.cycle)+'</small></div>'+badge(x.status)+'</div>';}).join('')+'</div>');
   if(r.penalties.length)h+=_nbSec('Penalties',String(r.penalties.length),'<div class="nbx-list" style="padding:0 14px;">'+r.penalties.map(function(x){
     return '<div class="nbx-line"><div>'+_fmt(x.amount)+'<small>'+esc(x.date)+' &middot; '+esc(x.type)+'</small></div>'+badge(x.status)+'</div>';}).join('')+'</div>');
-  h+=_nbSec('Texts sent',r.texts.length?'latest '+r.texts.length:'',r.texts.length?r.texts.map(function(t){
-    return '<div class="nbx-msg"><small><span>'+esc(t.when)+' &middot; '+esc(t.reason)+'</span>'+(t.delivery?badge(t.delivery):'')+'</small>'+esc(t.message)+'</div>';}).join(''):'<div class="nbx-empty" style="padding:16px;">No texts on record.</div>');
+  var shown=Math.min(_nbTxt,r.texts.length),left=r.texts.length-shown;
+  h+=_nbSec('Texts sent',r.texts.length?'showing '+shown+' of '+r.texts.length:'',r.texts.length?r.texts.slice(0,shown).map(function(t){
+    return '<div class="nbx-msg"><small><span>'+esc(t.when)+' &middot; '+esc(t.reason)+'</span>'+(t.delivery?badge(t.delivery):'')+'</small>'+esc(t.message)+'</div>';}).join('')
+    +(left>0?'<button type="button" class="btn btn-grey btn-sm" style="width:100%;margin-top:2px;" onclick="_nbMoreTexts()">View '+Math.min(5,left)+' more'+(left>5?' ('+left+' left)':'')+'</button>':'')
+    :'<div class="nbx-empty" style="padding:16px;">No texts on record.</div>');
   document.getElementById('nb-inner').innerHTML=h;
-  document.getElementById('nb-backdrop').scrollTop=0;
+  if(!keepScroll)document.getElementById('nb-backdrop').scrollTop=0;
 }
 function _nbExport(fmt){
   var r=_nbCur;if(!r)return;
