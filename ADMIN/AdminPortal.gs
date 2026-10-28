@@ -1640,17 +1640,7 @@ function _addMemberCore(formData, adminName) {
       } catch(e) { _logEmailFailure('Onboarding', formData.email, memberId, e.message); }
     }
     if (formData.status === 'Active' && formData.phone) {
-      _sendSms(formData.phone, _pickVariant([
-        'Welcome, ' + formData.name + '! Your membership is approved. Member ID: ' + memberId +
-          '. Monthly target: GHS ' + (parseFloat(formData.monthlyTarget)||0).toFixed(2) +
-          '. Log in at ' + MEMBER_PORTAL_URL + ' with your phone number and Member ID.',
-        'Hi ' + formData.name + ', you\'re now a StackUp Nest member! Member ID: ' + memberId +
-          '. Your monthly target is GHS ' + (parseFloat(formData.monthlyTarget)||0).toFixed(2) +
-          '. Access your account at ' + MEMBER_PORTAL_URL + ' using your phone number and Member ID.',
-        formData.name + ', membership approved! Your Member ID is ' + memberId +
-          ' (monthly target: GHS ' + (parseFloat(formData.monthlyTarget)||0).toFixed(2) + '). Log in anytime at ' +
-          MEMBER_PORTAL_URL + ' with your phone number and Member ID.'
-      ]), 'Welcome SMS', memberId);
+      _sendSms(formData.phone, sms_welcome({formData: formData, memberId: memberId}), 'Welcome SMS', memberId);
     }
 
     _logAction('MEMBER_ADDED', memberId + ' — ' + formData.name + ' (' + formData.status + ')', adminName);
@@ -2115,14 +2105,7 @@ function _recordContributionCore(formData, adminName) {
       }
       var contribPhone = _getMemberPhone(memberId);
       if (contribPhone) {
-        _sendSms(contribPhone, _pickVariant([
-          'Contribution of GHS ' + amount.toFixed(2) + ' received via ' + formData.paymentMethod +
-            ' on ' + _fmtDate(formData.date) + ' (Ref: ' + contribId + '). Thank you!',
-          'We\'ve received your GHS ' + amount.toFixed(2) + ' contribution (' + formData.paymentMethod +
-            ', ' + _fmtDate(formData.date) + '). Ref: ' + contribId + '. Thanks for saving with us!',
-          'GHS ' + amount.toFixed(2) + ' contribution recorded on ' + _fmtDate(formData.date) +
-            ' via ' + formData.paymentMethod + ' (Ref: ' + contribId + '). Keep it up!'
-        ]), 'Contribution Receipt', memberId, adminName);
+        _sendSms(contribPhone, sms_contributionReceipt({amount: amount, contribId: contribId, formData: formData}), 'Contribution Receipt', memberId, adminName);
       }
       _logAction('CONTRIBUTION', contribId + ' — ' + memberName + ' GHS ' + amount.toFixed(2), adminName);
       _invalidateDashboardCache();
@@ -2477,14 +2460,7 @@ function _issueLoanImpl(sessionToken, formData) {
       // channel a non-member has on file.
       var loanContact = _getLoanContactInfo(memberId);
       if (loanContact && loanContact.phone) {
-        _sendSms(loanContact.phone, _pickVariant([
-          'Hi ' + memberName + ', loan ' + loanId + ' for GHS ' + principal.toFixed(2) + ' has been issued. ' +
-            'Total repayable (with interest): GHS ' + totalRepayable.toFixed(2) + ', due ' + _fmtDate(formData.dueDate) + '.',
-          memberName + ', your loan ' + loanId + ' of GHS ' + principal.toFixed(2) + ' is confirmed. You will repay GHS ' +
-            totalRepayable.toFixed(2) + ' in total by ' + _fmtDate(formData.dueDate) + '.',
-          'Loan ' + loanId + ' (GHS ' + principal.toFixed(2) + ') has been disbursed to you. Total repayable is GHS ' +
-            totalRepayable.toFixed(2) + ', due on ' + _fmtDate(formData.dueDate) + '. Thank you.'
-        ]), 'Loan Disbursement', memberId, adminName);
+        _sendSms(loanContact.phone, sms_loanIssued({formData: formData, loanId: loanId, memberName: memberName, principal: principal, totalRepayable: totalRepayable}), 'Loan Disbursement', memberId, adminName);
       }
       _logAction('LOAN_ISSUED', loanId + ' — ' + memberName + ' GHS ' + principal.toFixed(2) +
         (isNonMember ? ' (Non-Member)' : ''), adminName);
@@ -2548,11 +2524,7 @@ function rescheduleLoan(sessionToken, loanId, newDueDate, reason) {
       var contact = _getLoanContactInfo(String(row[2]).trim());
       if (contact && contact.phone) {
         var rsBal = (parseFloat(row[9]) || 0).toFixed(2), rsName = row[3] || '';
-        _sendSms(contact.phone, _pickVariant([
-          'Hi ' + rsName + ', the due date for your loan ' + loanId + ' has been moved from ' + oldTxt + ' to ' + newTxt + '. Balance: GHS ' + rsBal + '.',
-          'Hi ' + rsName + ', good news: your loan ' + loanId + ' now falls due on ' + newTxt + ' instead of ' + oldTxt + '. Balance: GHS ' + rsBal + '.',
-          'Dear ' + rsName + ', we have rescheduled loan ' + loanId + '. The new due date is ' + newTxt + ' (it was ' + oldTxt + '). Balance: GHS ' + rsBal + '.'
-        ]), 'Loan Rescheduled', row[2], _admin.name);
+        _sendSms(contact.phone, sms_loanRescheduled({loanId: loanId, newTxt: newTxt, oldTxt: oldTxt, rsBal: rsBal, rsName: rsName}), 'Loan Rescheduled', row[2], _admin.name);
       }
       _logAction('LOAN_RESCHEDULED', loanId + ' — due ' + oldTxt + ' to ' + newTxt + ' (' + why + ')', _admin.name);
       _invalidateDashboardCache();
@@ -2628,11 +2600,7 @@ function topUpLoan(sessionToken, loanId, amount, interestRate, newDueDate, reaso
       var contact = _getLoanContactInfo(memberId);
       if (contact && contact.phone) {
         var tuName = row[3] || '', tuDue = nd ? _fmtDate(nd) : _fmtDate(row[10]);
-        _sendSms(contact.phone, _pickVariant([
-          'Hi ' + tuName + ', GHS ' + add.toFixed(2) + ' has been added to your loan ' + loanId + '. New balance: GHS ' + nBal.toFixed(2) + ', due ' + tuDue + '.',
-          'Hi ' + tuName + ', your loan ' + loanId + ' has been topped up by GHS ' + add.toFixed(2) + '. You now owe GHS ' + nBal.toFixed(2) + ', due ' + tuDue + '.',
-          'Dear ' + tuName + ', we have added GHS ' + add.toFixed(2) + ' to loan ' + loanId + '. The balance is now GHS ' + nBal.toFixed(2) + ' and the due date is ' + tuDue + '.'
-        ]), 'Loan Top-up', memberId, _admin.name);
+        _sendSms(contact.phone, sms_loanTopUp({add: add, loanId: loanId, nBal: nBal, tuDue: tuDue, tuName: tuName}), 'Loan Top-up', memberId, _admin.name);
       }
       _logAction('LOAN_TOPUP', loanId + ' — +GHS ' + add.toFixed(2) + ' at ' + rate + '% (' + why + ')', _admin.name);
       _invalidateDashboardCache();
@@ -3192,26 +3160,7 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
       // appropriate warning, so a missed day self-heals.
       if (daysOverdue >= 1 && daysOverdue <= GRACE_DAYS) {
         if (mi && mi.phone) {
-          var graceEnd = _fmtDate(new Date(due.getTime() + GRACE_DAYS * 86400000));
-          var dTxt = daysOverdue + ' day' + (daysOverdue === 1 ? '' : 's');
-          var graceMsg = (daysOverdue < GRACE_DAYS)
-            ? _pickVariant([
-              'Hi ' + mi.name + ', loan ' + loanId + ' (balance GHS ' + balance.toFixed(2) + ') was due on ' +
-                _fmtDate(row[10]) + ' and is now ' + dTxt + ' overdue. You have a grace period until ' + graceEnd + ' to settle before a late penalty applies.',
-              'Hi ' + mi.name + ', loan ' + loanId + ' is ' + dTxt + ' past its ' + _fmtDate(row[10]) + ' due date (balance GHS ' + balance.toFixed(2) +
-                '). Please pay by ' + graceEnd + ', the end of your grace period, to avoid a late penalty.',
-              'Dear ' + mi.name + ', a reminder that loan ' + loanId + ' (GHS ' + balance.toFixed(2) + ' outstanding) was due ' + _fmtDate(row[10]) +
-                '. Settle it by ' + graceEnd + ' and no late penalty will be charged.',
-              mi.name + ', your loan ' + loanId + ' is now ' + dTxt + ' overdue with GHS ' + balance.toFixed(2) + ' outstanding. A late penalty applies after ' + graceEnd + ', so please pay before then.'
-            ])
-            : _pickVariant([
-              'Hi ' + mi.name + ', reminder: loan ' + loanId + ' (balance GHS ' + balance.toFixed(2) + ') is now ' +
-                GRACE_DAYS + ' days overdue — today is the last day of the grace period. A late penalty will be applied from tomorrow if this is not settled today.',
-              'Hi ' + mi.name + ', today is the last day of your grace period for loan ' + loanId + ' (GHS ' + balance.toFixed(2) +
-                '). Please pay today; from tomorrow a late penalty will be added.',
-              'Dear ' + mi.name + ', final day to avoid a penalty: loan ' + loanId + ' is ' + GRACE_DAYS + ' days overdue with GHS ' + balance.toFixed(2) +
-                ' outstanding. Pay today, or a late penalty applies from tomorrow.'
-            ]);
+          var graceMsg = sms_graceWarning({graceDays: GRACE_DAYS, mi: mi, loanId: loanId, balance: balance, row: row, daysOverdue: daysOverdue, due: due});
           _sendSms(mi.phone, graceMsg, 'Grace Period Warning', row[2]);
         }
         loansSheet.getRange(i + 1, 17).setValue(todayStr);
@@ -3244,15 +3193,7 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
           } catch(e) { _logEmailFailure('Penalty Notification', mi.email, row[2], e.message); }
         }
         if (mi && mi.phone) {
-          _sendSms(mi.phone, _pickVariant([
-            'A Loan Default penalty of GHS ' + penAmt.toFixed(2) + ' has been applied to loan ' + loanId +
-              ' (was due ' + _fmtDate(row[10]) + ', ' + GRACE_DAYS + '-day grace period has now passed). Outstanding balance is now GHS ' +
-              (balance + penAmt).toFixed(2) + '. Please repay as soon as possible.',
-            'Loan ' + loanId + ' was due ' + _fmtDate(row[10]) + ' and the grace period has now passed — a penalty of GHS ' +
-              penAmt.toFixed(2) + ' has been added. You now owe GHS ' + (balance + penAmt).toFixed(2) + '. Please settle this soon.',
-            'Heads up: loan ' + loanId + ' missed its ' + _fmtDate(row[10]) + ' due date and its grace period, so a GHS ' +
-              penAmt.toFixed(2) + ' penalty was applied. Outstanding balance: GHS ' + (balance + penAmt).toFixed(2) + '. Please repay promptly.'
-          ]), 'Auto Penalty Applied', row[2]);
+          _sendSms(mi.phone, sms_autoPenalty({graceDays: GRACE_DAYS, balance: balance, loanId: loanId, penAmt: penAmt, row: row}), 'Auto Penalty Applied', row[2]);
         }
         loansSheet.getRange(i + 1, 17).setValue(todayStr);
         applied++;
@@ -3294,27 +3235,8 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
           }
           var escTotal = Math.round((balance + escPenAmt + escInt) * 100) / 100;
 
-          var escOwed = 'Loan balance GHS ' + balance.toFixed(2) +
-            (escPenAmt > 0 ? ' + penalty GHS ' + escPenAmt.toFixed(2) : '') +
-            (escInt > 0 ? ' + unpaid interest GHS ' + escInt.toFixed(2) : '') +
-            ' = GHS ' + escTotal.toFixed(2) + ' total owed.';
-          var escNext = escNextDate
-            ? ' Another ' + escRate + '% interest (GHS ' + escNextAmt.toFixed(2) + ' on the outstanding loan amount of GHS ' + escPrincipal.toFixed(2) +
-              ') will be added on ' + _fmtDate(escNextDate) + ' if unpaid.'
-            : '';
-          var escTail = _pickVariant([
-            ' Please settle as soon as possible.',
-            ' Please make arrangements to repay immediately.',
-            ' Kindly clear this at your earliest convenience.',
-            ' Please contact us if you would like to discuss a repayment plan.'
-          ]);
-          var escLead = _pickVariant([
-            'Loan ' + loanId + ' is now ' + daysOverdue + ' days overdue. ',
-            'Follow-up on loan ' + loanId + ', ' + daysOverdue + ' days past its due date. ',
-            'Urgent: loan ' + loanId + ' remains unpaid ' + daysOverdue + ' days after its due date. ',
-            'Reminder: loan ' + loanId + ' has been overdue for ' + daysOverdue + ' days. '
-          ]);
-          _sendSms(mi.phone, escLead + escOwed + escNext + escTail, 'Overdue Escalation Reminder', row[2]);
+          var escMsg = sms_overdueEscalation({loanId: loanId, daysOverdue: daysOverdue, balance: balance, escPenAmt: escPenAmt, escInt: escInt, escTotal: escTotal, escRate: escRate, escNextAmt: escNextAmt, escPrincipal: escPrincipal, escNextDate: escNextDate});
+          _sendSms(mi.phone, escMsg, 'Overdue Escalation Reminder', row[2]);
         }
         loansSheet.getRange(i + 1, 17).setValue(todayStr);
       }
@@ -3632,20 +3554,7 @@ function _sendDefaultInterestChargeNotices(perLoanNew, perLoanInfo, targets, adm
       if (!next || tg.nextChargeDate < next) next = tg.nextChargeDate;
     });
     var first = String(mi.name || '').split(' ')[0] || 'there';
-    var addedTxt = 'GHS ' + perLoanNew[loanId].toFixed(2);
-    var rateTxt = rate ? ' (' + rate + '% of the outstanding principal)' : '';
-    var splitTxt = 'loan balance GHS ' + balance.toFixed(2) + ' + penalty GHS ' + penalty.toFixed(2) + ' + default interest GHS ' + accrued.toFixed(2);
-    var nextTxt = next ? ' Another charge follows on ' + Utilities.formatDate(next, tz, 'dd MMM yyyy') + ' if it stays unpaid.' : '';
-    var msg = _pickVariant([
-      'Hi ' + first + ', your loan ' + loanId + ' is still unpaid, so default interest of ' + addedTxt + rateTxt + ' has been added. Default interest so far: GHS ' + accrued.toFixed(2) +
-        '. Total outstanding: GHS ' + totalDue.toFixed(2) + ' (' + splitTxt + ').' + nextTxt + ' Please pay as soon as you can. — StackUp Nest',
-      'Hi ' + first + ', loan ' + loanId + ' is still unpaid, so a further ' + addedTxt + ' default interest was added today' + rateTxt + '. Accrued so far: GHS ' + accrued.toFixed(2) +
-        '. You now owe GHS ' + totalDue.toFixed(2) + ' in total (' + splitTxt + ').' + nextTxt + ' Please settle soon. — StackUp Nest',
-      'Dear ' + first + ', because loan ' + loanId + ' remains unpaid, ' + addedTxt + ' default interest has been added' + rateTxt + '. Default interest to date is GHS ' + accrued.toFixed(2) +
-        ', and the amount outstanding is GHS ' + totalDue.toFixed(2) + ' (' + splitTxt + ').' + nextTxt + ' Kindly pay as soon as possible. — StackUp Nest',
-      first + ', notice for loan ' + loanId + ': it is still unpaid and ' + addedTxt + ' more default interest has been charged' + rateTxt + '. Interest so far: GHS ' + accrued.toFixed(2) +
-        '. To clear the loan you need GHS ' + totalDue.toFixed(2) + ' (' + splitTxt + ').' + nextTxt + ' Please make a payment today. — StackUp Nest'
-    ]);
+    var msg = sms_defaultInterestNotice({first: first, loanId: loanId, added: perLoanNew[loanId], rate: rate, accrued: accrued, totalDue: totalDue, balance: balance, penalty: penalty, next: next, tz: tz});
     try {
       var res = _sendSms(mi.phone, msg, 'Default Interest Notice', info.memberId, adminNameForLog);
       if (res && res.success) sent++;
@@ -3703,12 +3612,7 @@ function _sendDefaultInterestAdvanceReminders(targets, today, adminNameForLog) {
     // >= rather than === , same as the loan-issuance reminders: a skipped
     // day self-heals on the next run instead of silently losing the warning.
     if (!sent[key + '|seven'] && today.getTime() >= sevenDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) {
-      var msg7 = _pickVariant([
-        'Hi ' + first + ', ' + who + ' is still unpaid. If it remains unpaid, a further ' + tg.rate + '% default interest will be added on the outstanding principal on ' + nextChargeStr + ' — that\'s in 7 days.' + figures + ' Please repay to avoid this. - StackUp Nest',
-        'Hi ' + first + ', ' + who + ' is still unpaid. A further ' + tg.rate + '% default interest will be added on ' + nextChargeStr + ' (7 days from now) unless it is paid.' + figures + ' Please settle before then. - StackUp Nest',
-        'Dear ' + first + ', a week from now (' + nextChargeStr + '), another ' + tg.rate + '% default interest will be charged on the outstanding principal of ' + who + ' if it is still unpaid.' + figures + ' Please arrange payment. - StackUp Nest',
-        'Hi ' + first + ', early notice: ' + who + ' remains unpaid, and ' + tg.rate + '% default interest will be charged on the outstanding principal on ' + nextChargeStr + ' (7 days away).' + figures + ' Paying now avoids it. - StackUp Nest'
-      ]);
+      var msg7 = sms_defaultInterestReminder7({first: first, who: who, tg: tg, nextChargeStr: nextChargeStr, figures: figures});
       try {
         var r7 = _sendSms(mi.phone, msg7, 'Default Interest Reminder (7-day)', tg.memberId, adminNameForLog);
         // Only log it as sent when it really went; a failed text is retried on the next run.
@@ -3716,12 +3620,7 @@ function _sendDefaultInterestAdvanceReminders(targets, today, adminNameForLog) {
       } catch (e) { Logger.log('Default interest 7-day reminder failed for ' + tg.memberId + ': ' + e.message); }
     }
     if (!sent[key + '|three'] && today.getTime() >= threeDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) {
-      var msg3 = _pickVariant([
-        'Hi ' + first + ', a reminder: ' + who + ' is still unpaid. ' + tg.rate + '% default interest will be added on the outstanding principal on ' + nextChargeStr + ' — that\'s in 3 days.' + figures + ' Please arrange repayment. - StackUp Nest',
-        'Hi ' + first + ', only 3 days left: ' + who + ' is still unpaid and ' + tg.rate + '% default interest will be added on ' + nextChargeStr + '.' + figures + ' Please pay before then. - StackUp Nest',
-        'Dear ' + first + ', this is a reminder that ' + who + ' remains unpaid. On ' + nextChargeStr + ' (in 3 days) another ' + tg.rate + '% default interest will be charged on the outstanding principal.' + figures + ' Kindly make a payment. - StackUp Nest',
-        'Hi ' + first + ', final reminder: ' + who + ' is unpaid, and ' + tg.rate + '% default interest lands on ' + nextChargeStr + ' (3 days from now).' + figures + ' Please repay today to avoid it. - StackUp Nest'
-      ]);
+      var msg3 = sms_defaultInterestReminder3({first: first, who: who, tg: tg, nextChargeStr: nextChargeStr, figures: figures});
       try {
         var r3 = _sendSms(mi.phone, msg3, 'Default Interest Reminder (3-day)', tg.memberId, adminNameForLog);
         if (r3 && r3.success) { toAppend.push([tg.loanId, tg.installment || '', targetCycle, 'three', nowStr]); count++; }
@@ -4313,14 +4212,7 @@ function _recordRepaymentImpl(sessionToken, formData) {
       var repayContact = _getLoanContactInfo(formData.memberId);
       if (repayContact && repayContact.phone) {
         var amtPaidNum = amountPaid;
-        _sendSms(repayContact.phone, _pickVariant([
-          'Payment received: GHS ' + amtPaidNum.toFixed(2) + ' towards loan ' + formData.loanId + ' (Ref: ' + repayId + '). ' +
-            (newBal<=0 ? 'This loan is now fully paid off. Thank you!' : 'Remaining balance: GHS ' + newBal.toFixed(2) + '.'),
-          'Thanks! Your GHS ' + amtPaidNum.toFixed(2) + ' repayment on loan ' + formData.loanId + ' has been recorded (Ref: ' + repayId + '). ' +
-            (newBal<=0 ? 'Your loan is now fully settled.' : 'You still owe GHS ' + newBal.toFixed(2) + '.'),
-          'We\'ve recorded your GHS ' + amtPaidNum.toFixed(2) + ' payment on loan ' + formData.loanId + ' (Ref: ' + repayId + '). ' +
-            (newBal<=0 ? 'Loan fully repaid — thank you!' : 'Outstanding balance: GHS ' + newBal.toFixed(2) + '.')
-        ]), 'Repayment Confirmation (Ref: ' + repayId + ')', formData.memberId, adminName);
+        _sendSms(repayContact.phone, sms_repaymentRecorded({amtPaidNum: amtPaidNum, formData: formData, newBal: newBal, repayId: repayId}), 'Repayment Confirmation (Ref: ' + repayId + ')', formData.memberId, adminName);
       }
       _logAction('REPAYMENT', repayId + ' — ' + formData.memberName + ' GHS ' +
         amountPaid.toFixed(2) + ' on ' + loanIdIn, adminName);
@@ -4366,14 +4258,7 @@ function resendRepaymentSms(sessionToken, repaymentId) {
     var contact = _getLoanContactInfo(memberId);
     if (!contact || !contact.phone) return { success: false, error: 'No phone number on file for ' + memberName + '.' };
 
-    var result = _sendSms(contact.phone, _pickVariant([
-      'Payment received: GHS ' + amountPaid.toFixed(2) + ' towards loan ' + loanId + ' (Ref: ' + repaymentId + '). ' +
-        (newBal <= 0 ? 'This loan is now fully paid off. Thank you!' : 'Remaining balance: GHS ' + newBal.toFixed(2) + '.'),
-      'Thanks! Your GHS ' + amountPaid.toFixed(2) + ' repayment on loan ' + loanId + ' has been recorded (Ref: ' + repaymentId + '). ' +
-        (newBal <= 0 ? 'Your loan is now fully settled.' : 'You still owe GHS ' + newBal.toFixed(2) + '.'),
-      'We\'ve recorded your GHS ' + amountPaid.toFixed(2) + ' payment on loan ' + loanId + ' (Ref: ' + repaymentId + '). ' +
-        (newBal <= 0 ? 'Loan fully repaid — thank you!' : 'Outstanding balance: GHS ' + newBal.toFixed(2) + '.')
-    ]), 'Repayment Confirmation (Ref: ' + repaymentId + ')', memberId, adminName);
+    var result = _sendSms(contact.phone, sms_repaymentApplied({amountPaid: amountPaid, loanId: loanId, newBal: newBal, repaymentId: repaymentId}), 'Repayment Confirmation (Ref: ' + repaymentId + ')', memberId, adminName);
 
     if (result.success) {
       _logAction('REPAYMENT_SMS_RESENT', repaymentId + ' — ' + memberName, adminName);
@@ -4477,12 +4362,7 @@ function markInstallmentPaid(sessionToken, scheduleId, formData) {
         }
       }
       if (mi && mi.phone) {
-        _sendSms(mi.phone, _pickVariant([
-          'Payment received: GHS ' + amountPaid.toFixed(2) + ' (installment ' + row[3] + ') towards loan ' + loanId + '. ' +
-            (newBal<=0 ? 'This loan is now fully paid off. Thank you!' : 'Remaining balance: GHS ' + newBal.toFixed(2) + '.'),
-          'Thanks! Installment ' + row[3] + ' (GHS ' + amountPaid.toFixed(2) + ') on loan ' + loanId + ' has been recorded. ' +
-            (newBal<=0 ? 'Your loan is now fully settled.' : 'You still owe GHS ' + newBal.toFixed(2) + '.')
-        ]), 'Installment Confirmation', memberId, adminName);
+        _sendSms(mi.phone, sms_installmentConfirmation({amountPaid: amountPaid, loanId: loanId, newBal: newBal, row: row}), 'Installment Confirmation', memberId, adminName);
       }
       _logAction('INSTALLMENT_PAID', scheduleId + ' — ' + memberName + ' GHS ' + amountPaid.toFixed(2) + ' on ' + loanId, adminName);
       _invalidateDashboardCache();
@@ -4505,11 +4385,7 @@ function resendInstallmentReminder(sessionToken, scheduleId) {
         var mi = _getLoanContactInfo(row[2]);
         if (!mi || !mi.phone) return { success: false, error: 'No phone number on file for this borrower.' };
         var ir = { n: row[3], loan: row[1], amt: (parseFloat(row[9])||0).toFixed(2), due: _fmtDate(row[6]) };
-        _sendSms(mi.phone, _pickVariant([
-          'Reminder: installment ' + ir.n + ' of loan ' + ir.loan + ', GHS ' + ir.amt + ', is due ' + ir.due + '. Please arrange payment. Thank you.',
-          'Hi, installment ' + ir.n + ' of your loan ' + ir.loan + ' (GHS ' + ir.amt + ') falls due on ' + ir.due + '. Please make your payment on time. Thank you.',
-          'Friendly reminder: GHS ' + ir.amt + ' for installment ' + ir.n + ' of loan ' + ir.loan + ' is due on ' + ir.due + '. Kindly pay by then. Thank you.'
-        ]), 'Installment Reminder (resent)', row[2], adminName);
+        _sendSms(mi.phone, sms_installmentReminder({ir: ir}), 'Installment Reminder (resent)', row[2], adminName);
         var todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
         mspSheet.getRange(i+1,14).setValue(true);
         mspSheet.getRange(i+1,15).setValue(todayStr);
@@ -4626,14 +4502,7 @@ function _recordPenaltyImpl(sessionToken, formData) {
     var penPhone = _getMemberPhone(penMemberId);
     if (penPhone) {
       var penReason = formData.notes ? ('Reason: ' + formData.notes + '. ') : '';
-      _sendSms(penPhone, _pickVariant([
-        'A ' + formData.penaltyType + ' penalty of GHS ' + penAmount.toFixed(2) +
-          ' has been applied to your account on ' + _fmtDate(formData.date) + '. ' + penReason + '(Ref: ' + penId + ').',
-        'A ' + formData.penaltyType + ' penalty of GHS ' + penAmount.toFixed(2) +
-          ' was recorded on ' + _fmtDate(formData.date) + '. ' + penReason + '(Ref: ' + penId + ').',
-        'Please note: a ' + formData.penaltyType + ' penalty of GHS ' + penAmount.toFixed(2) +
-          ' (Ref: ' + penId + ') was applied on ' + _fmtDate(formData.date) + '. ' + penReason
-      ]), 'Penalty Notification (Ref: ' + penId + ')', penMemberId, adminName);
+      _sendSms(penPhone, sms_penaltyNotice({formData: formData, penAmount: penAmount, penId: penId, penReason: penReason}), 'Penalty Notification (Ref: ' + penId + ')', penMemberId, adminName);
     }
     _logAction('PENALTY_RECORDED', penId + ' — ' + penMemberName + ' ' +
       formData.penaltyType + ' GHS ' + penAmount.toFixed(2), adminName);
@@ -4741,22 +4610,7 @@ function reviewLoanApplication(sessionToken, appId, decision, reviewNote) {
         var loanDecPhone = _getMemberPhone(data[i][2]);
         if (loanDecPhone) {
           var loanAmtStr = (parseFloat(data[i][4])||0).toFixed(2);
-          var loanDecMsg;
-          if (decision === 'Approved') {
-            loanDecMsg = _pickVariant([
-              'Your loan application (GHS ' + loanAmtStr + ') has been approved. Repayment due: ' + _fmtDate(data[i][5]) + '. Funds will be disbursed shortly.',
-              'Good news — your GHS ' + loanAmtStr + ' loan application was approved! Repayment is due ' + _fmtDate(data[i][5]) + '. Funds are on the way.',
-              'Your loan request for GHS ' + loanAmtStr + ' has been approved. Please note the repayment date: ' + _fmtDate(data[i][5]) + '. Disbursement coming shortly.'
-            ]);
-          } else if (reviewNote) {
-            loanDecMsg = 'Your loan application (GHS ' + loanAmtStr + ') was not approved. Reason: ' + reviewNote;
-          } else {
-            loanDecMsg = _pickVariant([
-              'Your loan application (GHS ' + loanAmtStr + ') has been rejected. Contact an admin if you have questions.',
-              'Your GHS ' + loanAmtStr + ' loan application was not approved this time. Reach out to an admin for more details.',
-              'Unfortunately your loan request for GHS ' + loanAmtStr + ' was declined. Please contact an admin if you have questions.'
-            ]);
-          }
+          var loanDecMsg = sms_loanDecision({decision: decision, loanAmtStr: loanAmtStr, repayDate: _fmtDate(data[i][5]), reviewNote: reviewNote});
           _sendSms(loanDecPhone, loanDecMsg, 'Loan Decision: ' + decision, data[i][2], adminEmail);
         }
         _logAction('LOAN_APP_' + decision.toUpperCase(),
@@ -4931,14 +4785,7 @@ function reviewMemberApplication(sessionToken, appId, decision) {
         } catch (e) { _logEmailFailure('Member Application Decision', email, appId, e.message); }
       }
       if (phone) {
-        _sendSms(phone, _pickVariant([
-          'Hi ' + name + ', your membership application (' + appId + ') reviewed on ' + _fmtDate(reviewDate) +
-            ' was not approved this time. Contact an admin if you have questions.',
-          'Hi ' + name + ', after review on ' + _fmtDate(reviewDate) + ', your application (' + appId +
-            ') was not approved this time. Feel free to contact an admin.',
-          name + ', your membership application (' + appId + ') was reviewed on ' + _fmtDate(reviewDate) +
-            ' and not approved. Reach out to an admin with any questions.'
-        ]), 'Membership Application: Rejected', null, adminName, name);
+        _sendSms(phone, sms_applicationRejected({appId: appId, name: name, reviewDate: reviewDate}), 'Membership Application: Rejected', null, adminName, name);
       }
       _logAction('MEMBER_APP_REJECTED', appId + ' — ' + name, adminName);
       _invalidateDashboardCache();
@@ -5099,14 +4946,7 @@ function executeYearEndCashout(sessionToken, year, notes) {
           }
           var cPhone = _getMemberPhone(p.memberId);
           if (cPhone) {
-            _sendSms(cPhone, _pickVariant([
-              'Hi ' + p.name + ', your ' + year + ' year-end cashout has been calculated: net payout GHS ' +
-                p.netPayout.toFixed(2) + '. You will be notified once it is paid out.',
-              p.name + ', your ' + year + ' StackUp Nest cashout is ready: GHS ' + p.netPayout.toFixed(2) +
-                ' net payout. Distribution will be confirmed separately.',
-              'Your ' + year + ' cashout has been recorded — net payout GHS ' + p.netPayout.toFixed(2) +
-                '. We\'ll let you know once it\'s been paid out.'
-            ]), year + ' Cashout Calculated', p.memberId, adminName);
+            _sendSms(cPhone, sms_cashoutCalculated({p: p, year: year}), year + ' Cashout Calculated', p.memberId, adminName);
           }
           notified++;
         } catch (e) {
@@ -5177,11 +5017,7 @@ function markCashoutDistributed(sessionToken, year) {
         var cPhone = _getMemberPhone(cMemberId);
         if (cPhone) {
           var payout = parseFloat(data[i][8]) || 0;
-          _sendSms(cPhone, _pickVariant([
-            'Hi ' + cName + ', your ' + year + ' StackUp Nest cashout of GHS ' + payout.toFixed(2) + ' has been distributed. Thank you for saving with us!',
-            cName + ', your ' + year + ' net payout of GHS ' + payout.toFixed(2) + ' has now been paid out. Thanks for being part of StackUp Nest!',
-            'Your ' + year + ' cashout (GHS ' + payout.toFixed(2) + ') has been distributed. Congratulations, and thank you for saving with us!'
-          ]), year + ' Cashout Distributed', cMemberId, adminName);
+          _sendSms(cPhone, sms_cashoutDistributed({cName: cName, payout: payout, year: year}), year + ' Cashout Distributed', cMemberId, adminName);
         }
       }
     }
@@ -6222,7 +6058,7 @@ function recordDividendPayouts(sessionToken, payload) {
           ids.push(id); total += amt;
           var ph = _getMemberPhone(mid);
           if (ph) {
-            try { _sendSms(ph, 'Hi ' + String(mrow[1]).split(' ')[0] + ', your ' + year + ' dividend payout of GHS ' + amt.toFixed(2) + ' has been recorded (Ref: ' + id + '). Thank you for saving with us. - StackUp Nest', 'Dividend Payout (Ref: ' + id + ')', mid, adminName); } catch (e2) {}
+            try { _sendSms(ph, sms_dividendPayout({mrow: mrow, year: year, amt: amt, id: id}), 'Dividend Payout (Ref: ' + id + ')', mid, adminName); } catch (e2) {}
           }
         });
       } catch (e) { errors.push(String(r.memberId) + ': ' + e.message); }
@@ -6404,7 +6240,7 @@ function _runDueReminders(dryRun, adminName) {
     if (!it.phone) return;
     var first = String(it.name).split(' ')[0] || 'Member';
     var when = it.days === 1 ? 'tomorrow (' + it.due + ')' : 'in ' + it.days + ' days (' + it.due + ')';
-    var msg = 'Hi ' + first + ', a friendly reminder: ' + it.what + ' is due ' + when + '. Amount to pay: GHS ' + it.amount.toFixed(2) + '. Paying on time helps you avoid penalties. - StackUp Nest';
+    var msg = sms_dueReminder({first: first, it: it, when: when});
     try {
       _sendSms(it.phone, msg, 'Due Reminder (' + (it.kind === 'd1' ? '1-day' : '3-day') + ')', it.memberId, adminName);
       toLog.push([it.key, it.memberId, it.ref, it.kind, nowStr]); count++;
