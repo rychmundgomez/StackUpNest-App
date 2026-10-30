@@ -7521,9 +7521,10 @@ function _parseLogDate(ts){
 }
 var _logsSource='all'; // 'all' | 'admin' | 'member' — which view is currently shown
 
+var _keepSub=false;
 function _goSub(g,k){
   var tabId=({loans:'loans',ec:'emailcenter',logs:'logs'})[g];
-  if(tabId&&_activeTab!==tabId)switchAdminTab(tabId);
+  if(tabId&&_activeTab!==tabId){_keepSub=true;try{switchAdminTab(tabId);}finally{_keepSub=false;}}
   subTab(g,k,true);
 }
 function subTab(g,k,silent){
@@ -7691,6 +7692,7 @@ function switchAdminTab(name){
   document.querySelectorAll('.bnav-item[data-tab]').forEach(function(b){var on=b.getAttribute('data-tab')===name;b.classList.toggle('active',on);if(on)_onBar=true;});
   var _bm=document.getElementById('bnav-more');if(_bm)_bm.classList.toggle('active',!_onBar);
   _activeTab=name;_ensureTab(name);
+  if(!_keepSub){if(name==='loans')subTab('loans','active',true);else if(name==='emailcenter')subTab('ec','center',true);}
   if(name==='logs')reloadCurrentLogSource();
   if(name==='cashout')loadCashoutHistory();
   if(name==='memberapps')loadMemberApplications();
