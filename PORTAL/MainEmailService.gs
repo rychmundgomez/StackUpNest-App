@@ -224,18 +224,11 @@ function sendContributionReceiptEmail(data) {
   var body = (
     _heading('Payment Confirmation') +
     _subText(msg) +
-    _emailDivider() +
-    _infoTable([
-      ['Contribution ID', data.contributionId],
-      ['Member',          data.name + ' (' + data.memberId + ')'],
-      ['Amount Paid',     _formatGHS(data.amount)],
-      ['Payment Method',  data.paymentMethod],
-      ['Date',            data.date],
-      ['Notes',           data.notes || '—']
-    ]) +
-    _emailDivider() +
-    '<p style="font-family:Arial,sans-serif;font-size:13px;color:#888;text-align:center;">' +
-      'A PDF receipt is attached to this email.' +
+    '<div style="height:18px;line-height:18px;font-size:0;">&nbsp;</div>' +
+    _receiptHtml({ kind: 'contribution', no: data.contributionId, date: data.date, name: data.name,
+                   memberId: data.memberId, amount: data.amount, method: data.paymentMethod, notes: data.notes }, {}) +
+    '<p style="font-family:Arial,sans-serif;font-size:13px;color:#888;text-align:center;margin-top:18px;">' +
+      'A PDF copy of this receipt is attached to this email.' +
     '</p>'
   );
 
@@ -264,19 +257,13 @@ function sendRepaymentConfirmationEmail(data) {
   var body = (
     _heading('Repayment Confirmed') +
     _subText('Your loan repayment has been received and recorded.') +
-    _emailDivider() +
-    _infoTable([
-      ['Repayment ID',      data.repaymentId],
-      ['Member',            data.name + ' (' + data.memberId + ')'],
-      ['Loan',              data.loanId],
-      ['Amount Paid',       _formatGHS(data.amountPaid)],
-      ['Remaining Balance', data.remainingBalance > 0 ? _formatGHS(data.remainingBalance) : _badge('FULLY PAID', '#1a7f4b')],
-      ['Due Date',          data.dueDate]
-    ]) +
-    _emailDivider() +
-    '<p style="font-family:Arial,sans-serif;font-size:13px;color:#888;text-align:center;">' +
-      (data.remainingBalance > 0
-        ? 'You still owe ' + _formatGHS(data.remainingBalance) + ' on this loan.'
+    '<div style="height:18px;line-height:18px;font-size:0;">&nbsp;</div>' +
+    _receiptHtml({ kind: 'repayment', no: data.repaymentId, date: data.date || _formatDate(new Date()), name: data.name,
+                   memberId: data.memberId, amount: data.amountPaid, method: data.paymentMethod || '—',
+                   loanId: data.loanId, balance: data.remainingBalance }, {}) +
+    '<p style="font-family:Arial,sans-serif;font-size:13px;color:#555;text-align:center;margin-top:18px;">' +
+      (parseFloat(data.remainingBalance) > 0
+        ? 'You still owe <strong>' + _formatGHS(data.remainingBalance) + '</strong> on this loan, due <strong>' + data.dueDate + '</strong>.'
         : 'This loan is now fully repaid. Thank you!') +
     '</p>'
   );
@@ -626,50 +613,9 @@ function _autoGenerateId(sheet, prefix, col) {
 
 
 function generateContributionReceiptPDF(data) {
-  var docTitle = 'StackUp Nest Receipt ' + data.contributionId;
-  var doc = DocumentApp.create(docTitle);
-  var body = doc.getBody();
-
-
-  body.appendParagraph('StackUp Nest')
-    .setHeading(DocumentApp.ParagraphHeading.TITLE);
-  body.appendParagraph('Contribution Receipt')
-    .setHeading(DocumentApp.ParagraphHeading.HEADING1);
-  body.appendParagraph(data.contributionId + '  |  Issued: ' + data.date);
-  body.appendParagraph('');
-
-
-  var statusPara = body.appendParagraph('PAYMENT RECEIVED');
-  statusPara.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-
-
-  body.appendParagraph('');
-  body.appendParagraph('Member Details').setHeading(DocumentApp.ParagraphHeading.HEADING2);
-  body.appendParagraph('Name: ' + data.name);
-  body.appendParagraph('Member ID: ' + data.memberId);
-
-
-  body.appendParagraph('');
-  body.appendParagraph('Payment Details').setHeading(DocumentApp.ParagraphHeading.HEADING2);
-  body.appendParagraph('Amount Paid:   ' + _formatGHS(data.amount));
-  body.appendParagraph('Payment Method: ' + data.paymentMethod);
-  body.appendParagraph('Date:          ' + data.date);
-  if (data.notes) body.appendParagraph('Notes: ' + data.notes);
-
-
-  body.appendParagraph('');
-  body.appendHorizontalRule();
-  body.appendParagraph('StackUp Nest — Automated Receipt')
-    .setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-
-
-  doc.saveAndClose();
-
-
-  var docFile = DriveApp.getFileById(doc.getId());
-  var pdfBlob = docFile.getAs('application/pdf').setName(docTitle + '.pdf');
-  docFile.setTrashed(true);
-  return pdfBlob;
+  return _receiptPdf({ kind: 'contribution', no: data.contributionId, date: data.date, name: data.name,
+                       memberId: data.memberId, amount: data.amount, method: data.paymentMethod, notes: data.notes })
+    .setName('StackUp Nest Receipt ' + data.contributionId + '.pdf');
 }
 
 

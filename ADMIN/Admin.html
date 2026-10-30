@@ -2306,6 +2306,19 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .gs-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; }
     .gs-head h2 { margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em; color:var(--text); }
     .gs-head p { margin:4px 0 0; font-size:12.5px; color:var(--muted); line-height:1.5; max-width:560px; }
+    .exq { max-width:860px; }
+    .exq-head { display:flex; gap:12px; align-items:flex-start; margin-bottom:16px; }
+    .exq-ico { width:40px; height:40px; flex:none; border-radius:12px; display:grid; place-items:center; background:rgba(96,165,250,.14); color:var(--blue-2); }
+    .exq-sub { font-size:12.5px; color:var(--muted); margin:4px 0 0; line-height:1.5; }
+    .exq-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    @media (max-width:640px) { .exq-grid { grid-template-columns:1fr; } }
+    .exq-chips { display:flex; gap:6px; flex-wrap:wrap; }
+    .exq-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
+    .exq-actions .btn { display:inline-flex; align-items:center; gap:6px; }
+    .exq-actions .material-symbols-rounded { font-size:17px; }
+    .exq-msg { margin-top:12px; font-size:12.5px; min-height:18px; color:var(--text-secondary); }
+    .exq-msg.err { color:var(--red); }
+    .exq-msg.ok { color:var(--green-2); }
     .gs-head-a { display:flex; gap:8px; }
     .gs-act { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 14px; border-radius:999px; border:1px solid var(--hairline); background:var(--glass-fill); color:var(--text); font:600 12.5px 'DM Sans',sans-serif; cursor:pointer; }
     .gs-act .material-symbols-rounded { font-size:17px; }
@@ -2413,6 +2426,16 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .gs-foot { margin-top:12px; font-size:11.5px; color:var(--muted); line-height:1.55; }
     .gs-skel { display:block; border-radius:18px; height:84px; }
     .gs-divider { margin:34px 0 6px; font-size:15px; font-weight:700; color:var(--text); }
+    .sbt{display:flex;gap:4px;padding:4px;background:var(--chip);border-radius:16px;margin:0 0 14px;max-width:560px}
+    .sbt button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;padding:10px 14px;border-radius:12px;font:600 13.5px 'DM Sans',sans-serif;color:var(--muted);cursor:pointer;white-space:nowrap}
+    .sbt button .material-symbols-rounded{font-size:18px}
+    .sbt button.on{background:var(--text);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+    :root[data-theme="dark"] .sbt button.on{color:#1c1c1a}
+    @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sbt button.on{color:#1c1c1a}}
+    @media (max-width:520px){.sbt button{padding:10px 6px;font-size:12.5px;gap:4px}.sbt button .material-symbols-rounded{display:none}}
+    [data-sp][hidden]{display:none!important}
+    .nbx-pane{max-width:640px;padding:22px}
+    .logs-src-tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--chip);color:var(--muted);margin-left:6px;vertical-align:1px}
     .gs-tabs { display:flex; gap:4px; padding:4px; background:var(--chip); border-radius:16px; margin:16px 0 14px; }
     .gs-tabs button { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:0; background:none; padding:10px 14px; border-radius:12px; font:600 13.5px 'DM Sans',sans-serif; color:var(--text-secondary); cursor:pointer; }
     .gs-tabs button .material-symbols-rounded { font-size:18px; }
@@ -2420,7 +2443,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     :root[data-theme="dark"] .gs-tabs button.on { color:#1c1c1a; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gs-tabs button.on { color:#1c1c1a; } }
     @media (max-width:520px){ .gs-tabs button{padding:10px 6px;font-size:12.5px;gap:4px} .gs-tabs button .material-symbols-rounded{display:none} }
-    .sum-ex { display:inline-flex; gap:6px; flex-wrap:wrap; margin-left:auto; }
     .gs-tabs button[hidden], .gs-head-a[hidden], #gs-export[hidden], .gs-seg button[hidden] { display:none !important; }
     #tab-dividends .dvx-seg { margin:6px 0 14px; }
     #tab-dividends .dvx-note { font-size:12px; color:var(--muted); line-height:1.5; margin:0 0 6px; }
@@ -3127,12 +3149,12 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
           <!-- ── Loans ── -->
           <div class="tab-pane" id="tab-loans">
+            <div class="sbt" role="tablist" data-sg="loans"><button type="button" role="tab" data-sk="active" aria-selected="true" class="on" onclick="subTab('loans','active')"><span class="material-symbols-rounded" aria-hidden="true">request_quote</span>Active Loans</button><button type="button" role="tab" data-sk="borrowers" aria-selected="false" class="" onclick="subTab('loans','borrowers')"><span class="material-symbols-rounded" aria-hidden="true">person</span>Borrowers</button><button type="button" role="tab" data-sk="agreements" aria-selected="false" class="" onclick="subTab('loans','agreements')"><span class="material-symbols-rounded" aria-hidden="true">description</span>Agreements</button></div>
+            <div data-sp="loans:active">
             <div class="section-card">
               <div class="sc-header">
                 <h2 class="sc-title">Active Loans<span id="loans-search-count"></span></h2>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                  <button class="btn btn-grey btn-sm" onclick="openBorrowers()">Borrowers</button>
-                  <button class="btn btn-grey btn-sm" onclick="openAgreementArchive()">Agreements</button>
                   <button class="btn-toggle" onclick="_pendingLoanAppId=null;toggleForm('add-loan-form')">+ Issue Loan</button>
                 </div>
               </div>
@@ -3233,6 +3255,9 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
               <div class="table-wrap responsiveCards" id="loans-table-wrap"></div>
             </div>
+            </div>
+            <div data-sp="loans:borrowers" hidden><div class="section-card nbx-pane"><div id="nb-inner"></div></div></div>
+            <div data-sp="loans:agreements" hidden><div class="section-card nbx-pane"><div id="aa-inner"></div></div></div>
           </div>
 
           <!-- ── Repayments ── -->
@@ -3401,9 +3426,9 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                   <p id="gs-period">Every recorded money in and out of the group, with the balance before and after each entry.</p>
                 </div>
                 <div class="gs-head-a" id="gs-head-a">
-                  <button type="button" class="gs-act" id="btn-gs-xlsx" onclick="gsXLSX()" disabled><span class="material-symbols-rounded">table_view</span>Excel</button>
-                  <button type="button" class="gs-act" id="btn-gs-csv" onclick="gsCSV()" disabled><span class="material-symbols-rounded">file_download</span>CSV</button>
-                  <button type="button" class="gs-act" id="btn-gs-pdf" onclick="gsPDF()" disabled><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>
+                  <button type="button" class="gs-act" id="btn-gs-xlsx" onclick="gsExportAct('xlsx')" disabled><span class="material-symbols-rounded">table_view</span>Excel</button>
+                  <button type="button" class="gs-act" id="btn-gs-csv" onclick="gsExportAct('csv')" disabled><span class="material-symbols-rounded">file_download</span>CSV</button>
+                  <button type="button" class="gs-act" id="btn-gs-pdf" onclick="gsExportAct('pdf')" disabled><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>
                 </div>
               </header>
               <div class="gs-tabs" role="tablist" aria-label="Statement views">
@@ -3441,87 +3466,59 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 <div class="gs-panel gs-fbar">
                   <div class="gs-frow"><span class="gs-fl">Month</span>
                     <input type="month" id="sum-month" class="r3-input" onchange="loadSummary()"/>
-                    <span class="sum-ex">
-                      <button type="button" class="gs-act" id="sum-xlsx-btn" onclick="sumExport('xlsx')" disabled><span class="material-symbols-rounded">table_view</span>Excel</button>
-                      <button type="button" class="gs-act" id="sum-csv-btn" onclick="sumExport('csv')" disabled><span class="material-symbols-rounded">file_download</span>CSV</button>
-                      <button type="button" class="gs-act" id="sum-pdf-btn" onclick="sumExport('pdf')"><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>
-                    </span>
                   </div>
                 </div>
                 <div id="summary-body"></div>
               </div>
             </section>
             <div id="gs-export">
-            <h3 class="gs-divider">Member statement &amp; data export</h3>
-            <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">
-              Both pull the full history straight from the sheet — not capped to what's currently loaded on the dashboard — and include voided/corrected records for audit purposes.
-            </p>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start;">
-              <div class="section-card">
-                <div class="sc-header">
-                  <div class="sc-title" style="display:flex;align-items:center;gap:8px;"><span class="material-symbols-rounded" style="font-size:18px;color:var(--blue-2);">description</span> PDF Statement</div>
+            <h3 class="gs-divider">Export</h3>
+            <div class="section-card exq">
+              <div class="exq-head">
+                <div class="exq-ico"><span class="material-symbols-rounded">download</span></div>
+                <div>
+                  <div class="sc-title">Export data</div>
+                  <p class="exq-sub">Pick what you need, narrow it to one member or a period, then download it as Excel, CSV or PDF. Everything comes straight from the sheet, including voided and corrected records, so it is complete for audits.</p>
                 </div>
-                <p style="font-size:12.5px;color:var(--muted);margin:0 0 16px;line-height:1.5;">One member's full statement — contributions, loans, repayments and penalties in a date range — as a downloadable PDF.</p>
-                <div class="field" style="margin-bottom:14px;">
-                  <label for="stmt-member">Member</label>
-                  <select id="stmt-member">
-                    <option value="">Select a member…</option>
-                  </select>
-                </div>
-                <div class="lockout-row" style="margin-bottom:18px;">
-                  <div class="field" style="flex:1;">
-                    <label for="stmt-from">From</label>
-                    <input type="date" id="stmt-from"/>
-                  </div>
-                  <div class="field" style="flex:1;">
-                    <label for="stmt-to">To</label>
-                    <input type="date" id="stmt-to"/>
-                  </div>
-                </div>
-                <button class="btn btn-navy" id="btn-gen-stmt" onclick="generateAdminStatement()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">description</span> Generate PDF Statement</button>
-                <div id="stmt-admin-msg" style="margin-top:10px;font-size:12.5px;"></div>
               </div>
-
-              <div class="section-card">
-                <div class="sc-header">
-                  <div class="sc-title" style="display:flex;align-items:center;gap:8px;"><span class="material-symbols-rounded" style="font-size:18px;color:var(--green-2);">file_download</span> CSV Export</div>
-                </div>
-                <p style="font-size:12.5px;color:var(--muted);margin:0 0 16px;line-height:1.5;">Bulk export for AGM/audit use — pick a data type, optionally narrow it to one member or a date range. Leave both blank for the complete all-time history.</p>
-                <div class="field" style="margin-bottom:14px;">
-                  <label for="exp-type">Data</label>
-                  <select id="exp-type">
+              <div class="exq-grid">
+                <div class="field">
+                  <label for="exq-type">What to export</label>
+                  <select id="exq-type" onchange="exqType()">
+                    <option value="statement">Member statement (everything for one member)</option>
                     <option value="contributions">Contributions</option>
                     <option value="loans">Loans</option>
                     <option value="repayments">Repayments</option>
                     <option value="penalties">Penalties</option>
                     <option value="members">Members</option>
-                    <option value="requests">Loan Requests</option>
-                    <option value="logs">Activity Log</option>
+                    <option value="requests">Loan requests</option>
+                    <option value="logs">Activity log</option>
                   </select>
                 </div>
-                <div class="field" style="margin-bottom:14px;">
-                  <label for="exp-member">Member <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
-                  <select id="exp-member">
-                    <option value="">All Members</option>
-                  </select>
+                <div class="field">
+                  <label for="exq-member" id="exq-member-l">Member</label>
+                  <select id="exq-member"><option value="">Select a member…</option></select>
                 </div>
-                <div class="lockout-row" style="margin-bottom:18px;">
-                  <div class="field" style="flex:1;">
-                    <label for="exp-from">From <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
-                    <input type="date" id="exp-from"/>
-                  </div>
-                  <div class="field" style="flex:1;">
-                    <label for="exp-to">To <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
-                    <input type="date" id="exp-to"/>
-                  </div>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                  <button class="btn btn-blue btn-sm" id="btn-exp-xlsx" onclick="runExport('xlsx')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">table_view</span> Excel</button>
-                  <button class="btn btn-blue btn-sm" id="btn-exp-pdf" onclick="runExport('pdf')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">picture_as_pdf</span> PDF</button>
-                  <button class="btn btn-blue btn-sm" id="btn-exp-csv" onclick="runExport('csv')" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">file_download</span> CSV</button>
-                </div>
-                <div id="exp-msg" style="margin-top:10px;font-size:12.5px;"></div>
               </div>
+              <div class="field" style="margin-top:14px;">
+                <label>Period</label>
+                <div class="exq-chips" id="exq-chips">
+                  <button type="button" class="fchip" data-r="month" onclick="exqRange('month')">This month</button>
+                  <button type="button" class="fchip" data-r="last" onclick="exqRange('last')">Last month</button>
+                  <button type="button" class="fchip" data-r="year" onclick="exqRange('year')">This year</button>
+                  <button type="button" class="fchip on" data-r="all" onclick="exqRange('all')">All time</button>
+                </div>
+                <div class="exq-grid" style="margin-top:10px;">
+                  <div class="field"><label for="exq-from">From</label><input type="date" id="exq-from" onchange="exqDates()"/></div>
+                  <div class="field"><label for="exq-to">To</label><input type="date" id="exq-to" onchange="exqDates()"/></div>
+                </div>
+              </div>
+              <div class="exq-actions">
+                <button type="button" class="btn btn-blue" id="exq-xlsx" onclick="exqRun('xlsx')"><span class="material-symbols-rounded">table_view</span>Excel</button>
+                <button type="button" class="btn btn-blue" id="exq-csv" onclick="exqRun('csv')"><span class="material-symbols-rounded">file_download</span>CSV</button>
+                <button type="button" class="btn btn-blue" id="exq-pdf" onclick="exqRun('pdf')"><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>
+              </div>
+              <div id="exq-msg" class="exq-msg" role="status"></div>
             </div>
             </div>
           </div>
@@ -3616,6 +3613,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <!-- ── Projected Earnings ── -->
 <!-- ── Email & SMS Center ── -->
           <div class="tab-pane" id="tab-emailcenter">
+            <div class="sbt" role="tablist" data-sg="ec"><button type="button" role="tab" data-sk="center" aria-selected="true" class="on" onclick="subTab('ec','center')"><span class="material-symbols-rounded" aria-hidden="true">send</span>Email &amp; SMS Center</button><button type="button" role="tab" data-sk="activity" aria-selected="false" class="" onclick="subTab('ec','activity')"><span class="material-symbols-rounded" aria-hidden="true">history</span>Activity</button></div>
+            <div data-sp="ec:center">
             <div class="ecx">
               <div class="ecx-main">
 
@@ -3701,6 +3700,28 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                   <div class="form-msg" id="ec-msg" style="margin:0 24px 18px;"></div>
                 </section>
 
+
+              </div>
+
+              <aside class="ecx-side" aria-label="Live preview">
+                <div class="ecx-live">
+                  <div class="ecx-live-h">
+                    <div><div class="ecx-live-t">Live preview</div><div class="ecx-live-s" id="ecx-live-s">How members will see it</div></div>
+                    <div class="ecx-dev" id="ecx-dev" role="group" aria-label="Preview size">
+                      <button type="button" class="on" data-d="desk" onclick="ecxDev('desk')" title="Desktop" aria-label="Desktop"><span class="material-symbols-rounded">desktop_windows</span></button>
+                      <button type="button" data-d="phone" onclick="ecxDev('phone')" title="Phone" aria-label="Phone"><span class="material-symbols-rounded">smartphone</span></button>
+                    </div>
+                  </div>
+                  <div class="ecx-meta" id="ecx-meta"></div>
+                  <div class="ecx-stage" id="ecx-stage">
+                    <iframe id="ecx-frame" class="ecx-frame" title="Email preview" sandbox="" referrerpolicy="no-referrer"></iframe>
+                    <div id="ecx-sms" class="ecx-sms" style="display:none;"><div class="ecx-bubble" id="ecx-bubble"></div><div class="ecx-bsub" id="ecx-bsub"></div></div>
+                  </div>
+                </div>
+              </aside>
+            </div>
+            </div>
+            <div data-sp="ec:activity" hidden><div class="ecx"><div class="ecx-main" style="grid-column:1/-1">
                 <section class="section-card ecx-card" aria-labelledby="ecx-act">
                   <header class="ecx-head ecx-head-row">
                     <h2 class="sc-title" id="ecx-act">Activity</h2>
@@ -3745,26 +3766,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                     <div id="dv-rep-wrap"><p style="color:var(--muted);font-size:13px;">Open this tab to load the report.</p></div>
                   </div>
                 </section>
-
-              </div>
-
-              <aside class="ecx-side" aria-label="Live preview">
-                <div class="ecx-live">
-                  <div class="ecx-live-h">
-                    <div><div class="ecx-live-t">Live preview</div><div class="ecx-live-s" id="ecx-live-s">How members will see it</div></div>
-                    <div class="ecx-dev" id="ecx-dev" role="group" aria-label="Preview size">
-                      <button type="button" class="on" data-d="desk" onclick="ecxDev('desk')" title="Desktop" aria-label="Desktop"><span class="material-symbols-rounded">desktop_windows</span></button>
-                      <button type="button" data-d="phone" onclick="ecxDev('phone')" title="Phone" aria-label="Phone"><span class="material-symbols-rounded">smartphone</span></button>
-                    </div>
-                  </div>
-                  <div class="ecx-meta" id="ecx-meta"></div>
-                  <div class="ecx-stage" id="ecx-stage">
-                    <iframe id="ecx-frame" class="ecx-frame" title="Email preview" sandbox="" referrerpolicy="no-referrer"></iframe>
-                    <div id="ecx-sms" class="ecx-sms" style="display:none;"><div class="ecx-bubble" id="ecx-bubble"></div><div class="ecx-bsub" id="ecx-bsub"></div></div>
-                  </div>
-                </div>
-              </aside>
-            </div>
+</div></div></div>
 
             <!-- Review before sending -->
             <div class="ecx-ov" id="ecx-review" role="dialog" aria-modal="true" aria-labelledby="ecx-rv-t" style="display:none;">
@@ -3779,14 +3781,12 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
           <!-- ── Logs ── -->
           <div class="tab-pane" id="tab-logs">
+            <div class="sbt" role="tablist" data-sg="logs"><button type="button" role="tab" data-sk="all" aria-selected="true" class="on" onclick="subTab('logs','all')"><span class="material-symbols-rounded" aria-hidden="true">list_alt</span>Activity Log</button><button type="button" role="tab" data-sk="admin" aria-selected="false" class="" onclick="subTab('logs','admin')"><span class="material-symbols-rounded" aria-hidden="true">admin_panel_settings</span>Admin Activity</button><button type="button" role="tab" data-sk="member" aria-selected="false" class="" onclick="subTab('logs','member')"><span class="material-symbols-rounded" aria-hidden="true">groups</span>Member Activity</button></div>
             <div class="section-card">
               <div class="sc-header">
-                <h2 class="sc-title">Activity Log</h2>
+                <h2 class="sc-title" id="logs-title">Activity Log</h2>
                 <div style="display:flex;align-items:center;gap:10px;">
-                  <div class="logs-source-toggle" role="tablist" aria-label="Log source">
-                    <button type="button" class="logs-source-btn active" data-src="admin" onclick="switchLogsSource('admin')" role="tab" aria-selected="true">Admin Activity</button>
-                    <button type="button" class="logs-source-btn" data-src="member" onclick="switchLogsSource('member')" role="tab" aria-selected="false">Member Activity</button>
-                  </div>
+
                   <button class="btn btn-grey btn-sm" onclick="reloadCurrentLogSource()">Refresh</button>
                 </div>
               </div>
@@ -3982,18 +3982,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   </div>
 
   <!-- ── Borrowers (non-member history) + Agreement archive ── -->
-  <div id="nb-backdrop" class="loan-req-detail-backdrop" onclick="if(event.target===this)closeNb()">
-    <div class="loan-req-detail-card" style="max-width:600px;padding:26px 22px 22px;" role="dialog" aria-modal="true" aria-label="Borrowers">
-      <button class="loan-req-detail-close" onclick="closeNb()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <div id="nb-inner"></div>
-    </div>
-  </div>
-  <div id="aa-backdrop" class="loan-req-detail-backdrop" style="z-index:2200;" onclick="if(event.target===this)closeAa()">
-    <div class="loan-req-detail-card" style="max-width:560px;padding:26px 22px 22px;" role="dialog" aria-modal="true" aria-label="Saved agreements">
-      <button class="loan-req-detail-close" onclick="closeAa()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <div id="aa-inner"></div>
-    </div>
-  </div>
 
   <!-- ── Loan Detail Modal (reuses the loan-req-detail-* styling) ── -->
   <div id="loan-detail-backdrop" class="loan-req-detail-backdrop" onclick="closeLoanDetailModal(event)">
@@ -4687,7 +4675,7 @@ function loadSummary(){
   }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getMonthlySummary(currentAdminSessionToken,pm.y,pm.m);
 }
 var _sumLast=null;
-function _sumBtns(on){['sum-xlsx-btn','sum-csv-btn'].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=!on;});}
+function _sumBtns(on){if(_gsTab==='m')gsHeadSync();}
 function sumExport(fmt){
   if(fmt==='pdf'){downloadSummaryPdf();return;}
   if(!_sumLast){toast('Wait for the summary to finish loading.','info');return;}
@@ -4710,7 +4698,7 @@ function sumExport(fmt){
   _dlTable(fmt,'StackUp_Nest_Monthly_Summary_'+ym,['Section','Item','Count','Amount (GHS)'],rows,'Monthly Summary - '+(s.label||ym));
 }
 function downloadSummaryPdf(){
-  var pm=_sumMonthParts(),btn=document.getElementById('sum-pdf-btn');btn.disabled=true;var o=btn.innerHTML;btn.textContent='Preparing…';
+  var pm=_sumMonthParts(),btn=document.getElementById('btn-gs-pdf');btn.disabled=true;var o=btn.innerHTML;btn.textContent='Preparing…';
   google.script.run.withSuccessHandler(function(res){
     btn.disabled=false;btn.innerHTML=o;
     if(!res||!res.success){toast((res&&res.error)||'Could not create the PDF.','error');return;}
@@ -4966,8 +4954,6 @@ window.onload=function(){
   },60);
   var today=new Date().toISOString().slice(0,10);
   var firstDay=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);
-  ['stmt-from'].forEach(function(id){setVal(id,firstDay);});
-  ['stmt-to'].forEach(function(id){setVal(id,today);});
   ['c-date','l-date','r-date','m-joindate','p-date','l-nm-date','r-nm-date'].forEach(function(id){setVal(id,today);});
   setVal('cashout-year',new Date().getFullYear());
   document.getElementById('chart-year').textContent=new Date().getFullYear();
@@ -5528,16 +5514,6 @@ function uploadMemberPhotoAdmin(){
     .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Upload';if(res.success){showMsg('photo-msg','Photo saved.','success');_photoBase64=null;_photoMime=null;document.getElementById('em-photo-input').value='';document.getElementById('em-photo-filename').textContent='';refreshDashboard();}else showMsg('photo-msg',res.error,'error');})
     .withFailureHandler(function(){btn.disabled=false;btn.textContent='Upload';showMsg('photo-msg','Upload failed. Try again.','error');})
     .uploadMemberPhoto(currentAdminSessionToken,memberId,_photoBase64,_photoMime);
-}
-
-function generateAdminStatement(){
-  var memberId=val('stmt-member'),from=val('stmt-from'),to=val('stmt-to');
-  if(!memberId||!from||!to){showMsg('stmt-admin-msg','Select a member and both dates.','error');return;}
-  var btn=document.getElementById('btn-gen-stmt');btn.disabled=true;btn.textContent='⏳ Generating…';clearMsg('stmt-admin-msg');
-  google.script.run
-    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Generate PDF Statement';if(res.sessionExpired){_handleAdminSessionExpired();return;}if(res.success){var a=document.createElement('a');a.href='data:application/pdf;base64,'+res.base64;a.download=res.filename;document.body.appendChild(a);a.click();document.body.removeChild(a);showMsg('stmt-admin-msg','Downloading.','success');}else showMsg('stmt-admin-msg',res.error,'error');})
-    .withFailureHandler(function(){btn.disabled=false;btn.textContent='Generate PDF Statement';showMsg('stmt-admin-msg','Connection error.','error');})
-    .generateMemberStatementAdmin(currentAdminSessionToken,memberId,from,to);
 }
 
 function renderContributionsTab(){
@@ -6686,10 +6662,9 @@ function openLoanReqDetail(appId) {
 
 // ── Agreement archive ──
 var _aaItems = [], _aaFilter = null;
-function closeAa(){var b=document.getElementById('aa-backdrop');b.classList.remove('show');setTimeout(function(){b.style.display='none';},280);}
 function openAgreementArchive(filter){
   _aaFilter = filter || null;
-  var bd=document.getElementById('aa-backdrop');bd.style.display='flex';requestAnimationFrame(function(){bd.classList.add('show');});
+  _goSub('loans','agreements');
   var inner=document.getElementById('aa-inner');
   inner.innerHTML='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">description</span></div><div><h3 class="nbx-title">Loan agreements</h3></div></div>'+_skeletonRows(3);
   google.script.run.withSuccessHandler(function(res){
@@ -6703,7 +6678,7 @@ function _aaRender(q){
   q=String(q||'').toLowerCase();
   var items=_aaItems.filter(function(x){return !q||(x.agreementNo+' '+x.borrowerName+' '+x.loanId).toLowerCase().indexOf(q)!==-1;});
   var sub=_aaFilter&&_aaFilter.loanId?'For loan '+esc(_aaFilter.loanId):(_aaFilter&&_aaFilter.memberId?'For '+esc(_aaFilter.memberId):_aaItems.length+' saved');
-  var h='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">description</span></div><div><h3 class="nbx-title">Loan agreements</h3><div class="nbx-sub">'+sub+'</div></div></div>'
+  var h='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">description</span></div><div><h3 class="nbx-title">Loan agreements</h3><div class="nbx-sub">'+sub+'</div></div>'+(_aaFilter?'<button class="btn btn-grey btn-sm" style="margin-left:auto;" onclick="openAgreementArchive()">Show all</button>':'')+'</div>'
     +'<div class="nbx-search"><span class="material-symbols-rounded">search</span><input type="text" id="aa-q" placeholder="Search name, agreement no. or loan" value="'+esc(q)+'" oninput="_aaRender(this.value)" autocomplete="off"/></div>';
   if(!items.length){
     h+='<div class="nbx-empty"><span class="material-symbols-rounded">description</span>'+(_aaItems.length?'No agreement matches your search.':'Nothing saved yet.<br>Agreements are saved automatically when you generate one.')+'</div>';
@@ -6740,9 +6715,8 @@ function _aaDl(i,kind){
 
 // ── Borrowers (non-member history) ──
 var _nbList = [], _nbCur = null, _nbTxt = 3;
-function closeNb(){var b=document.getElementById('nb-backdrop');b.classList.remove('show');setTimeout(function(){b.style.display='none';},280);}
 function openBorrowers(nmId){
-  var bd=document.getElementById('nb-backdrop');bd.style.display='flex';requestAnimationFrame(function(){bd.classList.add('show');});
+  _goSub('loans','borrowers');
   if(nmId){_nbOpen(nmId);return;}
   var inner=document.getElementById('nb-inner');
   inner.innerHTML='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">person</span></div><div><h3 class="nbx-title">Non-member borrowers</h3></div></div>'+_skeletonRows(4);
@@ -6798,7 +6772,7 @@ function _nbOpen(id){
   }).withFailureHandler(function(){inner.innerHTML='<p style="color:var(--muted);">Could not load this borrower.</p>';})
     .getNonMemberHistory(currentAdminSessionToken,id);
 }
-function _nbMoreTexts(){var y=document.getElementById('nb-backdrop').scrollTop;_nbTxt+=5;_nbRenderDetail(true);document.getElementById('nb-backdrop').scrollTop=y;}
+function _nbMoreTexts(){_nbTxt+=5;_nbRenderDetail(true);}
 function _nbSec(title,right,body){return '<div class="nbx-h"><span>'+title+'</span>'+(right?'<em>'+right+'</em>':'')+'</div>'+body;}
 function _nbRenderDetail(keepScroll){
   var r=_nbCur,c=r.contact,st=r.stats,state=_nbState(st);
@@ -6839,7 +6813,7 @@ function _nbRenderDetail(keepScroll){
     +(left>0?'<button type="button" class="btn btn-grey btn-sm" style="width:100%;margin-top:2px;" onclick="_nbMoreTexts()">View '+Math.min(5,left)+' more'+(left>5?' ('+left+' left)':'')+'</button>':'')
     :'<div class="nbx-empty" style="padding:16px;">No texts on record.</div>');
   document.getElementById('nb-inner').innerHTML=h;
-  if(!keepScroll)document.getElementById('nb-backdrop').scrollTop=0;
+  if(!keepScroll){var _t=document.getElementById('nb-inner');if(_t&&_t.scrollIntoView)_t.scrollIntoView({block:'start'});}
 }
 function _nbExport(fmt){
   var r=_nbCur;if(!r)return;
@@ -7545,23 +7519,52 @@ function _parseLogDate(ts){
   if(m&&_LOG_MONTHS[m[2]]!=null){var d=new Date(+m[3],_LOG_MONTHS[m[2]],+m[1]);if(!isNaN(d.getTime()))return d;}
   var p=Date.parse(ts);return isNaN(p)?null:new Date(p);
 }
-var _logsSource='admin'; // 'admin' | 'member' — which table is currently shown
+var _logsSource='all'; // 'all' | 'admin' | 'member' — which view is currently shown
 
+function _goSub(g,k){
+  var tabId=({loans:'loans',ec:'emailcenter',logs:'logs'})[g];
+  if(tabId&&_activeTab!==tabId)switchAdminTab(tabId);
+  subTab(g,k,true);
+}
+function subTab(g,k,silent){
+  var bar=document.querySelector('.sbt[data-sg="'+g+'"]');if(!bar)return;
+  bar.querySelectorAll('button').forEach(function(b){var on=b.getAttribute('data-sk')===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
+  document.querySelectorAll('[data-sp^="'+g+':"]').forEach(function(p){p.hidden=(p.getAttribute('data-sp')!==g+':'+k);});
+  if(silent)return;
+  if(g==='loans'){if(k==='borrowers')openBorrowers();else if(k==='agreements')openAgreementArchive();}
+  else if(g==='logs')switchLogsSource(k);
+}
 function switchLogsSource(src){
   if(_logsSource===src)return;
   _logsSource=src;
-  document.querySelectorAll('.logs-source-btn').forEach(function(b){
-    var on=b.dataset.src===src;
-    b.classList.toggle('active',on);
-    b.setAttribute('aria-selected',on?'true':'false');
-  });
+  var _lt=document.getElementById('logs-title');if(_lt)_lt.textContent=src==='member'?'Member Activity':(src==='admin'?'Admin Activity':'Activity Log');
   var actorSel=document.getElementById('logs-admin');
-  if(actorSel)actorSel.options[0].textContent = src==='member' ? 'All members' : 'All admins';
+  if(actorSel)actorSel.options[0].textContent = src==='member' ? 'All members' : (src==='admin' ? 'All admins' : 'All people');
   ['logs-q','logs-admin','logs-action','logs-from','logs-to'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
   _logsFilterSig=null;
-  if(src==='member')loadMemberLogs();else loadLogs();
+  reloadCurrentLogSource();
 }
-function reloadCurrentLogSource(){ if(_logsSource==='member')loadMemberLogs();else loadLogs(); }
+function reloadCurrentLogSource(){ if(_logsSource==='member')loadMemberLogs();else if(_logsSource==='admin')loadLogs();else loadAllLogs(); }
+function _logTs(t){var m=/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(String(t||''));if(m&&_LOG_MONTHS[m[2]]!=null)return new Date(+m[3],_LOG_MONTHS[m[2]],+m[1],+(m[4]||0),+(m[5]||0),+(m[6]||0)).getTime();var p=Date.parse(t);return isNaN(p)?0:p;}
+function loadAllLogs(){
+  var loadEl=document.getElementById('logs-loading'),tableEl=document.getElementById('logs-table-wrap');
+  loadEl.innerHTML=_skeletonRows(6);loadEl.style.display='block';tableEl.style.display='none';_pages.logs=1;
+  var got={},fail=null,expired=false,left=2;
+  function done(){
+    if(--left)return;
+    if(expired){_handleAdminSessionExpired();return;}
+    if(!got.a&&!got.m){loadEl.textContent=' '+(fail||'Failed to load logs.');return;}
+    var all=[];
+    (got.a||[]).forEach(function(l){var o=Object.assign({},l);o._src='Admin';all.push(o);});
+    (got.m||[]).forEach(function(l){var o=Object.assign({},l);o._src='Member';all.push(o);});
+    all.sort(function(x,y){return _logTs(y.timestamp)-_logTs(x.timestamp);});
+    _allLogs=all;_populateLogFilters();renderLogs();
+  }
+  function h(key){return {ok:function(res){if(res&&res.sessionExpired)expired=true;else if(res&&res.success&&!res.notice)got[key]=res.logs||[];else fail=(res&&(res.notice||res.error))||fail;done();},bad:function(e){fail=(e&&e.message)||'Connection error';done();}};}
+  var a=h('a'),m=h('m');
+  google.script.run.withSuccessHandler(a.ok).withFailureHandler(a.bad).getRecentLogs(currentAdminSessionToken);
+  google.script.run.withSuccessHandler(m.ok).withFailureHandler(m.bad).getMemberLogs(currentAdminSessionToken);
+}
 
 function loadLogs(){
   var loadEl=document.getElementById('logs-loading');
@@ -7629,12 +7632,12 @@ function renderLogs(){
   var cnt=document.getElementById('logs-count');if(cnt)cnt.textContent=rows.length+' of '+_allLogs.length;
   var _pg=_pages.logs||1,_tp=Math.max(1,Math.ceil(rows.length/_LOGS_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages.logs=_pg;
   var _pgRows=rows.slice((_pg-1)*_LOGS_PAGE_SIZE,_pg*_LOGS_PAGE_SIZE);
-  var actorCol=_logsSource==='member'?'Member':'Admin';
+  var actorCol=_logsSource==='member'?'Member':(_logsSource==='admin'?'Admin':'By');
   var emptyMsg=_logsSource==='member'?'No member activity recorded yet. Logins, logouts, and other member actions will appear here.':'No activity recorded yet. Actions taken from now on will appear here.';
   var html='<table><thead><tr><th scope="col">Time</th><th scope="col">'+actorCol+'</th><th scope="col">Action</th><th scope="col">Details</th></tr></thead><tbody>';
   if(!_allLogs.length){html+='<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--muted)">'+esc(emptyMsg)+'</td></tr>';}
   else if(!rows.length){html+='<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--muted)">No log entries match your filters.</td></tr>';}
-  else{_pgRows.forEach(function(l){html+='<tr><td style="font-size:11px;font-family:\'DM Mono\',monospace;color:var(--muted);white-space:nowrap;">'+esc(String(l.timestamp))+'</td><td style="font-size:12px;">'+esc(String(l.admin||''))+'</td><td><span class="log-action-chip '+(_logActionChips[l.action]||'')+'">'+esc(String(l.action||''))+'</span></td><td style="font-size:12px;white-space:normal;max-width:320px;">'+esc(String(l.details||''))+'</td></tr>';});}
+  else{_pgRows.forEach(function(l){html+='<tr><td style="font-size:11px;font-family:\'DM Mono\',monospace;color:var(--muted);white-space:nowrap;">'+esc(String(l.timestamp))+'</td><td style="font-size:12px;">'+esc(String(l.admin||''))+(l._src?'<span class="logs-src-tag">'+l._src+'</span>':'')+'</td><td><span class="log-action-chip '+(_logActionChips[l.action]||'')+'">'+esc(String(l.action||''))+'</span></td><td style="font-size:12px;white-space:normal;max-width:320px;">'+esc(String(l.details||''))+'</td></tr>';});}
   html+='</tbody></table>'+_pagerHTML('logs',rows.length,_pg,_tp,_LOGS_PAGE_SIZE);
   tableEl.innerHTML=html;loadEl.style.display='none';tableEl.style.display='block';
 }
@@ -7647,10 +7650,8 @@ function populateMemberDropdowns(){
   });
   var gSel=document.getElementById('l-guarantor');
   if(gSel)gSel.innerHTML='<option value="">— Select guarantor —</option>'+active.map(function(m){return '<option value="'+esc(m.memberId)+'" data-name="'+esc(m.name)+'">'+esc(m.name)+' ('+esc(m.memberId)+')</option>';}).join('');
-  var stmtSel=document.getElementById('stmt-member');
-  if(stmtSel)stmtSel.innerHTML='<option value="">Select a member…</option>'+(D.members||[]).map(function(m){return '<option value="'+esc(m.memberId)+'" data-name="'+esc(m.name)+'">'+esc(m.name)+' ('+esc(m.memberId)+')</option>';}).join('');
-  var expSel=document.getElementById('exp-member');
-  if(expSel)expSel.innerHTML='<option value="">All Members</option>'+(D.members||[]).map(function(m){return '<option value="'+esc(m.memberId)+'" data-name="'+esc(m.name)+'">'+esc(m.name)+' ('+esc(m.memberId)+')</option>';}).join('');
+  var exqSel=document.getElementById('exq-member');
+  if(exqSel){var _cur=exqSel.value,_first=exqSel.options[0]?exqSel.options[0].textContent:'Select a member\u2026';exqSel.innerHTML='<option value="">'+_first+'</option>'+(D.members||[]).map(function(m){return '<option value="'+esc(m.memberId)+'" data-name="'+esc(m.name)+'">'+esc(m.name)+' ('+esc(m.memberId)+')</option>';}).join('');exqSel.value=_cur;}
   google.script.run.withSuccessHandler(function(res){if(res.url&&res.url.indexOf('http')===0)document.getElementById('portal-link').href=res.url;}).withFailureHandler(function(err){console.warn('portal url load failed',err);}).getPortalUrl(currentAdminSessionToken);
 }
 
@@ -7690,7 +7691,7 @@ function switchAdminTab(name){
   document.querySelectorAll('.bnav-item[data-tab]').forEach(function(b){var on=b.getAttribute('data-tab')===name;b.classList.toggle('active',on);if(on)_onBar=true;});
   var _bm=document.getElementById('bnav-more');if(_bm)_bm.classList.toggle('active',!_onBar);
   _activeTab=name;_ensureTab(name);
-  if(name==='logs')loadLogs();
+  if(name==='logs')reloadCurrentLogSource();
   if(name==='cashout')loadCashoutHistory();
   if(name==='memberapps')loadMemberApplications();
   if(name==='overview')renderCharts();
@@ -7883,13 +7884,21 @@ function gsTab(t){
   document.querySelectorAll('.gs-tabs button').forEach(function(b){var on=b.getAttribute('data-t')===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
   document.getElementById('gs-pane-b').hidden=(t!=='b');document.getElementById('gs-pane-e').hidden=(t!=='e');document.getElementById('gs-pane-m').hidden=(t!=='m');
   var _xp=document.getElementById('gs-export');if(_xp)_xp.hidden=(t==='m'||!hasPerm('DATA_EXPORT'));
-  var _ha=document.getElementById('gs-head-a');if(_ha)_ha.hidden=(t==='m');
   if(t==='e'&&!_gsP.e.res&&!_gsP.e.loading)gsRange('e','month');
   if(t==='m')loadSummary();
   gsHeadSync();
 }
+function gsExportAct(fmt){
+  if(_gsTab==='m'){sumExport(fmt);return;}
+  if(fmt==='xlsx')gsXLSX();else if(fmt==='csv')gsCSV();else gsPDF();
+}
 function gsHeadSync(){
-  if(_gsTab==='m'){setText('gs-period','Everything that happened in one month, ready to keep or print.');return;}
+  if(_gsTab==='m'){
+    setText('gs-period','Everything that happened in one month, ready to keep or print.');
+    var _on=!!_sumLast;['btn-gs-xlsx','btn-gs-csv'].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=!_on;});
+    var _p=document.getElementById('btn-gs-pdf');if(_p)_p.disabled=false;
+    return;
+  }
   var st=_gsP[_gsTab],r=st.res;
   ['btn-gs-xlsx','btn-gs-csv','btn-gs-pdf'].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=!r;});
   if(!r){setText('gs-period','Every recorded money in and out of the group, with the balance before and after each entry.');return;}
@@ -8234,7 +8243,7 @@ function toggleMemberDetailSection(key){
 function closeMemberDetailBtn(){document.getElementById('member-detail-backdrop').classList.remove('show');}
 function closeMemberDetail(e){if(e.target===document.getElementById('member-detail-backdrop'))closeMemberDetailBtn();}
 function _editFromDetail(id){closeMemberDetailBtn();openEditMember(id);}
-function _statementFromDetail(id){closeMemberDetailBtn();switchAdminTab('summary');gsTab('b');setVal('stmt-member',id);var _e=document.getElementById('gs-export');if(_e&&_e.scrollIntoView)_e.scrollIntoView({behavior:'smooth',block:'start'});}
+function _statementFromDetail(id){closeMemberDetailBtn();switchAdminTab('summary');gsTab('b');setVal('exq-type','statement');exqType();setVal('exq-member',id);var _e=document.getElementById('gs-export');if(_e&&_e.scrollIntoView)_e.scrollIntoView({behavior:'smooth',block:'start'});}
 
 function _csvCell(v){v=(v==null)?'':String(v);if(/[",\n\r]/.test(v)){v='"'+v.replace(/"/g,'""')+'"';}return v;}
 function downloadCSV(filename,headers,rows){
@@ -8381,44 +8390,91 @@ var _EXPORT_COLUMNS = {
   logs:         { hdr:['Log ID','Timestamp','Admin','Action','Details'],
                   mapper:function(l){return [l.logId,l.timestamp,l.admin,l.action,l.details];} }
 };
-function _expBtns(busy, label){
-  [['btn-exp-xlsx','table_view','Excel'],['btn-exp-pdf','picture_as_pdf','PDF'],['btn-exp-csv','file_download','CSV']].forEach(function(x){
-    var e=document.getElementById(x[0]); if(!e) return;
-    e.disabled = busy;
-    e.innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;">'+x[1]+'</span> '+(busy && label ? 'Working…' : x[2]);
+// ── Export center (member statement + data exports in one place) ──
+function exqType(){
+  var t=val('exq-type'),m=document.getElementById('exq-member'),l=document.getElementById('exq-member-l');
+  if(!m)return;
+  var first=m.options[0];
+  if(t==='statement'){l.textContent='Member';first.textContent='Select a member…';m.disabled=false;}
+  else if(t==='logs'){l.innerHTML='Member <span style="font-weight:400;color:var(--muted);">(not used for the activity log)</span>';first.textContent='All members';m.value='';m.disabled=true;}
+  else{l.innerHTML='Member <span style="font-weight:400;color:var(--muted);">(optional)</span>';first.textContent='All members';m.disabled=false;}
+  _exqMsg('');
+}
+function _exqMsg(t,k){var e=document.getElementById('exq-msg');if(!e)return;e.textContent=t||'';e.className='exq-msg'+(k?' '+k:'');}
+function exqRange(k){
+  var n=new Date(),f='',t='';
+  if(k==='month'){f=_gsISO(new Date(n.getFullYear(),n.getMonth(),1));t=_gsISO(n);}
+  else if(k==='last'){f=_gsISO(new Date(n.getFullYear(),n.getMonth()-1,1));t=_gsISO(new Date(n.getFullYear(),n.getMonth(),0));}
+  else if(k==='year'){f=_gsISO(new Date(n.getFullYear(),0,1));t=_gsISO(n);}
+  setVal('exq-from',f);setVal('exq-to',t);
+  document.querySelectorAll('#exq-chips .fchip').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-r')===k);});
+}
+function exqDates(){document.querySelectorAll('#exq-chips .fchip').forEach(function(b){b.classList.remove('on');});}
+function _exqBusy(on,fmt){
+  [['xlsx','table_view','Excel'],['csv','file_download','CSV'],['pdf','picture_as_pdf','PDF']].forEach(function(x){
+    var e=document.getElementById('exq-'+x[0]);if(!e)return;e.disabled=on;
+    e.innerHTML='<span class="material-symbols-rounded">'+x[1]+'</span>'+(on&&x[0]===fmt?'Working…':x[2]);
   });
 }
-function runExport(fmt){
-  fmt = fmt || 'csv';
-  var type = val('exp-type');
-  var memberId = val('exp-member');
-  var from = val('exp-from');
-  var to   = val('exp-to');
-  var col  = _EXPORT_COLUMNS[type];
-  var msgEl= document.getElementById('exp-msg');
-  if(!col){ msgEl.textContent = 'Unknown export type.'; return; }
-  _expBtns(true, true);
-  msgEl.textContent = '';
-  google.script.run
-    .withSuccessHandler(function(res){
-      _expBtns(false);
-      if(!res.success){
-        if(res.sessionExpired){ msgEl.textContent = 'Your session expired — log out and back in, then try again.'; return; }
-        msgEl.textContent = ' ' + (res.error || 'Export failed.');
-        return;
-      }
-      if(!res.rows || !res.rows.length){ toast('Nothing to export for that selection.','info'); return; }
-      var rangeTag = (from||to) ? ('_'+(from||'start')+'_to_'+(to||'now')) : '_all-time';
-      var memberTag = memberId ? ('_'+memberId) : '_all-members';
-      var typeLabel = (document.getElementById('exp-type').selectedOptions[0]||{}).text || type;
-      var sub = (memberId ? 'Member '+memberId : 'All members') + ' · ' + ((from||to) ? ((from||'start')+' to '+(to||'today')) : 'All time');
-      _dlTable(fmt, 'StackUpNest_'+type+memberTag+rangeTag+'_'+_csvDate(), col.hdr, res.rows.map(col.mapper), typeLabel, sub);
-    })
-    .withFailureHandler(function(err){
-      _expBtns(false);
-      msgEl.textContent = ' Connection error: ' + (err && err.message || '');
-    })
-    .exportData(currentAdminSessionToken, type, from || null, to || null, memberId || null);
+function _exqFetch(type,memberId,from,to){
+  return new Promise(function(res,rej){
+    google.script.run.withSuccessHandler(function(r){
+      if(r&&r.sessionExpired){_handleAdminSessionExpired();rej(new Error('Your session expired. Log out and back in.'));return;}
+      if(!r||!r.success){rej(new Error((r&&r.error)||'Export failed.'));return;}
+      res(r.rows||[]);
+    }).withFailureHandler(function(e){rej(new Error('Connection error. '+(e&&e.message||'')));})
+      .exportData(currentAdminSessionToken,type,from||null,to||null,memberId||null);
+  });
+}
+function _exqTime(d){var t=Date.parse(d);return isNaN(t)?0:t;}
+function exqRun(fmt){
+  var type=val('exq-type'),memberId=val('exq-member'),from=val('exq-from'),to=val('exq-to');
+  if(from&&to&&from>to){_exqMsg('The From date is after the To date.','err');return;}
+  var memName=(document.getElementById('exq-member').selectedOptions[0]||{}).getAttribute?document.getElementById('exq-member').selectedOptions[0].getAttribute('data-name')||'':'';
+  var period=(from||to)?((from||'the start')+' to '+(to||'today')):'All time';
+  var tag=(from||to)?('_'+(from||'start')+'_to_'+(to||'now')):'_all-time';
+  _exqMsg('');
+  if(type==='statement'){
+    if(!memberId){_exqMsg('Choose a member first.','err');return;}
+    _exqBusy(true,fmt);
+    if(fmt==='pdf'){
+      var f2=from||'2000-01-01',t2=to||_gsISO(new Date());
+      google.script.run.withSuccessHandler(function(res){
+        _exqBusy(false);
+        if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+        if(!res||!res.success){_exqMsg((res&&res.error)||'Could not create the statement.','err');return;}
+        var a=document.createElement('a');a.href='data:application/pdf;base64,'+res.base64;a.download=res.filename;document.body.appendChild(a);a.click();document.body.removeChild(a);
+        _exqMsg('Statement downloaded for '+(memName||memberId)+'.','ok');
+      }).withFailureHandler(function(){_exqBusy(false);_exqMsg('Connection error. Try again.','err');})
+        .generateMemberStatementAdmin(currentAdminSessionToken,memberId,f2,t2);
+      return;
+    }
+    Promise.all([_exqFetch('contributions',memberId,from,to),_exqFetch('loans',memberId,from,to),_exqFetch('repayments',memberId,from,to),_exqFetch('penalties',memberId,from,to)]).then(function(r){
+      _exqBusy(false);
+      var rows=[];
+      r[0].forEach(function(c){rows.push([c.date,'Contribution',c.contributionId,(c.paymentMethod||'')+(c.notes?' - '+c.notes:''),c.amount,c.voided?'Voided':'Recorded']);});
+      r[1].forEach(function(l){rows.push([l.dateIssued,'Loan issued',l.loanId,'Due '+l.dueDate+' - '+l.interestRate+'% interest - total repayable '+(l.totalRepayable||0),l.principal,l.status]);});
+      r[2].forEach(function(x){rows.push([x.date,'Repayment',x.repaymentId,'Loan '+x.loanId+(x.paymentMethod?' - '+x.paymentMethod:''),x.amountPaid,x.voided?'Voided':'Paid']);});
+      r[3].forEach(function(x){rows.push([x.date,'Penalty - '+(x.penaltyType||''),x.penaltyId,x.notes||'',x.amount,x.status]);});
+      if(!rows.length){_exqMsg('Nothing recorded for '+(memName||memberId)+' in that period.','err');return;}
+      rows.sort(function(a,b){return _exqTime(a[0])-_exqTime(b[0]);});
+      _dlTable(fmt,'StackUpNest_statement_'+memberId+tag+'_'+_csvDate(),['Date','Type','Reference','Details','Amount (GHS)','Status'],rows,'Member statement - '+(memName||memberId),memberId+' - '+period);
+      _exqMsg('Downloaded '+rows.length+' entr'+(rows.length===1?'y':'ies')+' for '+(memName||memberId)+'.','ok');
+    }).catch(function(e){_exqBusy(false);_exqMsg(e.message,'err');});
+    return;
+  }
+  var col=_EXPORT_COLUMNS[type];
+  if(!col){_exqMsg('Unknown export type.','err');return;}
+  _exqBusy(true,fmt);
+  _exqFetch(type,type==='logs'?'':memberId,from,to).then(function(rows){
+    _exqBusy(false);
+    if(!rows.length){_exqMsg('Nothing to export for that selection.','err');return;}
+    var typeLabel=(document.getElementById('exq-type').selectedOptions[0]||{}).text||type;
+    typeLabel=typeLabel.replace(/\s*\(.*$/,'');
+    var sub=((memberId&&type!=='logs')?(memName||memberId):'All members')+' - '+period;
+    _dlTable(fmt,'StackUpNest_'+type+((memberId&&type!=='logs')?'_'+memberId:'_all-members')+tag+'_'+_csvDate(),col.hdr,rows.map(col.mapper),typeLabel,sub);
+    _exqMsg('Downloaded '+rows.length+' row'+(rows.length===1?'':'s')+'.','ok');
+  }).catch(function(e){_exqBusy(false);_exqMsg(e.message,'err');});
 }
 
 function renderAttention(){
