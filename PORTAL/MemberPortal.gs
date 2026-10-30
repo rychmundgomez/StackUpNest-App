@@ -1394,7 +1394,7 @@ function generateMemberReceipt(sessionToken, memberId, kind, recordId) {
       if (String(mData[m][0]).trim() === memberId) { memberName = mData[m][1]; break; }
     }
 
-    var rows = [], title = 'Payment Receipt', receiptNo = String(recordId);
+    var rcp = null, receiptNo = String(recordId);
     if (kind === 'contribution') {
       var cData = ss.getSheetByName('CONTRIBUTIONS').getDataRange().getValues();
       var found = null;
@@ -1403,10 +1403,8 @@ function generateMemberReceipt(sessionToken, memberId, kind, recordId) {
       }
       if (!found) return { success: false, error: 'Receipt not found.' };
       if (found[8] === true || found[8] === 'TRUE') return { success: false, error: 'This payment was voided, so no receipt is available.' };
-      title = 'Savings Contribution Receipt';
-      rows = [['Receipt no.', found[0]], ['Date', _formatDate(found[1])], ['Member', memberName + ' (' + memberId + ')'],
-              ['Payment method', found[5] || '—'], ['Amount received', 'GHS ' + (parseFloat(found[4]) || 0).toFixed(2)]];
-      if (found[6]) rows.push(['Notes', found[6]]);
+      rcp = { kind: 'contribution', no: found[0], date: _formatDate(found[1]), name: memberName, memberId: memberId,
+              amount: parseFloat(found[4]) || 0, method: found[5] || '—', notes: found[6] || '' };
     } else if (kind === 'repayment') {
       var rData = ss.getSheetByName('REPAYMENTS').getDataRange().getValues();
       var rf = null;
@@ -1415,25 +1413,13 @@ function generateMemberReceipt(sessionToken, memberId, kind, recordId) {
       }
       if (!rf) return { success: false, error: 'Receipt not found.' };
       if (rf[8] === true || rf[8] === 'TRUE') return { success: false, error: 'This payment was voided, so no receipt is available.' };
-      title = 'Loan Repayment Receipt';
-      rows = [['Receipt no.', rf[0]], ['Date', _formatDate(rf[1])], ['Member', memberName + ' (' + memberId + ')'],
-              ['Loan', rf[2]], ['Payment method', rf[6] || '—'], ['Amount received', 'GHS ' + (parseFloat(rf[5]) || 0).toFixed(2)]];
-      if (rf[7]) rows.push(['Notes', rf[7]]);
+      rcp = { kind: 'repayment', no: rf[0], date: _formatDate(rf[1]), name: memberName, memberId: memberId,
+              amount: parseFloat(rf[5]) || 0, method: rf[6] || '—', loanId: rf[2], notes: rf[7] || '' };
     } else {
       return { success: false, error: 'Unknown receipt type.' };
     }
 
-    var body = rows.map(function(r) {
-      return '<tr><td style="padding:10px 0;color:#6b7280;width:38%;border-bottom:1px solid #eee;">' + _rcEsc(r[0]) +
-        '</td><td style="padding:10px 0;font-weight:600;border-bottom:1px solid #eee;">' + _rcEsc(r[1]) + '</td></tr>';
-    }).join('');
-    var html = '<html><body style="font-family:Arial,Helvetica,sans-serif;color:#111;padding:36px;">' +
-      '<div style="font-size:22px;font-weight:700;color:#1a7f4b;">StackUp Nest</div>' +
-      '<div style="font-size:15px;margin:6px 0 24px;color:#374151;">' + _rcEsc(title) + '</div>' +
-      '<table style="width:100%;border-collapse:collapse;font-size:14px;">' + body + '</table>' +
-      '<div style="margin-top:28px;font-size:12px;color:#6b7280;">Generated ' + _rcEsc(_formatDate(new Date())) +
-      '. This receipt was produced from the StackUp Nest records and needs no signature.</div></body></html>';
-    var pdf = Utilities.newBlob(html, 'text/html', 'receipt.html').getAs('application/pdf');
+    var pdf = _receiptPdf(rcp);
     return { success: true, base64: Utilities.base64Encode(pdf.getBytes()), filename: 'StackUp_Nest_Receipt_' + receiptNo + '.pdf' };
   } catch (err) { return { success: false, error: err.message }; }
 }

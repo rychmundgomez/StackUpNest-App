@@ -234,7 +234,7 @@ function _writeMomoRepayment(memberId, loanId, scheduleId, amount) {
     try {
       sendRepaymentConfirmationEmail({ email: memberEmail, name: memberName, memberId: memberId,
         repaymentId: repayId, loanId: loanId, amountPaid: amount, remainingBalance: newBal,
-        dueDate: _formatDate(loansData[loanRow][10]) });
+        dueDate: _formatDate(loansData[loanRow][10]), paymentMethod: 'Mobile Money' });
     } catch (e) { Logger.log('MoMo repayment confirmation email failed: ' + e.message); }
   }
 

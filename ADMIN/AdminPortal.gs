@@ -4203,7 +4203,7 @@ function _recordRepaymentImpl(sessionToken, formData) {
           try {
             sendRepaymentConfirmationEmail({ email:em, name:formData.memberName,
               memberId:formData.memberId, repaymentId:repayId, loanId:formData.loanId,
-              amountPaid:amountPaid, remainingBalance:newBal, dueDate:dueDate });
+              amountPaid:amountPaid, remainingBalance:newBal, dueDate:dueDate, paymentMethod:formData.paymentMethod });
           } catch(e) { _logEmailFailure('Repayment Confirmation', em, formData.memberId, e.message); }
         }
       }
@@ -4357,7 +4357,7 @@ function markInstallmentPaid(sessionToken, scheduleId, formData) {
         if (mi && mi.email) {
           try {
             sendRepaymentConfirmationEmail({ email:mi.email, name:memberName, memberId:memberId,
-              repaymentId:repayId, loanId:loanId, amountPaid:amountPaid, remainingBalance:newBal, dueDate:dueDate });
+              repaymentId:repayId, loanId:loanId, amountPaid:amountPaid, remainingBalance:newBal, dueDate:dueDate, paymentMethod:formData.paymentMethod||'Installment' });
           } catch(e) { _logEmailFailure('Repayment Confirmation', mi.email, memberId, e.message); }
         }
       }
