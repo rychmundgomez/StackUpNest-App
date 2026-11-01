@@ -9292,6 +9292,7 @@ function loadAdmins() {
       // inlining JSON.stringify() into onclick="..." broke the HTML, since
       // its double quotes terminated the attribute early.
       _adminsListCache = res.admins;
+      _adminsSelfName = res.currentAdminName || '';
       wrap.innerHTML = '<div class="table-wrap"><table><thead><tr>'
         + '<th scope="col">Name</th><th scope="col">Permissions</th><th scope="col">Status</th><th scope="col"></th>'
         + '</tr></thead><tbody>'
@@ -9341,6 +9342,22 @@ function editAdminPermissionsUi(row) {
 function saveAdminPermissionsUi() {
   if (!_adminEditRow) return;
   var perms = _getPermCheckboxValues('adm-edit-permissions');
+  var cur = _adminByRow(_adminEditRow), before = (cur && cur.permissions) || {};
+  var off = ADMIN_PERMISSIONS.filter(function(k){ return before[k] && !perms[k]; });
+  var on  = ADMIN_PERMISSIONS.filter(function(k){ return !before[k] && perms[k]; });
+  if (!off.length && !on.length) { toast('No changes to save.', 'info'); document.getElementById('adm-edit-panel').style.display = 'none'; return; }
+  function nm(k){ return ADMIN_PERMISSION_META[k].title; }
+  if (off.length) {
+    var self = cur && _adminsSelfName && cur.name === _adminsSelfName;
+    showConfirm((self ? 'You are removing access from YOUR OWN account. ' : 'Remove access for ' + (cur ? cur.name : 'this admin') + '? ')
+      + 'Turning off: ' + off.map(nm).join(', ') + '.' + (on.length ? ' Turning on: ' + on.map(nm).join(', ') + '.' : ''),
+      function(){ _doSaveAdminPermissions(perms); });
+    return;
+  }
+  _doSaveAdminPermissions(perms);
+}
+var _adminsSelfName = '';
+function _doSaveAdminPermissions(perms) {
   var btn = document.getElementById('btn-adm-edit-save');
   btn.disabled = true; btn.textContent = 'Saving…';
   google.script.run
