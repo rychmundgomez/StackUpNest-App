@@ -6155,7 +6155,7 @@ function _agRenderPDF(a){
   var pageNum = { current: 1 };
 
   function addHeader(){
-    doc.setFillColor(30,58,95); doc.rect(0,0,pageW,12,'F');
+    doc.setFillColor(22,160,107); doc.rect(0,0,pageW,12,'F');
     doc.setTextColor(255,255,255); doc.setFontSize(9); doc.setFont('helvetica','normal');
     doc.text('LOAN AGREEMENT  |  Ref: ' + a.agreementNumber, margin, 8);
     doc.text('Page ' + pageNum.current, pageW - margin, 8, { align: 'right' });
@@ -6166,8 +6166,8 @@ function _agRenderPDF(a){
   function line(x1,y1,x2,y2,color){ color=color||[200,200,200]; doc.setDrawColor(color[0],color[1],color[2]); doc.line(x1,y1,x2,y2); doc.setDrawColor(0,0,0); }
   function sectionTitle(title){
     checkPageBreak(14);
-    doc.setFillColor(243,246,253); doc.roundedRect(margin,y,contentW,8,1,1,'F');
-    doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(30,58,95);
+    doc.setFillColor(238,248,243); doc.roundedRect(margin,y,contentW,8,1,1,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(22,160,107);
     doc.text(title.toUpperCase(), margin+3, y+5.5);
     doc.setTextColor(0,0,0); y += 11;
   }
@@ -6187,7 +6187,7 @@ function _agRenderPDF(a){
   }
   function signatureBlock(role,name){
     checkPageBreak(30);
-    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(30,58,95);
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(22,160,107);
     doc.text(role, margin, y); y += 5;
     doc.setFont('helvetica','normal'); doc.setFontSize(11); doc.setTextColor(40,40,60);
     doc.text('Name: ' + name, margin, y); y += 8;
@@ -6196,12 +6196,12 @@ function _agRenderPDF(a){
   }
 
   addHeader(); y = 20;
-  doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(30,58,95);
+  doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(22,160,107);
   doc.text('LOAN AGREEMENT', pageW/2, y, { align: 'center' }); y += 7;
   doc.setFontSize(10); doc.setFont('helvetica','normal'); doc.setTextColor(120,120,140);
   doc.text('Reference: ' + a.agreementNumber, pageW/2, y, { align: 'center' }); y += 4;
   doc.text('Generated: ' + a.generatedDate, pageW/2, y, { align: 'center' }); y += 8;
-  line(margin,y,pageW-margin,y,[30,58,95]); y += 8;
+  line(margin,y,pageW-margin,y,[22,160,107]); y += 8;
 
   bodyText('This Agreement is made on ' + a.generatedDate + ', between:'); y += 3;
 
@@ -6251,7 +6251,7 @@ function _agRenderPDF(a){
   bodyText('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'); y += 6;
 
   line(margin,y,pageW-margin,y); y += 8;
-  doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(30,58,95);
+  doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(22,160,107);
   doc.text('SIGNATURES', pageW/2, y, { align: 'center' }); y += 8;
 
   signatureBlock('LENDER', a.lenderName); y += 2;
@@ -6261,7 +6261,7 @@ function _agRenderPDF(a){
   var totalPages = pageNum.current;
   for (var i = 1; i <= totalPages; i++) {
     doc.setPage(i);
-    doc.setFillColor(30,58,95); doc.rect(0,pageH-10,pageW,10,'F');
+    doc.setFillColor(22,160,107); doc.rect(0,pageH-10,pageW,10,'F');
     doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(180,200,230);
     doc.text('CONFIDENTIAL \u2014 For authorized parties only', margin, pageH-4);
     doc.text(a.agreementNumber, pageW-margin, pageH-4, { align: 'right' });
@@ -8362,23 +8362,26 @@ function downloadTablePDF(filename,title,subtitle,headers,rows){
     var lines=hd.map(function(h,i){return doc.splitTextToSize(h,cw[i]-2);});
     var n=1;lines.forEach(function(l){if(l.length>n)n=l.length;});
     var h=n*lh+2.5;
-    doc.setFillColor(11,107,74);doc.rect(M,y,usable,h,'F');doc.setTextColor(255,255,255);
-    var x=M;lines.forEach(function(l,i){doc.text(l,x+1,y+3.6);x+=cw[i];});
+    doc.setFillColor(238,248,243);doc.rect(M,y,usable,h,'F');doc.setDrawColor(22,160,107);doc.setLineWidth(0.5);doc.line(M,y+h,M+usable,y+h);doc.setLineWidth(0.2);doc.setTextColor(20,35,27);
+    var x=M;lines.forEach(function(l,i){doc.text(l.map(function(t){return t.toUpperCase();}),x+1,y+3.6);x+=cw[i];});
     doc.setFont('helvetica','normal');doc.setTextColor(30,30,30);
     return h;
   }
-  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(11,107,74);doc.text('StackUp Nest',M,14);
-  doc.setFontSize(11);doc.setTextColor(30,30,30);doc.text(_pdfText(title),M,20);
+  doc.setFillColor(22,160,107);doc.rect(0,0,W,4,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(22,160,107);doc.text('STACKUP NEST',M,14);
+  doc.setFontSize(13);doc.setTextColor(20,35,27);doc.text(_pdfText(title),W-M,14,{align:'right'});
   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(110,110,110);
-  doc.text(_pdfText(subtitle+' · '+rows.length+' row'+(rows.length===1?'':'s')+' · generated '+new Date().toLocaleString('en-GB')),M,25);
-  var y=29;y+=head(y);
+  doc.text(_pdfText(subtitle+' · '+rows.length+' row'+(rows.length===1?'':'s')+' · generated '+new Date().toLocaleString('en-GB')),M,23);
+  doc.setDrawColor(217,228,222);doc.setLineDashPattern([1.2,1.2],0);doc.line(M,27,W-M,27);doc.setLineDashPattern([],0);
+  var y=31;y+=head(y);
   doc.setFontSize(fs);
   body.forEach(function(r,ri){
     var cells=r.map(function(c,i){var l=doc.splitTextToSize(c,cw[i]-2);if(l.length>6){l=l.slice(0,6);l[5]=l[5].replace(/.{0,3}$/,'...');}return l;});
     var n=1;cells.forEach(function(l){if(l.length>n)n=l.length;});
     var h=n*lh+2;
     if(y+h>H-12){doc.addPage();y=M;y+=head(y);doc.setFontSize(fs);}
-    if(ri%2){doc.setFillColor(244,246,245);doc.rect(M,y,usable,h,'F');}
+    if(ri%2){doc.setFillColor(247,251,249);doc.rect(M,y,usable,h,'F');}
+    doc.setDrawColor(217,228,222);doc.line(M,y+h,M+usable,y+h);
     var x=M;cells.forEach(function(l,i){doc.text(l,x+1,y+3.2);x+=cw[i];});
     y+=h;
   });

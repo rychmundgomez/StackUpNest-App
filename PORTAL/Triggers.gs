@@ -371,7 +371,8 @@ function runWeeklySavingsReminders() {
 
 // ── Time-driven: Monthly Late Contribution Penalties ─────────────────────────
 
-function runMonthlyLateContributionPenalties() {
+function runMonthlyLateContributionPenalties() { return _locked(_runMonthlyLateContributionPenalties_unlocked, arguments); }
+function _runMonthlyLateContributionPenalties_unlocked() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var membersSheet      = ss.getSheetByName('MEMBERS');
   var contributionsSheet= ss.getSheetByName('CONTRIBUTIONS');

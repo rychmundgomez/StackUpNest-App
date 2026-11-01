@@ -75,7 +75,7 @@ function _sendSms(toPhone, message, context, memberId, sentBy, recipientNameOver
     // POSTing to it (done to keep the key out of logged URLs) returned
     // HTTP 405 on every single send. v2 is the POST/JSON endpoint: key goes
     // in a header (same original goal, actually works), recipients is an array.
-    var response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', {
+    var smsReq = {
       method: 'post',
       contentType: 'application/json',
       muteHttpExceptions: true,
@@ -87,13 +87,26 @@ function _sendSms(toPhone, message, context, memberId, sentBy, recipientNameOver
         message:    message,
         recipients: [to]
       })
-    });
+    };
+    var response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
+    // 502/503/504 and Cloudflare 520-523/525-527 mean the gateway failed before
+    // the provider processed the message, so one quick retry is safe. 524 (the
+    // provider took too long) is NOT retried: the text may already be on its way
+    // and a retry could send it twice.
+    var _rc = response.getResponseCode();
+    if ([502, 503, 504, 520, 521, 522, 523, 525, 526, 527].indexOf(_rc) !== -1) {
+      Utilities.sleep(2500);
+      response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
+    }
     var code = response.getResponseCode();
     var body = response.getContentText();
     if (code !== 200) {
       Logger.log('_sendSms HTTP ' + code + ': ' + body);
-      _recordSmsFailure(context, toPhone, memberId, 'Provider HTTP ' + code);
-      return { success: false, error: 'SMS provider returned HTTP ' + code };
+      var _why = code === 524
+        ? 'Provider timed out (HTTP 524). The text may still have been delivered; check Delivery before resending.'
+        : 'Provider HTTP ' + code;
+      _recordSmsFailure(context, toPhone, memberId, _why);
+      return { success: false, error: code === 524 ? _why : 'SMS provider returned HTTP ' + code };
     }
     var parsed = null;
     try { parsed = JSON.parse(body); } catch (e) {}
@@ -571,58 +584,24 @@ function generateContributionReceiptPDF(data) {
 }
 
 function generateMemberStatementPDF(memberData, contributions, loans, repayments, penalties, fromDate, toDate) {
-  var docTitle = 'StackUp Nest Statement – ' + memberData.name + ' ' + fromDate + ' to ' + toDate;
-  var doc  = DocumentApp.create(docTitle);
-  var body = doc.getBody();
-  body.appendParagraph('StackUp Nest').setHeading(DocumentApp.ParagraphHeading.TITLE);
-  body.appendParagraph('Member Statement').setHeading(DocumentApp.ParagraphHeading.HEADING1);
-  body.appendParagraph('Period: ' + fromDate + ' to ' + toDate + '  |  Generated: ' +
-    Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd MMM yyyy'));
-  body.appendParagraph('');
-  body.appendParagraph('Member Details').setHeading(DocumentApp.ParagraphHeading.HEADING2);
-  body.appendParagraph('Name: '     + memberData.name);
-  body.appendParagraph('Member ID: '+ memberData.memberId);
-  body.appendParagraph('Phone: '    + memberData.phone);
-  body.appendParagraph('Status: '   + memberData.status);
-  body.appendParagraph('');
-  body.appendParagraph('Summary').setHeading(DocumentApp.ParagraphHeading.HEADING2);
   var totalContrib = contributions.reduce(function(s,r){ return s + (parseFloat(r[4])||0); }, 0);
   var totalRepaid  = repayments.reduce(function(s,r){   return s + (parseFloat(r[5])||0); }, 0);
   var totalPenalty = penalties.reduce(function(s,r){    return s + (parseFloat(r[5])||0); }, 0);
-  body.appendParagraph('Total Contributions: ' + _formatGHS(totalContrib));
-  body.appendParagraph('Total Repayments:    ' + _formatGHS(totalRepaid));
-  body.appendParagraph('Total Penalties:     ' + _formatGHS(totalPenalty));
-
-  function appendTable(title, headers, rows) {
-    body.appendParagraph('');
-    body.appendParagraph(title).setHeading(DocumentApp.ParagraphHeading.HEADING2);
-    if (!rows || rows.length === 0) { body.appendParagraph('No records in this period.'); return; }
-    var tableData = [headers].concat(rows.map(function(r) {
-      return headers.map(function(_, i) { return String(r[i] || ''); });
-    }));
-    body.appendTable(tableData);
-  }
-
-  appendTable('Contributions',
-    ['ID', 'Date', 'Amount', 'Method', 'Notes'],
-    contributions.map(function(r){ return [r[0], _formatDate(r[1]), _formatGHS(r[4]), r[5], r[6]||'']; }));
-  appendTable('Loans',
-    ['Loan ID', 'Date Issued', 'Principal', 'Total Repayable', 'Balance', 'Status'],
-    loans.map(function(r){ return [r[0], _formatDate(r[1]), _formatGHS(r[4]), _formatGHS(r[7]), _formatGHS(r[9]), r[11]]; }));
-  appendTable('Repayments',
-    ['Repayment ID', 'Date', 'Loan ID', 'Amount Paid', 'Method'],
-    repayments.map(function(r){ return [r[0], _formatDate(r[1]), r[2], _formatGHS(r[5]), r[6]]; }));
-  appendTable('Penalties',
-    ['Penalty ID', 'Date', 'Type', 'Amount', 'Status'],
-    penalties.map(function(r){ return [r[0], _formatDate(r[1]), r[4], _formatGHS(r[5]), r[6]]; }));
-
-  body.appendParagraph('');
-  body.appendHorizontalRule();
-  body.appendParagraph('StackUp Nest — Confidential Member Statement')
-    .setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-  doc.saveAndClose();
-  var docFile = DriveApp.getFileById(doc.getId());
-  var pdfBlob = docFile.getAs('application/pdf').setName(docTitle + '.pdf');
-  docFile.setTrashed(true);
-  return pdfBlob;
+  var docTitle = 'StackUp Nest Statement – ' + memberData.name + ' ' + fromDate + ' to ' + toDate;
+  return _docPdf({
+    kind: 'MEMBER STATEMENT', title: memberData.name, small: true, ref: 'ST-' + memberData.memberId + '-' + toDate,
+    meta: [['Member ID', memberData.memberId], ['Phone', memberData.phone || '—'], ['Status', memberData.status || '—'], ['Period', fromDate + ' to ' + toDate]],
+    stats: [['Contributions', _formatGHS(totalContrib)], ['Loan repayments', _formatGHS(totalRepaid)], ['Penalties', _formatGHS(totalPenalty), totalPenalty > 0]],
+    sections: [
+      { title: 'Contributions', headers: ['ID', 'Date', 'Amount', 'Method', 'Notes'], align: ['l', 'l', 'r', 'l', 'l'],
+        rows: contributions.map(function(r){ return [r[0], _formatDate(r[1]), _formatGHS(r[4]), r[5], r[6] || '']; }) },
+      { title: 'Loans', headers: ['Loan ID', 'Date issued', 'Principal', 'Total repayable', 'Balance', 'Status'], align: ['l', 'l', 'r', 'r', 'r', 'l'],
+        rows: loans.map(function(r){ return [r[0], _formatDate(r[1]), _formatGHS(r[4]), _formatGHS(r[7]), _formatGHS(r[9]), r[11]]; }) },
+      { title: 'Repayments', headers: ['Repayment ID', 'Date', 'Loan ID', 'Amount paid', 'Method'], align: ['l', 'l', 'l', 'r', 'l'],
+        rows: repayments.map(function(r){ return [r[0], _formatDate(r[1]), r[2], _formatGHS(r[5]), r[6]]; }) },
+      { title: 'Penalties', headers: ['Penalty ID', 'Date', 'Type', 'Amount', 'Status'], align: ['l', 'l', 'l', 'r', 'l'],
+        rows: penalties.map(function(r){ return [r[0], _formatDate(r[1]), r[4], _formatGHS(r[5]), r[6]]; }) }
+    ],
+    footer: 'Confidential member statement.'
+  }).setName(docTitle + '.pdf');
 }

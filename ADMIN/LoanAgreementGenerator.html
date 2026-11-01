@@ -363,7 +363,7 @@ const generatePDF = (agreementData) => {
   const pageNum = { current: 1 };
 
   const addHeader = () => {
-    doc.setFillColor(30, 58, 95);
+    doc.setFillColor(22, 160, 107);
     doc.rect(0, 0, pageW, 12, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(9);
@@ -392,11 +392,11 @@ const generatePDF = (agreementData) => {
 
   const sectionTitle = (title) => {
     checkPageBreak(14);
-    doc.setFillColor(243, 246, 253);
+    doc.setFillColor(238, 248, 243);
     doc.roundedRect(margin, y, contentW, 8, 1, 1, 'F');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
-    doc.setTextColor(30, 58, 95);
+    doc.setTextColor(22, 160, 107);
     doc.text(title.toUpperCase(), margin + 3, y + 5.5);
     doc.setTextColor(0, 0, 0);
     y += 11;
@@ -431,7 +431,7 @@ const generatePDF = (agreementData) => {
     checkPageBreak(30);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
-    doc.setTextColor(30, 58, 95);
+    doc.setTextColor(22, 160, 107);
     doc.text(role, margin, y);
     y += 5;
     doc.setFont('helvetica', 'normal');
@@ -454,7 +454,7 @@ const generatePDF = (agreementData) => {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
-  doc.setTextColor(30, 58, 95);
+  doc.setTextColor(22, 160, 107);
   doc.text('LOAN AGREEMENT', pageW / 2, y, { align: 'center' });
   y += 7;
   doc.setFontSize(10);
@@ -464,7 +464,7 @@ const generatePDF = (agreementData) => {
   y += 4;
   doc.text(`Generated: ${a.generatedDate}`, pageW / 2, y, { align: 'center' });
   y += 8;
-  line(margin, y, pageW - margin, y, [30, 58, 95]);
+  line(margin, y, pageW - margin, y, [22, 160, 107]);
   y += 8;
 
   bodyText(`This Agreement is made on ${a.generatedDate}, between:`);
@@ -525,7 +525,7 @@ const generatePDF = (agreementData) => {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  doc.setTextColor(30, 58, 95);
+  doc.setTextColor(22, 160, 107);
   doc.text('SIGNATURES', pageW / 2, y, { align: 'center' });
   y += 8;
 
@@ -538,7 +538,7 @@ const generatePDF = (agreementData) => {
   const totalPages = pageNum.current;
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
-    doc.setFillColor(30, 58, 95);
+    doc.setFillColor(22, 160, 107);
     doc.rect(0, pageH - 10, pageW, 10, 'F');
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);

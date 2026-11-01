@@ -301,16 +301,36 @@ function _assertTriggerContext(e, label) {
   _assertPrivilegedContext(label);
 }
 
-function _withLock(fn) {
+// One script lock for every money write. Re-entrant: a locked function that
+// calls another locked function (e.g. bulk entry -> recordPenalty) just runs it.
+// NOTE: ADMIN and PORTAL are separate projects, so their locks do not see each
+// other; MoMo writes (PORTAL) and admin writes (ADMIN) are each serialised
+// within their own project only.
+var _lockHeld = false;
+function _withLock(fn, waitMs) {
+  if (_lockHeld) return fn();
   var lock = LockService.getScriptLock();
-  var gotLock = lock.tryLock(10000);
+  var gotLock = lock.tryLock(waitMs || 10000);
   if (!gotLock) {
     throw new Error('The system is busy processing another update — please try again in a moment.');
   }
+  _lockHeld = true;
   try {
     return fn();
   } finally {
+    _lockHeld = false;
     lock.releaseLock();
+  }
+}
+
+// Public entry points that write data run through here. A busy lock comes back
+// as a normal {success:false} reply instead of an uncaught error.
+function _locked(fn, args) {
+  try {
+    return _withLock(function() { return fn.apply(null, args); });
+  } catch (e) {
+    if (String(e.message).indexOf('system is busy') !== -1) return { success: false, error: e.message };
+    throw e;
   }
 }
 
@@ -1570,7 +1590,8 @@ function _getMemberNameById(memberId) {
 // monthlyTarget, ghanaCard, ghanaCardDocUrl, contribType, contribAmount,
 // cashoutMethod — used when called from reviewMemberApplication() on approval.
 
-function addMember(sessionToken, formData) {
+function addMember() { return _locked(_addMember_unlocked, arguments); }
+function _addMember_unlocked(sessionToken, formData) {
   var _admin = _requirePermission(sessionToken, 'MEMBERS');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
     if (!_admin) return { success: false, sessionExpired: true };
@@ -1649,7 +1670,8 @@ function _addMemberCore(formData, adminName) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function updateMember(sessionToken, memberId, formData) {
+function updateMember() { return _locked(_updateMember_unlocked, arguments); }
+function _updateMember_unlocked(sessionToken, memberId, formData) {
   try {
     var _admin = _requirePermission(sessionToken, 'MEMBERS');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
@@ -1985,41 +2007,24 @@ function generateGeneralStatementPDF(sessionToken, fromDate, toDate) {
     function d(iso) { return iso ? _fmtDate(iso) : ''; }
     var period = (from ? d(from) : 'the start') + ' to ' + (to ? d(to) : 'today');
     var title = 'StackUp Nest General Statement ' + (from || 'start') + ' to ' + (to || 'today');
-    var doc = DocumentApp.create(title), body = doc.getBody();
-    body.setPageWidth(842).setPageHeight(595).setMarginTop(36).setMarginBottom(36).setMarginLeft(36).setMarginRight(36);
-    body.appendParagraph('StackUp Nest').setHeading(DocumentApp.ParagraphHeading.TITLE);
-    body.appendParagraph('General Statement').setHeading(DocumentApp.ParagraphHeading.HEADING1);
-    body.appendParagraph('Period: ' + period + '  |  Generated: ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd MMM yyyy HH:mm') + ' by ' + _admin.name);
-    body.appendParagraph('Summary').setHeading(DocumentApp.ParagraphHeading.HEADING2);
-    var sum = [['', 'Amount'],
-      ['Balance before (opening)', g(c.opening)], ['Money in', g(c.totalIn)], ['Money out', g(c.totalOut)],
-      ['Net movement', g(c.net)], ['Balance after (closing)', g(c.closing)]];
-    var st = body.appendTable(sum); st.setFontSize(9);
-    body.appendParagraph('');
-    body.appendParagraph('By type').setHeading(DocumentApp.ParagraphHeading.HEADING2);
-    var cat = [['Type', 'Direction', 'Entries paid', 'Members', 'Amount']];
+    var cat = [];
     c.categories.forEach(function(k) { if (k.count) cat.push([k.label, k.dir === 'in' ? 'In' : 'Out', String(k.count), String(k.members), g(k.amount)]); });
-    if (cat.length === 1) cat.push(['No money moved in this period', '', '', '', '']);
-    body.appendTable(cat).setFontSize(9);
-    body.appendParagraph('Of the loan repayments, ' + g(c.principalRecovered) + ' was principal and ' + g(c.interestEarned) + ' was interest.');
-    body.appendParagraph('');
-    body.appendParagraph('Entries').setHeading(DocumentApp.ParagraphHeading.HEADING2);
-    var tbl = [['Date', 'Type', 'Ref', 'Member', 'In', 'Out', 'Balance before', 'Balance after']];
-    cashRows.forEach(function(e) {
+    var ent = cashRows.map(function(e) {
       var isIn = _GS_KINDS[e.kind].dir === 'in';
-      tbl.push([d(e.date), _GS_KINDS[e.kind].label, e.id, (e.name || '') + (e.memberId ? ' (' + e.memberId + ')' : ''),
-        isIn ? g(e.amount) : '', isIn ? '' : g(e.amount), g(e.before), g(e.after)]);
+      return [d(e.date), _GS_KINDS[e.kind].label, e.id, (e.name || '') + (e.memberId ? ' (' + e.memberId + ')' : ''),
+        isIn ? g(e.amount) : '', isIn ? '' : g(e.amount), g(e.before), g(e.after)];
     });
-    if (tbl.length === 1) body.appendParagraph('No money moved in this period.');
-    else body.appendTable(tbl).setFontSize(7.5);
-    body.appendParagraph('');
-    body.appendHorizontalRule();
-    body.appendParagraph('Built from the recorded ledgers. Voided entries and items not yet paid carry no cash and are left out of this PDF.')
-      .setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-    doc.saveAndClose();
-    var file = DriveApp.getFileById(doc.getId());
-    var blob = file.getAs('application/pdf').setName(title + '.pdf');
-    file.setTrashed(true);
+    var blob = _docPdf({
+      kind: 'OFFICIAL STATEMENT', title: 'General Statement', small: true, ref: 'GS-' + (from || 'start') + '-' + (to || 'today'),
+      meta: [['Period', period], ['Prepared by', _admin.name]],
+      stats: [['Opening balance', g(c.opening)], ['Money in', g(c.totalIn)], ['Money out', g(c.totalOut), c.totalOut > 0], ['Closing balance', g(c.closing)]],
+      sections: [
+        { title: 'By type', headers: ['Type', 'Direction', 'Entries paid', 'Members', 'Amount'], align: ['l', 'l', 'r', 'r', 'r'], rows: cat, empty: 'No money moved in this period.',
+          note: 'Of the loan repayments, ' + g(c.principalRecovered) + ' was principal and ' + g(c.interestEarned) + ' was interest.' },
+        { title: 'Entries', headers: ['Date', 'Type', 'Ref', 'Member', 'In', 'Out', 'Balance before', 'Balance after'], align: ['l', 'l', 'l', 'l', 'r', 'r', 'r', 'r'], rows: ent,
+          empty: 'No money moved in this period.', note: 'Built from the recorded ledgers. Voided entries and items not yet paid carry no cash and are left out of this PDF.' }
+      ]
+    }).setName(title + '.pdf');
     _logAction('GENERAL_STATEMENT_PDF', period + ' — ' + cashRows.length + ' entries', _admin.name);
     return { success: true, base64: Utilities.base64Encode(blob.getBytes()), filename: 'StackUpNest_General_Statement_' + (from || 'start') + '_to_' + (to || 'today') + '.pdf' };
   } catch (err) { return { success: false, error: err.message }; }
@@ -2609,7 +2614,8 @@ function topUpLoan(sessionToken, loanId, amount, interestRate, newDueDate, reaso
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function setLoanGuarantor(sessionToken, loanId, guarantorType, guarantorIdOrName, guarantorPhone) {
+function setLoanGuarantor() { return _locked(_setLoanGuarantor_unlocked, arguments); }
+function _setLoanGuarantor_unlocked(sessionToken, loanId, guarantorType, guarantorIdOrName, guarantorPhone) {
   // Changes the recorded guarantor on a loan - a lending decision, not data entry.
   var _admin = _requirePermission(sessionToken, 'LOANS');
   if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
@@ -4461,7 +4467,8 @@ function voidRepayment(sessionToken, repaymentId, reason) {
 
 // ── Penalties ────────────────────────────────────────────────────────────────
 
-function recordPenalty(sessionToken, formData) {
+function recordPenalty() { return _locked(_recordPenalty_unlocked, arguments); }
+function _recordPenalty_unlocked(sessionToken, formData) {
   var _a = _requireAdminSession(sessionToken);
   if (!_a) return { success: false, sessionExpired: true };
   if (!formData.confirmDuplicate) {
@@ -4511,7 +4518,8 @@ function _recordPenaltyImpl(sessionToken, formData) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function markPenaltyPaid(sessionToken, penaltyId) {
+function markPenaltyPaid() { return _locked(_markPenaltyPaid_unlocked, arguments); }
+function _markPenaltyPaid_unlocked(sessionToken, penaltyId) {
   try {
     var _admin = _requirePermission(sessionToken, 'PENALTIES');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('PENALTIES') };
@@ -4531,7 +4539,8 @@ function markPenaltyPaid(sessionToken, penaltyId) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function waivePenalty(sessionToken, penaltyId, reason) {
+function waivePenalty() { return _locked(_waivePenalty_unlocked, arguments); }
+function _waivePenalty_unlocked(sessionToken, penaltyId, reason) {
   try {
     var _admin = _requirePermission(sessionToken, 'PENALTIES');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('PENALTIES') };
@@ -4553,7 +4562,8 @@ function waivePenalty(sessionToken, penaltyId, reason) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function voidPenalty(sessionToken, penaltyId, reason) {
+function voidPenalty() { return _locked(_voidPenalty_unlocked, arguments); }
+function _voidPenalty_unlocked(sessionToken, penaltyId, reason) {
   try {
     var _admin = _requirePermission(sessionToken, 'PENALTIES');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('PENALTIES') };
@@ -4580,7 +4590,8 @@ function voidPenalty(sessionToken, penaltyId, reason) {
 
 // ── Loan Applications ────────────────────────────────────────────────────────
 
-function reviewLoanApplication(sessionToken, appId, decision, reviewNote) {
+function reviewLoanApplication() { return _locked(_reviewLoanApplication_unlocked, arguments); }
+function _reviewLoanApplication_unlocked(sessionToken, appId, decision, reviewNote) {
   try {
     var _admin = _requirePermission(sessionToken, 'LOANS');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
@@ -4704,7 +4715,8 @@ function getMemberApplications(sessionToken) {
   }
 }
 
-function reviewMemberApplication(sessionToken, appId, decision) {
+function reviewMemberApplication() { return _locked(_reviewMemberApplication_unlocked, arguments); }
+function _reviewMemberApplication_unlocked(sessionToken, appId, decision) {
   try {
     var _admin = _requirePermission(sessionToken, 'MEMBERS');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
@@ -4991,7 +5003,8 @@ function getCashoutHistory(sessionToken) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function markCashoutDistributed(sessionToken, year) {
+function markCashoutDistributed() { return _locked(_markCashoutDistributed_unlocked, arguments); }
+function _markCashoutDistributed_unlocked(sessionToken, year) {
   try {
     var _admin = _requirePermission(sessionToken, 'CASHOUTS');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('CASHOUTS') };
@@ -5403,7 +5416,8 @@ var LOAN_AGREEMENT_HEADERS = ['Agreement ID', 'Created At', 'Loan ID', 'Member/B
 function _agreementsSheet() { return _ensureSheet('LOAN_AGREEMENTS', LOAN_AGREEMENT_HEADERS); }
 
 // Saves (or refreshes, when the same agreement number is generated again).
-function saveLoanAgreement(sessionToken, agreement) {
+function saveLoanAgreement() { return _locked(_saveLoanAgreement_unlocked, arguments); }
+function _saveLoanAgreement_unlocked(sessionToken, agreement) {
   try {
     var _admin = _requirePermission(sessionToken, 'LOANS');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
@@ -6071,7 +6085,8 @@ function recordDividendPayouts(sessionToken, payload) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function voidDividend(sessionToken, dividendId, reason) {
+function voidDividend() { return _locked(_voidDividend_unlocked, arguments); }
+function _voidDividend_unlocked(sessionToken, dividendId, reason) {
   try {
     var _admin = _requirePermission(sessionToken, 'DIVIDENDS');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('DIVIDENDS') };
@@ -6168,8 +6183,7 @@ function generateMonthlySummaryPdf(sessionToken, year, month) {
     var s = _monthlySummaryData(year, month);
     function g(n) { return 'GHS ' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-    var group = esc(_getSetting('Group Name') || 'StackUp Nest');
-    var rows = [
+    var kv = [
       ['Contributions collected', g(s.contributions.total) + ' from ' + s.contributions.payers + ' member(s), ' + s.contributions.count + ' payment(s)'],
       ['Previous month collections', g(s.contributions.previous)],
       ['Loans issued', s.loansIssued.count + ' loan(s), ' + g(s.loansIssued.amount)],
@@ -6179,15 +6193,14 @@ function generateMonthlySummaryPdf(sessionToken, year, month) {
       ['New members', String(s.newMembers)],
       ['Overdue loans today', s.overdueNow.count + ' loan(s), ' + g(s.overdueNow.amount) + ' outstanding']
     ];
-    var meth = s.contributions.methods.map(function(m) { return '<tr><td>' + esc(m.method) + '</td><td style="text-align:right">' + g(m.amount) + '</td></tr>'; }).join('');
-    var html = '<html><body style="font-family:Arial,sans-serif;color:#1d1d1f;padding:28px;">' +
-      '<h2 style="margin:0">' + group + '</h2><div style="color:#6e6e73;margin:2px 0 18px">Monthly summary · ' + esc(s.label) + '</div>' +
-      '<table style="width:100%;border-collapse:collapse;font-size:13px">' +
-      rows.map(function(r) { return '<tr><td style="padding:9px 6px;border-bottom:1px solid #e5e5ea;color:#6e6e73;width:38%">' + esc(r[0]) + '</td><td style="padding:9px 6px;border-bottom:1px solid #e5e5ea;font-weight:bold">' + r[1] + '</td></tr>'; }).join('') +
-      '</table>' +
-      (meth ? '<h4 style="margin:22px 0 6px">Collections by payment method</h4><table style="width:60%;border-collapse:collapse;font-size:13px">' + meth + '</table>' : '') +
-      '<div style="margin-top:26px;font-size:11px;color:#8e8e93">Generated ' + esc(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd MMM yyyy HH:mm')) + ' by ' + esc(_admin.name) + '</div></body></html>';
-    var blob = Utilities.newBlob(html, 'text/html', 'summary.html').getAs('application/pdf');
+    var blob = _docPdf({
+      kind: 'MONTHLY SUMMARY', title: s.label, ref: 'MS-' + year + '-' + month,
+      meta: [['Group', _getSetting('Group Name') || 'StackUp Nest'], ['Prepared by', _admin.name]],
+      stats: [['Collected', g(s.contributions.total)], ['Repaid', g(s.repayments.total)], ['Loans issued', g(s.loansIssued.amount)], ['Overdue now', g(s.overdueNow.amount), s.overdueNow.amount > 0]],
+      kv: kv,
+      sections: s.contributions.methods.length ? [{ title: 'Collections by payment method', headers: ['Method', 'Amount'], align: ['l', 'r'],
+        rows: s.contributions.methods.map(function(m) { return [m.method, g(m.amount)]; }) }] : []
+    });
     _logAction('MONTHLY_SUMMARY', 'PDF for ' + s.label, _admin.name);
     return { success: true, base64: Utilities.base64Encode(blob.getBytes()), filename: 'Monthly-Summary-' + year + '-' + (month < 10 ? '0' : '') + month + '.pdf' };
   } catch (err) { return { success: false, error: err.message }; }
