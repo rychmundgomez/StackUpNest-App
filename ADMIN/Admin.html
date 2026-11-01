@@ -1945,7 +1945,9 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .perm-toggle-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
     .perm-toggle-desc { font-size: 11px; color: var(--muted); line-height: 1.35; }
     .perm-switch { flex-shrink: 0; }
-    .perm-switch input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .perm-toggle { position: relative; }
+    .perm-switch { position: relative; }
+    .perm-switch input[type="checkbox"] { position: absolute; top: 0; left: 0; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
     .perm-switch-track { display: block; width: 38px; height: 22px; border-radius: 999px; background: var(--glass-border-soft); position: relative; transition: background .15s; }
     .perm-toggle.is-on .perm-switch-track { background: var(--blue-2, #4a86e8); }
     .perm-switch-thumb { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform .15s; }
@@ -9290,6 +9292,7 @@ function loadAdmins() {
       // inlining JSON.stringify() into onclick="..." broke the HTML, since
       // its double quotes terminated the attribute early.
       _adminsListCache = res.admins;
+      _adminsSelfName = res.currentAdminName || '';
       wrap.innerHTML = '<div class="table-wrap"><table><thead><tr>'
         + '<th scope="col">Name</th><th scope="col">Permissions</th><th scope="col">Status</th><th scope="col"></th>'
         + '</tr></thead><tbody>'
@@ -9339,6 +9342,22 @@ function editAdminPermissionsUi(row) {
 function saveAdminPermissionsUi() {
   if (!_adminEditRow) return;
   var perms = _getPermCheckboxValues('adm-edit-permissions');
+  var cur = _adminByRow(_adminEditRow), before = (cur && cur.permissions) || {};
+  var off = ADMIN_PERMISSIONS.filter(function(k){ return before[k] && !perms[k]; });
+  var on  = ADMIN_PERMISSIONS.filter(function(k){ return !before[k] && perms[k]; });
+  if (!off.length && !on.length) { toast('No changes to save.', 'info'); document.getElementById('adm-edit-panel').style.display = 'none'; return; }
+  function nm(k){ return ADMIN_PERMISSION_META[k].title; }
+  if (off.length) {
+    var self = cur && _adminsSelfName && cur.name === _adminsSelfName;
+    showConfirm((self ? 'You are removing access from YOUR OWN account. ' : 'Remove access for ' + (cur ? cur.name : 'this admin') + '? ')
+      + 'Turning off: ' + off.map(nm).join(', ') + '.' + (on.length ? ' Turning on: ' + on.map(nm).join(', ') + '.' : ''),
+      function(){ _doSaveAdminPermissions(perms); });
+    return;
+  }
+  _doSaveAdminPermissions(perms);
+}
+var _adminsSelfName = '';
+function _doSaveAdminPermissions(perms) {
   var btn = document.getElementById('btn-adm-edit-save');
   btn.disabled = true; btn.textContent = 'Saving…';
   google.script.run

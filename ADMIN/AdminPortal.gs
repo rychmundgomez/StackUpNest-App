@@ -5308,6 +5308,11 @@ function updateAdminPermissions(sessionToken, row, permissions) {
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
     if (!_admin) return { success: false, sessionExpired: true };
 
+    // A partial list would silently switch every missing permission OFF.
+    if (!permissions || typeof permissions !== 'object' || Array.isArray(permissions) ||
+        ADMIN_PERMISSIONS.some(function(k) { return typeof permissions[k] !== 'boolean'; })) {
+      return { success: false, error: 'The permission list was incomplete, so nothing was changed. Reload the page and try again.' };
+    }
     var newPerms = _normalizePermissions(permissions);
     var sheet = _ss().getSheetByName('ADMINS');
     if (!sheet) return { success: false, error: 'ADMINS sheet not found.' };
@@ -5315,6 +5320,9 @@ function updateAdminPermissions(sessionToken, row, permissions) {
     _ensureAdminColumns(sheet);
     var rowVals = sheet.getRange(row, 1, 1, ADMIN_PERMISSIONS_COL_START + ADMIN_PERMISSIONS.length - 1).getValues()[0];
     if (!rowVals[0]) return { success: false, error: 'Admin not found.' };
+    var _before = _readAdminPermissionsFromRow(rowVals);
+    var _turnedOff = ADMIN_PERMISSIONS.filter(function(k) { return _before[k] && !newPerms[k]; });
+    var _turnedOn  = ADMIN_PERMISSIONS.filter(function(k) { return !_before[k] && newPerms[k]; });
 
     if (!newPerms.ADMIN_MANAGEMENT && _readAdminPermissionsFromRow(rowVals).ADMIN_MANAGEMENT && _countOtherActiveAdminManagers(row) === 0) {
       return { success: false, error: 'Can\'t remove Admin Management from ' + rowVals[0] + ' — they\'re the last active admin who can manage admins. Grant it to someone else first.' };
@@ -5324,7 +5332,8 @@ function updateAdminPermissions(sessionToken, row, permissions) {
     var target = sheet.getRange(row, ADMIN_PERMISSIONS_COL_START, 1, ADMIN_PERMISSIONS.length);
     target.insertCheckboxes();
     target.setValues([permsRow]);
-    _logAction('ADMIN_PERMISSIONS_CHANGED', rowVals[0] + ' — ' + _permissionsSummary(newPerms), _admin.name);
+    _logAction('ADMIN_PERMISSIONS_CHANGED', rowVals[0] + ' — ' + _permissionsSummary(newPerms) +
+      (_turnedOff.length ? ' | turned OFF: ' + _turnedOff.join(', ') : '') + (_turnedOn.length ? ' | turned ON: ' + _turnedOn.join(', ') : ''), _admin.name);
     return { success: true };
   } catch (err) { return { success: false, error: err.message }; }
 }
