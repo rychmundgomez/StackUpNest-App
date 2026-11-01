@@ -73,7 +73,26 @@ function _jsonResponse(obj) {
 // T Contribution Amount, U Cashout Method, V Loan Interest,
 // W Profile Photo URL, X Ghana Card Doc URL (W/X written by uploadApplicationFiles())
 
-function submitMemberApplication(data) {
+// Serialises writes that allocate IDs or touch money. Re-entrant. (PORTAL has its
+// own lock: ADMIN is a separate project and cannot share it.)
+var _lockHeld = false;
+function _withLock(fn, waitMs) {
+  if (_lockHeld) return fn();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(waitMs || 10000)) throw new Error('The system is busy processing another update — please try again in a moment.');
+  _lockHeld = true;
+  try { return fn(); } finally { _lockHeld = false; lock.releaseLock(); }
+}
+function _locked(fn, args) {
+  try { return _withLock(function() { return fn.apply(null, args); }); }
+  catch (e) {
+    if (String(e.message).indexOf('system is busy') !== -1) return { success: false, error: e.message };
+    throw e;
+  }
+}
+
+function submitMemberApplication() { return _locked(_submitMemberApplication_unlocked, arguments); }
+function _submitMemberApplication_unlocked(data) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var appsSheet = ss.getSheetByName('APPLICATIONS');
@@ -997,7 +1016,8 @@ function getMemberLoanData(sessionToken, memberId) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function submitLoanApplication(sessionToken, memberId, formData) {
+function submitLoanApplication() { return _locked(_submitLoanApplication_unlocked, arguments); }
+function _submitLoanApplication_unlocked(sessionToken, memberId, formData) {
   try {
     var verifiedId = _verifyMemberSession(sessionToken);
     if (!verifiedId) return { success: false, sessionExpired: true };
@@ -2063,16 +2083,12 @@ function generateAnnualReportPdf(sessionToken, memberId, year) {
     ];
     if (r.earnings !== null) rows.push(['Projected earnings share', g(r.earnings)]);
     if (r.attendance.rate !== null) rows.push(['Meeting attendance', r.attendance.attended + ' of ' + r.attendance.counted + ' (' + r.attendance.rate + '%)']);
-    var body = rows.map(function(x) {
-      return '<tr><td style="padding:10px 0;color:#6b7280;width:40%;border-bottom:1px solid #eee;">' + _rcEsc(x[0]) + '</td><td style="padding:10px 0;font-weight:600;border-bottom:1px solid #eee;">' + _rcEsc(x[1]) + '</td></tr>';
-    }).join('');
-    var html = '<html><body style="font-family:Arial,Helvetica,sans-serif;color:#111;padding:36px;">' +
-      '<div style="font-size:22px;font-weight:700;color:#1a7f4b;">StackUp Nest</div>' +
-      '<div style="font-size:15px;margin:6px 0 4px;color:#374151;">Your ' + year + ' in review</div>' +
-      '<div style="font-size:13px;margin-bottom:22px;color:#6b7280;">' + _rcEsc(r.name) + ' (' + _rcEsc(r.memberId) + ')' + (r.since ? ' · member since ' + _rcEsc(r.since) : '') + '</div>' +
-      '<table style="width:100%;border-collapse:collapse;font-size:14px;">' + body + '</table>' +
-      '<div style="margin-top:26px;font-size:12px;color:#6b7280;">Generated ' + _rcEsc(_formatDate(new Date())) + ' from the StackUp Nest records.</div></body></html>';
-    var pdf = Utilities.newBlob(html, 'text/html', 'annual.html').getAs('application/pdf');
+    var pdf = _docPdf({
+      kind: 'YEAR IN REVIEW', title: 'Your ' + year + ' in review', ref: 'YR-' + r.memberId + '-' + year,
+      meta: [['Member', r.name], ['Member ID', r.memberId]].concat(r.since ? [['Member since', r.since]] : []),
+      stats: [['Saved in ' + year, g(r.saved)], ['Total savings', g(r.totalSavingsAllTime)], ['Repaid', g(r.loans.repaid)], ['Dividends', g(r.dividends)]],
+      kv: rows
+    });
     return { success: true, base64: Utilities.base64Encode(pdf.getBytes()), filename: 'StackUp_Nest_' + year + '_Review.pdf' };
   } catch (err) { return { success: false, error: err.message }; }
 }

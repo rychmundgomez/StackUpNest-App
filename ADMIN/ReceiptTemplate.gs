@@ -146,7 +146,7 @@ function _receiptHtml(r, opts) {
     '<tr><td height="8" bgcolor="' + _RCP_GREEN + '" style="height:8px;font-size:0;line-height:0;' + (opts.pdf ? '' : 'border-radius:14px 14px 0 0;') + '">&nbsp;</td></tr>' +
     // logo block
     '<tr><td align="center" style="padding:22px 22px 6px;">' + logoHtml +
-      '<div style="font-family:' + _RCP_FONT + ';font-size:11px;letter-spacing:1.5px;color:' + _RCP_MUTED + ';margin-top:8px;">COMMUNITY SAVINGS &amp; LOANS</div></td></tr>' +
+      '<div style="font-family:' + _RCP_FONT + ';font-size:11px;letter-spacing:1.5px;color:' + _RCP_MUTED + ';margin-top:8px;">STACKUP NEST</div></td></tr>' +
     // title
     '<tr><td align="center" style="padding:14px 22px 4px;">' +
       '<div style="font-family:' + _RCP_FONT + ';font-size:12px;letter-spacing:3px;font-weight:700;color:' + _RCP_INK + ';">OFFICIAL RECEIPT</div>' +
@@ -184,4 +184,94 @@ function _receiptPdf(r) {
     _receiptHtml(r, { pdf: true }) +
     '</td></tr></table></body></html>';
   return Utilities.newBlob(html, 'text/html', 'receipt.html').getAs('application/pdf');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Statement / report PDFs — same look as the receipt (logo, green accent,
+//  soft panels, dashed dividers, barcode footer).
+//
+//  d = {
+//    kind:     'STATEMENT' (small letter-spaced label above the title)
+//    title:    'General Statement'
+//    meta:     [['Period','1 Oct to 31 Oct'], ['Prepared for','Ama (SN-004)']]
+//    stats:    [['Money in','GHS 1,000.00'], ['Money out','GHS 0.00', true /*red*/]]   (cards)
+//    kv:       [['Label','Value'], ...]                (simple two-column list)
+//    sections: [{ title, headers:[..], rows:[[..]], align:['l','r',..], empty:'text', note:'text' }]
+//    ref:      string for the barcode strip
+//    footer:   extra line under the standard one
+//    small:    true for wide tables (smaller type)
+//  }
+// ══════════════════════════════════════════════════════════════════════════════
+function _docHtml(d) {
+  var logo = _rcpLogoSrc(true), fs = d.small ? 9 : 11;
+  var logoHtml = logo
+    ? '<img src="' + logo + '" alt="StackUp Nest" height="46" style="height:46px;width:auto;border:0;" />'
+    : '<span style="font-family:' + _RCP_FONT + ';font-size:20px;font-weight:700;color:' + _RCP_GREEN + ';">StackUp Nest</span>';
+  var h = '<html><body style="margin:0;padding:0;background:#ffffff;">' +
+    '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">' +
+    '<tr><td height="8" bgcolor="' + _RCP_GREEN + '" style="height:8px;font-size:0;line-height:0;">&nbsp;</td></tr>' +
+    '<tr><td style="padding:20px 8px 6px;"><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
+      '<td valign="middle">' + logoHtml + '<div style="font-family:' + _RCP_FONT + ';font-size:10px;letter-spacing:2px;color:' + _RCP_MUTED + ';margin-top:5px;">STACKUP NEST</div></td>' +
+      '<td valign="middle" align="right"><div style="font-family:' + _RCP_FONT + ';font-size:10px;letter-spacing:3px;font-weight:700;color:' + _RCP_MUTED + ';">' + _rcpEsc(d.kind || 'STATEMENT') + '</div>' +
+      '<div style="font-family:' + _RCP_FONT + ';font-size:20px;font-weight:700;color:' + _RCP_INK + ';margin-top:3px;">' + _rcpEsc(d.title) + '</div></td>' +
+    '</tr></table></td></tr>';
+
+  if (d.meta && d.meta.length) {
+    h += '<tr><td style="padding:6px 8px 10px;"><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
+      d.meta.map(function (m) {
+        return '<td style="font-family:' + _RCP_FONT + ';font-size:10px;color:' + _RCP_MUTED + ';padding-right:18px;">' + _rcpEsc(String(m[0]).toUpperCase()) +
+          '<br><span style="font-size:12px;font-weight:700;color:' + _RCP_INK + ';">' + _rcpEsc(m[1]) + '</span></td>';
+      }).join('') + '</tr></table></td></tr>';
+  }
+  h += '<tr><td style="padding:0 8px;"><div style="border-top:2px dashed ' + _RCP_LINE + ';font-size:0;line-height:0;height:0;">&nbsp;</div></td></tr>';
+
+  if (d.stats && d.stats.length) {
+    var per = Math.min(d.stats.length, 4), cells = '';
+    d.stats.forEach(function (st, i) {
+      cells += '<td width="' + Math.floor(100 / per) + '%" bgcolor="' + _RCP_SOFT + '" style="padding:11px 12px;border:4px solid #ffffff;">' +
+        '<div style="font-family:' + _RCP_FONT + ';font-size:9px;letter-spacing:1.2px;color:' + _RCP_MUTED + ';">' + _rcpEsc(String(st[0]).toUpperCase()) + '</div>' +
+        '<div style="font-family:' + _RCP_FONT + ';font-size:15px;font-weight:700;color:' + (st[2] ? '#c62828' : _RCP_INK) + ';margin-top:3px;">' + _rcpEsc(st[1]) + '</div></td>';
+      if ((i + 1) % per === 0 && i + 1 < d.stats.length) cells += '</tr><tr>';
+    });
+    h += '<tr><td style="padding:12px 4px 4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr>' + cells + '</tr></table></td></tr>';
+  }
+
+  if (d.kv && d.kv.length) {
+    h += '<tr><td style="padding:10px 8px 4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">' +
+      d.kv.map(function (r, i) {
+        return '<tr><td width="38%" style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:12px;color:' + _RCP_MUTED + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc(r[0]) + '</td>' +
+          '<td style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:13px;font-weight:700;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc(r[1]) + '</td></tr>';
+      }).join('') + '</table></td></tr>';
+  }
+
+  (d.sections || []).forEach(function (sec) {
+    h += '<tr><td style="padding:16px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:11px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">' + _rcpEsc(String(sec.title).toUpperCase()) + '</div></td></tr>';
+    if (!sec.rows || !sec.rows.length) {
+      h += '<tr><td style="padding:6px 8px 4px;font-family:' + _RCP_FONT + ';font-size:12px;color:' + _RCP_MUTED + ';">' + _rcpEsc(sec.empty || 'No records in this period.') + '</td></tr>';
+    } else {
+      var al = sec.align || [];
+      h += '<tr><td style="padding:0 8px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">' +
+        '<tr>' + sec.headers.map(function (x, i) {
+          return '<td bgcolor="' + _RCP_SOFT + '" style="padding:7px 6px;font-family:' + _RCP_FONT + ';font-size:' + (fs - 2) + 'px;font-weight:700;letter-spacing:.8px;color:' + _RCP_INK + ';border-bottom:2px solid ' + _RCP_GREEN + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';">' + _rcpEsc(String(x).toUpperCase()) + '</td>';
+        }).join('') + '</tr>' +
+        sec.rows.map(function (r, ri) {
+          return '<tr>' + r.map(function (c, i) {
+            return '<td style="padding:6px;font-family:' + _RCP_FONT + ';font-size:' + fs + 'px;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';' + (ri % 2 ? 'background:#f7fbf9;' : '') + '">' + _rcpEsc(c) + '</td>';
+          }).join('') + '</tr>';
+        }).join('') + '</table></td></tr>';
+    }
+    if (sec.note) h += '<tr><td style="padding:6px 8px 0;font-family:' + _RCP_FONT + ';font-size:10px;color:' + _RCP_MUTED + ';">' + _rcpEsc(sec.note) + '</td></tr>';
+  });
+
+  h += '<tr><td style="padding:22px 8px 0;"><div style="border-top:2px dashed ' + _RCP_LINE + ';font-size:0;line-height:0;height:0;">&nbsp;</div></td></tr>' +
+    '<tr><td align="center" style="padding:14px 8px 4px;">' + _rcpBars(d.ref || d.title) + '</td></tr>' +
+    '<tr><td align="center" style="padding:6px 20px 4px;font-family:' + _RCP_FONT + ';font-size:10px;line-height:1.6;color:' + _RCP_MUTED + ';">' +
+      'Generated ' + _rcpEsc(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd MMM yyyy HH:mm')) + ' from the StackUp Nest records. Computer-generated; valid without a signature.' +
+      (d.footer ? '<br>' + _rcpEsc(d.footer) : '') + '</td></tr>' +
+    '</table></body></html>';
+  return h;
+}
+
+function _docPdf(d) {
+  return Utilities.newBlob(_docHtml(d), 'text/html', 'document.html').getAs('application/pdf');
 }
