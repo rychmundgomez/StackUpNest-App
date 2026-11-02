@@ -231,7 +231,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
     #loading-screen img {
       height: 76px;
-      filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.5));
+      filter: none;
     }
 
     .splash-bar { width: 120px; height: 4px; border-radius: 99px; margin-top: 22px; background: linear-gradient(90deg, rgba(255,255,255,.08) 30%, rgba(255,255,255,.30) 50%, rgba(255,255,255,.08) 70%); background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite; }
@@ -305,7 +305,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     }
 
     .pin-logo { margin-bottom: 24px; }
-    .pin-logo img { height: 96px; width: auto; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.4)); }
+    .pin-logo img { height: 96px; width: auto; }
     .pin-title { color: var(--text); font-size: 22px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.02em; }
     .pin-sub { color: var(--muted); font-size: 13px; margin-bottom: 30px; }
 
@@ -1700,7 +1700,9 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     }
 
     .field input::placeholder, .field textarea::placeholder { color: var(--muted); }
-    .field select option { background: #161a30; color: var(--text); }
+    select option, select optgroup { background: #ffffff; color: #1d1d1f; }
+    :root[data-theme="dark"] select option, :root[data-theme="dark"] select optgroup { background: #1d1d22; color: #f2f2f7; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) select option, :root:not([data-theme="light"]) select optgroup { background: #1d1d22; color: #f2f2f7; } }
 
     .field input:focus, .field select:focus, .field textarea:focus {
       border-color: var(--blue-2); background: rgba(255, 255, 255, 0.06);
