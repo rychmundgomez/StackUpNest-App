@@ -263,10 +263,34 @@ function _docHtml(d) {
     if (sec.note) h += '<tr><td style="padding:6px 8px 0;font-family:' + _RCP_FONT + ';font-size:10px;color:' + _RCP_MUTED + ';">' + _rcpEsc(sec.note) + '</td></tr>';
   });
 
+  if (d.signatures && d.signatures.length) {
+    h += '<tr><td style="padding:16px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:11px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">SIGNATURES</div></td></tr>' +
+      '<tr><td style="padding:0 8px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">';
+    for (var si = 0; si < d.signatures.length; si += 2) {
+      h += '<tr>';
+      for (var sj = si; sj < si + 2; sj++) {
+        var sg = d.signatures[sj];
+        h += sg ? '<td width="50%" valign="top" style="padding:10px;border:1px solid ' + _RCP_LINE + ';">' +
+          '<div style="font-family:' + _RCP_FONT + ';font-size:9px;letter-spacing:1.5px;color:' + _RCP_MUTED + ';">' + _rcpEsc(String(sg.role).toUpperCase()) + '</div>' +
+          (sg.img ? '<img src="' + sg.img + '" height="52" style="height:52px;width:auto;border:0;margin:6px 0;" />' : '<div style="height:52px;">&nbsp;</div>') +
+          '<div style="border-top:1px solid ' + _RCP_INK + ';font-family:' + _RCP_FONT + ';font-size:12px;font-weight:700;color:' + _RCP_INK + ';padding-top:4px;">' + _rcpEsc(sg.typed || sg.name) + '</div>' +
+          '<div style="font-family:' + _RCP_FONT + ';font-size:9px;color:' + _RCP_MUTED + ';margin-top:2px;">Signed electronically ' + _rcpEsc(sg.when || '') + '</div></td>'
+          : '<td width="50%">&nbsp;</td>';
+      }
+      h += '</tr>';
+    }
+    h += '</table></td></tr>';
+  }
+  if (d.text) {
+    h += '<tr><td style="padding:18px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:11px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">AGREEMENT TEXT (AS SIGNED)</div></td></tr>' +
+      '<tr><td style="padding:4px 8px;font-family:' + _RCP_FONT + ';font-size:9.5px;line-height:1.55;color:' + _RCP_INK + ';">' +
+      _rcpEsc(d.text).replace(/\n/g, '<br>') + '</td></tr>';
+  }
+
   h += '<tr><td style="padding:22px 8px 0;"><div style="border-top:2px dashed ' + _RCP_LINE + ';font-size:0;line-height:0;height:0;">&nbsp;</div></td></tr>' +
     '<tr><td align="center" style="padding:14px 8px 4px;">' + _rcpBars(d.ref || d.title) + '</td></tr>' +
     '<tr><td align="center" style="padding:6px 20px 4px;font-family:' + _RCP_FONT + ';font-size:10px;line-height:1.6;color:' + _RCP_MUTED + ';">' +
-      'Generated ' + _rcpEsc(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd MMM yyyy HH:mm')) + ' from the StackUp Nest records. Computer-generated; valid without a signature.' +
+      'Generated ' + _rcpEsc(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd MMM yyyy HH:mm')) + ' from the StackUp Nest records.' + (d.plainFooter ? '' : ' Computer-generated; valid without a signature.') +
       (d.footer ? '<br>' + _rcpEsc(d.footer) : '') + '</td></tr>' +
     '</table></body></html>';
   return h;

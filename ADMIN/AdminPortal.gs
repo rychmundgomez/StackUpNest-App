@@ -27,6 +27,15 @@ function _getOrCreateSubfolder(name) {
 // ── Entry point ──────────────────────────────────────────────────────────────
 
 function doGet(e) {
+  if (e && e.parameter && /^[a-fA-F0-9]{32}$/.test(String(e.parameter.sign || ''))) {
+    var t = HtmlService.createTemplateFromFile('Sign');
+    t.token = String(e.parameter.sign).toLowerCase();
+    return t.evaluate()
+      .setTitle('Sign your agreement — StackUp Nest')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+      .addMetaTag('robots', 'noindex')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+  }
   if (e && e.parameter && e.parameter.view === 'generator') {
     return HtmlService.createHtmlOutputFromFile('LoanAgreementGenerator')
       .setTitle('Loan Agreement Generator')
@@ -5495,7 +5504,7 @@ function getLoanAgreements(sessionToken, filter) {
     var sheet = _ss().getSheetByName('LOAN_AGREEMENTS');
     if (!sheet) return { success: true, agreements: [] };
     var data = sheet.getDataRange().getValues();
-    var out = [];
+    var out = [], sgMap = _sgSummaryMap();
     for (var i = 1; i < data.length; i++) {
       if (!data[i][0]) continue;
       if (f.loanId && String(data[i][2]).trim() !== String(f.loanId).trim()) continue;
@@ -5504,7 +5513,7 @@ function getLoanAgreements(sessionToken, filter) {
       try { payload = JSON.parse(data[i][6]); } catch (e) { payload = null; }
       out.push({ agreementId:data[i][0], createdAt:_fmtDate(data[i][1]), loanId:data[i][2],
                  memberId:data[i][3], borrowerName:data[i][4], agreementNo:data[i][8] || (payload && payload.agreementNumber) || '',
-                 principal:parseFloat(data[i][5])||0, payload:payload, createdBy:data[i][7] });
+                 principal:parseFloat(data[i][5])||0, payload:payload, createdBy:data[i][7], signing:sgMap[data[i][0]] || null });
     }
     return { success: true, agreements: out.reverse().slice(0, 300) };
   } catch (err) { return { success: false, error: err.message }; }

@@ -1,0 +1,383 @@
+// ═══════════════════════════════════════════════════════════════════════════
+//  AdminSigning.gs — digital signing of loan agreements
+//
+//  Flow: admin sends a signing link by SMS → signer opens it (Sign.html),
+//  reads the agreement, confirms their phone with a one-time code, draws a
+//  signature and types their name → everything is stored with a SHA-256
+//  fingerprint of the exact text they signed. When every signer has signed,
+//  a Signing Certificate PDF is available (and saved to Drive).
+//
+//  Public (signer) functions need no admin session — the secret link token is
+//  the credential and a phone OTP is the second factor. Only the SHA-256 of
+//  the token is stored.
+// ═══════════════════════════════════════════════════════════════════════════
+
+var SIGNING_SHEET    = 'AGREEMENT_SIGNING';
+var SNAPSHOT_SHEET   = 'AGREEMENT_SNAPSHOTS';
+var SIGNING_HEADERS  = ['Request ID','Batch ID','Agreement ID','Role','Signer Name','Phone','Token Hash','Status',
+  'Created At','Expires At (ms)','Sent At','Viewed At','OTP Hash','OTP Expires (ms)','OTP Attempts','OTP Sends',
+  'Last OTP (ms)','Signed At','Typed Name','Signature PNG','Document Hash','Record Hash','Device','Decline Reason','Created By'];
+var SNAPSHOT_HEADERS = ['Batch ID','Agreement ID','Document Hash','Agreement Text','Created At','Created By','Agreement No','Borrower','Principal','Loan ID'];
+var SIGN_ROLES       = ['Borrower','Guarantor','Witness'];
+var SIGN_EXPIRY_DAYS = 7;
+var SIGN_OTP_MINUTES = 10;
+var SIGN_OTP_MAX_TRIES = 5;
+var SIGN_OTP_MAX_SENDS = 6;
+var SIGN_OTP_COOLDOWN_MS = 45 * 1000;
+
+// column indexes (0-based)
+var SG = { REQ:0, BATCH:1, AG:2, ROLE:3, NAME:4, PHONE:5, TOK:6, STATUS:7, CREATED:8, EXP:9, SENT:10, VIEWED:11,
+           OTP:12, OTPEXP:13, TRIES:14, SENDS:15, LASTOTP:16, SIGNED:17, TYPED:18, PNG:19, DOCHASH:20, RECHASH:21,
+           DEVICE:22, DECLINE:23, BY:24 };
+
+// ── helpers ─────────────────────────────────────────────────────────────────
+
+function _sgSheet() {
+  var sh = _ensureSheet(SIGNING_SHEET, SIGNING_HEADERS);
+  if (sh.getLastRow() <= 1) {
+    // text format for display-time columns so Sheets never turns them into Dates
+    [SG.CREATED, SG.SENT, SG.VIEWED, SG.SIGNED, SG.TYPED, SG.PNG, SG.PHONE].forEach(function (c) {
+      sh.getRange(1, c + 1, sh.getMaxRows(), 1).setNumberFormat('@');
+    });
+    sh.getRange(1, 1, 1, SIGNING_HEADERS.length).setFontWeight('bold');
+  }
+  return sh;
+}
+function _sgSnapSheet() { return _ensureSheet(SNAPSHOT_SHEET, SNAPSHOT_HEADERS); }
+
+function _sgHash(s) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { var v = (b < 0 ? b + 256 : b).toString(16); return v.length === 1 ? '0' + v : v; }).join('');
+}
+function _sgNowStr() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'); }
+function _sgToken() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').substring(0, 32).toLowerCase(); }
+function _sgOtp() { return String(100000 + (parseInt(Utilities.getUuid().replace(/-/g, '').substring(0, 8), 16) % 900000)); }
+function _sgNorm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function _sgMask(phone) { var d = String(phone || '').replace(/\D/g, ''); return d.length >= 4 ? '•••• ••' + d.slice(-4) : '••••'; }
+function _sgBaseUrl() {
+  var p = PropertiesService.getScriptProperties().getProperty('SIGN_BASE_URL');
+  var u = p || ScriptApp.getService().getUrl() || '';
+  return u.replace(/\?.*$/, '');
+}
+function _sgLink(token) { var b = _sgBaseUrl(); return b + (b.slice(-1) === '/' || b.indexOf('?') !== -1 ? '' : '') + '?sign=' + token; }
+function _sgEffStatus(row) {
+  var st = String(row[SG.STATUS]);
+  if (st === 'Pending' && Number(row[SG.EXP]) && Number(row[SG.EXP]) < Date.now()) return 'Expired';
+  return st;
+}
+function _sgFindByToken(token) {
+  token = String(token || '').toLowerCase();
+  if (!/^[a-f0-9]{32}$/.test(token)) return null;
+  var sh = _sgSheet(), data = sh.getDataRange().getValues(), th = _sgHash(token);
+  for (var i = 1; i < data.length; i++) {
+    if (data[i][SG.TOK] === th) return { sh: sh, row: data[i], rowNum: i + 1, tokenHash: th, data: data };
+  }
+  return null;
+}
+function _sgSnapshot(batchId) {
+  var d = _sgSnapSheet().getDataRange().getValues();
+  for (var i = d.length - 1; i >= 1; i--) if (d[i][0] === batchId) {
+    return { batchId: d[i][0], agreementId: d[i][1], docHash: d[i][2], text: d[i][3], createdAt: d[i][4],
+             agreementNo: d[i][6], borrower: d[i][7], principal: d[i][8], loanId: d[i][9] };
+  }
+  return null;
+}
+function _sgSetCells(sh, rowNum, map) {
+  Object.keys(map).forEach(function (k) { sh.getRange(rowNum, Number(k) + 1).setValue(map[k]); });
+}
+
+// ── summary used by getLoanAgreements ───────────────────────────────────────
+// Returns { agreementId: {batchId, createdAt, status, signers:[...]} } for the latest batch of each agreement.
+function _sgSummaryMap() {
+  var sh = _ss().getSheetByName(SIGNING_SHEET), out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  var data = sh.getDataRange().getValues();
+  for (var i = 1; i < data.length; i++) {
+    var r = data[i]; if (!r[SG.REQ]) continue;
+    var ag = r[SG.AG], b = out[ag];
+    if (!b || String(r[SG.BATCH]) > String(b.batchId)) b = out[ag] = { batchId: r[SG.BATCH], createdAt: r[SG.CREATED], signers: [] };
+    if (b.batchId !== r[SG.BATCH]) continue;
+    b.signers.push({ requestId: r[SG.REQ], role: r[SG.ROLE], name: r[SG.NAME], phoneMasked: _sgMask(r[SG.PHONE]),
+                     status: _sgEffStatus(r), sentAt: r[SG.SENT], viewedAt: r[SG.VIEWED], signedAt: r[SG.SIGNED], declineReason: r[SG.DECLINE] });
+  }
+  Object.keys(out).forEach(function (k) {
+    var s = out[k].signers, live = s.filter(function (x) { return x.status !== 'Cancelled'; });
+    var st = 'Pending';
+    if (!live.length) st = 'Cancelled';
+    else if (live.every(function (x) { return x.status === 'Signed'; })) st = 'Signed';
+    else if (live.some(function (x) { return x.status === 'Declined'; })) st = 'Declined';
+    else if (live.some(function (x) { return x.status === 'Pending'; }) === false) st = 'Expired';
+    else if (live.some(function (x) { return x.status === 'Signed'; })) st = 'Partial';
+    out[k].status = st;
+    out[k].signedCount = live.filter(function (x) { return x.status === 'Signed'; }).length;
+    out[k].total = live.length;
+  });
+  return out;
+}
+
+// ── admin: create / resend / cancel ─────────────────────────────────────────
+
+function createSigningRequest() { return _locked(_createSigningRequest_unlocked, arguments); }
+function _createSigningRequest_unlocked(sessionToken, agreementId, text, signers, expiryDays) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+
+    text = String(text || '');
+    if (text.length < 200 || text.length > 40000) return { success: false, error: 'The agreement text is missing or too long.' };
+    if (!Array.isArray(signers) || !signers.length || signers.length > 3) return { success: false, error: 'Choose between one and three signers.' };
+
+    var ag = null, agRows = _agreementsSheet().getDataRange().getValues();
+    for (var i = 1; i < agRows.length; i++) if (String(agRows[i][0]) === String(agreementId)) { ag = agRows[i]; break; }
+    if (!ag) return { success: false, error: 'Agreement not found. Save it first.' };
+
+    var seenRoles = {}, seenPhones = {}, clean = [];
+    for (var s = 0; s < signers.length; s++) {
+      var sg = signers[s] || {}, role = String(sg.role || ''), name = String(sg.name || '').trim(), e164 = _toE164(sg.phone);
+      if (SIGN_ROLES.indexOf(role) === -1) return { success: false, error: 'Unknown signer role.' };
+      if (seenRoles[role]) return { success: false, error: 'Only one ' + role + ' can sign.' };
+      if (name.length < 3) return { success: false, error: 'Enter the ' + role.toLowerCase() + '\'s full name.' };
+      if (!e164) return { success: false, error: 'The ' + role.toLowerCase() + '\'s phone number is not valid.' };
+      if (seenPhones[e164]) return { success: false, error: 'Each signer needs their own phone number — the code is sent there.' };
+      seenRoles[role] = seenPhones[e164] = true;
+      clean.push({ role: role, name: name, phone: e164 });
+    }
+
+    // an existing batch: refuse if completed, otherwise supersede
+    var sh = _sgSheet(), data = sh.getDataRange().getValues(), batchRows = {};
+    for (var r = 1; r < data.length; r++) if (String(data[r][SG.AG]) === String(agreementId)) {
+      var bId = data[r][SG.BATCH]; (batchRows[bId] = batchRows[bId] || []).push(r);
+    }
+    var done = Object.keys(batchRows).some(function (b) {
+      return batchRows[b].every(function (ri) { var st = _sgEffStatus(data[ri]); return st === 'Signed' || st === 'Cancelled'; }) &&
+             batchRows[b].some(function (ri) { return data[ri][SG.STATUS] === 'Signed'; });
+    });
+    if (done) return { success: false, error: 'This agreement has already been signed. Generate a new agreement if the terms changed.' };
+    var now = _sgNowStr();
+    Object.keys(batchRows).forEach(function (b) {
+      batchRows[b].forEach(function (ri) {
+        if (data[ri][SG.STATUS] === 'Pending') sh.getRange(ri + 1, SG.STATUS + 1).setValue('Cancelled');
+      });
+    });
+
+    var days = Math.max(1, Math.min(30, parseInt(expiryDays, 10) || SIGN_EXPIRY_DAYS));
+    var batchId = _autoId(SIGNING_SHEET, 'SGN-', 2);
+    // _autoId reads the first matching prefix in column B; batch ids repeat across rows – take max safely
+    var docHash = _sgHash(text);
+    var payload = {}; try { payload = JSON.parse(ag[6]) || {}; } catch (e) {}
+    _sgSnapSheet().appendRow([batchId, agreementId, docHash, text, now, _admin.name,
+      String(ag[8] || payload.agreementNumber || ''), String(ag[4] || ''), parseFloat(ag[5]) || 0, String(ag[2] || '')]);
+
+    var results = [], expMs = Date.now() + days * 86400000;
+    for (var k = 0; k < clean.length; k++) {
+      var c = clean[k], token = _sgToken(), reqId = _autoId(SIGNING_SHEET, 'SGR-', 1);
+      var row = new Array(SIGNING_HEADERS.length).fill('');
+      row[SG.REQ] = reqId; row[SG.BATCH] = batchId; row[SG.AG] = agreementId; row[SG.ROLE] = c.role; row[SG.NAME] = c.name;
+      row[SG.PHONE] = c.phone; row[SG.TOK] = _sgHash(token); row[SG.STATUS] = 'Pending'; row[SG.CREATED] = now;
+      row[SG.EXP] = expMs; row[SG.TRIES] = 0; row[SG.SENDS] = 0; row[SG.DOCHASH] = docHash; row[SG.BY] = _admin.name;
+      sh.appendRow(row);
+      var link = _sgLink(token), sent = _sgSendLink({ phone: c.phone, name: c.name, role: c.role, link: link,
+        agreementNo: String(ag[8] || payload.agreementNumber || ''), days: days, by: _admin.name });
+      if (sent.success) sh.getRange(sh.getLastRow(), SG.SENT + 1).setValue(now);
+      results.push({ requestId: reqId, role: c.role, name: c.name, smsSent: !!sent.success, smsError: sent.success ? '' : (sent.error || 'SMS failed'), link: link });
+    }
+    _logAction('AGREEMENT_SIGNING_SENT', String(ag[8] || agreementId) + ' — ' + clean.map(function (c) { return c.role + ': ' + c.name; }).join('; ') + ' (' + batchId + ')', _admin.name);
+    return { success: true, batchId: batchId, results: results };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function _sgSendLink(o) {
+  try {
+    return _sendSms(o.phone, sms_signRequest({ name: o.name, role: o.role, link: o.link, agreementNo: o.agreementNo, days: o.days }),
+      'Agreement Signing Link', '', o.by, o.name);
+  } catch (e) { return { success: false, error: e.message }; }
+}
+
+function resendSigningLink() { return _locked(_resendSigningLink_unlocked, arguments); }
+function _resendSigningLink_unlocked(sessionToken, requestId) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var sh = _sgSheet(), data = sh.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) if (data[i][SG.REQ] === requestId) {
+      var st = _sgEffStatus(data[i]);
+      if (st !== 'Pending' && st !== 'Expired') return { success: false, error: 'This request is ' + st.toLowerCase() + ' — nothing to resend.' };
+      var token = _sgToken(), days = SIGN_EXPIRY_DAYS, link = _sgLink(token);
+      _sgSetCells(sh, i + 1, {});
+      sh.getRange(i + 1, SG.TOK + 1).setValue(_sgHash(token));
+      sh.getRange(i + 1, SG.STATUS + 1).setValue('Pending');
+      sh.getRange(i + 1, SG.EXP + 1).setValue(Date.now() + days * 86400000);
+      sh.getRange(i + 1, SG.OTP + 1, 1, 4).setValues([['', '', 0, 0]]);
+      var snap = _sgSnapshot(data[i][SG.BATCH]);
+      var sent = _sgSendLink({ phone: data[i][SG.PHONE], name: data[i][SG.NAME], role: data[i][SG.ROLE], link: link,
+        agreementNo: snap ? snap.agreementNo : '', days: days, by: _admin.name });
+      if (sent.success) sh.getRange(i + 1, SG.SENT + 1).setValue(_sgNowStr());
+      _logAction('AGREEMENT_SIGNING_RESENT', (snap ? snap.agreementNo : '') + ' — ' + data[i][SG.ROLE] + ': ' + data[i][SG.NAME], _admin.name);
+      return { success: true, smsSent: !!sent.success, smsError: sent.success ? '' : (sent.error || 'SMS failed'), link: link };
+    }
+    return { success: false, error: 'Signing request not found.' };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function cancelSigning() { return _locked(_cancelSigning_unlocked, arguments); }
+function _cancelSigning_unlocked(sessionToken, batchId) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var sh = _sgSheet(), data = sh.getDataRange().getValues(), n = 0;
+    for (var i = 1; i < data.length; i++) if (data[i][SG.BATCH] === batchId && data[i][SG.STATUS] === 'Pending') {
+      sh.getRange(i + 1, SG.STATUS + 1).setValue('Cancelled'); n++;
+    }
+    if (!n) return { success: false, error: 'Nothing pending to cancel.' };
+    var snap = _sgSnapshot(batchId);
+    _logAction('AGREEMENT_SIGNING_CANCELLED', (snap ? snap.agreementNo : batchId) + ' — ' + n + ' pending link(s) cancelled', _admin.name);
+    return { success: true, cancelled: n };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+// ── certificate ─────────────────────────────────────────────────────────────
+
+function _sgCertificateDoc(batchId) {
+  var snap = _sgSnapshot(batchId); if (!snap) throw new Error('Signed text not found.');
+  var data = _sgSheet().getDataRange().getValues(), rows = [];
+  for (var i = 1; i < data.length; i++) if (data[i][SG.BATCH] === batchId && data[i][SG.STATUS] === 'Signed') rows.push(data[i]);
+  if (!rows.length) throw new Error('No signatures found.');
+  var order = { Borrower: 0, Guarantor: 1, Witness: 2 };
+  rows.sort(function (a, b) { return order[a[SG.ROLE]] - order[b[SG.ROLE]]; });
+  var last = rows.map(function (r) { return String(r[SG.SIGNED]); }).sort().pop();
+  return {
+    pdfDoc: {
+      kind: 'SIGNING CERTIFICATE', title: snap.agreementNo || batchId,
+      meta: [['Borrower', snap.borrower], ['Completed', last], ['Reference', batchId]],
+      stats: [['Principal', 'GHS ' + (Number(snap.principal) || 0).toFixed(2)], ['Signers', String(rows.length)], ['Loan', snap.loanId || 'Not attached']],
+      kv: [['Document fingerprint (SHA-256)', snap.docHash]],
+      sections: [{ title: 'Signers', headers: ['Role', 'Name', 'Phone', 'Signed at', 'Record'],
+        rows: rows.map(function (r) { return [r[SG.ROLE], r[SG.NAME], '+' + r[SG.PHONE], r[SG.SIGNED], String(r[SG.RECHASH]).substring(0, 12)]; }),
+        note: 'Each signer confirmed their phone number with a one-time code and approved the exact text below before signing.' }],
+      signatures: rows.map(function (r) { return { role: r[SG.ROLE], name: r[SG.NAME], typed: r[SG.TYPED], when: r[SG.SIGNED], img: r[SG.PNG] }; }),
+      text: snap.text, ref: batchId, plainFooter: true,
+      footer: 'Electronic signatures — Electronic Transactions Act, 2008 (Act 772). Verify: SHA-256 of the agreement text equals the fingerprint above.'
+    },
+    snap: snap, rows: rows
+  };
+}
+
+function getSigningCertificate(sessionToken, batchId) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var sum = _sgSummaryMap(), ok = Object.keys(sum).some(function (k) { return sum[k].batchId === batchId && sum[k].status === 'Signed'; });
+    if (!ok) return { success: false, error: 'The certificate is available once everyone has signed.' };
+    var c = _sgCertificateDoc(batchId), blob = _docPdf(c.pdfDoc);
+    _logAction('AGREEMENT_CERTIFICATE_DOWNLOADED', c.snap.agreementNo + ' (' + batchId + ')', _admin.name);
+    return { success: true, base64: Utilities.base64Encode(blob.getBytes()), filename: 'Signing-Certificate-' + (c.snap.agreementNo || batchId).replace(/[^\w\-]/g, '_') + '.pdf' };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function _sgArchiveCertificate(batchId) {
+  try {
+    var c = _sgCertificateDoc(batchId), blob = _docPdf(c.pdfDoc);
+    blob.setName('Signing-Certificate-' + (c.snap.agreementNo || batchId).replace(/[^\w\-]/g, '_') + '.pdf');
+    _getOrCreateSubfolder('Signed Agreements').createFile(blob);
+  } catch (e) { Logger.log('_sgArchiveCertificate: ' + e.message); }
+}
+
+// ── signer (public) ─────────────────────────────────────────────────────────
+
+function signGetRequest(token) {
+  try {
+    var f = _sgFindByToken(token);
+    if (!f) return { success: false, error: 'This signing link is not valid.' };
+    var st = _sgEffStatus(f.row);
+    if (st === 'Cancelled') return { success: false, error: 'This signing link was cancelled. Please contact StackUp Nest.' };
+    if (st === 'Expired') return { success: false, error: 'This signing link has expired. Ask StackUp Nest to send you a new one.' };
+    var snap = _sgSnapshot(f.row[SG.BATCH]);
+    if (!snap) return { success: false, error: 'The agreement could not be loaded.' };
+    var base = { role: f.row[SG.ROLE], name: f.row[SG.NAME], phoneMasked: _sgMask(f.row[SG.PHONE]), agreementNo: snap.agreementNo,
+                 borrower: snap.borrower, principal: Number(snap.principal) || 0, text: snap.text, docHash: snap.docHash,
+                 status: st, signedAt: f.row[SG.SIGNED], logo: (typeof LOGO_URL_MAIN !== 'undefined' && LOGO_URL_MAIN) || (typeof LOGO_URL !== 'undefined' ? LOGO_URL : '') };
+    if (st === 'Signed' || st === 'Declined') { base.text = ''; return { success: true, request: base }; }
+    if (!f.row[SG.VIEWED]) f.sh.getRange(f.rowNum, SG.VIEWED + 1).setValue(_sgNowStr());
+    return { success: true, request: base };
+  } catch (err) { return { success: false, error: 'Something went wrong. Please try again.' }; }
+}
+
+function signSendOtp() { return _locked(_signSendOtp_unlocked, arguments); }
+function _signSendOtp_unlocked(token) {
+  try {
+    var f = _sgFindByToken(token);
+    if (!f) return { success: false, error: 'This signing link is not valid.' };
+    if (_sgEffStatus(f.row) !== 'Pending') return { success: false, error: 'This link can no longer be used.' };
+    var sends = parseInt(f.row[SG.SENDS], 10) || 0, last = Number(f.row[SG.LASTOTP]) || 0, now = Date.now();
+    if (sends >= SIGN_OTP_MAX_SENDS) return { success: false, error: 'Too many codes requested. Ask StackUp Nest to send a new link.' };
+    if (now - last < SIGN_OTP_COOLDOWN_MS) return { success: false, error: 'Please wait a moment before requesting another code.', wait: Math.ceil((SIGN_OTP_COOLDOWN_MS - (now - last)) / 1000) };
+    var code = _sgOtp();
+    var sent = _sendSms(f.row[SG.PHONE], sms_signOtp({ code: code, minutes: SIGN_OTP_MINUTES }), 'Agreement Signing Code', '', 'Signer: ' + f.row[SG.NAME], f.row[SG.NAME]);
+    if (!sent.success) return { success: false, error: 'We could not send the code. Please try again shortly.' };
+    f.sh.getRange(f.rowNum, SG.OTP + 1, 1, 5).setValues([[_sgHash(code + ':' + f.tokenHash), now + SIGN_OTP_MINUTES * 60000, 0, sends + 1, now]]);
+    return { success: true, phoneMasked: _sgMask(f.row[SG.PHONE]), cooldown: Math.ceil(SIGN_OTP_COOLDOWN_MS / 1000) };
+  } catch (err) { return { success: false, error: 'Something went wrong. Please try again.' }; }
+}
+
+function signSubmit() { return _locked(_signSubmit_unlocked, arguments); }
+function _signSubmit_unlocked(token, otp, typedName, signaturePng, consent, device) {
+  try {
+    var f = _sgFindByToken(token);
+    if (!f) return { success: false, error: 'This signing link is not valid.' };
+    var st = _sgEffStatus(f.row);
+    if (st === 'Signed') return { success: false, error: 'You have already signed this agreement.' };
+    if (st !== 'Pending') return { success: false, error: 'This link can no longer be used.' };
+    if (consent !== true) return { success: false, error: 'Please tick the box to confirm you agree.' };
+    typedName = String(typedName || '').trim();
+    if (_sgNorm(typedName) !== _sgNorm(f.row[SG.NAME])) return { success: false, error: 'Type your name exactly as shown: ' + f.row[SG.NAME] };
+    signaturePng = String(signaturePng || '');
+    if (!/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(signaturePng) || signaturePng.length < 800 || signaturePng.length > 45000)
+      return { success: false, error: 'Please draw your signature in the box.' };
+
+    // one-time code
+    var otpHash = String(f.row[SG.OTP] || ''), exp = Number(f.row[SG.OTPEXP]) || 0, tries = parseInt(f.row[SG.TRIES], 10) || 0;
+    if (!otpHash) return { success: false, error: 'Request a code first.' };
+    if (Date.now() > exp) return { success: false, error: 'That code has expired. Request a new one.' };
+    if (tries >= SIGN_OTP_MAX_TRIES) return { success: false, error: 'Too many wrong codes. Request a new code.' };
+    if (_sgHash(String(otp || '').replace(/\D/g, '') + ':' + f.tokenHash) !== otpHash) {
+      f.sh.getRange(f.rowNum, SG.TRIES + 1).setValue(tries + 1);
+      return { success: false, error: 'That code is not right. ' + (SIGN_OTP_MAX_TRIES - tries - 1) + ' tries left.' };
+    }
+
+    var snap = _sgSnapshot(f.row[SG.BATCH]);
+    if (!snap) return { success: false, error: 'The agreement could not be loaded.' };
+    var now = _sgNowStr(), dev = String(device || '').substring(0, 200);
+    var recHash = _sgHash([snap.docHash, f.row[SG.ROLE], f.row[SG.NAME], f.row[SG.PHONE], typedName, now, _sgHash(signaturePng)].join('|'));
+    f.sh.getRange(f.rowNum, SG.STATUS + 1).setValue('Signed');
+    f.sh.getRange(f.rowNum, SG.OTP + 1, 1, 2).setValues([['', '']]);
+    f.sh.getRange(f.rowNum, SG.SIGNED + 1, 1, 5).setValues([[now, typedName, signaturePng, snap.docHash, recHash]]);
+    f.sh.getRange(f.rowNum, SG.DEVICE + 1).setValue(dev);
+    _logAction('AGREEMENT_SIGNED', snap.agreementNo + ' — ' + f.row[SG.ROLE] + ': ' + f.row[SG.NAME], 'Signer: ' + f.row[SG.NAME]);
+
+    var all = f.sh.getDataRange().getValues(), complete = true;
+    for (var i = 1; i < all.length; i++) if (all[i][SG.BATCH] === f.row[SG.BATCH] && all[i][SG.STATUS] === 'Pending') complete = false;
+    if (complete) {
+      _logAction('AGREEMENT_FULLY_SIGNED', snap.agreementNo + ' (' + f.row[SG.BATCH] + ')', 'System');
+      _sgArchiveCertificate(f.row[SG.BATCH]);
+    }
+    return { success: true, signedAt: now, complete: complete, reference: String(recHash).substring(0, 12).toUpperCase() };
+  } catch (err) { return { success: false, error: 'Something went wrong. Please try again.' }; }
+}
+
+function signDecline() { return _locked(_signDecline_unlocked, arguments); }
+function _signDecline_unlocked(token, reason) {
+  try {
+    var f = _sgFindByToken(token);
+    if (!f) return { success: false, error: 'This signing link is not valid.' };
+    if (_sgEffStatus(f.row) !== 'Pending') return { success: false, error: 'This link can no longer be used.' };
+    f.sh.getRange(f.rowNum, SG.STATUS + 1).setValue('Declined');
+    f.sh.getRange(f.rowNum, SG.DECLINE + 1).setValue(String(reason || '').substring(0, 300));
+    var snap = _sgSnapshot(f.row[SG.BATCH]);
+    _logAction('AGREEMENT_SIGNING_DECLINED', (snap ? snap.agreementNo : '') + ' — ' + f.row[SG.ROLE] + ': ' + f.row[SG.NAME] + (reason ? ' (' + String(reason).substring(0, 100) + ')' : ''), 'Signer: ' + f.row[SG.NAME]);
+    return { success: true };
+  } catch (err) { return { success: false, error: 'Something went wrong. Please try again.' }; }
+}
