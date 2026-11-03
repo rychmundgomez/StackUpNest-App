@@ -5512,7 +5512,7 @@ function getLoanAgreements(sessionToken, filter) {
       try { payload = JSON.parse(data[i][6]); } catch (e) { payload = null; }
       out.push({ agreementId:data[i][0], createdAt:_fmtDate(data[i][1]), loanId:data[i][2],
                  memberId:data[i][3], borrowerName:data[i][4], agreementNo:data[i][8] || (payload && payload.agreementNumber) || '',
-                 principal:parseFloat(data[i][5])||0, payload:payload, createdBy:data[i][7], signing:sgMap[data[i][0]] || null });
+                 principal:parseFloat(data[i][5])||0, payload:payload, createdBy:data[i][7], signing:sgMap[data[i][0]] || sgMap['no:' + (data[i][8] || (payload && payload.agreementNumber) || '')] || null });
     }
     return { success: true, agreements: out.reverse().slice(0, 300) };
   } catch (err) { return { success: false, error: err.message }; }
