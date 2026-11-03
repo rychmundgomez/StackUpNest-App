@@ -102,6 +102,13 @@ function _sgSummaryMap() {
     b.signers.push({ requestId: String(r[SG.REQ]), role: String(r[SG.ROLE]), name: String(r[SG.NAME]), phoneMasked: _sgMask(r[SG.PHONE]),
                      status: _sgEffStatus(r), sentAt: _sgTxt(r[SG.SENT]), viewedAt: _sgTxt(r[SG.VIEWED]), signedAt: _sgTxt(r[SG.SIGNED]), declineReason: String(r[SG.DECLINE] || '') });
   }
+  // Also index by agreement number, so a re-saved agreement (new row id, same number) still finds its signing batch.
+  var snaps = _ss().getSheetByName(SNAPSHOT_SHEET), noOf = {};
+  if (snaps && snaps.getLastRow() > 1) snaps.getDataRange().getValues().forEach(function (r, i) { if (i && r[0]) noOf[String(r[0])] = String(r[6] || ''); });
+  Object.keys(out).forEach(function (k) {
+    var no = noOf[out[k].batchId];
+    if (no && (!out['no:' + no] || String(out[k].batchId) > String(out['no:' + no].batchId))) out['no:' + no] = out[k];
+  });
   Object.keys(out).forEach(function (k) {
     var s = out[k].signers, live = s.filter(function (x) { return x.status !== 'Cancelled'; });
     var st = 'Pending';
