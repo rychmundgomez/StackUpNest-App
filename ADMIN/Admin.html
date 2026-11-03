@@ -4042,6 +4042,18 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     </div>
   </div>
 
+  <div id="ex-backdrop" class="confirm-modal-backdrop">
+    <div class="confirm-modal-card sg-modal-card" role="dialog" aria-modal="true">
+      <div class="confirm-modal-msg" style="margin-bottom:6px;font-weight:700;" id="ex-title">Add existing agreement</div>
+      <div id="ex-body"></div>
+      <div id="ex-err" style="color:var(--red);font-size:13px;margin-top:8px;"></div>
+      <div class="confirm-modal-btns" style="margin-top:14px;">
+        <button class="confirm-modal-btn confirm-modal-cancel" onclick="_exClose()">Close</button>
+        <button class="confirm-modal-btn confirm-modal-ok" id="ex-go" onclick="_exSave()">Save</button>
+      </div>
+    </div>
+  </div>
+
   <div id="sg-backdrop" class="confirm-modal-backdrop">
     <div class="confirm-modal-card sg-modal-card" role="dialog" aria-modal="true">
       <div class="confirm-modal-msg" style="margin-bottom:6px;font-weight:700;">Send for signing</div>
@@ -6727,7 +6739,7 @@ function _aaRender(q){
   q=String(q||'').toLowerCase();
   var items=_aaItems.filter(function(x){return !q||(x.agreementNo+' '+x.borrowerName+' '+x.loanId).toLowerCase().indexOf(q)!==-1;});
   var sub=_aaFilter&&_aaFilter.loanId?'For loan '+esc(_aaFilter.loanId):(_aaFilter&&_aaFilter.memberId?'For '+esc(_aaFilter.memberId):_aaItems.length+' saved');
-  var h='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">description</span></div><div><h3 class="nbx-title">Loan agreements</h3><div class="nbx-sub">'+sub+'</div></div>'+(_aaFilter?'<button class="btn btn-grey btn-sm" style="margin-left:auto;" onclick="openAgreementArchive()">Show all</button>':'')+'</div>'
+  var h='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">description</span></div><div><h3 class="nbx-title">Loan agreements</h3><div class="nbx-sub">'+sub+'</div></div>'+'<div style="margin-left:auto;display:flex;gap:8px;">'+(_aaFilter?'<button class="btn btn-grey btn-sm" onclick="openAgreementArchive()">Show all</button>':'')+'<button class="btn btn-green btn-sm" onclick="_exOpen()"><span class="material-symbols-rounded">description</span>Add existing</button></div></div>'
     +'<div class="nbx-search"><span class="material-symbols-rounded">search</span><input type="text" id="aa-q" placeholder="Search name, agreement no. or loan" value="'+esc(q)+'" oninput="_aaRender(this.value)" autocomplete="off"/></div>';
   if(!items.length){
     h+='<div class="nbx-empty"><span class="material-symbols-rounded">description</span>'+(_aaItems.length?'No agreement matches your search.':'Nothing saved yet.<br>Agreements are saved automatically when you generate one.')+'</div>';
@@ -6738,17 +6750,88 @@ function _aaRender(q){
       +'<div class="nbx-card-sub" style="margin-bottom:0;">'+esc(x.agreementNo)+' &middot; '+esc(x.createdAt)+'</div></div>'
       +'<div class="nbx-end"><div class="nbx-amt">'+(x.principal?_fmt(x.principal):'')+'</div>'+(x.loanId?'<span class="badge badge-active">'+esc(x.loanId)+'</span>':'<span class="badge badge-pending">Not attached</span>')+'</div></div>'
       +_sgBlock(x,i)
-      +(x.payload?'<div class="nbx-actions" style="margin-top:12px;">'
+      +(x.payload&&x.payload.uploaded?'<div class="nbx-actions" style="margin-top:12px;"><span class="badge badge-active">Signed on paper</span>'+(x.payload.scanUrl?'<a class="btn btn-grey btn-sm" href="'+esc(x.payload.scanUrl)+'" target="_blank" rel="noopener"><span class="material-symbols-rounded">description</span>View scan</a>':'<span class="nbx-card-sub" style="margin:0;">No scan attached</span>')+'</div>'
+      :(x.payload?'<div class="nbx-actions" style="margin-top:12px;">'
         +'<button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'pdf\')"><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>'
         +'<button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'docx\')"><span class="material-symbols-rounded">description</span>Word</button>'
-        +'<button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'copy\')"><span class="material-symbols-rounded">content_copy</span>Copy text</button>'+_sgSendBtn(x,i)+'</div>'
-       :'<div class="nbx-card-sub" style="margin:10px 0 0;">The saved data could not be read.</div>')
+        +'<button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'copy\')"><span class="material-symbols-rounded">content_copy</span>Copy text</button>'+(x.loanId?'':'<button class="btn btn-grey btn-sm" onclick="_exAttach('+i+')"><span class="material-symbols-rounded">chevron_right</span>Attach to loan</button>')+_sgSendBtn(x,i)+'</div>'
+       :'<div class="nbx-card-sub" style="margin:10px 0 0;">The saved data could not be read.</div>'))
       +'</div>';
   }).join('');
   document.getElementById('aa-inner').innerHTML=h;
   var el=document.getElementById('aa-q');if(el&&q){el.focus();el.setSelectionRange(q.length,q.length);}
 }
 
+
+// ── Add existing / attach ──
+var _exBusy=false, _exAttachIdx=-1;
+function _exLoanOptions(){
+  var ls=(D.loans||[]).filter(function(l){return l.status!=='Voided';});
+  var have={};_aaItems.forEach(function(a){if(a.loanId)have[a.loanId]=true;});
+  return ls.map(function(l){return {l:l,has:!!have[l.loanId]};});
+}
+function _exOpen(){
+  _exAttachIdx=-1;
+  var opts=_exLoanOptions();
+  document.getElementById('ex-title').textContent='Add existing agreement';
+  document.getElementById('ex-body').innerHTML=
+    '<div style="color:var(--muted);font-size:13px;margin-bottom:10px;">For a loan whose agreement was signed on paper. Not signed yet? Generate it in the Loan Agreement Generator, then use <b>Attach to loan</b> on its card here and send it for signing.</div>'
+    +'<div class="sg-f" style="display:flex;flex-direction:column;gap:6px;">'
+    +'<label style="font-size:12px;font-weight:700;color:var(--muted);">Loan</label><select id="ex-loan">'+opts.map(function(o){return '<option value="'+esc(o.l.loanId)+'">'+esc(o.l.loanId+' \u00b7 '+(o.l.memberName||o.l.memberId)+' \u00b7 '+_fmt(o.l.principal)+(o.has?' \u00b7 has agreement':''))+'</option>';}).join('')+'</select>'
+    +'<label style="font-size:12px;font-weight:700;color:var(--muted);">Agreement number (optional)</label><input type="text" id="ex-no" placeholder="Leave blank to auto-name">'
+    +'<label style="font-size:12px;font-weight:700;color:var(--muted);">Date signed (optional)</label><input type="date" id="ex-date">'
+    +'<label style="font-size:12px;font-weight:700;color:var(--muted);">Scan or photo (optional, PDF/JPG/PNG, max 8 MB)</label><input type="file" id="ex-file" accept="application/pdf,image/png,image/jpeg,image/webp">'
+    +'</div>';
+  document.getElementById('ex-err').textContent='';
+  var b=document.getElementById('ex-go');b.disabled=false;b.textContent='Save';b.style.display='';
+  document.getElementById('ex-backdrop').classList.add('show');
+}
+function _exAttach(i){
+  var x=_aaItems[i];if(!x)return;_exAttachIdx=i;
+  var opts=_exLoanOptions();
+  document.getElementById('ex-title').textContent='Attach to loan';
+  document.getElementById('ex-body').innerHTML='<div style="color:var(--muted);font-size:13px;margin-bottom:10px;">'+esc(x.agreementNo)+' &middot; '+esc(x.borrowerName||'')+'</div>'
+    +'<select id="ex-loan">'+opts.map(function(o){return '<option value="'+esc(o.l.loanId)+'">'+esc(o.l.loanId+' \u00b7 '+(o.l.memberName||o.l.memberId)+' \u00b7 '+_fmt(o.l.principal)+(o.has?' \u00b7 has agreement':''))+'</option>';}).join('')+'</select>';
+  document.getElementById('ex-err').textContent='';
+  var b=document.getElementById('ex-go');b.disabled=false;b.textContent='Attach';b.style.display='';
+  document.getElementById('ex-backdrop').classList.add('show');
+}
+function _exClose(){document.getElementById('ex-backdrop').classList.remove('show');}
+function _exLoan(){
+  var id=document.getElementById('ex-loan').value;
+  return (D.loans||[]).find(function(l){return l.loanId===id;});
+}
+function _exSave(){
+  if(_exBusy)return;
+  var l=_exLoan(),err=document.getElementById('ex-err'),b=document.getElementById('ex-go');
+  if(!l){err.textContent='Choose a loan.';return;}
+  function done(res){
+    _exBusy=false;b.disabled=false;
+    if(!res||res.sessionExpired){err.textContent='Session expired. Log in again.';return;}
+    if(!res.success){err.textContent=res.error||'Could not save.';return;}
+    _exClose();toast(_exAttachIdx>=0?'Attached.':'Agreement added.','success');openAgreementArchive(_aaFilter);
+  }
+  function fail(e){_exBusy=false;b.disabled=false;err.textContent='Could not save: '+(e&&e.message||'error');}
+  err.textContent='';
+  if(_exAttachIdx>=0){
+    _exBusy=true;b.disabled=true;
+    google.script.run.withSuccessHandler(done).withFailureHandler(fail).attachAgreementToLoan(currentAdminSessionToken,_aaItems[_exAttachIdx].agreementId,l.loanId,l.memberId||'',l.memberName||'');
+    return;
+  }
+  var f=document.getElementById('ex-file').files[0];
+  function send(b64,mime){
+    _exBusy=true;b.disabled=true;
+    google.script.run.withSuccessHandler(done).withFailureHandler(fail).addExistingAgreement(currentAdminSessionToken,{
+      loanId:l.loanId,memberId:l.memberId||'',borrowerName:l.memberName||l.memberId||'',principal:l.principal,
+      agreementNo:document.getElementById('ex-no').value,date:document.getElementById('ex-date').value,signed:true,fileBase64:b64||'',mimeType:mime||''});
+  }
+  if(!f){send('','');return;}
+  if(f.size>8*1024*1024){err.textContent='That file is larger than 8 MB.';return;}
+  var rd=new FileReader();
+  rd.onload=function(){send(String(rd.result).split(',')[1],f.type);};
+  rd.onerror=function(){err.textContent='Could not read that file.';};
+  rd.readAsDataURL(f);
+}
 // ── Digital signing ──
 var _sgIdx = -1, _sgBusy = false;
 function _sgBadge(st){
