@@ -383,3 +383,59 @@ function _signDecline_unlocked(token, reason) {
     return { success: true };
   } catch (err) { return { success: false, error: 'Something went wrong. Please try again.' }; }
 }
+
+// ── existing agreements: attach / add a paper-signed copy ───────────────────
+
+// Attach a saved (unattached) agreement to an existing loan.
+function attachAgreementToLoan() { return _locked(_attachAgreementToLoan_unlocked, arguments); }
+function _attachAgreementToLoan_unlocked(sessionToken, agreementId, loanId, memberId, borrowerName) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    loanId = String(loanId || '').trim();
+    if (!loanId) return { success: false, error: 'Choose a loan.' };
+    var sh = _agreementsSheet(), rows = sh.getDataRange().getValues();
+    for (var i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(agreementId)) {
+      sh.getRange(i + 1, 3, 1, 2).setValues([[loanId, String(memberId || '')]]);
+      _logAction('AGREEMENT_ATTACHED', String(rows[i][8] || agreementId) + ' → ' + loanId, _admin.name);
+      return { success: true };
+    }
+    return { success: false, error: 'Agreement not found.' };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+// Record an agreement that already exists outside the system (signed on paper),
+// optionally with a scan/photo stored in Drive.
+function addExistingAgreement() { return _locked(_addExistingAgreement_unlocked, arguments); }
+function _addExistingAgreement_unlocked(sessionToken, o) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    o = o || {};
+    var loanId = String(o.loanId || '').trim(), name = String(o.borrowerName || '').trim();
+    if (!loanId || !name) return { success: false, error: 'Choose a loan first.' };
+    var agNo = String(o.agreementNo || '').trim() || ('PAPER-' + loanId);
+    var sheet = _agreementsSheet(), rows = sheet.getDataRange().getValues();
+    for (var i = 1; i < rows.length; i++) if (String(rows[i][2]).trim() === loanId && String(rows[i][8]).trim() === agNo)
+      return { success: false, error: 'This loan already has an agreement with that number.' };
+
+    var scanUrl = '';
+    if (o.fileBase64) {
+      var b64 = String(o.fileBase64), mime = String(o.mimeType || '');
+      if (!/^(application\/pdf|image\/(png|jpe?g|webp))$/.test(mime)) return { success: false, error: 'Upload a PDF or an image (JPG/PNG).' };
+      if (b64.length > 8 * 1024 * 1024 * 1.37) return { success: false, error: 'That file is larger than 8 MB.' };
+      var ext = mime === 'application/pdf' ? '.pdf' : (mime === 'image/png' ? '.png' : (mime === 'image/webp' ? '.webp' : '.jpg'));
+      var blob = Utilities.newBlob(Utilities.base64Decode(b64), mime, agNo.replace(/[^\w\-]/g, '_') + '_signed' + ext);
+      scanUrl = _getOrCreateSubfolder('Agreement Scans').createFile(blob).getUrl();
+    }
+    var payload = { agreementNumber: agNo, generatedDate: String(o.date || ''), borrowerName: name, borrowerPhone: String(o.phone || ''),
+                    loanAmount: String(o.principal || ''), uploaded: true, paperSigned: o.signed !== false, scanUrl: scanUrl };
+    var agId = _autoId('LOAN_AGREEMENTS', 'AG-', 1);
+    sheet.appendRow([agId, Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'), loanId,
+      String(o.memberId || ''), name, parseFloat(o.principal) || 0, JSON.stringify(payload), _admin.name, agNo]);
+    _logAction('AGREEMENT_ADDED_EXISTING', agNo + ' — ' + name + ' (' + loanId + ')' + (scanUrl ? ' with scan' : ''), _admin.name);
+    return { success: true, agreementId: agId };
+  } catch (err) { return { success: false, error: err.message }; }
+}
