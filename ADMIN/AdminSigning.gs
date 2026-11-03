@@ -370,6 +370,27 @@ function _signSubmit_unlocked(token, otp, typedName, signaturePng, consent, devi
   } catch (err) { return { success: false, error: 'Something went wrong. Please try again.' }; }
 }
 
+
+// Checks the code without using it up, so the page can unlock the signing step.
+// signSubmit() re-checks the code, so this cannot be skipped.
+function signVerifyOtp() { return _locked(_signVerifyOtp_unlocked, arguments); }
+function _signVerifyOtp_unlocked(token, otp) {
+  try {
+    var f = _sgFindByToken(token);
+    if (!f) return { success: false, error: 'This signing link is not valid.' };
+    if (_sgEffStatus(f.row) !== 'Pending') return { success: false, error: 'This link can no longer be used.' };
+    var otpHash = String(f.row[SG.OTP] || ''), exp = Number(f.row[SG.OTPEXP]) || 0, tries = parseInt(f.row[SG.TRIES], 10) || 0;
+    if (!otpHash) return { success: false, error: 'Request a code first.' };
+    if (Date.now() > exp) return { success: false, error: 'That code has expired. Request a new one.', expired: true };
+    if (tries >= SIGN_OTP_MAX_TRIES) return { success: false, error: 'Too many wrong codes. Request a new code.', expired: true };
+    if (_sgHash(String(otp || '').replace(/\D/g, '') + ':' + f.tokenHash) !== otpHash) {
+      f.sh.getRange(f.rowNum, SG.TRIES + 1).setValue(tries + 1);
+      return { success: false, error: 'That code is not right. ' + (SIGN_OTP_MAX_TRIES - tries - 1) + ' tries left.' };
+    }
+    return { success: true };
+  } catch (err) { return { success: false, error: 'Something went wrong. Please try again.' }; }
+}
+
 function signDecline() { return _locked(_signDecline_unlocked, arguments); }
 function _signDecline_unlocked(token, reason) {
   try {
