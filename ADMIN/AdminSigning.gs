@@ -52,6 +52,7 @@ function _sgHash(s) {
 function _sgNowStr() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'); }
 function _sgToken() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').substring(0, 32).toLowerCase(); }
 function _sgOtp() { return String(100000 + (parseInt(Utilities.getUuid().replace(/-/g, '').substring(0, 8), 16) % 900000)); }
+function _sgTxt(v) { return v instanceof Date ? Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss') : String(v == null ? '' : v); }
 function _sgNorm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
 function _sgMask(phone) { var d = String(phone || '').replace(/\D/g, ''); return d.length >= 4 ? '•••• ••' + d.slice(-4) : '••••'; }
 function _sgBaseUrl() {
@@ -94,11 +95,12 @@ function _sgSummaryMap() {
   var data = sh.getDataRange().getValues();
   for (var i = 1; i < data.length; i++) {
     var r = data[i]; if (!r[SG.REQ]) continue;
-    var ag = r[SG.AG], b = out[ag];
-    if (!b || String(r[SG.BATCH]) > String(b.batchId)) b = out[ag] = { batchId: r[SG.BATCH], createdAt: r[SG.CREATED], signers: [] };
-    if (b.batchId !== r[SG.BATCH]) continue;
-    b.signers.push({ requestId: r[SG.REQ], role: r[SG.ROLE], name: r[SG.NAME], phoneMasked: _sgMask(r[SG.PHONE]),
-                     status: _sgEffStatus(r), sentAt: r[SG.SENT], viewedAt: r[SG.VIEWED], signedAt: r[SG.SIGNED], declineReason: r[SG.DECLINE] });
+    var ag = String(r[SG.AG]), b = out[ag];
+    var bid = String(r[SG.BATCH]);
+    if (!b || bid > String(b.batchId)) b = out[ag] = { batchId: bid, createdAt: _sgTxt(r[SG.CREATED]), signers: [] };
+    if (b.batchId !== bid) continue;
+    b.signers.push({ requestId: String(r[SG.REQ]), role: String(r[SG.ROLE]), name: String(r[SG.NAME]), phoneMasked: _sgMask(r[SG.PHONE]),
+                     status: _sgEffStatus(r), sentAt: _sgTxt(r[SG.SENT]), viewedAt: _sgTxt(r[SG.VIEWED]), signedAt: _sgTxt(r[SG.SIGNED]), declineReason: String(r[SG.DECLINE] || '') });
   }
   Object.keys(out).forEach(function (k) {
     var s = out[k].signers, live = s.filter(function (x) { return x.status !== 'Cancelled'; });
