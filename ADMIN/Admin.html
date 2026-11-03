@@ -6716,7 +6716,8 @@ function openAgreementArchive(filter){
   var inner=document.getElementById('aa-inner');
   inner.innerHTML='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">description</span></div><div><h3 class="nbx-title">Loan agreements</h3></div></div>'+_skeletonRows(3);
   google.script.run.withSuccessHandler(function(res){
-    if(!res||res.sessionExpired){inner.innerHTML='<p style="color:var(--muted);">Your session expired. Log out and back in.</p>';return;}
+    if(!res){inner.innerHTML='<p style="color:var(--muted);">Could not load agreements (empty response). Refresh the page and try again.</p>';return;}
+    if(res.sessionExpired){inner.innerHTML='<p style="color:var(--muted);">Your session expired. Log out and back in.</p>';return;}
     if(!res.success){inner.innerHTML='<p style="color:var(--muted);">'+esc(res.error||'Could not load.')+'</p>';return;}
     _aaItems=res.agreements||[];_aaRender('');
   }).withFailureHandler(function(){inner.innerHTML='<p style="color:var(--muted);">Could not load agreements.</p>';})
