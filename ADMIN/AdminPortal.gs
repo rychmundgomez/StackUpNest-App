@@ -33,7 +33,6 @@ function doGet(e) {
     return t.evaluate()
       .setTitle('Sign your agreement — StackUp Nest')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-      .addMetaTag('robots', 'noindex')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
   }
   if (e && e.parameter && e.parameter.view === 'generator') {
