@@ -300,3 +300,15 @@ function sms_dueReminder(p) {
   var first = p.first, it = p.it, when = p.when;
   return 'Hi ' + first + ', a friendly reminder: ' + it.what + ' is due ' + when + '. Amount to pay: GHS ' + it.amount.toFixed(2) + '. Paying on time helps you avoid penalties. - StackUp Nest';
 }
+
+// ── Agreement signing ───────────────────────────────────────────────────────
+function sms_signRequest(p) {
+  var no = p.agreementNo ? ' (' + p.agreementNo + ')' : '';
+  return _pickVariant([
+    'Hi ' + p.name + ', StackUp Nest has a loan agreement' + no + ' for you to sign as ' + p.role + '. Read and sign here: ' + p.link + ' The link expires in ' + p.days + ' days.',
+    p.name + ', please review and sign your StackUp Nest loan agreement' + no + ' as ' + p.role + ': ' + p.link + ' (valid for ' + p.days + ' days).'
+  ]);
+}
+function sms_signOtp(p) {
+  return 'StackUp Nest signing code: ' + p.code + '. It expires in ' + p.minutes + ' minutes. Never share this code with anyone.';
+}

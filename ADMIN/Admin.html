@@ -1571,6 +1571,19 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .nbx-chev { font-size:20px; color:var(--muted); flex:none; }
     .nbx-empty { text-align:center; padding:30px 12px; color:var(--muted); font-size:13px; line-height:1.5; }
     .nbx-empty .material-symbols-rounded { display:block; font-size:34px; margin-bottom:6px; opacity:.6; }
+
+    .sg-box { margin-top:12px; padding:12px; border:1px solid var(--glass-border-soft, rgba(128,128,128,.25)); border-radius:12px; }
+    .sg-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; font-size:13px; font-weight:700; }
+    .sg-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 0; border-top:1px solid var(--glass-border-soft, rgba(128,128,128,.2)); font-size:13px; }
+    .sg-row:first-of-type { border-top:0; }
+    .sg-who { min-width:0; } .sg-who b { display:block; } .sg-who span { color:var(--muted); font-size:12px; }
+    .sg-pick { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--glass-border-soft, rgba(128,128,128,.2)); }
+    .sg-pick:first-of-type { border-top:0; }
+    .sg-pick input[type=checkbox] { width:20px; height:20px; margin-top:6px; accent-color: var(--green); flex:none; }
+    .sg-pick .sg-f { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
+    .sg-pick .sg-f label { font-size:12px; font-weight:700; color:var(--muted); margin:0; }
+    .sg-pick input[type=text], .sg-pick input[type=tel] { width:100%; }
+    .sg-modal-card { max-width:460px !important; max-height:88vh; overflow:auto; }
     .nbx-actions { display:flex; gap:8px; flex-wrap:wrap; }
     .nbx-actions .btn { display:inline-flex; align-items:center; gap:6px; }
     .nbx-actions .material-symbols-rounded { font-size:17px; }
@@ -4026,6 +4039,19 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     <div class="app-detail-card" id="member-detail-card" role="dialog" aria-modal="true" aria-label="Member details">
       <button class="app-detail-close" onclick="closeMemberDetailBtn()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div id="member-detail-inner"></div>
+    </div>
+  </div>
+
+  <div id="sg-backdrop" class="confirm-modal-backdrop">
+    <div class="confirm-modal-card sg-modal-card" role="dialog" aria-modal="true">
+      <div class="confirm-modal-msg" style="margin-bottom:6px;font-weight:700;">Send for signing</div>
+      <div id="sg-sub" style="color:var(--muted);font-size:13px;margin-bottom:8px;"></div>
+      <div id="sg-body"></div>
+      <div id="sg-err" style="color:var(--red);font-size:13px;margin-top:8px;"></div>
+      <div class="confirm-modal-btns" style="margin-top:14px;">
+        <button class="confirm-modal-btn confirm-modal-cancel" onclick="_sgClose()">Close</button>
+        <button class="confirm-modal-btn confirm-modal-ok" id="sg-go" onclick="_sgSend()">Send links by SMS</button>
+      </div>
     </div>
   </div>
 
@@ -6710,15 +6736,121 @@ function _aaRender(q){
     return '<div class="nbx-card"><div class="nbx-card-top"><div style="min-width:0;"><div class="nbx-card-id">'+esc(x.borrowerName||'Unnamed')+'</div>'
       +'<div class="nbx-card-sub" style="margin-bottom:0;">'+esc(x.agreementNo)+' &middot; '+esc(x.createdAt)+'</div></div>'
       +'<div class="nbx-end"><div class="nbx-amt">'+(x.principal?_fmt(x.principal):'')+'</div>'+(x.loanId?'<span class="badge badge-active">'+esc(x.loanId)+'</span>':'<span class="badge badge-pending">Not attached</span>')+'</div></div>'
+      +_sgBlock(x,i)
       +(x.payload?'<div class="nbx-actions" style="margin-top:12px;">'
         +'<button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'pdf\')"><span class="material-symbols-rounded">picture_as_pdf</span>PDF</button>'
         +'<button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'docx\')"><span class="material-symbols-rounded">description</span>Word</button>'
-        +'<button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'copy\')"><span class="material-symbols-rounded">content_copy</span>Copy text</button></div>'
+        +'<button class="btn btn-grey btn-sm" onclick="_aaDl('+i+',\'copy\')"><span class="material-symbols-rounded">content_copy</span>Copy text</button>'+_sgSendBtn(x,i)+'</div>'
        :'<div class="nbx-card-sub" style="margin:10px 0 0;">The saved data could not be read.</div>')
       +'</div>';
   }).join('');
   document.getElementById('aa-inner').innerHTML=h;
   var el=document.getElementById('aa-q');if(el&&q){el.focus();el.setSelectionRange(q.length,q.length);}
+}
+
+// ── Digital signing ──
+var _sgIdx = -1, _sgBusy = false;
+function _sgBadge(st){
+  var c={Signed:'badge-active',Pending:'badge-pending',Partial:'badge-partial',Declined:'badge-overdue',Expired:'badge-overdue',Cancelled:'badge-inactive'}[st]||'badge-inactive';
+  return '<span class="badge '+c+'">'+esc(st)+'</span>';
+}
+function _sgSendBtn(x,i){
+  var sg=x.signing;
+  if(sg&&sg.status==='Signed')return '';
+  return '<button class="btn btn-green btn-sm" onclick="_sgOpen('+i+')"><span class="material-symbols-rounded">send</span>'+(sg&&sg.status!=='Cancelled'?'Send again':'Send for signing')+'</button>';
+}
+function _sgBlock(x,i){
+  var sg=x.signing;if(!sg)return '';
+  var h='<div class="sg-box"><div class="sg-head"><span>Signing &middot; '+sg.signedCount+'/'+sg.total+' signed</span>'+_sgBadge(sg.status)+'</div>';
+  h+=sg.signers.map(function(s,k){
+    var sub=s.status==='Signed'?'Signed '+esc(s.signedAt):(s.status==='Declined'?'Declined'+(s.declineReason?': '+esc(s.declineReason):''):(s.viewedAt?'Opened '+esc(s.viewedAt):(s.sentAt?'Sent '+esc(s.sentAt):'SMS not sent')));
+    var act=(s.status==='Pending'||s.status==='Expired')?'<button class="btn btn-grey btn-sm" onclick="_sgResend(\''+esc(s.requestId)+'\',this)">Resend</button>':'';
+    return '<div class="sg-row"><div class="sg-who"><b>'+esc(s.role)+' &middot; '+esc(s.name)+'</b><span>'+esc(s.phoneMasked)+' &middot; '+sub+'</span></div><div style="display:flex;gap:6px;align-items:center;">'+_sgBadge(s.status)+act+'</div></div>';
+  }).join('');
+  var acts='';
+  if(sg.status==='Signed')acts+='<button class="btn btn-green btn-sm" onclick="_sgCert('+i+',this)"><span class="material-symbols-rounded">picture_as_pdf</span>Signing certificate</button>';
+  if(sg.signers.some(function(s){return s.status==='Pending';}))acts+='<button class="btn btn-grey btn-sm" onclick="_sgCancel('+i+')">Cancel links</button>';
+  return h+(acts?'<div class="nbx-actions" style="margin-top:10px;">'+acts+'</div>':'')+'</div>';
+}
+function _sgText(p){
+  var keep=_guarantorType;
+  _guarantorType=(p.guarantorName&&String(p.guarantorName).trim())?'member':'later';
+  var t;try{t=_agBodyText(p);}finally{_guarantorType=keep;}
+  return t.split('\n').filter(function(l){return !/^(Signature|Date): _+$/.test(l.trim());}).join('\n')
+    .replace(/\n{3,}/g,'\n\n').trim();
+}
+function _sgOpen(i){
+  var x=_aaItems[i];if(!x||!x.payload)return;
+  _sgIdx=i;var p=x.payload;
+  var rows=[
+    {role:'Borrower',name:p.borrowerName,phone:p.borrowerPhone,on:true,lock:true},
+    {role:'Guarantor',name:(p.guarantorName||''),phone:p.guarantorPhone,on:!!(p.guarantorName&&p.guarantorPhone)},
+    {role:'Witness',name:(p.witnessName||''),phone:p.witnessPhone,on:!!(p.witnessName&&p.witnessPhone)}
+  ];
+  document.getElementById('sg-sub').textContent=(x.agreementNo||'Agreement')+' \u2014 each signer gets their own link by SMS and confirms with a code sent to their phone. The agreement text is frozen when you send.';
+  document.getElementById('sg-body').innerHTML=rows.map(function(r,k){
+    return '<div class="sg-pick"><input type="checkbox" id="sgc'+k+'" '+(r.on?'checked':'')+(r.lock?' disabled':'')+'><div class="sg-f"><label>'+r.role+'</label>'
+      +'<input type="text" id="sgn'+k+'" placeholder="Full name" value="'+esc(r.name||'')+'"><input type="tel" id="sgp'+k+'" placeholder="Phone number" value="'+esc(r.phone||'')+'"></div></div>';
+  }).join('');
+  document.getElementById('sg-err').textContent='';
+  var b=document.getElementById('sg-go');b.disabled=false;b.textContent='Send links by SMS';b.style.display='';
+  document.getElementById('sg-backdrop').classList.add('show');
+}
+function _sgClose(){document.getElementById('sg-backdrop').classList.remove('show');}
+function _sgSend(){
+  if(_sgBusy)return;
+  var x=_aaItems[_sgIdx];if(!x)return;
+  var roles=['Borrower','Guarantor','Witness'],signers=[];
+  roles.forEach(function(r,k){
+    if(document.getElementById('sgc'+k).checked)signers.push({role:r,name:document.getElementById('sgn'+k).value.trim(),phone:document.getElementById('sgp'+k).value.trim()});
+  });
+  var err=document.getElementById('sg-err');
+  if(!signers.length){err.textContent='Choose at least one signer.';return;}
+  for(var k=0;k<signers.length;k++){if(signers[k].name.length<3){err.textContent='Enter the '+signers[k].role.toLowerCase()+'\'s full name.';return;}if(!signers[k].phone){err.textContent='Enter the '+signers[k].role.toLowerCase()+'\'s phone number.';return;}}
+  _sgBusy=true;var b=document.getElementById('sg-go');b.disabled=true;b.textContent='Sending\u2026';err.textContent='';
+  google.script.run.withSuccessHandler(function(res){
+    _sgBusy=false;
+    if(!res||res.sessionExpired){err.textContent='Session expired. Log in again.';b.disabled=false;b.textContent='Send links by SMS';return;}
+    if(!res.success){err.textContent=res.error||'Could not send.';b.disabled=false;b.textContent='Send links by SMS';return;}
+    var fail=res.results.filter(function(r){return !r.smsSent;});
+    document.getElementById('sg-body').innerHTML=res.results.map(function(r){
+      return '<div class="sg-row"><div class="sg-who"><b>'+esc(r.role)+' &middot; '+esc(r.name)+'</b><span>'+(r.smsSent?'SMS sent':'SMS failed: '+esc(r.smsError))+'</span></div>'
+        +(r.smsSent?'':'<button class="btn btn-grey btn-sm" onclick="_sgCopy(\''+esc(r.link)+'\')">Copy link</button>')+'</div>';
+    }).join('');
+    b.style.display='none';
+    toast(fail.length?'Saved, but '+fail.length+' SMS failed \u2014 copy the link and send it yourself.':'Signing links sent.',fail.length?'error':'success');
+    openAgreementArchive(_aaFilter);
+  }).withFailureHandler(function(e){_sgBusy=false;err.textContent='Could not send: '+(e&&e.message||'error');b.disabled=false;b.textContent='Send links by SMS';})
+    .createSigningRequest(currentAdminSessionToken,x.agreementId,_sgText(x.payload),signers,7);
+}
+function _sgCopy(l){navigator.clipboard.writeText(l).then(function(){toast('Link copied.','success');}).catch(function(){toast('Copy failed.','error');});}
+function _sgResend(id,btn){
+  if(btn){btn.disabled=true;btn.textContent='\u2026';}
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){toast((res&&res.error)||'Could not resend.','error');if(btn){btn.disabled=false;btn.textContent='Resend';}return;}
+    if(res.smsSent)toast('New link sent by SMS.','success');
+    else{toast('SMS failed. Link copied instead.','error');_sgCopy(res.link);}
+    openAgreementArchive(_aaFilter);
+  }).withFailureHandler(function(e){toast('Could not resend.','error');if(btn){btn.disabled=false;btn.textContent='Resend';}})
+    .resendSigningLink(currentAdminSessionToken,id);
+}
+function _sgCancel(i){
+  var x=_aaItems[i];if(!x||!x.signing)return;
+  showConfirm('Cancel the pending signing links for '+(x.agreementNo||'this agreement')+'? Anyone who has not signed will no longer be able to.',function(){
+    google.script.run.withSuccessHandler(function(res){
+      if(!res||!res.success){toast((res&&res.error)||'Could not cancel.','error');return;}
+      toast('Links cancelled.','success');openAgreementArchive(_aaFilter);
+    }).withFailureHandler(function(){toast('Could not cancel.','error');}).cancelSigning(currentAdminSessionToken,x.signing.batchId);
+  });
+}
+function _sgCert(i,btn){
+  var x=_aaItems[i];if(!x||!x.signing)return;
+  if(btn)btn.disabled=true;
+  google.script.run.withSuccessHandler(function(res){
+    if(btn)btn.disabled=false;
+    if(!res||!res.success){toast((res&&res.error)||'Could not create the certificate.','error');return;}
+    var a=document.createElement('a');a.href='data:application/pdf;base64,'+res.base64;a.download=res.filename;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  }).withFailureHandler(function(){if(btn)btn.disabled=false;toast('Could not create the certificate.','error');}).getSigningCertificate(currentAdminSessionToken,x.signing.batchId);
 }
 function _aaDl(i,kind){
   var x=_aaItems[i];if(!x||!x.payload)return;
