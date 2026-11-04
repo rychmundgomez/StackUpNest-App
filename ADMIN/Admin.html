@@ -6053,6 +6053,15 @@ function _agValidate(){
   return true;
 }
 
+function _agDefaultInterestClause(a){
+  var d=a.cycleDaysLabel||'period';
+  return 'In addition to the one-time penalty above, for as long as any part of the loan remains unpaid after the due date, a further '+a.interestRate+' interest shall be charged on the outstanding principal balance for every additional '+d+' (the same interval between the date the loan was given and the due date) that it remains unpaid, calculated only on the principal amount still owed at that time and not on interest already charged.'
+    +' The first such charge applies once one full interval has passed after the due date, and a further charge applies at the end of each following interval until the loan is fully repaid.';
+}
+function _agCycleLabel(a,b){
+  try{var n=Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);if(n>0)return n===1?'1 day':n+' days';}catch(e){}
+  return 'interval';
+}
 function _agBuildData(){
   var principal = parseFloat(val('l-nm-principal')) || 0;
   var rate = parseFloat(val('l-rate')) || 0;
@@ -6090,6 +6099,7 @@ function _agBuildData(){
     amountAfterPenalty: _fmt(amountAfterPenalty),
     dateLoanGiven: _agFmtDate(val('l-nm-date')),
     dueDate: _agFmtDate(val('l-due')),
+    cycleDaysLabel: _agCycleLabel(val('l-nm-date'),val('l-due')),
     witnessName: val('ag-witness-name'),
     witnessPhone: val('ag-witness-phone'),
     witnessAddress: val('ag-witness-address'),
@@ -6202,6 +6212,7 @@ function _agBodyText(a){
     'The repayment shall be made in full on or before ' + a.dueDate + '.\n\n' +
     'If the Borrower fails to repay the amount due by the agreed date, a ' + a.penaltyRate + ' penalty shall be applied to the outstanding amount.\n\n' +
     'The revised total amount payable after the penalty shall be ' + a.amountAfterPenalty + '.\n\n' +
+    _agDefaultInterestClause(a) + '\n\n' +
     'Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.\n\n' +
     'Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.\n\n' +
     'LENDER\nName: ' + a.lenderName + '\nSignature: ___________________________\nDate: ___________________________\n\n' +
@@ -6313,6 +6324,7 @@ function _agRenderPDF(a){
   bodyText('The Borrower agrees to repay the loan together with ' + a.interestRate + ' interest, making a total repayment amount of ' + a.totalRepayment + '.'); y += 2;
   bodyText('The repayment shall be made in full on or before ' + a.dueDate + '.'); y += 2;
   bodyText('If the Borrower fails to repay the amount due by the agreed date, a ' + a.penaltyRate + ' penalty shall be applied to the outstanding amount. The revised total amount payable after the penalty shall be ' + a.amountAfterPenalty + '.'); y += 2;
+  bodyText(_agDefaultInterestClause(a)); y += 2;
   bodyText('Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.'); y += 2;
   bodyText('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'); y += 6;
 
@@ -6411,6 +6423,7 @@ function _agRenderDOCX(a){
     bodyPara('The Borrower agrees to repay the loan together with ' + a.interestRate + ' interest, making a total repayment amount of ' + a.totalRepayment + '.'),
     bodyPara('The repayment shall be made in full on or before ' + a.dueDate + '.'),
     bodyPara('If the Borrower fails to repay the amount due by the agreed date, a ' + a.penaltyRate + ' penalty shall be applied to the outstanding amount. The revised total amount payable after the penalty shall be ' + a.amountAfterPenalty + '.'),
+    bodyPara(_agDefaultInterestClause(a)),
     bodyPara('Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.'),
     bodyPara('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'),
     divider(),
