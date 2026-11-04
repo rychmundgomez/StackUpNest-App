@@ -2729,6 +2729,10 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <div class="st-row"><span><b>Walkthrough</b><small>The quick tour of the portal</small></span><button type="button" class="r3-btn alt" onclick="tourReplay()">Replay</button></div>
         </div>
         <div class="r3-card">
+          <div class="r3-h"><span class="ms">gavel</span>Legal</div>
+          <div class="st-row"><span><b>Terms &amp; Conditions</b><small>The rules of the group (v2.1)</small></span><span style="display:flex;gap:8px;"><button type="button" class="r3-btn alt" onclick="termsOpen(false)">View</button><button type="button" class="r3-btn alt" onclick="termsOpen(true)">Download</button></span></div>
+        </div>
+        <div class="r3-card">
           <div class="r3-h"><span class="ms">person</span>Account</div>
           <div class="st-row" onclick="switchTab('profile')" style="cursor:pointer;"><span><b>My profile</b><small>Photo, phone, email, next of kin</small></span><span class="ms">chevron_right</span></div>
           <div class="st-row" onclick="switchTab('notifications')" style="cursor:pointer;"><span><b>Notifications</b><small>Everything sent to you</small></span><span class="ms">chevron_right</span></div>
@@ -5273,6 +5277,18 @@ function tourMaybe() {
 }
 function tourShow() { _tourI = 0; _tourDraw(); document.getElementById('tour-back').classList.add('show'); }
 function tourReplay() { tourShow(); }
+var _TERMS_URL='https://stackupnest-portal.pages.dev/StackUp_Nest_Terms_Conditions.pdf';
+function termsOpen(dl){
+  try{
+    var a=document.createElement('a');a.href=_TERMS_URL;a.target='_blank';a.rel='noopener';
+    if(dl)a.setAttribute('download','StackUp_Nest_Terms_Conditions.pdf');
+    document.body.appendChild(a);a.click();a.remove();
+    showToast(dl?'Downloading Terms & Conditions…':'Opening Terms & Conditions…');
+  }catch(e){
+    try{navigator.clipboard.writeText(_TERMS_URL);}catch(_){}
+    showToast('Copy this link to open: stackupnest-portal.pages.dev');
+  }
+}
 function _tourDraw() {
   var t = _TOUR[_tourI], last = _tourI === _TOUR.length - 1;
   document.getElementById('tour-card').innerHTML = '<div style="font-size:34px;color:var(--green)" class="ms">' + t[0] + '</div><h3>' + t[1] + '</h3><p>' + t[2] + '</p>' +

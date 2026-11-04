@@ -3,4 +3,6 @@
   Cache-Control: public, max-age=31536000, immutable
 /vendor/*
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=31536000, immutable/StackUp_Nest_Terms_Conditions.pdf
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
