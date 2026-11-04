@@ -17,7 +17,7 @@ var SNAPSHOT_SHEET   = 'AGREEMENT_SNAPSHOTS';
 var SIGNING_HEADERS  = ['Request ID','Batch ID','Agreement ID','Role','Signer Name','Phone','Token Hash','Status',
   'Created At','Expires At (ms)','Sent At','Viewed At','OTP Hash','OTP Expires (ms)','OTP Attempts','OTP Sends',
   'Last OTP (ms)','Signed At','Typed Name','Signature PNG','Document Hash','Record Hash','Device','Decline Reason','Created By'];
-var SNAPSHOT_HEADERS = ['Batch ID','Agreement ID','Document Hash','Agreement Text','Created At','Created By','Agreement No','Borrower','Principal','Loan ID'];
+var SNAPSHOT_HEADERS = ['Batch ID','Agreement ID','Document Hash','Agreement Text','Created At','Created By','Agreement No','Borrower','Principal','Loan ID','Lender Name','Lender Signature'];
 var SIGN_ROLES       = ['Borrower','Guarantor','Witness'];
 var SIGN_EXPIRY_DAYS = 7;
 var SIGN_OTP_MINUTES = 10;
@@ -79,7 +79,8 @@ function _sgSnapshot(batchId) {
   var d = _sgSnapSheet().getDataRange().getValues();
   for (var i = d.length - 1; i >= 1; i--) if (d[i][0] === batchId) {
     return { batchId: d[i][0], agreementId: d[i][1], docHash: d[i][2], text: d[i][3], createdAt: d[i][4],
-             agreementNo: d[i][6], borrower: d[i][7], principal: d[i][8], loanId: d[i][9] };
+             agreementNo: d[i][6], borrower: d[i][7], principal: d[i][8], loanId: d[i][9],
+             lenderName: String(d[i][10] || ''), lenderSig: String(d[i][11] || '') };
   }
   return null;
 }
@@ -175,8 +176,10 @@ function _createSigningRequest_unlocked(sessionToken, agreementId, text, signers
     // _autoId reads the first matching prefix in column B; batch ids repeat across rows – take max safely
     var docHash = _sgHash(text);
     var payload = {}; try { payload = JSON.parse(ag[6]) || {}; } catch (e) {}
+    var lender = _lenderSigGet(), useLender = lender.img && _sgNorm(lender.name) === _sgNorm(payload.lenderName || lender.name);
     _sgSnapSheet().appendRow([batchId, agreementId, docHash, text, now, _admin.name,
-      String(ag[8] || payload.agreementNumber || ''), String(ag[4] || ''), parseFloat(ag[5]) || 0, String(ag[2] || '')]);
+      String(ag[8] || payload.agreementNumber || ''), String(ag[4] || ''), parseFloat(ag[5]) || 0, String(ag[2] || ''),
+      useLender ? lender.name : '', useLender ? lender.img : '']);
 
     var results = [], expMs = Date.now() + days * 86400000;
     for (var k = 0; k < clean.length; k++) {
@@ -266,7 +269,8 @@ function _sgCertificateDoc(batchId) {
       sections: [{ title: 'Signers', headers: ['Role', 'Name', 'Phone', 'Signed at', 'Record'],
         rows: rows.map(function (r) { return [r[SG.ROLE], r[SG.NAME], '+' + r[SG.PHONE], r[SG.SIGNED], String(r[SG.RECHASH]).substring(0, 12)]; }),
         note: 'Each signer confirmed their phone number with a one-time code and approved the exact text below before signing.' }],
-      signatures: rows.map(function (r) { return { role: r[SG.ROLE], name: r[SG.NAME], typed: r[SG.TYPED], when: r[SG.SIGNED], img: r[SG.PNG] }; }),
+      signatures: (snap.lenderSig ? [{ role: 'Lender', name: snap.lenderName, typed: snap.lenderName, when: snap.createdAt, img: snap.lenderSig }] : [])
+        .concat(rows.map(function (r) { return { role: r[SG.ROLE], name: r[SG.NAME], typed: r[SG.TYPED], when: r[SG.SIGNED], img: r[SG.PNG] }; })),
       text: snap.text, ref: batchId, plainFooter: true, signedLayout: true,
       footer: 'Electronic signatures — Electronic Transactions Act, 2008 (Act 772). Verify: SHA-256 of the agreement text equals the fingerprint above.'
     },
@@ -285,6 +289,8 @@ function getAgreementSignatures(sessionToken, batchId) {
       out.push({ role: String(data[i][SG.ROLE]), name: String(data[i][SG.NAME]), typed: String(data[i][SG.TYPED]),
                  signedAt: _sgTxt(data[i][SG.SIGNED]), img: String(data[i][SG.PNG]) });
     }
+    var snap = _sgSnapshot(batchId);
+    if (snap && snap.lenderSig) out.unshift({ role: 'Lender', name: snap.lenderName, typed: snap.lenderName, signedAt: String(snap.createdAt), img: snap.lenderSig });
     return { success: true, signatures: out };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -480,5 +486,57 @@ function _addExistingAgreement_unlocked(sessionToken, o) {
       String(o.memberId || ''), name, parseFloat(o.principal) || 0, JSON.stringify(payload), _admin.name, agNo]);
     _logAction('AGREEMENT_ADDED_EXISTING', agNo + ' — ' + name + ' (' + loanId + ')' + (scanUrl ? ' with scan' : ''), _admin.name);
     return { success: true, agreementId: agId };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+// ── Lender's pre-signed signature (used on every generated agreement) ───────
+
+var ASSET_SHEET = 'APP_ASSETS';
+function _assetSheet() { return _ensureSheet(ASSET_SHEET, ['Key', 'Value', 'Updated At', 'Updated By']); }
+function _assetGet(key) {
+  var sh = _ss().getSheetByName(ASSET_SHEET); if (!sh) return null;
+  var d = sh.getDataRange().getValues();
+  for (var i = 1; i < d.length; i++) if (d[i][0] === key) return { value: String(d[i][1] || ''), at: _sgTxt(d[i][2]), by: String(d[i][3] || '') };
+  return null;
+}
+function _assetSet(key, value, by) {
+  var sh = _assetSheet(), d = sh.getDataRange().getValues(), now = _sgNowStr();
+  for (var i = 1; i < d.length; i++) if (d[i][0] === key) { sh.getRange(i + 1, 2, 1, 3).setValues([[value, now, by]]); return; }
+  sh.appendRow([key, value, now, by]);
+}
+function _lenderSigGet() {
+  var img = _assetGet('lender_signature'), nm = _assetGet('lender_signature_name');
+  return { img: img ? img.value : '', name: nm ? nm.value : '', at: img ? img.at : '', by: img ? img.by : '' };
+}
+
+function getLenderSignature(sessionToken) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var g = _lenderSigGet();
+    return { success: true, img: g.img, name: g.name, updatedAt: g.at, updatedBy: g.by };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function setLenderSignature() { return _locked(_setLenderSignature_unlocked, arguments); }
+function _setLenderSignature_unlocked(sessionToken, png, name) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    png = String(png || ''); name = String(name || '').trim();
+    if (!png) {
+      _assetSet('lender_signature', '', _admin.name);
+      _logAction('LENDER_SIGNATURE_REMOVED', 'Lender signature removed', _admin.name);
+      return { success: true, removed: true };
+    }
+    if (name.length < 3 || name.length > 80) return { success: false, error: 'Enter the lender\'s full name.' };
+    if (!/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(png) || png.length < 800 || png.length > 45000)
+      return { success: false, error: 'That signature image is not usable. Draw it again or upload a smaller image.' };
+    _assetSet('lender_signature', png, _admin.name);
+    _assetSet('lender_signature_name', name, _admin.name);
+    _logAction('LENDER_SIGNATURE_SET', 'Lender signature saved for ' + name, _admin.name);
+    return { success: true };
   } catch (err) { return { success: false, error: err.message }; }
 }
