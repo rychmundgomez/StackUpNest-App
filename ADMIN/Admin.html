@@ -1596,6 +1596,15 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .aa-meta > div { background:var(--glass-fill-soft); border-radius:10px; padding:8px 11px; }
     .aa-meta span { display:block; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; font-weight:700; }
     .aa-meta b { font-size:13.5px; word-break:break-word; }
+    .st-note { font-size:12.5px; color:var(--muted); margin:0 0 12px; }
+    .ls-current { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    .ls-prev { width:200px; height:90px; border:1px dashed var(--glass-border-soft, rgba(128,128,128,.35)); border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center; color:#9aa59f; font-size:13px; overflow:hidden; }
+    .ls-prev img { max-width:100%; max-height:100%; object-fit:contain; }
+    .ls-meta { font-size:12.5px; color:var(--muted); }
+    .ls-pad { position:relative; border:1.5px dashed var(--green); border-radius:12px; background:#fff; touch-action:none; max-width:460px; }
+    .ls-pad canvas { display:block; border-radius:12px; touch-action:none; cursor:crosshair; }
+    .ls-ph { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#a9bdb3; font-size:14px; pointer-events:none; }
+    #ledger-loanRecovery-metrics > .fin-stat:last-child:nth-child(odd) { grid-column:1 / -1; }
     .nbx-head { flex-wrap:wrap; }
     @media (max-width:520px){ .sg-row { flex-wrap:wrap; } .sg-row .sg-who { flex:1 1 100%; } }
     .sg-modal-card { max-width:480px !important; max-height:88vh; display:flex; flex-direction:column; overflow:hidden; }
@@ -3870,6 +3879,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <!-- ── Export ── -->
           <!-- ── Admins (Full Admins only) ── -->
           <div class="tab-pane" id="tab-settings">
+            <div class="sbt" role="tablist" data-sg="st" id="st-bar"><button type="button" role="tab" data-sk="prefs" aria-selected="true" class="on" onclick="subTab('st','prefs')"><span class="material-symbols-rounded" aria-hidden="true">settings</span>Preferences</button><button type="button" role="tab" data-sk="group" aria-selected="false" class="st-admin" onclick="subTab('st','group')"><span class="material-symbols-rounded" aria-hidden="true">groups</span>Group</button><button type="button" role="tab" data-sk="agree" aria-selected="false" class="st-admin" onclick="subTab('st','agree')"><span class="material-symbols-rounded" aria-hidden="true">description</span>Agreements</button><button type="button" role="tab" data-sk="admins" aria-selected="false" class="st-admin" onclick="subTab('st','admins')"><span class="material-symbols-rounded" aria-hidden="true">admin_panel_settings</span>Admins</button><button type="button" role="tab" data-sk="system" aria-selected="false" class="st-admin" onclick="subTab('st','system')"><span class="material-symbols-rounded" aria-hidden="true">history</span>System</button></div>
+            <div data-sp="st:prefs">
             <div class="section-card">
               <div class="sc-header"><h2 class="sc-title">Appearance</h2></div>
               <div class="seg-toggle" id="st-theme" role="tablist" aria-label="Theme">
@@ -3880,7 +3891,9 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
               <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0;">Auto switches between light and dark with your phone's day and night setting.</p>
             </div>
 
-            <div class="section-card st-admin" style="display:none;">
+            </div>
+            <div data-sp="st:group" hidden>
+            <div class="section-card">
               <div class="sc-header"><h2 class="sc-title">Group rules</h2></div>
               <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">These apply to everyone. Changes take effect straight away and are written to the log.</p>
               <div class="form-row">
@@ -3900,7 +3913,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
               <div class="form-msg" id="gs-msg"></div>
             </div>
 
-            <div class="section-card st-admin" style="display:none;">
+            <div class="section-card">
               <div class="sc-header">
                 <h2 class="sc-title">Member earnings page</h2>
               </div>
@@ -3916,11 +3929,21 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
               <div id="pe-settings-msg" style="margin-top:10px;font-size:12.5px;"></div>
             </div>
 
-            <div class="section-card st-admin" style="display:none;">
-              <div class="sc-header">
-                <h2 class="sc-title">Admins &amp; system</h2>
-              </div>
-
+            </div>
+            <div data-sp="st:agree" hidden>
+            <div class="section-card">
+              <div class="sc-header"><h2 class="sc-title">Lender signature</h2></div>
+              <p class="st-note">Saved once and placed automatically on every loan agreement you generate where the lender is the same person. Signers sign separately by SMS.</p>
+              <div class="ls-current" id="ls-current"><div class="ls-prev"><img id="ls-prev" alt="" style="display:none"><span id="ls-none">No signature saved yet</span></div><div class="ls-meta" id="ls-meta"></div></div>
+              <div class="field" style="margin-top:14px;"><label for="ls-name">Lender full name</label><input type="text" id="ls-name" value="Richmond Makafui Gamor" autocomplete="off"/></div>
+              <div class="field" style="margin-top:12px;"><label>Draw the signature</label><div class="ls-pad"><canvas id="ls-cv"></canvas><span class="ls-ph" id="ls-ph">Sign here</span></div></div>
+              <div class="form-actions" style="margin-top:12px;gap:8px;flex-wrap:wrap;"><button class="btn btn-grey" type="button" onclick="lsClear()">Clear</button><label class="btn btn-grey" style="cursor:pointer;margin:0;">Upload image<input type="file" id="ls-file" accept="image/png,image/jpeg" hidden onchange="lsUpload(this)"/></label><button class="btn btn-green" type="button" id="ls-save" onclick="lsSave(this)">Save signature</button><button class="btn btn-grey" type="button" id="ls-remove" onclick="lsRemove(this)" style="display:none;">Remove</button></div>
+              <div class="form-msg" id="ls-msg"></div>
+            </div>
+            </div>
+            <div data-sp="st:admins" hidden>
+            <div class="section-card">
+              <div class="sc-header"><h2 class="sc-title">Admins &amp; recovery</h2></div>
               <div class="tool-group">
                 <div class="tool-group-label">Administration</div>
                 <div class="tool-list">
@@ -3985,8 +4008,12 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 </div>
               </div>
 
+            </div>
+            </div>
+            <div data-sp="st:system" hidden>
+            <div class="section-card">
+              <div class="sc-header"><h2 class="sc-title">System</h2></div>
               <div class="tool-group">
-                <div class="tool-group-label">System</div>
                 <div class="tool-list">
                   <div class="tool-item">
                     <button class="tool-row" id="tool-row-backup" onclick="toggleAdminTool('backup')" aria-expanded="false" aria-controls="tool-panel-backup">
@@ -4016,6 +4043,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                   </div>
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </div>
@@ -4679,7 +4707,8 @@ function loadSettingsHub(){
   document.querySelectorAll('#st-theme .seg-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-m')===_themeMode());});
   var adm=hasPerm('ADMIN_MANAGEMENT');
   document.querySelectorAll('#tab-settings .st-admin').forEach(function(e){e.style.display=adm?'':'none';});
-  if(!adm)return;
+  var _sb=document.getElementById('st-bar');if(_sb)_sb.style.display=adm?'':'none';
+  if(!adm){subTab('st','prefs',true);return;}
   loadProjectedEarningsSettings();
   google.script.run.withSuccessHandler(function(res){
     if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
@@ -5254,7 +5283,6 @@ function renderSummaryCards(){
     {label:'Issued', value:_fmt(D.totalLoansIssued), sub:'Credit extended to members'},
     {label:'Outstanding', value:_fmt(D.loansOutstanding), sub:(loansOutstandingDeltaSub?loansOutstandingDeltaSub+' vs 30 days ago':'Principal + unpaid interest'), subCls:loansOutstandingDeltaCls},
     {label:'Principal Outstanding', value:_fmt(D.principalOutstanding), sub:'Used in Financial Health'},
-    {label:'Collected So Far', value:_fmt(D.actualOutstandingCollected), sub:'On loans still outstanding'}
   ].map(_finStatHtml).join('');
 
   document.getElementById('ledger-revenue-headline').textContent = _fmt(D.totalCollected);
@@ -6147,13 +6175,15 @@ function generateAgreementPDF(){
     return;
   }
   var a = window._agLast && _agHasGenerated ? window._agLast : _agBuildData();
-  try {
-    _agRenderPDF(a);
-    _agOnGenerated(a);
-  } catch (e) {
-    document.getElementById('ag-msg').style.color = 'var(--risk)';
-    document.getElementById('ag-msg').textContent = 'Failed to generate PDF: ' + e.message;
-  }
+  _loadLenderSig(function(){
+    try {
+      _agRenderPDF(a, _lenderMerge(null, a));
+      _agOnGenerated(a);
+    } catch (e) {
+      document.getElementById('ag-msg').style.color = 'var(--risk)';
+      document.getElementById('ag-msg').textContent = 'Failed to generate PDF: ' + e.message;
+    }
+  });
 }
 
 function generateAgreementDOCX(){
@@ -6164,24 +6194,28 @@ function generateAgreementDOCX(){
     return;
   }
   var a = window._agLast && _agHasGenerated ? window._agLast : _agBuildData();
-  _agRenderDOCX(a).then(function(){
-    _agOnGenerated(a);
-  }).catch(function(e){
-    document.getElementById('ag-msg').style.color = 'var(--risk)';
-    document.getElementById('ag-msg').textContent = 'Failed to generate DOCX: ' + e.message;
+  _loadLenderSig(function(){
+    _agRenderDOCX(a, _lenderMerge(null, a)).then(function(){
+      _agOnGenerated(a);
+    }).catch(function(e){
+      document.getElementById('ag-msg').style.color = 'var(--risk)';
+      document.getElementById('ag-msg').textContent = 'Failed to generate DOCX: ' + e.message;
+    });
   });
 }
 
 function copyAgreementText(){
   if (!_agValidate()) return;
   var a = window._agLast && _agHasGenerated ? window._agLast : _agBuildData();
-  navigator.clipboard.writeText(_agBodyText(a)).then(function(){
-    _agOnGenerated(a);
-    document.getElementById('ag-msg').style.color = 'var(--good)';
-    document.getElementById('ag-msg').textContent = 'Agreement text copied to clipboard.';
-  }).catch(function(){
-    document.getElementById('ag-msg').style.color = 'var(--risk)';
-    document.getElementById('ag-msg').textContent = 'Copy failed — your browser may be blocking clipboard access.';
+  _loadLenderSig(function(){
+    navigator.clipboard.writeText(_agBodyText(a, _lenderMerge(null, a))).then(function(){
+      _agOnGenerated(a);
+      document.getElementById('ag-msg').style.color = 'var(--good)';
+      document.getElementById('ag-msg').textContent = 'Agreement text copied to clipboard.';
+    }).catch(function(){
+      document.getElementById('ag-msg').style.color = 'var(--risk)';
+      document.getElementById('ag-msg').textContent = 'Copy failed — your browser may be blocking clipboard access.';
+    });
   });
 }
 
@@ -6197,7 +6231,7 @@ function useAgreementForLoan(){
 
 function _agSigLines(sigs, role){
   var g = sigs && sigs[role];
-  return g ? 'Signature: [Signed electronically by ' + g.typed + ']\nDate: ' + g.signedAt
+  return g ? 'Signature: [' + (role === 'Lender' ? 'Signed by the Lender' : 'Signed electronically by ' + g.typed) + ']\nDate: ' + g.signedAt
            : 'Signature: ___________________________\nDate: ___________________________';
 }
 function _agBodyText(a, sigs){
@@ -6220,7 +6254,7 @@ function _agBodyText(a, sigs){
     _agDefaultInterestClause(a) + '\n\n' +
     'Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.\n\n' +
     'Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.\n\n' +
-    'LENDER\nName: ' + a.lenderName + '\nSignature: ___________________________\nDate: ___________________________\n\n' +
+    'LENDER\nName: ' + a.lenderName + '\n' + _agSigLines(sigs, 'Lender') + '\n\n' +
     'BORROWER\nName: ' + a.borrowerName + '\n' + _agSigLines(sigs, 'Borrower') + '\n\n' +
     (sigs && sigs.Guarantor ? 'GUARANTOR\nName: ' + a.guarantorName + '\n' + _agSigLines(sigs, 'Guarantor') + '\n\n' : '') +
     'WITNESS\nName: ' + a.witnessName + '\nPhone: ' + a.witnessPhone + '\nAddress: ' + a.witnessAddress +
@@ -6287,7 +6321,7 @@ function _agRenderPDF(a, sigs){
     line(margin+14,y,margin+70,y,[80,80,80]); y += 4;
     if (sig) {
       doc.setFont('helvetica','italic'); doc.setFontSize(8); doc.setTextColor(120,130,125);
-      doc.text('Signed electronically by ' + sig.typed + ' (phone verified by one-time code)', margin, y + 2); doc.setTextColor(40,40,60);
+      doc.text(role === 'LENDER' ? 'Signed by the Lender (saved signature)' : 'Signed electronically by ' + sig.typed + ' (phone verified by one-time code)', margin, y + 2); doc.setTextColor(40,40,60);
       y += 4;
     }
     y += 6;
@@ -6353,7 +6387,7 @@ function _agRenderPDF(a, sigs){
   doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(22,160,107);
   doc.text('SIGNATURES', pageW/2, y, { align: 'center' }); y += 8;
 
-  signatureBlock('LENDER', a.lenderName); y += 2;
+  signatureBlock('LENDER', a.lenderName, sigs && sigs.Lender); y += 2;
   signatureBlock('BORROWER', a.borrowerName, sigs && sigs.Borrower); y += 2;
   if (sigs && sigs.Guarantor) { signatureBlock('GUARANTOR', a.guarantorName, sigs.Guarantor); y += 2; }
   signatureBlock('WITNESS', a.witnessName, sigs && sigs.Witness);
@@ -6413,7 +6447,7 @@ function _agRenderDOCX(a, sigs){
         out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Signature:  ', size: 22 }), new d.ImageRun({ data: arr, type: 'png', transformation: { width: 150, height: 90 } })], spacing: { after: 40 } }));
       } catch (e) { out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Signature:  [Signed electronically]', size: 22 })], spacing: { after: 80 } })); }
       out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Date:  ', size: 20 }), new d.TextRun({ text: String(sig.signedAt || ''), size: 20 })], spacing: { after: 40 } }));
-      out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Signed electronically by ' + sig.typed + ' (phone verified by one-time code)', italics: true, size: 16, color: '888888' })], spacing: { after: 120 } }));
+      out.push(new d.Paragraph({ children: [new d.TextRun({ text: role === 'LENDER' ? 'Signed by the Lender (saved signature)' : 'Signed electronically by ' + sig.typed + ' (phone verified by one-time code)', italics: true, size: 16, color: '888888' })], spacing: { after: 120 } }));
       return out;
     }
     out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Signature:  ', size: 22 }), new d.TextRun({ text: '___________________________________', size: 20, color: 'AAAAAA' })], spacing: { after: 80 } }));
@@ -6461,7 +6495,7 @@ function _agRenderDOCX(a, sigs){
     bodyPara('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'),
     divider(),
     new d.Paragraph({ children: [new d.TextRun({ text: 'SIGNATURES', bold: true, size: 26, color: navy })], alignment: d.AlignmentType.CENTER, spacing: { before: 200, after: 120 } })
-  ].concat(signBlock('LENDER', a.lenderName), signBlock('BORROWER', a.borrowerName, sigs && sigs.Borrower), (sigs && sigs.Guarantor) ? signBlock('GUARANTOR', a.guarantorName, sigs.Guarantor) : [], signBlock('WITNESS', a.witnessName, sigs && sigs.Witness));
+  ].concat(signBlock('LENDER', a.lenderName, sigs && sigs.Lender), signBlock('BORROWER', a.borrowerName, sigs && sigs.Borrower), (sigs && sigs.Guarantor) ? signBlock('GUARANTOR', a.guarantorName, sigs.Guarantor) : [], signBlock('WITNESS', a.witnessName, sigs && sigs.Witness));
 
   var doc = new d.Document({ sections: [{ properties: { page: { margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children: children }] });
 
@@ -6917,6 +6951,106 @@ function _exSave(){
   rd.onerror=function(){err.textContent='Could not read that file.';};
   rd.readAsDataURL(f);
 }
+
+// ── Lender signature ──
+var _lenderSig; // undefined = not loaded yet, null = none saved, {img,name}
+function _loadLenderSig(cb){
+  if(_lenderSig!==undefined){if(cb)cb();return;}
+  google.script.run.withSuccessHandler(function(r){
+    _lenderSig=(r&&r.success&&r.img)?{img:r.img,name:r.name||'',at:r.updatedAt||'',by:r.updatedBy||''}:null;if(cb)cb();
+  }).withFailureHandler(function(){_lenderSig=null;if(cb)cb();}).getLenderSignature(currentAdminSessionToken);
+}
+function _lsNorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
+function _lenderMerge(sigs,a){
+  var m=Object.assign({},sigs||{});
+  if(!m.Lender&&_lenderSig&&_lsNorm(_lenderSig.name)===_lsNorm(a&&a.lenderName))
+    m.Lender={img:_lenderSig.img,typed:_lenderSig.name,signedAt:(a&&a.generatedDate)||''};
+  return Object.keys(m).length?m:null;
+}
+var _lsCv=null,_lsCx=null,_lsInk=false,_lsDraw=false,_lsX=0,_lsY=0;
+function lsInit(){
+  var cv=document.getElementById('ls-cv');if(!cv)return;
+  var r=cv.parentNode.getBoundingClientRect();
+  if(!_lsCv||_lsCv.width<10){
+    var ratio=Math.max(1,Math.min(2,window.devicePixelRatio||1)),w=Math.max(220,Math.round(r.width||320));
+    cv.style.width='100%';cv.style.height='160px';cv.width=Math.round(w*ratio);cv.height=Math.round(160*ratio);
+    _lsCv=cv;_lsCx=cv.getContext('2d');_lsCx.scale(ratio,ratio);_lsCx.lineWidth=2.8;_lsCx.lineCap='round';_lsCx.lineJoin='round';_lsCx.strokeStyle='#14231b';_lsCx.fillStyle='#14231b';
+    var pos=function(e){var b=cv.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top};};
+    cv.addEventListener('pointerdown',function(e){e.preventDefault();_lsDraw=true;var p=pos(e);_lsX=p.x;_lsY=p.y;try{cv.setPointerCapture(e.pointerId);}catch(x){}_lsCx.beginPath();_lsCx.arc(p.x,p.y,1.3,0,6.3);_lsCx.fill();});
+    cv.addEventListener('pointermove',function(e){if(!_lsDraw)return;e.preventDefault();var p=pos(e);_lsCx.beginPath();_lsCx.moveTo(_lsX,_lsY);_lsCx.lineTo(p.x,p.y);_lsCx.stroke();_lsX=p.x;_lsY=p.y;_lsInk=true;document.getElementById('ls-ph').style.display='none';});
+    ['pointerup','pointercancel','pointerleave'].forEach(function(t){cv.addEventListener(t,function(){_lsDraw=false;});});
+  }
+  _lenderSig=undefined;
+  _loadLenderSig(lsRender);
+}
+function lsRender(){
+  var img=document.getElementById('ls-prev'),none=document.getElementById('ls-none'),meta=document.getElementById('ls-meta'),rm=document.getElementById('ls-remove');
+  if(!img)return;
+  if(_lenderSig){img.src=_lenderSig.img;img.style.display='block';none.style.display='none';rm.style.display='';
+    document.getElementById('ls-name').value=_lenderSig.name||document.getElementById('ls-name').value;
+    meta.textContent=_lenderSig.name+(_lenderSig.at?' \u00b7 saved '+_lenderSig.at:'')+(_lenderSig.by?' by '+_lenderSig.by:'');}
+  else{img.style.display='none';none.style.display='';rm.style.display='none';meta.textContent='';}
+}
+function lsClear(){
+  if(!_lsCx)return;
+  _lsCx.save();_lsCx.setTransform(1,0,0,1,0,0);_lsCx.clearRect(0,0,_lsCv.width,_lsCv.height);_lsCx.restore();
+  _lsInk=false;document.getElementById('ls-ph').style.display='';
+}
+function lsUpload(inp){
+  var f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+  if(f.size>4*1024*1024){showMsg('ls-msg','That image is larger than 4 MB.','error');return;}
+  var rd=new FileReader();
+  rd.onload=function(){
+    var im=new Image();
+    im.onload=function(){
+      lsClear();
+      var cw=_lsCv.width,ch=_lsCv.height,sc=Math.min(cw/im.width,ch/im.height)*0.95,w=im.width*sc,h=im.height*sc;
+      _lsCx.save();_lsCx.setTransform(1,0,0,1,0,0);
+      _lsCx.drawImage(im,(cw-w)/2,(ch-h)/2,w,h);
+      // keep the ink, drop the paper: near-white becomes transparent, the rest becomes dark ink
+      var d=_lsCx.getImageData(0,0,cw,ch),px=d.data;
+      for(var i=0;i<px.length;i+=4){
+        var lum=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2],a=px[i+3];
+        if(a<20||lum>205){px[i+3]=0;}else{px[i]=20;px[i+1]=35;px[i+2]=27;px[i+3]=Math.min(255,Math.round((205-lum)*2.2));}
+      }
+      _lsCx.clearRect(0,0,cw,ch);_lsCx.putImageData(d,0,0);_lsCx.restore();
+      _lsInk=true;document.getElementById('ls-ph').style.display='none';showMsg('ls-msg','','');
+    };
+    im.onerror=function(){showMsg('ls-msg','Could not read that image.','error');};
+    im.src=rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+function _lsExport(){
+  var widths=[360,300,240];
+  for(var k=0;k<widths.length;k++){
+    var w=widths[k],h=Math.round(_lsCv.height*w/_lsCv.width),o=document.createElement('canvas');o.width=w;o.height=h;
+    o.getContext('2d').drawImage(_lsCv,0,0,w,h);var u=o.toDataURL('image/png');
+    if(u.length<=44000)return u;
+  }
+  return '';
+}
+function lsSave(btn){
+  var name=(document.getElementById('ls-name').value||'').trim();
+  if(name.length<3){showMsg('ls-msg','Enter the lender\'s full name.','error');return;}
+  if(!_lsInk){showMsg('ls-msg','Draw or upload the signature first.','error');return;}
+  var png=_lsExport();if(!png){showMsg('ls-msg','That signature is too detailed. Clear it and draw it more simply.','error');return;}
+  btn.disabled=true;btn.textContent='Saving\u2026';
+  google.script.run.withSuccessHandler(function(res){
+    btn.disabled=false;btn.textContent='Save signature';
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(!res||!res.success){showMsg('ls-msg',(res&&res.error)||'Could not save.','error');return;}
+    _lenderSig={img:png,name:name,at:'just now',by:''};lsRender();lsClear();showMsg('ls-msg','Signature saved. It will appear on new agreements and downloads.','success');
+  }).withFailureHandler(function(){btn.disabled=false;btn.textContent='Save signature';showMsg('ls-msg','Connection error.','error');}).setLenderSignature(currentAdminSessionToken,png,name);
+}
+function lsRemove(btn){
+  showConfirm('Remove the saved lender signature? Agreements will go back to a blank signature line.',function(){
+    google.script.run.withSuccessHandler(function(res){
+      if(!res||!res.success){showMsg('ls-msg',(res&&res.error)||'Could not remove.','error');return;}
+      _lenderSig=null;lsRender();showMsg('ls-msg','Signature removed.','success');
+    }).withFailureHandler(function(){showMsg('ls-msg','Connection error.','error');}).setLenderSignature(currentAdminSessionToken,'','');
+  });
+}
 // ── Digital signing ──
 var _sgIdx = -1, _sgBusy = false;
 function _sgBadge(st){
@@ -7026,6 +7160,9 @@ function _sgCert(i,btn){
 }
 function _aaDl(i,kind){
   var x=_aaItems[i];if(!x||!x.payload)return;
+  _loadLenderSig(function(){_aaDl2(x,kind);});
+}
+function _aaDl2(x,kind){
   var sg=x.signing;
   if(!sg||!sg.signedCount||sg.status==='Cancelled'){_aaDo(x,kind,null);return;}
   if(x._sigs){_aaDo(x,kind,x._sigs);return;}
@@ -7037,6 +7174,7 @@ function _aaDl(i,kind){
   }).withFailureHandler(function(){toast('Could not load the signatures.','error');}).getAgreementSignatures(currentAdminSessionToken,sg.batchId);
 }
 function _aaDo(x,kind,sigs){
+  sigs=_lenderMerge(sigs,x.payload);
   var keep=_guarantorType;
   _guarantorType=(x.payload.guarantorName&&String(x.payload.guarantorName).trim())?'member':'later';
   try{
@@ -7875,6 +8013,7 @@ function subTab(g,k,silent){
   if(silent)return;
   if(g==='loans'){if(k==='borrowers')openBorrowers();else if(k==='agreements')openAgreementArchive();}
   else if(g==='logs')switchLogsSource(k);
+  else if(g==='st'&&k==='agree')lsInit();
 }
 function switchLogsSource(src){
   if(_logsSource===src)return;
@@ -8033,7 +8172,7 @@ function switchAdminTab(name){
   document.querySelectorAll('.bnav-item[data-tab]').forEach(function(b){var on=b.getAttribute('data-tab')===name;b.classList.toggle('active',on);if(on)_onBar=true;});
   var _bm=document.getElementById('bnav-more');if(_bm)_bm.classList.toggle('active',!_onBar);
   _activeTab=name;_ensureTab(name);
-  if(!_keepSub){if(name==='loans')subTab('loans','active',true);else if(name==='emailcenter')subTab('ec','center',true);}
+  if(!_keepSub){if(name==='loans')subTab('loans','active',true);else if(name==='emailcenter')subTab('ec','center',true);else if(name==='settings')subTab('st','prefs',true);}
   if(name==='logs')reloadCurrentLogSource();
   if(name==='cashout')loadCashoutHistory();
   if(name==='memberapps')loadMemberApplications();
