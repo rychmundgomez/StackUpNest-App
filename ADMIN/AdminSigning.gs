@@ -267,11 +267,26 @@ function _sgCertificateDoc(batchId) {
         rows: rows.map(function (r) { return [r[SG.ROLE], r[SG.NAME], '+' + r[SG.PHONE], r[SG.SIGNED], String(r[SG.RECHASH]).substring(0, 12)]; }),
         note: 'Each signer confirmed their phone number with a one-time code and approved the exact text below before signing.' }],
       signatures: rows.map(function (r) { return { role: r[SG.ROLE], name: r[SG.NAME], typed: r[SG.TYPED], when: r[SG.SIGNED], img: r[SG.PNG] }; }),
-      text: snap.text, ref: batchId, plainFooter: true,
+      text: snap.text, ref: batchId, plainFooter: true, signedLayout: true,
       footer: 'Electronic signatures — Electronic Transactions Act, 2008 (Act 772). Verify: SHA-256 of the agreement text equals the fingerprint above.'
     },
     snap: snap, rows: rows
   };
+}
+
+// Signature images for a batch, so downloaded agreements can show them.
+function getAgreementSignatures(sessionToken, batchId) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var data = _sgSheet().getDataRange().getValues(), out = [];
+    for (var i = 1; i < data.length; i++) if (String(data[i][SG.BATCH]) === String(batchId) && data[i][SG.STATUS] === 'Signed') {
+      out.push({ role: String(data[i][SG.ROLE]), name: String(data[i][SG.NAME]), typed: String(data[i][SG.TYPED]),
+                 signedAt: _sgTxt(data[i][SG.SIGNED]), img: String(data[i][SG.PNG]) });
+    }
+    return { success: true, signatures: out };
+  } catch (err) { return { success: false, error: err.message }; }
 }
 
 function getSigningCertificate(sessionToken, batchId) {

@@ -6195,7 +6195,12 @@ function useAgreementForLoan(){
   closeAgreementModal();
 }
 
-function _agBodyText(a){
+function _agSigLines(sigs, role){
+  var g = sigs && sigs[role];
+  return g ? 'Signature: [Signed electronically by ' + g.typed + ']\nDate: ' + g.signedAt
+           : 'Signature: ___________________________\nDate: ___________________________';
+}
+function _agBodyText(a, sigs){
   return 'LOAN AGREEMENT\n\n' +
     'Agreement Number: ' + a.agreementNumber + '\n' +
     'Date: ' + a.generatedDate + '\n\n' +
@@ -6216,12 +6221,13 @@ function _agBodyText(a){
     'Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.\n\n' +
     'Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.\n\n' +
     'LENDER\nName: ' + a.lenderName + '\nSignature: ___________________________\nDate: ___________________________\n\n' +
-    'BORROWER\nName: ' + a.borrowerName + '\nSignature: ___________________________\nDate: ___________________________\n\n' +
+    'BORROWER\nName: ' + a.borrowerName + '\n' + _agSigLines(sigs, 'Borrower') + '\n\n' +
+    (sigs && sigs.Guarantor ? 'GUARANTOR\nName: ' + a.guarantorName + '\n' + _agSigLines(sigs, 'Guarantor') + '\n\n' : '') +
     'WITNESS\nName: ' + a.witnessName + '\nPhone: ' + a.witnessPhone + '\nAddress: ' + a.witnessAddress +
-    '\nSignature: ___________________________\nDate: ___________________________';
+    '\n' + _agSigLines(sigs, 'Witness');
 }
 
-function _agRenderPDF(a){
+function _agRenderPDF(a, sigs){
   var jsPDF = window.jspdf.jsPDF;
   var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   var pageW = doc.internal.pageSize.getWidth();
@@ -6262,14 +6268,29 @@ function _agRenderPDF(a){
     var lines = doc.splitTextToSize(text, contentW);
     lines.forEach(function(l){ checkPageBreak(7); doc.text(l, margin, y); y += 6; });
   }
-  function signatureBlock(role,name){
-    checkPageBreak(30);
+  function signatureBlock(role,name,sig){
+    checkPageBreak(sig?46:30);
     doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(22,160,107);
     doc.text(role, margin, y); y += 5;
     doc.setFont('helvetica','normal'); doc.setFontSize(11); doc.setTextColor(40,40,60);
     doc.text('Name: ' + name, margin, y); y += 8;
+    if (sig && sig.img) {
+      var h = 15, w = 25;
+      try { var pr = doc.getImageProperties(sig.img); w = h * pr.width / pr.height; } catch (e) {}
+      if (w > 60) { w = 60; }
+      y += h - 2;
+      try { doc.addImage(sig.img, 'PNG', margin + 22, y - h + 1, w, h); } catch (e) {}
+    }
     doc.text('Signature:', margin, y); line(margin+22,y,margin+90,y,[80,80,80]); y += 7;
-    doc.text('Date:', margin, y); line(margin+14,y,margin+70,y,[80,80,80]); y += 10;
+    doc.text('Date:', margin, y);
+    if (sig) { doc.text(String(sig.signedAt || ''), margin + 15, y - 0.8); }
+    line(margin+14,y,margin+70,y,[80,80,80]); y += 4;
+    if (sig) {
+      doc.setFont('helvetica','italic'); doc.setFontSize(8); doc.setTextColor(120,130,125);
+      doc.text('Signed electronically by ' + sig.typed + ' (phone verified by one-time code)', margin, y + 2); doc.setTextColor(40,40,60);
+      y += 4;
+    }
+    y += 6;
   }
 
   addHeader(); y = 20;
@@ -6333,8 +6354,9 @@ function _agRenderPDF(a){
   doc.text('SIGNATURES', pageW/2, y, { align: 'center' }); y += 8;
 
   signatureBlock('LENDER', a.lenderName); y += 2;
-  signatureBlock('BORROWER', a.borrowerName); y += 2;
-  signatureBlock('WITNESS', a.witnessName);
+  signatureBlock('BORROWER', a.borrowerName, sigs && sigs.Borrower); y += 2;
+  if (sigs && sigs.Guarantor) { signatureBlock('GUARANTOR', a.guarantorName, sigs.Guarantor); y += 2; }
+  signatureBlock('WITNESS', a.witnessName, sigs && sigs.Witness);
 
   var totalPages = pageNum.current;
   for (var i = 1; i <= totalPages; i++) {
@@ -6348,7 +6370,7 @@ function _agRenderPDF(a){
   doc.save(a.agreementNumber + '.pdf');
 }
 
-function _agRenderDOCX(a){
+function _agRenderDOCX(a, sigs){
   var d = window.docx;
   var navy = '1E3A5F', lightBlue = 'EBF2FF';
 
@@ -6379,13 +6401,24 @@ function _agRenderDOCX(a){
   function divider(){
     return new d.Paragraph({ border: { bottom: { style: d.BorderStyle.SINGLE, size: 1, color: 'CCCCCC' } }, spacing: { before: 100, after: 100 } });
   }
-  function signBlock(role, name){
-    return [
+  function signBlock(role, name, sig){
+    var out = [
       new d.Paragraph({ children: [new d.TextRun({ text: role, bold: true, size: 24, color: navy })], spacing: { before: 200, after: 60 } }),
-      new d.Paragraph({ children: [new d.TextRun({ text: 'Name:  ' + name, size: 22 })], spacing: { after: 80 } }),
-      new d.Paragraph({ children: [new d.TextRun({ text: 'Signature:  ', size: 22 }), new d.TextRun({ text: '___________________________________', size: 20, color: 'AAAAAA' })], spacing: { after: 80 } }),
-      new d.Paragraph({ children: [new d.TextRun({ text: 'Date:  ', size: 20 }), new d.TextRun({ text: '___________________________________', size: 20, color: 'AAAAAA' })], spacing: { after: 120 } })
+      new d.Paragraph({ children: [new d.TextRun({ text: 'Name:  ' + name, size: 22 })], spacing: { after: 80 } })
     ];
+    if (sig && sig.img) {
+      try {
+        var bin = atob(String(sig.img).split(',')[1]), arr = new Uint8Array(bin.length);
+        for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+        out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Signature:  ', size: 22 }), new d.ImageRun({ data: arr, type: 'png', transformation: { width: 150, height: 90 } })], spacing: { after: 40 } }));
+      } catch (e) { out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Signature:  [Signed electronically]', size: 22 })], spacing: { after: 80 } })); }
+      out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Date:  ', size: 20 }), new d.TextRun({ text: String(sig.signedAt || ''), size: 20 })], spacing: { after: 40 } }));
+      out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Signed electronically by ' + sig.typed + ' (phone verified by one-time code)', italics: true, size: 16, color: '888888' })], spacing: { after: 120 } }));
+      return out;
+    }
+    out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Signature:  ', size: 22 }), new d.TextRun({ text: '___________________________________', size: 20, color: 'AAAAAA' })], spacing: { after: 80 } }));
+    out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Date:  ', size: 20 }), new d.TextRun({ text: '___________________________________', size: 20, color: 'AAAAAA' })], spacing: { after: 120 } }));
+    return out;
   }
 
   var guarantorSection = (_guarantorType === 'later')
@@ -6428,7 +6461,7 @@ function _agRenderDOCX(a){
     bodyPara('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'),
     divider(),
     new d.Paragraph({ children: [new d.TextRun({ text: 'SIGNATURES', bold: true, size: 26, color: navy })], alignment: d.AlignmentType.CENTER, spacing: { before: 200, after: 120 } })
-  ].concat(signBlock('LENDER', a.lenderName), signBlock('BORROWER', a.borrowerName), signBlock('WITNESS', a.witnessName));
+  ].concat(signBlock('LENDER', a.lenderName), signBlock('BORROWER', a.borrowerName, sigs && sigs.Borrower), (sigs && sigs.Guarantor) ? signBlock('GUARANTOR', a.guarantorName, sigs.Guarantor) : [], signBlock('WITNESS', a.witnessName, sigs && sigs.Witness));
 
   var doc = new d.Document({ sections: [{ properties: { page: { margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children: children }] });
 
@@ -6993,17 +7026,32 @@ function _sgCert(i,btn){
 }
 function _aaDl(i,kind){
   var x=_aaItems[i];if(!x||!x.payload)return;
+  var sg=x.signing;
+  if(!sg||!sg.signedCount||sg.status==='Cancelled'){_aaDo(x,kind,null);return;}
+  if(x._sigs){_aaDo(x,kind,x._sigs);return;}
+  toast('Adding signatures\u2026','success');
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){toast((res&&res.error)||'Could not load the signatures.','error');return;}
+    var m={};(res.signatures||[]).forEach(function(g){m[g.role]=g;});
+    x._sigs=m;_aaDo(x,kind,m);
+  }).withFailureHandler(function(){toast('Could not load the signatures.','error');}).getAgreementSignatures(currentAdminSessionToken,sg.batchId);
+}
+function _aaDo(x,kind,sigs){
+  var keep=_guarantorType;
+  _guarantorType=(x.payload.guarantorName&&String(x.payload.guarantorName).trim())?'member':'later';
   try{
     if(kind==='pdf'){
       if(!window.jspdf||!window.jspdf.jsPDF){toast('The PDF library did not load. Refresh and try again.','error');return;}
-      _agRenderPDF(x.payload);
+      _agRenderPDF(x.payload,sigs);
     }else if(kind==='docx'){
       if(!window.docx||!window.docx.Document){toast('The DOCX library did not load. Refresh and try again.','error');return;}
-      _agRenderDOCX(x.payload).catch(function(e){toast('Could not create DOCX: '+e.message,'error');});
+      var gt=_guarantorType;
+      _agRenderDOCX(x.payload,sigs).catch(function(e){toast('Could not create DOCX: '+e.message,'error');});
     }else{
-      navigator.clipboard.writeText(_agBodyText(x.payload)).then(function(){toast('Agreement text copied.','success');}).catch(function(){toast('Copy failed.','error');});
+      navigator.clipboard.writeText(_agBodyText(x.payload,sigs)).then(function(){toast('Agreement text copied.','success');}).catch(function(){toast('Copy failed.','error');});
     }
   }catch(e){toast('Could not create the file: '+e.message,'error');}
+  finally{_guarantorType=keep;}
 }
 
 // ── Borrowers (non-member history) ──

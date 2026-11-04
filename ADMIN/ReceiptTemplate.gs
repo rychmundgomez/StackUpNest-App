@@ -236,6 +236,60 @@ function _docHtml(d) {
     h += '<tr><td style="padding:12px 4px 4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr>' + cells + '</tr></table></td></tr>';
   }
 
+  if (d.signedLayout) {
+    // body first, then signatures, then the audit details
+  if (d.text) {
+    h += '<tr><td style="padding:18px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:11px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">AGREEMENT TEXT (AS SIGNED)</div></td></tr>' +
+      '<tr><td style="padding:4px 8px;font-family:' + _RCP_FONT + ';font-size:9.5px;line-height:1.55;color:' + _RCP_INK + ';">' +
+      _rcpEsc(d.text).replace(/\n/g, '<br>') + '</td></tr>';
+  }
+
+  if (d.signatures && d.signatures.length) {
+    h += '<tr><td style="padding:16px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:11px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">SIGNATURES</div></td></tr>' +
+      '<tr><td style="padding:0 8px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">';
+    for (var si = 0; si < d.signatures.length; si += 2) {
+      h += '<tr>';
+      for (var sj = si; sj < si + 2; sj++) {
+        var sg = d.signatures[sj];
+        h += sg ? '<td width="50%" valign="top" style="padding:10px;border:1px solid ' + _RCP_LINE + ';">' +
+          '<div style="font-family:' + _RCP_FONT + ';font-size:9px;letter-spacing:1.5px;color:' + _RCP_MUTED + ';">' + _rcpEsc(String(sg.role).toUpperCase()) + '</div>' +
+          (sg.img ? '<img src="' + sg.img + '" height="52" style="height:52px;width:auto;border:0;margin:6px 0;" />' : '<div style="height:52px;">&nbsp;</div>') +
+          '<div style="border-top:1px solid ' + _RCP_INK + ';font-family:' + _RCP_FONT + ';font-size:12px;font-weight:700;color:' + _RCP_INK + ';padding-top:4px;">' + _rcpEsc(sg.typed || sg.name) + '</div>' +
+          '<div style="font-family:' + _RCP_FONT + ';font-size:9px;color:' + _RCP_MUTED + ';margin-top:2px;">Signed electronically ' + _rcpEsc(sg.when || '') + '</div></td>'
+          : '<td width="50%">&nbsp;</td>';
+      }
+      h += '</tr>';
+    }
+    h += '</table></td></tr>';
+  }
+  if (d.kv && d.kv.length) {
+    h += '<tr><td style="padding:10px 8px 4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">' +
+      d.kv.map(function (r, i) {
+        return '<tr><td width="38%" style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:12px;color:' + _RCP_MUTED + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc(r[0]) + '</td>' +
+          '<td style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:13px;font-weight:700;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc(r[1]) + '</td></tr>';
+      }).join('') + '</table></td></tr>';
+  }
+
+  (d.sections || []).forEach(function (sec) {
+    h += '<tr><td style="padding:16px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:11px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">' + _rcpEsc(String(sec.title).toUpperCase()) + '</div></td></tr>';
+    if (!sec.rows || !sec.rows.length) {
+      h += '<tr><td style="padding:6px 8px 4px;font-family:' + _RCP_FONT + ';font-size:12px;color:' + _RCP_MUTED + ';">' + _rcpEsc(sec.empty || 'No records in this period.') + '</td></tr>';
+    } else {
+      var al = sec.align || [];
+      h += '<tr><td style="padding:0 8px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">' +
+        '<tr>' + sec.headers.map(function (x, i) {
+          return '<td bgcolor="' + _RCP_SOFT + '" style="padding:7px 6px;font-family:' + _RCP_FONT + ';font-size:' + (fs - 2) + 'px;font-weight:700;letter-spacing:.8px;color:' + _RCP_INK + ';border-bottom:2px solid ' + _RCP_GREEN + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';">' + _rcpEsc(String(x).toUpperCase()) + '</td>';
+        }).join('') + '</tr>' +
+        sec.rows.map(function (r, ri) {
+          return '<tr>' + r.map(function (c, i) {
+            return '<td style="padding:6px;font-family:' + _RCP_FONT + ';font-size:' + fs + 'px;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';' + (ri % 2 ? 'background:#f7fbf9;' : '') + '">' + _rcpEsc(c) + '</td>';
+          }).join('') + '</tr>';
+        }).join('') + '</table></td></tr>';
+    }
+    if (sec.note) h += '<tr><td style="padding:6px 8px 0;font-family:' + _RCP_FONT + ';font-size:10px;color:' + _RCP_MUTED + ';">' + _rcpEsc(sec.note) + '</td></tr>';
+  });
+
+  } else {
   if (d.kv && d.kv.length) {
     h += '<tr><td style="padding:10px 8px 4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">' +
       d.kv.map(function (r, i) {
@@ -285,6 +339,8 @@ function _docHtml(d) {
     h += '<tr><td style="padding:18px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:11px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">AGREEMENT TEXT (AS SIGNED)</div></td></tr>' +
       '<tr><td style="padding:4px 8px;font-family:' + _RCP_FONT + ';font-size:9.5px;line-height:1.55;color:' + _RCP_INK + ';">' +
       _rcpEsc(d.text).replace(/\n/g, '<br>') + '</td></tr>';
+  }
+
   }
 
   h += '<tr><td style="padding:22px 8px 0;"><div style="border-top:2px dashed ' + _RCP_LINE + ';font-size:0;line-height:0;height:0;">&nbsp;</div></td></tr>' +
