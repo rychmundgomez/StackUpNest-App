@@ -5210,11 +5210,28 @@ function yearPdf() {
   }).withFailureHandler(function() { if (b) b.disabled = false; showToast('Could not create the report.', 'error'); })
     .generateAnnualReportPdf(currentSession, currentMember.memberId, _yrYear);
 }
+function _copyFallback(t) {
+  var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;';
+  document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+  var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta); return ok;
+}
 function yearShare() {
-  var r = window._yrRep; if (!r) return;
-  var t = 'My ' + r.year + ' with StackUp Nest\nSaved: ' + _fmt(r.saved) + '\nTotal savings: ' + _fmt(r.totalSavingsAllTime) + '\nDividends: ' + _fmt(r.dividends) + (r.attendance.rate !== null ? '\nMeetings attended: ' + r.attendance.rate + '%' : '');
-  if (navigator.share) navigator.share({ title: 'My year', text: t }).catch(function() {});
-  else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function() { showToast('Copied.', 'success'); });
+  var r = window._yrRep; if (!r) { showToast('Your report is still loading.', 'error'); return; }
+  var t = 'My ' + r.year + ' with StackUp Nest\nSaved: ' + _fmt(r.saved) + '\nTotal savings: ' + _fmt(r.totalSavingsAllTime) + '\nDividends: ' + _fmt(r.dividends) + (r.attendance && r.attendance.rate !== null ? '\nMeetings attended: ' + r.attendance.rate + '%' : '');
+  function copy() {
+    function ok() { showToast('Summary copied. Paste it into WhatsApp or any chat.', 'success'); }
+    function bad() { showToast('Could not copy. Use Download PDF instead.', 'error'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(ok).catch(function() { _copyFallback(t) ? ok() : bad(); });
+    } else if (_copyFallback(t)) ok(); else bad();
+  }
+  // The share sheet is blocked inside some embedded views, so any failure falls back to copying.
+  if (navigator.share) {
+    try { navigator.share({ title: 'My ' + r.year + ' with StackUp Nest', text: t }).catch(function(e) { if (!e || e.name !== 'AbortError') copy(); }); }
+    catch (e) { copy(); }
+  } else copy();
 }
 
 // ── Search ──────────────────────────────────────────────────────
