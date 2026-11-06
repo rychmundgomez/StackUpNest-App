@@ -128,8 +128,9 @@ function showVerify(){
     '<p class="sub">We will text a 6-digit code to <b>'+esc(R.phoneMasked)+'</b>.</p>'+
     '<div id="sendbox"><button class="btn" id="sendbtn" onclick="sendOtp()">Send me the code</button></div>'+
     '<div id="codebox" style="display:none"><label for="otp">Enter the 6-digit code</label>'+
-      '<input type="tel" id="otp" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022" oninput="otpInput()">'+
+      '<input type="tel" id="otp" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022" oninput="otpInput()" onkeydown="if(event.key===\'Enter\')verifyOtp()">'+
       '<div class="row"><span class="sub" id="cdmsg" style="font-size:13px"></span><button class="link" id="rsend" onclick="sendOtp()" disabled>Resend code</button></div></div>'+
+    '<button class="btn" id="vbtn" style="display:none" disabled onclick="verifyOtp()">Verify code</button>'+
     '<div class="err" id="e2"></div>'+
     '<div class="center" style="margin-top:6px"><button class="link" onclick="showRead()">\u2190 Back to the agreement</button></div></div>';
 }
@@ -138,8 +139,8 @@ function sendOtp(){
   var b=$('sendbtn');if(b){b.disabled=true;b.textContent='Sending\u2026';}
   run('signSendOtp',TOKEN).then(function(r){
     busy=false;
-    if(!r||!r.success){if(b){b.disabled=false;b.textContent='Send me the code';}$('e2').textContent=(r&&r.error)||'Could not send the code.';if(r&&r.wait){$('sendbox').style.display='none';$('codebox').style.display='block';startCd(r.wait);}return;}
-    $('sendbox').style.display='none';$('codebox').style.display='block';$('otp').value='';
+    if(!r||!r.success){if(b){b.disabled=false;b.textContent='Send me the code';}$('e2').textContent=(r&&r.error)||'Could not send the code.';if(r&&r.wait){$('sendbox').style.display='none';$('codebox').style.display='block';$('vbtn').style.display='flex';startCd(r.wait);}return;}
+    $('sendbox').style.display='none';$('codebox').style.display='block';$('vbtn').style.display='flex';$('otp').value='';$('vbtn').disabled=true;
     startCd(r.cooldown||45);setTimeout(function(){$('otp').focus();},60);
   }).catch(function(){busy=false;if(b){b.disabled=false;b.textContent='Send me the code';}$('e2').textContent='Connection problem. Try again.';});
 }
@@ -150,23 +151,27 @@ function startCd(s){
 }
 function otpInput(){
   var v=($('otp').value||'').replace(/\D/g,'');$('otp').value=v;
+  $('vbtn').disabled=v.length!==6||busy;
+}
+function verifyOtp(){
+  var v=($('otp').value||'').replace(/\D/g,'');
   if(v.length!==6||busy)return;
-  busy=true;$('e2').textContent='';$('otp').disabled=true;
+  busy=true;$('e2').textContent='';$('otp').disabled=true;$('vbtn').disabled=true;$('vbtn').textContent='Verifying\u2026';
   run('signVerifyOtp',TOKEN,v).then(function(r){
-    busy=false;$('otp').disabled=false;
-    if(!r||!r.success){$('e2').textContent=(r&&r.error)||'That code is not right.';$('otp').value='';$('otp').focus();return;}
+    busy=false;$('otp').disabled=false;$('vbtn').textContent='Verify code';
+    if(!r||!r.success){$('e2').textContent=(r&&r.error)||'That code is not right.';$('otp').value='';$('vbtn').disabled=true;$('otp').focus();return;}
     otpCode=v;clearInterval(cdTimer);showSign();
-  }).catch(function(){busy=false;$('otp').disabled=false;$('e2').textContent='Connection problem. Try again.';});
+  }).catch(function(){busy=false;$('otp').disabled=false;$('vbtn').disabled=false;$('vbtn').textContent='Verify code';$('e2').textContent='Connection problem. Try again.';});
 }
 
 // ── Step 3: sign ──
-var cv,cx,drawing=false,lastX=0,lastY=0;
+var cv,cx,drawing=false,lastX=0,lastY=0,bb=null;
 function showSign(){
-  step=3;setSteps(3);inked=false;
+  step=3;setSteps(3);inked=false;bb=null;
   $('view').innerHTML=
   '<div class="card"><div class="ok-note">\u2713 Phone confirmed</div><h2>Sign the agreement</h2>'+
     '<label style="margin-top:12px">1. Draw your signature</label><div class="pad"><canvas id="cv"></canvas><div class="base"></div><div class="ph" id="ph">Sign here with your finger or mouse</div></div>'+
-    '<div class="row"><span class="sub" style="font-size:13px">Use the full width of the box</span><button class="link" onclick="clr()">Clear</button></div>'+
+    '<div class="row"><span class="sub" style="font-size:13px">Sign anywhere in the box</span><button class="link" onclick="clr()">Clear</button></div>'+
     '<label for="tn">2. Type your full name <span style="color:var(--ink)">('+esc(R.name)+')</span></label><input type="text" id="tn" autocomplete="off" autocapitalize="words" placeholder="'+esc(R.name)+'" oninput="chk()">'+
     '<label class="consent"><input type="checkbox" id="cs" onchange="chk()"><span>I have read this agreement and agree to be bound by it. I understand that my drawn signature is my electronic signature.</span></label>'+
     '<button class="btn" id="go" disabled onclick="submitSig()">Sign agreement</button>'+
@@ -178,15 +183,20 @@ function initPad(){
   cv=$('cv');var r=cv.getBoundingClientRect(),ratio=Math.max(1,Math.min(2,window.devicePixelRatio||1));
   cv.width=Math.round(r.width*ratio);cv.height=Math.round(200*ratio);
   cx=cv.getContext('2d');cx.scale(ratio,ratio);cx.lineWidth=2.8;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#14231b';cx.fillStyle='#14231b';
-  function pos(e){var b=cv.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top};}
+  function pos(e){var b=cv.getBoundingClientRect();var x=e.clientX-b.left,y=e.clientY-b.top;x=Math.max(0,Math.min(b.width,x));y=Math.max(0,Math.min(b.height,y));if(!bb)bb={a:x,b:y,c:x,d:y};else{bb.a=Math.min(bb.a,x);bb.b=Math.min(bb.b,y);bb.c=Math.max(bb.c,x);bb.d=Math.max(bb.d,y);}return {x:x,y:y};}
   cv.addEventListener('pointerdown',function(e){e.preventDefault();drawing=true;var p=pos(e);lastX=p.x;lastY=p.y;try{cv.setPointerCapture(e.pointerId);}catch(x){}cx.beginPath();cx.arc(p.x,p.y,1.3,0,6.3);cx.fill();});
   cv.addEventListener('pointermove',function(e){if(!drawing)return;e.preventDefault();var p=pos(e);cx.beginPath();cx.moveTo(lastX,lastY);cx.lineTo(p.x,p.y);cx.stroke();lastX=p.x;lastY=p.y;if(!inked){inked=true;$('ph').style.display='none';}chk();});
-  ['pointerup','pointercancel','pointerleave'].forEach(function(t){cv.addEventListener(t,function(){drawing=false;});});
+  ['pointerup','pointercancel'].forEach(function(t){cv.addEventListener(t,function(){drawing=false;});});
+  window.addEventListener('pointerup',function(){drawing=false;});
 }
-function clr(){cx.save();cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.restore();inked=false;$('ph').style.display='flex';chk();}
+function clr(){cx.save();cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.restore();inked=false;bb=null;$('ph').style.display='flex';chk();}
 function exportPng(){
-  var w=360,h=Math.round(cv.height*w/cv.width),o=document.createElement('canvas');o.width=w;o.height=h;
-  o.getContext('2d').drawImage(cv,0,0,w,h);return o.toDataURL('image/png');
+  // crop to the ink and fit it centred, so a signature near the edges still exports whole
+  var k=cv.width/cv.getBoundingClientRect().width,pad=10;
+  var sx=Math.max(0,Math.floor((bb.a-pad)*k)),sy=Math.max(0,Math.floor((bb.b-pad)*k)),ex=Math.min(cv.width,Math.ceil((bb.c+pad)*k)),ey=Math.min(cv.height,Math.ceil((bb.d+pad)*k));
+  var sw=Math.max(1,ex-sx),sh=Math.max(1,ey-sy),W=360,H=216,sc=Math.min((W-16)/sw,(H-16)/sh,1.6),dw=sw*sc,dh=sh*sc;
+  var o=document.createElement('canvas');o.width=W;o.height=H;var c=o.getContext('2d');
+  c.drawImage(cv,sx,sy,sw,sh,(W-dw)/2,(H-dh)/2,dw,dh);return o.toDataURL('image/png');
 }
 function chk(){
   var ok=inked&&($('tn').value||'').trim().length>=3&&$('cs').checked;
