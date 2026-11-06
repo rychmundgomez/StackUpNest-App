@@ -171,7 +171,7 @@ function showSign(){
   $('view').innerHTML=
   '<div class="card"><div class="ok-note">\u2713 Phone confirmed</div><h2>Sign the agreement</h2>'+
     '<label style="margin-top:12px">1. Draw your signature</label><div class="pad"><canvas id="cv"></canvas><div class="base"></div><div class="ph" id="ph">Sign here with your finger or mouse</div></div>'+
-    '<div class="row"><span class="sub" style="font-size:13px">Sign anywhere in the box, it is fine to go near the edges</span><button class="link" onclick="clr()">Clear</button></div>'+
+    '<div class="row"><span class="sub" style="font-size:13px">Sign anywhere in the box</span><button class="link" onclick="clr()">Clear</button></div>'+
     '<label for="tn">2. Type your full name <span style="color:var(--ink)">('+esc(R.name)+')</span></label><input type="text" id="tn" autocomplete="off" autocapitalize="words" placeholder="'+esc(R.name)+'" oninput="chk()">'+
     '<label class="consent"><input type="checkbox" id="cs" onchange="chk()"><span>I have read this agreement and agree to be bound by it. I understand that my drawn signature is my electronic signature.</span></label>'+
     '<button class="btn" id="go" disabled onclick="submitSig()">Sign agreement</button>'+
