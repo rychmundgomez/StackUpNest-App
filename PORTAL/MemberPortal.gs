@@ -42,6 +42,12 @@ function doPost(e) {
       return _jsonResponse(submitMemberApplication(data));
     }
 
+    // Early duplicate check (form step 1 → 2): tells the applicant right away
+    // if this phone is already a member or has a pending application.
+    if (data.action === 'checkApplicant') {
+      return _jsonResponse(checkApplicant(data));
+    }
+
     // File upload is a separate request from the main submission, so a
     // network failure on the upload never blocks the application itself
     // from being recorded.
@@ -113,6 +119,10 @@ function _submitMemberApplication_unlocked(data) {
       }
     }
 
+    // ── Spam check 3: rate limit (per phone and overall) ──
+    var _rl = _applyRateLimit(String(data.phone || ''));
+    if (_rl) return { success: false, error: _rl };
+
     // ── Step 1 fields ──
     var name      = String(data.name      || '').trim();
     var phone     = String(data.phone     || '').trim();
@@ -159,6 +169,11 @@ function _submitMemberApplication_unlocked(data) {
 
     var normalizedPhone = _normalizePhone(phone);
 
+    // ── Terms must be accepted ──
+    if (!(data.termsAccepted === true || data.termsAccepted === 'true')) {
+      return { success: false, error: 'Please accept the Terms & Conditions to continue.' };
+    }
+
     // ── Duplicate check: already a member? ──
     var membersSheet = ss.getSheetByName('MEMBERS');
     var membersData  = membersSheet ? membersSheet.getDataRange().getValues() : [];
@@ -204,8 +219,21 @@ function _submitMemberApplication_unlocked(data) {
       cashoutMethod,  // U  - Cashout Method
       loanInterest,   // V  - Loan Interest
       '',             // W  - Profile Photo URL (filled by uploadApplicationFiles)
-      ''              // X  - Ghana Card Doc URL (filled by uploadApplicationFiles)
+      '',             // X  - Ghana Card Doc URL (filled by uploadApplicationFiles)
+      'Terms v' + String(data.termsVersion || '2.1') + ' accepted ' + now // Y - Terms acceptance record
     ]);
+    try {
+      if (!String(appsSheet.getRange(1, 25).getValue() || '')) appsSheet.getRange(1, 25).setValue('Terms Accepted');
+    } catch (hErr) { /* header cosmetic only */ }
+
+    // ── Confirmation SMS to the applicant ──
+    try {
+      _sendSms(normalizedPhone,
+        'Hi ' + name.split(' ')[0] + ', we have received your StackUp Nest application (' + appId + '). An admin will review it and get back to you. Questions? WhatsApp +233 50 509 9296.',
+        'Application Received', appId, 'System', name);
+    } catch (smsErr) {
+      Logger.log('Application confirmation SMS error: ' + smsErr.message);
+    }
 
     // ── Notify admin ──
     try {
@@ -236,6 +264,52 @@ function _submitMemberApplication_unlocked(data) {
   } catch (err) {
     return { success: false, error: err.message };
   }
+}
+
+
+// ── checkApplicant ───────────────────────────────────────────────────────────
+// Lightweight pre-check used by the form before step 2. Read-only.
+function checkApplicant(data) {
+  try {
+    var phone = _normalizePhone(String((data && data.phone) || ''));
+    if (!phone) return { success: true, ok: true };
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ms = ss.getSheetByName('MEMBERS');
+    if (ms) {
+      var md = ms.getDataRange().getValues();
+      for (var m = 1; m < md.length; m++) {
+        if (_normalizePhone(String(md[m][2])) === phone) {
+          return { success: true, ok: false, reason: 'member', error: 'This number is already a StackUp Nest member. Use the Member Portal to log in.' };
+        }
+      }
+    }
+    var as = ss.getSheetByName('APPLICATIONS');
+    if (as) {
+      var ad = as.getDataRange().getValues();
+      for (var a = 1; a < ad.length; a++) {
+        if (_normalizePhone(String(ad[a][3])) === phone && ad[a][7] === 'Pending') {
+          return { success: true, ok: false, reason: 'pending', error: 'You already have a pending application (' + ad[a][0] + '). We will be in touch, no need to apply again.' };
+        }
+      }
+    }
+    return { success: true, ok: true };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+// Returns an error string when the caller should be slowed down, else ''.
+// Per phone: max 6 submissions per hour. Overall: max 40 per 10 minutes.
+function _applyRateLimit(rawPhone) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var ph = _normalizePhone(rawPhone) || 'none';
+    var k1 = 'APPLY_RL_P_' + ph, k2 = 'APPLY_RL_ALL';
+    var n1 = parseInt(cache.get(k1) || '0', 10), n2 = parseInt(cache.get(k2) || '0', 10);
+    if (n1 >= 6) return 'Too many attempts with this number. Please try again in an hour or contact us on WhatsApp.';
+    if (n2 >= 40) return 'We are receiving many requests right now. Please try again in a few minutes.';
+    cache.put(k1, String(n1 + 1), 3600);
+    cache.put(k2, String(n2 + 1), 600);
+  } catch (e) { /* cache failure must never block a real applicant */ }
+  return '';
 }
 
 
