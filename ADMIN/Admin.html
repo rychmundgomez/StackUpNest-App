@@ -6366,8 +6366,7 @@ function _agRenderPDF(a, sigs){
   bodyText('Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.'); y += 2;
   bodyText('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'); y += 6;
 
-  checkPageBreak(80);
-  line(margin,y,pageW-margin,y); y += 8;
+  addPage();
   doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(22,160,107);
   doc.text('SIGNATURES', pageW/2, y, { align: 'center' }); y += 8;
 
@@ -6464,7 +6463,7 @@ function _agRenderDOCX(a, sigs){
     bodyPara(_agDefaultInterestClause(a)),
     bodyPara('Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.'),
     bodyPara('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'),
-    divider(),
+    new d.Paragraph({ children: [new d.PageBreak()] }),
     new d.Paragraph({ children: [new d.TextRun({ text: 'SIGNATURES', bold: true, size: 26, color: navy })], alignment: d.AlignmentType.CENTER, spacing: { before: 200, after: 120 } })
   ].concat(signBlock('LENDER', a.lenderName, sigs && sigs.Lender), signBlock('BORROWER', a.borrowerName, sigs && sigs.Borrower), (_guarantorType === 'later' || a.guarantorName || (sigs && sigs.Guarantor)) ? signBlock('GUARANTOR', a.guarantorName, sigs && sigs.Guarantor, a.guarantorPhone) : [], signBlock('WITNESS', a.witnessName, sigs && sigs.Witness));
 
