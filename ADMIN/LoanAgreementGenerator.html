@@ -519,10 +519,7 @@ const generatePDF = (agreementData) => {
   bodyText(`Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.`);
   y += 6;
 
-  checkPageBreak(80);
-  line(margin, y, pageW - margin, y);
-  y += 8;
-
+  addPage();
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(22, 160, 107);
@@ -562,7 +559,7 @@ const generateDOCX = async (agreementData) => {
     throw new Error('DOCX library did not load. Try refreshing the page, or use PDF instead.');
   }
   const {
-    Document, Packer, Paragraph, TextRun, AlignmentType,
+    Document, Packer, Paragraph, TextRun, AlignmentType, PageBreak,
     BorderStyle, ShadingType,
   } = window.docx;
 
@@ -694,7 +691,7 @@ const generateDOCX = async (agreementData) => {
     bodyPara(`Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.`),
     bodyPara(`Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.`),
 
-    divider(),
+    new Paragraph({ children: [new PageBreak()] }),
 
     new Paragraph({
       children: [new TextRun({ text: 'SIGNATURES', bold: true, size: 26, color: navy })],

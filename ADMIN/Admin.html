@@ -6256,7 +6256,7 @@ function _agBodyText(a, sigs){
     'Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.\n\n' +
     'LENDER\nName: ' + a.lenderName + '\n' + _agSigLines(sigs, 'Lender') + '\n\n' +
     'BORROWER\nName: ' + a.borrowerName + '\n' + _agSigLines(sigs, 'Borrower') + '\n\n' +
-    (sigs && sigs.Guarantor ? 'GUARANTOR\nName: ' + a.guarantorName + '\n' + _agSigLines(sigs, 'Guarantor') + '\n\n' : '') +
+    ((_guarantorType === 'later' || a.guarantorName || (sigs && sigs.Guarantor)) ? 'GUARANTOR\nName: ' + (a.guarantorName || '____________') + '\nNumber: ' + (a.guarantorPhone || '____________') + '\n' + _agSigLines(sigs, 'Guarantor') + '\n\n' : '') +
     'WITNESS\nName: ' + a.witnessName + '\nPhone: ' + a.witnessPhone + '\nAddress: ' + a.witnessAddress +
     '\n' + _agSigLines(sigs, 'Witness');
 }
@@ -6302,12 +6302,13 @@ function _agRenderPDF(a, sigs){
     var lines = doc.splitTextToSize(text, contentW);
     lines.forEach(function(l){ checkPageBreak(7); doc.text(l, margin, y); y += 6.5; });
   }
-  function signatureBlock(role,name,sig){
-    checkPageBreak(sig?46:30);
+  function signatureBlock(role,name,sig,num){
+    checkPageBreak((sig?46:30)+(num!==undefined?7:0));
     doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(22,160,107);
     doc.text(role, margin, y); y += 5;
     doc.setFont('helvetica','normal'); doc.setFontSize(12); doc.setTextColor(40,40,60);
-    doc.text('Name: ' + name, margin, y); y += 8;
+    doc.text('Name: ' + (name || '____________________________'), margin, y); y += (num!==undefined?6.5:8);
+    if (num!==undefined){ doc.text('Number: ' + (num || '____________________________'), margin, y); y += 8; }
     if (sig && sig.img) {
       var h = 15, w = 25;
       try { var pr = doc.getImageProperties(sig.img); w = h * pr.width / pr.height; } catch (e) {}
@@ -6345,23 +6346,6 @@ function _agRenderPDF(a, sigs){
   field('Ghana Card No:', a.borrowerGhanaCard); field('Address:', a.borrowerAddress);
   field('Occupation:', a.borrowerOccupation); y += 3;
 
-  sectionTitle('Guarantor', 42);
-  if (_guarantorType === 'later') {
-    checkPageBreak(20);
-    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(120,120,140);
-    doc.text('Name:', margin, y); line(margin+22,y,pageW-margin,y,[80,80,80]); y += 9;
-    doc.text('Number:', margin, y); line(margin+26,y,pageW-margin,y,[80,80,80]); y += 10;
-    doc.setTextColor(0,0,0);
-  } else {
-    field('Name:', a.guarantorName);
-    field('Number:', a.guarantorPhone);
-    checkPageBreak(10);
-    doc.setFont('helvetica','italic'); doc.setFontSize(9.5); doc.setTextColor(140,140,150);
-    var gLines = doc.splitTextToSize('Recorded as a contact of record only. Their own savings/loan balance is not automatically debited if this loan defaults.', contentW);
-    doc.text(gLines, margin, y); y += gLines.length * 4 + 3;
-    doc.setTextColor(0,0,0);
-  }
-
   sectionTitle('Loan Details', 90);
   field('Loan Amount:', a.loanAmount); field('Interest Rate:', a.interestRate);
   field('Interest Amount:', a.interestAmount); field('Total Repayment:', a.totalRepayment);
@@ -6382,14 +6366,13 @@ function _agRenderPDF(a, sigs){
   bodyText('Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.'); y += 2;
   bodyText('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'); y += 6;
 
-  checkPageBreak(80);
-  line(margin,y,pageW-margin,y); y += 8;
+  addPage();
   doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(22,160,107);
   doc.text('SIGNATURES', pageW/2, y, { align: 'center' }); y += 8;
 
   signatureBlock('LENDER', a.lenderName, sigs && sigs.Lender); y += 2;
   signatureBlock('BORROWER', a.borrowerName, sigs && sigs.Borrower); y += 2;
-  if (sigs && sigs.Guarantor) { signatureBlock('GUARANTOR', a.guarantorName, sigs.Guarantor); y += 2; }
+  if (_guarantorType === 'later' || a.guarantorName || (sigs && sigs.Guarantor)) { signatureBlock('GUARANTOR', a.guarantorName, sigs && sigs.Guarantor, a.guarantorPhone); y += 2; }
   signatureBlock('WITNESS', a.witnessName, sigs && sigs.Witness);
 
   var totalPages = pageNum.current;
@@ -6435,11 +6418,12 @@ function _agRenderDOCX(a, sigs){
   function divider(){
     return new d.Paragraph({ border: { bottom: { style: d.BorderStyle.SINGLE, size: 1, color: 'CCCCCC' } }, spacing: { before: 100, after: 100 } });
   }
-  function signBlock(role, name, sig){
+  function signBlock(role, name, sig, num){
     var out = [
       new d.Paragraph({ children: [new d.TextRun({ text: role, bold: true, size: 24, color: navy })], spacing: { before: 200, after: 60 } }),
-      new d.Paragraph({ children: [new d.TextRun({ text: 'Name:  ' + name, size: 22 })], spacing: { after: 80 } })
+      new d.Paragraph({ children: [new d.TextRun({ text: 'Name:  ' + (name || '____________________________'), size: 22 })], spacing: { after: 80 } })
     ];
+    if (num !== undefined) out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Number:  ' + (num || '____________________________'), size: 22 })], spacing: { after: 80 } }));
     if (sig && sig.img) {
       try {
         var bin = atob(String(sig.img).split(',')[1]), arr = new Uint8Array(bin.length);
@@ -6455,19 +6439,6 @@ function _agRenderDOCX(a, sigs){
     return out;
   }
 
-  var guarantorSection = (_guarantorType === 'later')
-    ? [
-        subheading('Guarantor'),
-        new d.Paragraph({ children: [new d.TextRun({ text: 'Name:  ', bold: true, size: 18, color: '888888' }), new d.TextRun({ text: '_______________________________', size: 18, color: 'AAAAAA' })], spacing: { after: 80 }, indent: { left: 200 } }),
-        new d.Paragraph({ children: [new d.TextRun({ text: 'Number:  ', bold: true, size: 18, color: '888888' }), new d.TextRun({ text: '_______________________________', size: 18, color: 'AAAAAA' })], spacing: { after: 100 }, indent: { left: 200 } })
-      ]
-    : [
-        subheading('Guarantor'), fieldRow('Name:', a.guarantorName), fieldRow('Number:', a.guarantorPhone),
-        new d.Paragraph({
-          children: [new d.TextRun({ text: 'Recorded as a contact of record only. Their own savings/loan balance is not automatically debited if this loan defaults.', italics: true, size: 16, color: '999999' })],
-          spacing: { after: 100 }, indent: { left: 200 }
-        })
-      ];
 
   var children = [
     new d.Paragraph({ children: [new d.TextRun({ text: 'LOAN AGREEMENT', bold: true, size: 36, color: navy, allCaps: true })], alignment: d.AlignmentType.CENTER, spacing: { after: 80 } }),
@@ -6478,7 +6449,6 @@ function _agRenderDOCX(a, sigs){
     subheading('Lender'), fieldRow('Name:', a.lenderName), fieldRow('Phone:', a.lenderPhone),
     subheading('Borrower'), fieldRow('Name:', a.borrowerName), fieldRow('Phone:', a.borrowerPhone),
     fieldRow('Ghana Card No:', a.borrowerGhanaCard), fieldRow('Address:', a.borrowerAddress), fieldRow('Occupation:', a.borrowerOccupation),
-    ...guarantorSection,
     subheading('Loan Details'),
     fieldRow('Loan Amount:', a.loanAmount), fieldRow('Interest Rate:', a.interestRate), fieldRow('Interest Amount:', a.interestAmount),
     fieldRow('Total Repayment:', a.totalRepayment), fieldRow('Date Funds Given:', a.dateLoanGiven), fieldRow('Due Date:', a.dueDate),
@@ -6493,9 +6463,9 @@ function _agRenderDOCX(a, sigs){
     bodyPara(_agDefaultInterestClause(a)),
     bodyPara('Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.'),
     bodyPara('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'),
-    divider(),
+    new d.Paragraph({ children: [new d.PageBreak()] }),
     new d.Paragraph({ children: [new d.TextRun({ text: 'SIGNATURES', bold: true, size: 26, color: navy })], alignment: d.AlignmentType.CENTER, spacing: { before: 200, after: 120 } })
-  ].concat(signBlock('LENDER', a.lenderName, sigs && sigs.Lender), signBlock('BORROWER', a.borrowerName, sigs && sigs.Borrower), (sigs && sigs.Guarantor) ? signBlock('GUARANTOR', a.guarantorName, sigs.Guarantor) : [], signBlock('WITNESS', a.witnessName, sigs && sigs.Witness));
+  ].concat(signBlock('LENDER', a.lenderName, sigs && sigs.Lender), signBlock('BORROWER', a.borrowerName, sigs && sigs.Borrower), (_guarantorType === 'later' || a.guarantorName || (sigs && sigs.Guarantor)) ? signBlock('GUARANTOR', a.guarantorName, sigs && sigs.Guarantor, a.guarantorPhone) : [], signBlock('WITNESS', a.witnessName, sigs && sigs.Witness));
 
   var doc = new d.Document({ sections: [{ properties: { page: { margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children: children }] });
 
