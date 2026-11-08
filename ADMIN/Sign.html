@@ -69,11 +69,13 @@ input::placeholder{color:#a6a3ae;}
 .ob.ok div{background:#e4f6ec;color:var(--ok);animation:okp .45s cubic-bezier(.2,1.6,.4,1) both;}
 .ob.ok div:nth-child(2){animation-delay:.05s}.ob.ok div:nth-child(3){animation-delay:.1s}.ob.ok div:nth-child(4){animation-delay:.15s}.ob.ok div:nth-child(5){animation-delay:.2s}.ob.ok div:nth-child(6){animation-delay:.25s}
 @keyframes okp{0%{transform:none}45%{transform:scale(1.12)}100%{transform:scale(1)}}
-.okbox{flex-direction:column;align-items:center;gap:14px;margin-top:34px;}
+.okbox{flex-direction:column;align-items:center;gap:16px;margin-top:30px;}
 .okbox .oklbl{margin:0;font-size:15px;color:var(--mut);animation:in .4s .45s both;}
-.chk{width:132px;height:100px;overflow:visible;}
-.chk path{fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:120;stroke-dashoffset:120;animation:draw .55s .05s cubic-bezier(.6,.1,.3,1) forwards;}
-@keyframes draw{to{stroke-dashoffset:0}}
+.seal{width:104px;height:104px;overflow:visible;display:block;}
+.seal .ck{fill:none;stroke:var(--ink);stroke-width:10;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100;transform-origin:0 0;animation:draw .5s .1s cubic-bezier(.6,.1,.3,1) both,tick .5s .1s cubic-bezier(.2,1.5,.4,1) both;}
+.seal.bad .ck{stroke:var(--err);}
+@keyframes draw{from{opacity:0;stroke-dashoffset:100}10%{opacity:0;stroke-dashoffset:90}11%{opacity:1;stroke-dashoffset:89}to{opacity:1;stroke-dashoffset:0}}
+@keyframes tick{from{transform:scale(.8)}to{transform:none}}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:18px;padding:15px 18px;font-size:16.5px;font-weight:600;letter-spacing:-.01em;background:var(--ink);color:#fff;cursor:pointer;margin-top:22px;font-family:inherit;box-shadow:0 12px 24px -12px rgba(20,20,27,.7);transition:transform .15s,opacity .2s,background .2s;}
 .btn:active:not(:disabled){transform:scale(.98)}
 .btn:disabled{background:rgba(20,20,27,.09);color:rgba(20,20,27,.38);box-shadow:none;cursor:not-allowed;}
@@ -96,9 +98,7 @@ input::placeholder{color:#a6a3ae;}
 .consent input:checked::after{transform:rotate(45deg) scale(1);}
 .err{color:var(--err);font-size:14px;margin:14px 0 0;min-height:1px;text-align:center;font-weight:500;}
 .end{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding-bottom:10vh;}
-.end .mk{width:96px;height:96px;border-radius:50%;background:var(--tile);box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;margin-bottom:26px;animation:pop .5s cubic-bezier(.2,1.5,.4,1) both;}
-.end .chk{width:50px;height:40px}.end .chk path{stroke-width:6;animation-delay:.25s}
-.end .chk.bad path{stroke:var(--err)}
+.end .mk{margin-bottom:26px;}
 .skel{height:16px;background:linear-gradient(90deg,#e6e3ee,#f4f2f8,#e6e3ee);background-size:200% 100%;animation:sk 1.2s infinite;margin:14px auto;border-radius:8px;}
 @keyframes sk{to{background-position:-200% 0;}}
 .modal{position:fixed;inset:0;background:rgba(20,16,40,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;z-index:9;}
@@ -106,7 +106,7 @@ input::placeholder{color:#a6a3ae;}
 .modal .sheet{background:#faf9f8;width:100%;max-width:520px;border-radius:28px 28px 0 0;padding:26px 20px calc(26px + env(safe-area-inset-bottom));animation:in .3s cubic-bezier(.2,.8,.3,1);}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
 @media(min-width:700px){.modal{align-items:center}.modal .sheet{border-radius:28px}.page{padding-top:16px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.chk path{stroke-dashoffset:0!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.seal .ck{stroke-dashoffset:0!important}}
 </style>
 </head>
 <body>
@@ -141,9 +141,9 @@ input::placeholder{color:#a6a3ae;}
 <script>
 var TOKEN = '<?= token ?>';
 var R = null, step = 1, scrolled = false, inked = false, busy = false, cd = 0, cdTimer = null, otpCode = '', otpAbort = null;
-var CHK = '<svg class="chk" viewBox="0 0 132 100" aria-hidden="true"><path d="M14 54 L50 88 L118 12"/></svg>';
-var CROSS = '<svg class="chk bad" viewBox="0 0 100 100" aria-hidden="true"><path d="M18 18 L82 82 M82 18 L18 82"/></svg>';
-
+function seal(bad){
+  return '<svg class="seal' + (bad ? ' bad' : '') + '" viewBox="-60 -60 120 120" aria-hidden="true"><path class="ck" pathLength="100" d="' + (bad ? 'M-24 -24 L24 24 M24 -24 L-24 24' : 'M-34 2 L-12 26 L36 -26') + '"/></svg>';
+}
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function money(n){return 'GHS '+(Number(n)||0).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});}
@@ -151,7 +151,7 @@ function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
 function run(fn){var a=[].slice.call(arguments,1);return new Promise(function(res,rej){google.script.run.withSuccessHandler(res).withFailureHandler(function(e){rej(e);})[fn].apply(google.script.run,a);});}
 function screen(icon,bad,title,msg){
   $('steps').style.visibility='hidden';
-  $('view').innerHTML='<div class="end"><div class="mk">'+(bad?CROSS:CHK)+'</div><h1>'+esc(title)+'</h1><p class="sub">'+esc(msg||'')+'</p></div>';
+  $('view').innerHTML='<div class="end"><div class="mk">'+seal(bad)+'</div><h1>'+esc(title)+'</h1><p class="sub">'+esc(msg||'')+'</p></div>';
 }
 function setSteps(n){
   $('steps').style.visibility='visible';
@@ -198,7 +198,7 @@ function showVerify(){
     '<div id="codebox" style="display:none">'+
       '<div class="otpw"><input type="tel" id="otp" inputmode="numeric" autocomplete="one-time-code" aria-label="6-digit code" oninput="otpInput()" onfocus="paintOtp()" onblur="paintOtp()"><div class="ob" id="ob"><div></div><div></div><div></div><div></div><div></div><div></div></div></div>'+
       '<div class="row" id="rrow"><span class="sub sm" id="cdmsg"></span><button class="link" id="rsend" onclick="sendOtp()" disabled>Resend</button></div></div>'+
-    '<div id="okbox" class="okbox" style="display:none">'+CHK+'<p class="oklbl">Verified</p></div>'+
+    '<div id="okbox" class="okbox" style="display:none">'+seal(false)+'<p class="oklbl">Verified</p></div>'+
     '<div class="err" id="e2" role="alert"></div>'+
     '<div class="c"><button class="link" id="bk" onclick="showRead()">Back</button></div></div>';
 }
