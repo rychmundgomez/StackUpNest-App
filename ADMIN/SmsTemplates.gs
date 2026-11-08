@@ -310,5 +310,5 @@ function sms_signRequest(p) {
   ]);
 }
 function sms_signOtp(p) {
-  return 'StackUp Nest signing code: ' + p.code + '. It expires in ' + p.minutes + ' minutes. Never share this code with anyone.\n\n@stackupnest.pages.dev #' + p.code;
+  return 'StackUp Nest signing code: ' + p.code + '. It expires in ' + p.minutes + ' minutes. Never share this code with anyone.';
 }
