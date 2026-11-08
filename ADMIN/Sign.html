@@ -5,111 +5,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sign your agreement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
 <style>
-:root{--g:#16a06b;--g2:#0f7f55;--deep:#063a26;--ink:#14231b;--mut:#66766e;--line:#dbe6e0;--soft:#eef8f3;--bg:#f2f6f4;--red:#c62828;--gold:#e7c98a;}
+:root{--bg:#f5f2eb;--paper:#fffdf8;--ink:#1b1f1c;--mut:#5b625d;--line:#d9d4c7;--acc:#0f6b47;--acc-d:#0b563a;--err:#b3261e;--serif:"Fraunces",Georgia,"Times New Roman",serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;}
-.top{background:radial-gradient(120% 140% at 80% -20%,#0f6b47 0%,var(--deep) 55%,#04281a 100%);color:#fff;padding:18px 18px 74px;}
-.top-in{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;}
-.brand{display:flex;align-items:center;gap:11px;min-width:0;}
-.brand .lg{width:42px;height:42px;border-radius:12px;background:#fff;display:none;align-items:center;justify-content:center;flex:none;overflow:hidden;}
-.brand img{max-width:30px;max-height:30px;display:block;}
-.brand b{letter-spacing:2.4px;font-size:12.5px;font-weight:700;color:#fff;}
-.secure{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#bdf3d8;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);padding:6px 11px;border-radius:999px;white-space:nowrap;}
-.secure svg{width:13px;height:13px}
-.wrap{max-width:560px;margin:-56px auto 0;padding:0 14px 36px;position:relative;}
-.steps{display:flex;margin:0 0 14px;padding:14px 10px 10px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px -18px rgba(6,58,38,.5);}
-.st{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--mut);}
-.st b{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;background:var(--bg);border:2px solid var(--line);color:var(--mut);position:relative;z-index:1;transition:.25s;}
-.st+.st::before{content:"";position:absolute;top:14px;right:50%;width:100%;height:2px;background:var(--line);}
-.st.on b{background:var(--g);border-color:var(--g);color:#fff;box-shadow:0 0 0 5px rgba(22,160,107,.16);}
-.st.on{color:var(--ink);}
-.st.done b{background:var(--g);border-color:var(--g);color:#fff;font-size:0;}
-.st.done b::before{content:"\2713";font-size:15px;}
-.st.done{color:var(--g2);}
-.st.on::before,.st.done::before{background:var(--g);}
-.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px 20px;box-shadow:0 18px 40px -28px rgba(6,58,38,.55);animation:in .3s ease;}
-@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-h1{font-size:24px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em;}
-h2{font-size:21px;line-height:1.25;margin:0 0 6px;letter-spacing:-.01em;}
+.wrap{max-width:600px;margin:0 auto;padding:0 20px 40px;}
+.mast{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 14px;border-bottom:1px solid var(--ink);}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;font-family:var(--serif);font-weight:600;font-size:18px;letter-spacing:-.01em;}
+.brand .lg{display:none;align-items:center;flex:none;}
+.brand img{height:26px;width:auto;max-width:40px;display:block;}
+.ref{font-family:var(--mono);font-size:12px;color:var(--mut);white-space:nowrap;}
+.steps{display:flex;gap:8px;margin:18px 0 28px;}
+.st{flex:1;border-top:3px solid var(--line);padding-top:8px;font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:baseline;transition:border-color .2s;}
+.st b{font-family:var(--mono);font-weight:500;font-size:12px;}
+.st.on{border-color:var(--ink);color:var(--ink);font-weight:600;}
+.st.done{border-color:var(--acc);color:var(--acc);}
+.st.done b{font-size:0;}.st.done b::before{content:"\2713";font-size:13px;}
+main{animation:in .25s ease;}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.015em;margin:0 0 8px;line-height:1.15;}
+h1{font-size:30px;}h2{font-size:26px;}
 .sub{color:var(--mut);font-size:15px;margin:0;}
-.hello{display:flex;align-items:center;gap:13px;margin-bottom:6px;}
-.av{width:46px;height:46px;border-radius:50%;background:var(--deep);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex:none;}
-.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:16px 0 4px;background:var(--soft);border-radius:14px;overflow:hidden;}
-.sum div{padding:11px 12px;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;min-width:0;}
-.sum div+div{border-left:1px solid #dcebe3;}
-.sum b{display:block;margin-top:3px;font-size:14px;color:var(--ink);text-transform:none;letter-spacing:0;overflow-wrap:anywhere;}
-@media(max-width:430px){.sum{grid-template-columns:1fr 1fr}.sum div:nth-child(3){grid-column:1/-1;border-left:0;border-top:1px solid #dcebe3}}
-.paper{margin-top:14px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fcfefd;}
-.paper-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--soft);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--g2);}
-.rbar{height:3px;background:#e2eee8}.rbar i{display:block;height:100%;width:0;background:var(--g);transition:width .12s;}
-.doc{height:42vh;min-height:240px;overflow:auto;padding:16px 16px 22px;white-space:pre-wrap;font-family:Georgia,"Times New Roman",serif;font-size:15.5px;line-height:1.75;-webkit-overflow-scrolling:touch;}
-.hint{font-size:13.5px;color:var(--mut);margin:12px 2px 4px;display:flex;align-items:center;gap:7px;}
-.hint.ok{color:var(--g2);font-weight:600;}
-label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:18px 0 8px;}
-.num{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--deep);color:var(--gold);font-size:11px;align-items:center;justify-content:center;margin-right:7px;}
-input[type=text],input[type=tel]{width:100%;font-size:17px;padding:14px 15px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);outline:none;font-family:inherit;}
-input[type=text]:focus{border-color:var(--g);box-shadow:0 0 0 4px rgba(22,160,107,.14);}
-.otpw{position:relative;margin:6px 0 0;}
+.sub b,.lede b{color:var(--ink);font-weight:600;}
+.facts{margin:22px 0 0;border-top:1px solid var(--line);}
+.facts div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;}
+.facts dt{color:var(--mut);}.facts dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere;}
+.facts .n{font-family:var(--mono);font-weight:500;}
+.paper{margin-top:22px;background:var(--paper);border:1px solid var(--line);}
+.paper-h{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--mut);}
+.rbar{height:2px;background:var(--line)}.rbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .12s;}
+.doc{height:46vh;min-height:260px;overflow:auto;padding:18px 16px 24px;white-space:pre-wrap;font-family:Georgia,"Times New Roman",serif;font-size:15.5px;line-height:1.7;-webkit-overflow-scrolling:touch;}
+.hint{font-size:13.5px;color:var(--mut);margin:12px 0 0;}
+.hint.ok{color:var(--acc);font-weight:600;}
+label{display:block;font-size:14px;font-weight:600;margin:26px 0 8px;}
+.num{font-family:var(--mono);font-weight:500;color:var(--mut);margin-right:8px;}
+input[type=text],input[type=tel]{width:100%;font-size:17px;padding:13px 14px;border:1px solid var(--ink);border-radius:2px;background:var(--paper);color:var(--ink);outline:none;font-family:inherit;}
+input[type=text]:focus{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--acc);}
+.otpw{position:relative;margin:4px 0 0;}
 .otpw input{position:absolute;inset:0;width:100%;height:100%;opacity:.02;z-index:2;font-size:16px;border:0;padding:0;color:transparent;caret-color:transparent;background:transparent;}
-.ob{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;pointer-events:none;}
-.ob div{height:58px;border:1.5px solid var(--line);border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;transition:.15s;}
-.ob div.on{border-color:var(--g);box-shadow:0 0 0 4px rgba(22,160,107,.14);}
-.ob div.fill{background:var(--soft);border-color:#b8dccb;}
-.ico{width:58px;height:58px;border-radius:18px;background:var(--soft);color:var(--g2);display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
-.ico svg{width:28px;height:28px}
-.btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;border-radius:15px;padding:16px 18px;font-size:16.5px;font-weight:700;background:linear-gradient(180deg,#1bb078,var(--g2));color:#fff;cursor:pointer;margin-top:16px;box-shadow:0 10px 22px -12px rgba(15,127,85,.9);transition:transform .12s;}
-.btn:active:not(:disabled){transform:scale(.985)}
-.btn:disabled{background:#c4d3cb;box-shadow:none;cursor:not-allowed;}
-.btn svg{width:18px;height:18px}
-.btn.ghost{background:var(--soft);color:var(--g2);box-shadow:none;}
-.link{background:none;border:0;color:var(--mut);font-size:14px;text-decoration:underline;cursor:pointer;padding:9px 0;font-family:inherit;}
-.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;}
-.center{text-align:center;}
-.pad{position:relative;border:2px dashed #9fd7bf;border-radius:16px;background:#fcfefd;touch-action:none;}
-.pad canvas{display:block;width:100%;height:210px;border-radius:16px;touch-action:none;cursor:crosshair;}
-.pad .ph{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;color:#9db5aa;font-size:15px;pointer-events:none;text-align:center;padding:0 20px;}
-.pad .ph svg{width:26px;height:26px}
-.pad .base{position:absolute;left:44px;right:18px;bottom:46px;border-bottom:1.5px solid #cfe1d8;pointer-events:none;}
-.pad .x{position:absolute;left:18px;bottom:38px;color:#b4c9be;font-size:22px;font-weight:300;pointer-events:none;}
-.pill{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--g2);border:0;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}
-.consent{display:flex;gap:12px;align-items:flex-start;margin:18px 0 2px;padding:14px;border:1.5px solid var(--line);border-radius:14px;background:#fafdfb;font-size:14px;line-height:1.5;color:var(--ink);font-weight:400;cursor:pointer;}
-.consent input{width:22px;height:22px;margin-top:1px;accent-color:var(--g);flex:none;}
-.err{color:var(--red);font-size:14px;margin:12px 0 0;min-height:1px;}
-.big{text-align:center;padding:56px 18px 38px;}
-.big .ic{width:84px;height:84px;border-radius:50%;background:var(--soft);color:var(--g);display:flex;align-items:center;justify-content:center;margin:0 auto 34px;font-size:40px;font-weight:700;box-shadow:0 0 0 10px rgba(22,160,107,.1),0 0 0 22px rgba(22,160,107,.05);animation:pop .5s cubic-bezier(.2,1.4,.4,1);}
-@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
-.big .ic.bad{background:#fdecec;color:var(--red);box-shadow:0 0 0 10px rgba(198,40,40,.08);}
-.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,#e8f0ec,#f4f8f6,#e8f0ec);background-size:200% 100%;animation:sk 1.2s infinite;margin:10px 0;}
+.ob{display:flex;gap:10px;pointer-events:none;}
+.ob div{flex:1;height:56px;border-bottom:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:28px;font-weight:500;}
+.ob div.fill{border-color:var(--ink);}
+.ob div.on{border-color:var(--acc);}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border:1px solid var(--acc);border-radius:2px;padding:13px 18px;font-size:16px;font-weight:600;background:var(--acc);color:#fff;cursor:pointer;margin-top:22px;font-family:inherit;}
+.btn:hover:not(:disabled){background:var(--acc-d);}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{background:transparent;border-color:var(--line);color:#868c87;cursor:not-allowed;}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink);}
+.btn.danger{background:var(--err);border-color:var(--err);}
+.link{background:none;border:0;color:var(--mut);font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:12px 0;font-family:inherit;min-height:44px;}
+.link:disabled{opacity:.5;cursor:default;text-decoration:none;}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px;}
+.sub.sm{font-size:13px;}
+.pad{position:relative;border:1px solid var(--ink);background:var(--paper);touch-action:none;}
+.pad canvas{display:block;width:100%;height:200px;touch-action:none;cursor:crosshair;}
+.pad .ph{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#8b918c;font-size:14px;pointer-events:none;}
+.pad .base{position:absolute;left:36px;right:16px;bottom:44px;border-bottom:1px solid var(--line);pointer-events:none;}
+.pad .x{position:absolute;left:14px;bottom:36px;color:#a9aea9;font-size:20px;pointer-events:none;line-height:1;}
+.consent{display:flex;gap:12px;align-items:flex-start;margin:26px 0 0;padding:16px 0 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5;font-weight:400;cursor:pointer;}
+.consent input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--acc);flex:none;}
+.err{color:var(--err);font-size:14px;margin:14px 0 0;min-height:1px;}
+.verified{font-size:13.5px;color:var(--acc);font-weight:600;margin:0 0 14px;}
+.end{padding-top:36px;}
+.end .mk{font-family:var(--serif);font-size:44px;line-height:1;color:var(--acc);margin-bottom:18px;}
+.end .mk.bad{color:var(--err);}
+.skel{height:14px;background:linear-gradient(90deg,#e9e5da,#f1eee5,#e9e5da);background-size:200% 100%;animation:sk 1.2s infinite;margin:12px 0;}
 @keyframes sk{to{background-position:-200% 0;}}
-.ok-note{display:flex;gap:8px;align-items:center;background:var(--soft);color:var(--g2);border-radius:12px;padding:10px 13px;font-size:14px;font-weight:700;margin-bottom:14px;}
-.foot{text-align:center;color:#8a9b92;font-size:12.5px;margin-top:18px;display:flex;align-items:center;justify-content:center;gap:6px;}
-.foot svg{width:13px;height:13px}
-.modal{position:fixed;inset:0;background:rgba(6,30,20,.55);display:none;align-items:flex-end;justify-content:center;z-index:9;}
+.foot{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);font-size:12.5px;}
+.modal{position:fixed;inset:0;background:rgba(27,31,28,.5);display:none;align-items:flex-end;justify-content:center;z-index:9;}
 .modal.on{display:flex;}
-.modal .sheet{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:22px 18px 28px;}
-@media(min-width:700px){.modal{align-items:center}.modal .sheet{border-radius:22px}.top{padding-bottom:84px}.wrap{margin-top:-64px}}
+.modal .sheet{background:var(--bg);width:100%;max-width:600px;border-top:1px solid var(--ink);padding:22px 20px 28px;}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;}
+@media(min-width:700px){.modal{align-items:center}.modal .sheet{border:1px solid var(--ink)}.wrap{padding-top:24px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="top"><div class="top-in">
-  <div class="brand"><span class="lg"><img id="logo" alt="" style="display:none"></span><b>STACKUP NEST</b></div>
-  <span class="secure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Secure signing</span>
-</div></div>
 <div class="wrap">
-  <div class="steps" id="steps" style="display:none">
+  <header class="mast"><div class="brand"><span class="lg"><img id="logo" alt="" style="display:none"></span><span>StackUp Nest</span></div><span class="ref" id="ref"></span></header>
+  <nav class="steps" id="steps" style="display:none" aria-label="Progress">
     <div class="st" id="st1"><b>1</b>Read</div><div class="st" id="st2"><b>2</b>Verify</div><div class="st" id="st3"><b>3</b>Sign</div>
-  </div>
-  <div id="view"><div class="card"><div class="skel" style="width:60%"></div><div class="skel"></div><div class="skel" style="width:80%"></div></div></div>
-  <div class="foot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Protected by one-time code verification</div>
+  </nav>
+  <main id="view"><div style="padding-top:24px"><div class="skel" style="width:55%;height:26px"></div><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:90%;height:160px"></div></div></main>
+  <div class="foot">Your signature is recorded with the time, your phone number and device.</div>
 </div>
 
 <div class="modal" id="dm"><div class="sheet">
   <h2>Decline to sign</h2>
-  <p class="sub">Tell StackUp Nest why, if you like. They will be notified and nothing will be signed on your behalf.</p>
+  <p class="sub">StackUp Nest will be told. Nothing is signed for you.</p>
   <label for="dr">Reason (optional)</label><input type="text" id="dr" maxlength="200" placeholder="e.g. The amount is wrong">
-  <button class="btn" style="background:var(--red)" onclick="doDecline()">Decline to sign</button>
-  <button class="btn ghost" onclick="closeDecline()">Go back</button>
+  <button class="btn danger" onclick="doDecline()">Decline to sign</button>
+  <button class="btn ghost" onclick="closeDecline()" style="margin-top:10px">Go back</button>
   <div class="err" id="de"></div>
 </div></div>
 
@@ -123,7 +110,7 @@ function money(n){return 'GHS '+(Number(n)||0).toLocaleString('en-GH',{minimumFr
 function run(fn){var a=[].slice.call(arguments,1);return new Promise(function(res,rej){google.script.run.withSuccessHandler(res).withFailureHandler(function(e){rej(e);})[fn].apply(google.script.run,a);});}
 function screen(icon,bad,title,msg){
   $('steps').style.display='none';
-  $('view').innerHTML='<div class="card big"><div class="ic'+(bad?' bad':'')+'">'+icon+'</div><h1>'+esc(title)+'</h1><p class="sub">'+esc(msg||'')+'</p></div>';
+  $('view').innerHTML='<div class="end"><div class="mk'+(bad?' bad':'')+'" aria-hidden="true">'+icon+'</div><h1>'+esc(title)+'</h1><p class="sub">'+esc(msg||'')+'</p></div>';
 }
 function setSteps(n){
   $('steps').style.display='flex';
@@ -132,31 +119,31 @@ function setSteps(n){
 }
 
 run('signGetRequest',TOKEN).then(function(r){
-  if(!r||!r.success){screen('!',true,'Link not available',(r&&r.error)||'This signing link cannot be used.');return;}
-  R=r.request;
+  if(!r||!r.success){screen('\u00d7',true,'Link not available',(r&&r.error)||'This signing link cannot be used.');return;}
+  R=r.request;$('ref').textContent=R.agreementNo||'';
   if(R.logo){var l=$('logo');l.onload=function(){l.style.display='block';l.parentNode.style.display='flex';};l.onerror=function(){l.style.display='none';l.parentNode.style.display='none';};l.src=R.logo;}
-  if(R.status==='Signed'){screen('\u2713',false,'Already signed','You signed agreement '+R.agreementNo+' on '+R.signedAt+'. There is nothing more to do.');return;}
-  if(R.status==='Declined'){screen('!',true,'You declined this agreement','If this was a mistake, ask StackUp Nest to send you a new link.');return;}
+  if(R.status==='Signed'){screen('\u2713',false,'Already signed','You signed agreement '+R.agreementNo+' on '+R.signedAt+'. Nothing more to do.');return;}
+  if(R.status==='Declined'){screen('\u00d7',true,'You declined this agreement','If this was a mistake, ask StackUp Nest to send you a new link.');return;}
   showRead();
-}).catch(function(){screen('!',true,'Could not load','Check your connection and open the link again.');});
+}).catch(function(){screen('\u00d7',true,'Could not load','Check your connection and open the link again.');});
 
 // ── Step 1: read ──
 function showRead(){
   step=1;setSteps(1);
   var ini=(R.name||'?').split(/\s+/).map(function(w){return w.charAt(0);}).slice(0,2).join('').toUpperCase();
   $('view').innerHTML=
-  '<div class="card"><div class="hello"><div class="av">'+esc(ini)+'</div><div><h1 style="margin:0">Hello, '+esc(R.name.split(' ')[0])+'</h1></div></div>'+
-    '<p class="sub">Please read this loan agreement. You are signing as <b style="color:var(--ink)">'+esc(R.role)+'</b>. It takes about two minutes.</p>'+
-    '<div class="sum"><div>Agreement<b>'+esc(R.agreementNo||'\u2014')+'</b></div><div>Borrower<b>'+esc(R.borrower||'\u2014')+'</b></div>'+(R.principal?'<div>Amount<b>'+money(R.principal)+'</b></div>':'<div>Role<b>'+esc(R.role)+'</b></div>')+'</div>'+
-    '<div class="paper"><div class="paper-h"><span>Loan agreement</span><span id="rpct">0%</span></div><div class="rbar"><i id="rp"></i></div>'+
+  '<h1>Loan agreement</h1>'+
+    '<p class="sub lede">For <b>'+esc(R.name)+'</b>, signing as <b>'+esc(R.role)+'</b>.</p>'+
+    '<dl class="facts"><div><dt>Agreement</dt><dd class="n">'+esc(R.agreementNo||'\u2014')+'</dd></div><div><dt>Borrower</dt><dd>'+esc(R.borrower||'\u2014')+'</dd></div>'+(R.principal?'<div><dt>Amount</dt><dd>'+money(R.principal)+'</dd></div>':'')+'</dl>'+
+    '<div class="paper"><div class="paper-h"><span>Read to the end</span><span id="rpct">0%</span></div><div class="rbar"><i id="rp"></i></div>'+
     '<div class="doc" id="doc" tabindex="0">'+esc(R.text)+'</div></div>'+
-    '<div class="hint" id="rh">\u2193 Scroll to the end to continue</div>'+
-    '<button class="btn" id="next1" disabled onclick="showVerify()">I have read it \u2014 continue</button>'+
-    '<div class="center"><button class="link" onclick="openDecline()">I do not agree</button></div></div>';
+    '<div class="hint" id="rh">Scroll to the end to continue.</div>'+
+    '<button class="btn" id="next1" disabled onclick="showVerify()">Continue</button>'+
+    '<div><button class="link" onclick="openDecline()">I do not agree</button></div>';
   var d=$('doc');
   function atEnd(){return d.scrollTop+d.clientHeight>=d.scrollHeight-8;}
   function prog(){var m=d.scrollHeight-d.clientHeight,p=m<=0?100:Math.min(100,Math.round(d.scrollTop/m*100));$('rp').style.width=p+'%';$('rpct').textContent=p+'%';}
-  function check(){prog();if(atEnd()){scrolled=true;$('rh').className='hint ok';$('rh').textContent='\u2713 You have reached the end';$('next1').disabled=false;}}
+  function check(){prog();if(atEnd()){scrolled=true;$('rh').className='hint ok';$('rh').textContent='You have reached the end.';$('next1').disabled=false;}}
   d.addEventListener('scroll',check);setTimeout(check,300);
   if(scrolled){check();}
 }
@@ -165,15 +152,15 @@ function showRead(){
 function showVerify(){
   step=2;setSteps(2);
   $('view').innerHTML=
-  '<div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div><h2>Confirm it is you</h2>'+
-    '<p class="sub">We will text a 6-digit code to <b style="color:var(--ink)">'+esc(R.phoneMasked)+'</b>.</p>'+
-    '<div id="sendbox"><button class="btn" id="sendbtn" onclick="sendOtp()">Send me the code</button></div>'+
-    '<div id="codebox" style="display:none"><label for="otp">Enter the 6-digit code</label>'+
+  '<h2>Verify your phone</h2>'+
+    '<p class="sub">We will text a 6-digit code to <b>'+esc(R.phoneMasked)+'</b>.</p>'+
+    '<div id="sendbox"><button class="btn" id="sendbtn" onclick="sendOtp()">Send code</button></div>'+
+    '<div id="codebox" style="display:none"><label for="otp">Code</label>'+
       '<div class="otpw"><input type="tel" id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" oninput="otpInput()" onfocus="paintOtp()" onblur="paintOtp()" onkeydown="if(event.key===\'Enter\')verifyOtp()"><div class="ob" id="ob"><div></div><div></div><div></div><div></div><div></div><div></div></div></div>'+
-      '<div class="row"><span class="sub" id="cdmsg" style="font-size:13px"></span><button class="link" id="rsend" onclick="sendOtp()" disabled>Resend code</button></div></div>'+
-    '<button class="btn" id="vbtn" style="display:none" disabled onclick="verifyOtp()">Verify code</button>'+
-    '<div class="err" id="e2"></div>'+
-    '<div class="center" style="margin-top:6px"><button class="link" onclick="showRead()">\u2190 Back to the agreement</button></div></div>';
+      '<div class="row"><span class="sub sm" id="cdmsg"></span><button class="link" id="rsend" onclick="sendOtp()" disabled>Resend code</button></div></div>'+
+    '<button class="btn" id="vbtn" style="display:none" disabled onclick="verifyOtp()">Verify and continue</button>'+
+    '<div class="err" id="e2" role="alert"></div>'+
+    '<div><button class="link" onclick="showRead()">Back to the agreement</button></div>';
 }
 function paintOtp(){
   var o=$('otp'),b=$('ob');if(!o||!b)return;var v=o.value||'',foc=document.activeElement===o,k=b.children;
@@ -184,10 +171,10 @@ function sendOtp(){
   var b=$('sendbtn');if(b){b.disabled=true;b.textContent='Sending\u2026';}
   run('signSendOtp',TOKEN).then(function(r){
     busy=false;
-    if(!r||!r.success){if(b){b.disabled=false;b.textContent='Send me the code';}$('e2').textContent=(r&&r.error)||'Could not send the code.';if(r&&r.wait){$('sendbox').style.display='none';$('codebox').style.display='block';$('vbtn').style.display='flex';startCd(r.wait);}return;}
+    if(!r||!r.success){if(b){b.disabled=false;b.textContent='Send code';}$('e2').textContent=(r&&r.error)||'Could not send the code.';if(r&&r.wait){$('sendbox').style.display='none';$('codebox').style.display='block';$('vbtn').style.display='flex';startCd(r.wait);}return;}
     $('sendbox').style.display='none';$('codebox').style.display='block';$('vbtn').style.display='flex';$('otp').value='';paintOtp();$('vbtn').disabled=true;
     startCd(r.cooldown||45);setTimeout(function(){$('otp').focus();},60);
-  }).catch(function(){busy=false;if(b){b.disabled=false;b.textContent='Send me the code';}$('e2').textContent='Connection problem. Try again.';});
+  }).catch(function(){busy=false;if(b){b.disabled=false;b.textContent='Send code';}$('e2').textContent='Connection problem. Try again.';});
 }
 function startCd(s){
   cd=s;clearInterval(cdTimer);
@@ -203,10 +190,10 @@ function verifyOtp(){
   if(v.length!==6||busy)return;
   busy=true;$('e2').textContent='';$('otp').disabled=true;$('vbtn').disabled=true;$('vbtn').textContent='Verifying\u2026';
   run('signVerifyOtp',TOKEN,v).then(function(r){
-    busy=false;$('otp').disabled=false;$('vbtn').textContent='Verify code';
+    busy=false;$('otp').disabled=false;$('vbtn').textContent='Verify and continue';
     if(!r||!r.success){$('e2').textContent=(r&&r.error)||'That code is not right.';$('otp').value='';paintOtp();$('vbtn').disabled=true;$('otp').focus();return;}
     otpCode=v;clearInterval(cdTimer);showSign();
-  }).catch(function(){busy=false;$('otp').disabled=false;$('vbtn').disabled=false;$('vbtn').textContent='Verify code';$('e2').textContent='Connection problem. Try again.';});
+  }).catch(function(){busy=false;$('otp').disabled=false;$('vbtn').disabled=false;$('vbtn').textContent='Verify and continue';$('e2').textContent='Connection problem. Try again.';});
 }
 
 // ── Step 3: sign ──
@@ -214,21 +201,21 @@ var cv,cx,drawing=false,lastX=0,lastY=0,bb=null;
 function showSign(){
   step=3;setSteps(3);inked=false;bb=null;
   $('view').innerHTML=
-  '<div class="card"><div class="ok-note">\u2713 Phone confirmed</div><h2>Sign the agreement</h2>'+
-    '<p class="sub">Agreement <b style="color:var(--ink)">'+esc(R.agreementNo||'')+'</b> \u00b7 signing as <b style="color:var(--ink)">'+esc(R.role)+'</b></p>'+
-    '<label><span class="num">1</span>Draw your signature</label><div class="pad"><canvas id="cv"></canvas><div class="base"></div><div class="x">\u00d7</div><div class="ph" id="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Sign here with your finger or mouse</div></div>'+
-    '<div class="row"><span class="sub" style="font-size:13px">Sign anywhere in the box</span><button class="pill" onclick="clr()">Clear</button></div>'+
-    '<label for="tn"><span class="num">2</span>Type your full name <span style="color:var(--ink);font-weight:600">('+esc(R.name)+')</span></label><input type="text" id="tn" autocomplete="off" autocapitalize="words" placeholder="'+esc(R.name)+'" oninput="chk()">'+
-    '<label class="consent"><input type="checkbox" id="cs" onchange="chk()"><span>I have read this agreement and agree to be bound by it. I understand that my drawn signature is my electronic signature.</span></label>'+
-    '<button class="btn" id="go" disabled onclick="submitSig()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Sign agreement</button>'+
-    '<div class="err" id="e3"></div>'+
-    '<div class="center"><button class="link" onclick="openDecline()">I do not agree</button></div></div>';
+  '<p class="verified">\u2713 Phone verified</p><h2>Sign the agreement</h2>'+
+    '<p class="sub">Agreement <b>'+esc(R.agreementNo||'')+'</b>, signing as <b>'+esc(R.role)+'</b>.</p>'+
+    '<label><span class="num">1</span>Your signature</label><div class="pad"><canvas id="cv"></canvas><div class="base"></div><div class="x">\u00d7</div><div class="ph" id="ph">Sign here</div></div>'+
+    '<div class="row"><span class="sub sm">Anywhere in the box is fine.</span><button class="link" onclick="clr()">Clear</button></div>'+
+    '<label for="tn"><span class="num">2</span>Type your full name</label><input type="text" id="tn" autocomplete="off" autocapitalize="words" placeholder="'+esc(R.name)+'" oninput="chk()">'+
+    '<label class="consent"><input type="checkbox" id="cs" onchange="chk()"><span>I have read this agreement and agree to be bound by it. I understand my drawn signature is my electronic signature.</span></label>'+
+    '<button class="btn" id="go" disabled onclick="submitSig()">Sign agreement</button>'+
+    '<div class="err" id="e3" role="alert"></div>'+
+    '<div><button class="link" onclick="openDecline()">I do not agree</button></div>';
   initPad();
 }
 function initPad(){
   cv=$('cv');var r=cv.getBoundingClientRect(),ratio=Math.max(1,Math.min(2,window.devicePixelRatio||1));
-  cv.width=Math.round(r.width*ratio);cv.height=Math.round(210*ratio);
-  cx=cv.getContext('2d');cx.scale(ratio,ratio);cx.lineWidth=2.8;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#14231b';cx.fillStyle='#14231b';
+  cv.width=Math.round(r.width*ratio);cv.height=Math.round(200*ratio);
+  cx=cv.getContext('2d');cx.scale(ratio,ratio);cx.lineWidth=2.6;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#1b1f1c';cx.fillStyle='#1b1f1c';
   function pos(e){var b=cv.getBoundingClientRect();var x=e.clientX-b.left,y=e.clientY-b.top;x=Math.max(0,Math.min(b.width,x));y=Math.max(0,Math.min(b.height,y));if(!bb)bb={a:x,b:y,c:x,d:y};else{bb.a=Math.min(bb.a,x);bb.b=Math.min(bb.b,y);bb.c=Math.max(bb.c,x);bb.d=Math.max(bb.d,y);}return {x:x,y:y};}
   cv.addEventListener('pointerdown',function(e){e.preventDefault();drawing=true;var p=pos(e);lastX=p.x;lastY=p.y;try{cv.setPointerCapture(e.pointerId);}catch(x){}cx.beginPath();cx.arc(p.x,p.y,1.3,0,6.3);cx.fill();});
   cv.addEventListener('pointermove',function(e){if(!drawing)return;e.preventDefault();var p=pos(e);cx.beginPath();cx.moveTo(lastX,lastY);cx.lineTo(p.x,p.y);cx.stroke();lastX=p.x;lastY=p.y;if(!inked){inked=true;$('ph').style.display='none';}chk();});
@@ -253,7 +240,7 @@ function submitSig(){
   run('signSubmit',TOKEN,otpCode,$('tn').value,exportPng(),$('cs').checked,(navigator.userAgent||'')+' | '+(screen.width+'x'+screen.height)).then(function(r){
     busy=false;
     if(!r||!r.success){$('go').textContent='Sign agreement';$('e3').textContent=(r&&r.error)||'Could not sign.';chk();return;}
-    screen('\u2713',false,'All done \u2014 thank you',r.complete?'Your signature is saved and everyone has now signed. StackUp Nest will be in touch.':'Your signature is saved. StackUp Nest will let you know once the others have signed. You can close this page.');
+    screen('\u2713',false,'Signed. Thank you.',r.complete?'Your signature is saved and everyone has now signed. StackUp Nest will be in touch.':'Your signature is saved. StackUp Nest will let you know once the others have signed. You can close this page.');
   }).catch(function(){busy=false;$('go').textContent='Sign agreement';$('e3').textContent='Connection problem. Your signature was not saved \u2014 please try again.';chk();});
 }
 function openDecline(){$('de').textContent='';$('dm').classList.add('on');}
@@ -261,7 +248,7 @@ function closeDecline(){$('dm').classList.remove('on');}
 function doDecline(){
   run('signDecline',TOKEN,$('dr').value).then(function(r){
     if(!r||!r.success){$('de').textContent=(r&&r.error)||'Could not decline.';return;}
-    closeDecline();screen('!',true,'You declined','StackUp Nest has been notified. You can close this page.');
+    closeDecline();screen('\u00d7',true,'You declined','StackUp Nest has been notified. You can close this page.');
   }).catch(function(){$('de').textContent='Connection problem. Try again.';});
 }
 </script>
