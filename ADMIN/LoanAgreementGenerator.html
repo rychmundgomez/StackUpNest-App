@@ -381,7 +381,7 @@ const generatePDF = (agreementData) => {
   };
 
   const checkPageBreak = (needed = 10) => {
-    if (y + needed > pageH - margin - 10) addPage();
+    if (y + needed > pageH - 20) addPage();
   };
 
   const line = (x1, y1, x2, y2, color = [200, 200, 200]) => {
@@ -390,8 +390,8 @@ const generatePDF = (agreementData) => {
     doc.setDrawColor(0, 0, 0);
   };
 
-  const sectionTitle = (title) => {
-    checkPageBreak(14);
+  const sectionTitle = (title, need) => {
+    checkPageBreak(need || 14);
     doc.setFillColor(238, 248, 243);
     doc.roundedRect(margin, y, contentW, 8, 1, 1, 'F');
     doc.setFont('helvetica', 'bold');
@@ -405,14 +405,14 @@ const generatePDF = (agreementData) => {
   const field = (label, value, indent = 0) => {
     checkPageBreak(8);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
+    doc.setFontSize(12);
     doc.setTextColor(120, 120, 140);
     doc.text(label, margin + indent, y);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(30, 30, 50);
-    const lines = doc.splitTextToSize(value || '\u2014', contentW - indent - 45);
-    doc.text(lines, margin + indent + 45, y);
-    y += lines.length * 5.5 + 1;
+    const lines = doc.splitTextToSize(value || '\u2014', contentW - indent - 52);
+    doc.text(lines, margin + indent + 52, y);
+    y += lines.length * 6 + 1.2;
   };
 
   const bodyText = (text) => {
@@ -476,7 +476,7 @@ const generatePDF = (agreementData) => {
   field('Address:', a.lenderAddress);
   y += 3;
 
-  sectionTitle('Borrower');
+  sectionTitle('Borrower', 62);
   field('Name:', a.borrowerName);
   field('Phone:', a.borrowerPhone);
   field('Ghana Card No:', a.borrowerGhanaCard);
@@ -484,7 +484,7 @@ const generatePDF = (agreementData) => {
   field('Occupation:', a.borrowerOccupation);
   y += 3;
 
-  sectionTitle('Loan Details');
+  sectionTitle('Loan Details', 90);
   field('Loan Amount:', a.loanAmount);
   field('Interest Rate:', a.interestRate);
   field('Interest Amount:', a.interestAmount);
@@ -496,14 +496,13 @@ const generatePDF = (agreementData) => {
   field('Amount After Penalty:', a.amountAfterPenalty);
   y += 3;
 
-  sectionTitle('Witness');
+  sectionTitle('Witness', 44);
   field('Name:', a.witnessName);
   field('Phone:', a.witnessPhone);
   field('Address:', a.witnessAddress);
-  y += 5;
+  y += 6;
 
-  addPage();
-  sectionTitle('Terms and Conditions');
+  sectionTitle('Terms and Conditions', 50);
 
   bodyText(`The Lender agrees to lend the Borrower the sum of ${a.loanAmount} on ${a.dateLoanGiven}.`);
   y += 2;
@@ -520,6 +519,7 @@ const generatePDF = (agreementData) => {
   bodyText(`Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.`);
   y += 6;
 
+  checkPageBreak(80);
   line(margin, y, pageW - margin, y);
   y += 8;
 

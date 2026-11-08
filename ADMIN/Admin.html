@@ -6279,10 +6279,10 @@ function _agRenderPDF(a, sigs){
     doc.setTextColor(0,0,0);
   }
   function addPage(){ doc.addPage(); pageNum.current++; y = margin; addHeader(); }
-  function checkPageBreak(needed){ if (y + (needed||10) > pageH - margin - 10) addPage(); }
+  function checkPageBreak(needed){ if (y + (needed||10) > pageH - 20) addPage(); }
   function line(x1,y1,x2,y2,color){ color=color||[200,200,200]; doc.setDrawColor(color[0],color[1],color[2]); doc.line(x1,y1,x2,y2); doc.setDrawColor(0,0,0); }
-  function sectionTitle(title){
-    checkPageBreak(14);
+  function sectionTitle(title, need){
+    checkPageBreak(need || 14);
     doc.setFillColor(238,248,243); doc.roundedRect(margin,y,contentW,8,1,1,'F');
     doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(22,160,107);
     doc.text(title.toUpperCase(), margin+3, y+5.5);
@@ -6290,12 +6290,12 @@ function _agRenderPDF(a, sigs){
   }
   function field(label,value,indent){
     indent = indent||0; checkPageBreak(8);
-    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(120,120,140);
+    doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(120,120,140);
     doc.text(label, margin+indent, y);
     doc.setFont('helvetica','normal'); doc.setTextColor(30,30,50);
-    var lines = doc.splitTextToSize(value || '\u2014', contentW - indent - 45);
-    doc.text(lines, margin+indent+45, y);
-    y += lines.length * 5.5 + 1;
+    var lines = doc.splitTextToSize(value || '\u2014', contentW - indent - 52);
+    doc.text(lines, margin+indent+52, y);
+    y += lines.length * 6 + 1.2;
   }
   function bodyText(text){
     doc.setFont('times','normal'); doc.setFontSize(13); doc.setTextColor(40,40,60);
@@ -6340,12 +6340,12 @@ function _agRenderPDF(a, sigs){
   sectionTitle('Lender');
   field('Name:', a.lenderName); field('Phone:', a.lenderPhone); y += 3;
 
-  sectionTitle('Borrower');
+  sectionTitle('Borrower', 62);
   field('Name:', a.borrowerName); field('Phone:', a.borrowerPhone);
   field('Ghana Card No:', a.borrowerGhanaCard); field('Address:', a.borrowerAddress);
   field('Occupation:', a.borrowerOccupation); y += 3;
 
-  sectionTitle('Guarantor');
+  sectionTitle('Guarantor', 42);
   if (_guarantorType === 'later') {
     checkPageBreak(20);
     doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(120,120,140);
@@ -6362,19 +6362,18 @@ function _agRenderPDF(a, sigs){
     doc.setTextColor(0,0,0);
   }
 
-  sectionTitle('Loan Details');
+  sectionTitle('Loan Details', 90);
   field('Loan Amount:', a.loanAmount); field('Interest Rate:', a.interestRate);
   field('Interest Amount:', a.interestAmount); field('Total Repayment:', a.totalRepayment);
   field('Date Funds Given:', a.dateLoanGiven); field('Due Date:', a.dueDate);
   field('Penalty Rate:', a.penaltyRate); field('Penalty Amount:', a.penaltyAmount);
   field('Amount After Penalty:', a.amountAfterPenalty); y += 3;
 
-  sectionTitle('Witness');
+  sectionTitle('Witness', 44);
   field('Name:', a.witnessName); field('Phone:', a.witnessPhone); field('Address:', a.witnessAddress);
-  y += 5;
+  y += 6;
 
-  addPage();
-  sectionTitle('Terms and Conditions');
+  sectionTitle('Terms and Conditions', 50);
   bodyText('The Lender agrees to lend the Borrower the sum of ' + a.loanAmount + ' on ' + a.dateLoanGiven + '.'); y += 2;
   bodyText('The Borrower agrees to repay the loan together with ' + a.interestRate + ' interest, making a total repayment amount of ' + a.totalRepayment + '.'); y += 2;
   bodyText('The repayment shall be made in full on or before ' + a.dueDate + '.'); y += 2;
@@ -6383,6 +6382,7 @@ function _agRenderPDF(a, sigs){
   bodyText('Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.'); y += 2;
   bodyText('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'); y += 6;
 
+  checkPageBreak(80);
   line(margin,y,pageW-margin,y); y += 8;
   doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(22,160,107);
   doc.text('SIGNATURES', pageW/2, y, { align: 'center' }); y += 8;
