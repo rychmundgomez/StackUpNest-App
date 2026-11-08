@@ -309,27 +309,44 @@ var _contributionMessages = [
 ];
 
 function sendContributionReceiptEmail(data) {
+  // data: {email, name, memberId, contributionId, amount, paymentMethod, date, notes}
+  // The receipt itself is downloaded from the Member Portal, so this email
+  // is the confirmation only (no receipt copy, no attachment).
+  var esc = function(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  };
   var msg = _contributionMessages[Math.floor(Math.random() * _contributionMessages.length)];
+  var firstName = String(data.name || '').split(' ')[0];
+  var portalUrl = (typeof MEMBER_PORTAL_URL !== 'undefined' && MEMBER_PORTAL_URL) || '';
+  var rows = [
+    ['Reference',      esc(data.contributionId)],
+    ['Date',           esc(data.date)],
+    ['Member',         esc(data.name) + ' (' + esc(data.memberId) + ')'],
+    ['Payment method', esc(data.paymentMethod)]
+  ];
+  if (data.notes) rows.push(['Notes', esc(data.notes)]);
   var body = (
-    _heading('Payment Confirmation') +
-    _subText(msg) +
-    '<div style="height:18px;line-height:18px;font-size:0;">&nbsp;</div>' +
-    _receiptHtml({ kind: 'contribution', no: data.contributionId, date: data.date, name: data.name,
-                   memberId: data.memberId, amount: data.amount, method: data.paymentMethod, notes: data.notes }, {}) +
-    '<p style="font-family:Arial,sans-serif;font-size:13px;color:#888;text-align:center;margin-top:18px;">' +
-      'A PDF copy of this receipt is attached to this email.' +
+    _heading('Payment confirmed') +
+    _subText((firstName ? 'Hi ' + esc(firstName) + ', ' : '') + msg.charAt(0).toLowerCase() + msg.slice(1)) +
+    '<div style="margin:22px 0 4px;padding:22px 16px;background:#eef8f3;border-radius:10px;text-align:center;">' +
+      '<div style="font-family:Arial,sans-serif;font-size:11px;letter-spacing:2px;color:#4f6b5d;text-transform:uppercase;">Amount received</div>' +
+      '<div style="font-family:Arial,sans-serif;font-size:32px;font-weight:700;color:#0f7f55;margin:6px 0 10px;">' + _formatGHS(data.amount) + '</div>' +
+      _badge('Paid', '#16a06b') +
+    '</div>' +
+    _infoTable(rows) +
+    '<p style="font-family:Arial,sans-serif;font-size:13px;color:#666;line-height:1.6;margin:22px 0 0;">' +
+      'Need a copy for your records? Download your receipt any time from the ' +
+      (portalUrl ? '<a href="' + portalUrl + '" style="color:#0f7f55;font-weight:600;">Member Portal</a>' : 'Member Portal') + '.' +
     '</p>'
   );
-  var pdfBlob = generateContributionReceiptPDF(data);
   GmailApp.sendEmail(data.email, 'Payment Confirmation – StackUp Nest ' + data.contributionId, '', {
     name:        'StackUp Nest',
     htmlBody:    _wrapEmail(body),
-    from:        'stackupnest@gmail.com',
-    attachments: [pdfBlob]
+    from:        'stackupnest@gmail.com'
   });
   _logCommunication('Email', data.name, 'Member', data.email,
     'Payment Confirmation – StackUp Nest ' + data.contributionId,
-    _formatGHS(data.amount) + ' contribution confirmed (Ref: ' + data.contributionId + ') via ' + data.paymentMethod + ' on ' + data.date + '. PDF receipt attached.',
+    _formatGHS(data.amount) + ' contribution confirmed (Ref: ' + data.contributionId + ') via ' + data.paymentMethod + ' on ' + data.date + '.',
     'Contribution Receipt', 'System');
 }
 
