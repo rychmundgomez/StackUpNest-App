@@ -405,7 +405,7 @@ const generatePDF = (agreementData) => {
   const field = (label, value, indent = 0) => {
     checkPageBreak(8);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
+    doc.setFontSize(11);
     doc.setTextColor(120, 120, 140);
     doc.text(label, margin + indent, y);
     doc.setFont('helvetica', 'normal');
@@ -417,13 +417,13 @@ const generatePDF = (agreementData) => {
 
   const bodyText = (text) => {
     doc.setFont('times', 'normal');
-    doc.setFontSize(12);
+    doc.setFontSize(13);
     doc.setTextColor(40, 40, 60);
     const lines = doc.splitTextToSize(text, contentW);
     lines.forEach((lineText) => {
       checkPageBreak(7);
       doc.text(lineText, margin, y);
-      y += 6;
+      y += 6.5;
     });
   };
 
@@ -578,7 +578,7 @@ const generateDOCX = async (agreementData) => {
 
   const subheading = (text) =>
     new Paragraph({
-      children: [new TextRun({ text: text.toUpperCase(), bold: true, size: 18, color: navy })],
+      children: [new TextRun({ text: text.toUpperCase(), bold: true, size: 21, color: navy })],
       shading: { type: ShadingType.SOLID, color: lightBlue, fill: lightBlue },
       spacing: { before: 200, after: 80 },
       border: { left: { style: BorderStyle.THICK, size: 6, color: navy } },
@@ -588,8 +588,8 @@ const generateDOCX = async (agreementData) => {
   const fieldRow = (label, value) =>
     new Paragraph({
       children: [
-        new TextRun({ text: `${label}  `, bold: true, size: 18, color: '888888' }),
-        new TextRun({ text: value || '\u2014', size: 18 }),
+        new TextRun({ text: `${label}  `, bold: true, size: 21, color: '888888' }),
+        new TextRun({ text: value || '\u2014', size: 21 }),
       ],
       spacing: { after: 40 },
       indent: { left: 200 },
@@ -597,7 +597,7 @@ const generateDOCX = async (agreementData) => {
 
   const bodyPara = (text) =>
     new Paragraph({
-      children: [new TextRun({ text, size: 24 })],
+      children: [new TextRun({ text, size: 26 })],
       spacing: { after: 120, line: 360 },
       alignment: AlignmentType.JUSTIFIED,
     });
