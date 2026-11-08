@@ -10,8 +10,8 @@
 var ADMIN_EMAIL = "stackupnest@gmail.com";
 // LOGIN mark: loading/sign-in screen, before auth. MAIN mark: app header
 // once logged in, and outbound email headers.
-var LOGO_URL_LOGIN = "https://res.cloudinary.com/bqr0kh0x/image/upload/v1792782080/779F2B9A-8258-4C32-91F3-257A320D40F2_my2kga.png";
-var LOGO_URL_MAIN  = "https://res.cloudinary.com/bqr0kh0x/image/upload/v1784350995/StackUp_Nest_Logo_nsq2qw.png";
+var LOGO_URL_LOGIN = "https://stackupnest.pages.dev/img/logo-login.png";
+var LOGO_URL_MAIN  = "https://stackupnest.pages.dev/img/logo.png";
 var LOGO_URL    = LOGO_URL_MAIN; // kept for any other code still referencing LOGO_URL directly
 var PORTAL_URL  = "https://stackupnest-portal.pages.dev"; // replace after deploying Member Portal
 
