@@ -26,6 +26,33 @@
   document.getElementById("app").src = APP_URL + window.location.search;
 </script>
 
+<script>
+  // Signing links only: Android Chrome can read the SMS code, but only from this top-level page,
+  // not from inside Apps Script's nested frames. Listen here and pass the code down to the signing page.
+  (function () {
+    if (!/[?&]sign=/.test(location.search)) return;
+    var fr = document.getElementById("app"), ac = null;
+    function relay(code) {
+      var m = { sn: "otp", code: code };
+      (function walk(w, d) {
+        try { w.postMessage(m, "*"); } catch (e) {}
+        if (d > 3) return;
+        try { for (var i = 0; i < w.frames.length; i++) walk(w.frames[i], d + 1); } catch (e) {}
+      })(fr.contentWindow, 0);
+    }
+    function arm() {
+      if (!("OTPCredential" in window)) return;
+      try {
+        if (ac) ac.abort();
+        ac = new AbortController();
+        navigator.credentials.get({ otp: { transport: ["sms"] }, signal: ac.signal })
+          .then(function (c) { if (c && c.code) relay(c.code); }).catch(function () {});
+      } catch (e) {}
+    }
+    window.addEventListener("message", function (e) { if (e.data && e.data.sn === "otp-listen") arm(); });
+  })();
+</script>
+
 <div id="sn-install" hidden role="dialog" aria-label="Install app">
   <div class="sn-i-ic"><img src="/icon-192.png" alt="" width="44" height="44"></div>
   <div class="sn-i-tx"><b>Install StackUp Admin</b><span id="sn-i-sub">Open it from your home screen, like any app.</span></div>
