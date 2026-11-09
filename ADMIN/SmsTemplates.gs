@@ -310,5 +310,8 @@ function sms_signRequest(p) {
   ]);
 }
 function sms_signOtp(p) {
-  return 'StackUp Nest signing code: ' + p.code + '. It expires in ' + p.minutes + ' minutes. Never share this code with anyone.';
+  var msg = 'StackUp Nest signing code: ' + p.code + '. It expires in ' + p.minutes + ' minutes. Never share this code with anyone.';
+  // Last line lets Android/Chrome (and iOS) fill the code in by itself: "@<site host> #<code>".
+  if (p.host) msg += '\n\n@' + p.host + ' #' + p.code;
+  return msg;
 }

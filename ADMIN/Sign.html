@@ -230,8 +230,15 @@ function sendOtp(){
   }).catch(function(){busy=false;if(b){b.disabled=false;b.textContent='Text me a code';}$('e2').textContent='Connection problem. Try again.';});
 }
 function openCode(){$('sendbox').style.display='none';$('codebox').style.display='block';$('vh').textContent='Enter the code';$('vs').textContent='Sent to '+R.phoneMasked;}
+window.addEventListener('message',function(e){
+  // The code relayed by the outer page (Android Chrome reads the SMS there, outside Apps Script's frames).
+  var d=e.data;
+  if(!d||d.sn!=='otp'||!/^\d{6}$/.test(String(d.code))||e.source!==window.top)return;
+  if($('otp')&&!busy&&$('codebox')&&$('codebox').style.display!=='none'){$('otp').value=d.code;otpInput();}
+});
 function listenSms(){
-  // Android Chrome: reads the code straight from the SMS when the message ends with "@host #code"
+  try{window.top.postMessage({sn:'otp-listen'},'*');}catch(e){}
+  // Direct path, used when this page is opened on its own (not inside the outer page)
   try{
     if(!('OTPCredential' in window))return;
     if(otpAbort)otpAbort.abort();otpAbort=new AbortController();
