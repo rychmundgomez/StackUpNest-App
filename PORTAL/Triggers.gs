@@ -420,9 +420,13 @@ function _runMonthlyLateContributionPenalties_unlocked() {
         break;
       }
     }
-    if (lastContribAmount <= 0) continue;
+    // Penalty base is the member's own monthly target (MEMBERS col J); the last
+    // payment is only a fallback when no target is set.
+    var monthlyTarget = parseFloat(member[9]) || 0;
+    var penaltyBase = monthlyTarget > 0 ? monthlyTarget : lastContribAmount;
+    if (penaltyBase <= 0) continue;
 
-    var penaltyAmount = lastContribAmount * penaltyRate;
+    var penaltyAmount = Math.round(penaltyBase * penaltyRate * 100) / 100;
     var penId = _autoGenerateId(penaltiesSheet, 'PEN-', 1);
     var penDate = Utilities.formatDate(today, Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
