@@ -6311,6 +6311,7 @@ var _GROUP_SETTINGS = [
   { key: 'Interest Rate Default %',       type: 'num',  min: 0, max: 100 },
   { key: 'Penalty Rate %',                type: 'num',  min: 0, max: 100 },
   { key: 'Projected Earnings Rate %',     type: 'num',  min: 0, max: 100 },
+  { key: 'Late Contribution Rate %',      type: 'num',  min: 0, max: 100 },
   { key: 'Projected Earnings Stop Date',  type: 'date' }
 ];
 

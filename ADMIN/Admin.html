@@ -3908,6 +3908,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
               <div class="form-row triple">
                 <div class="field"><label for="gs-pe-rate">Projected earnings rate (%)</label><input type="number" id="gs-pe-rate" min="0" max="100" step="0.1"/></div>
                 <div class="field"><label for="gs-pe-stop">Earnings stop growing on</label><input type="date" id="gs-pe-stop"/></div>
+                <div class="field"><label for="gs-late">Late contribution penalty (%)</label><input type="number" id="gs-late" min="0" max="100" step="0.1"/></div>
               </div>
               <div class="form-actions"><button class="btn btn-green" id="gs-save" onclick="saveGroupSettingsUi(this)">Save rules</button></div>
               <div class="form-msg" id="gs-msg"></div>
@@ -4702,7 +4703,7 @@ function _swDo(what,id){
 }
 
 // ── Settings hub ──────────────────────────────────────────------------------
-var _GS_FIELDS={'Group Name':'gs-name','Monthly Contribution Target':'gs-target','Loan Limit %':'gs-limit','Interest Rate Default %':'gs-interest','Penalty Rate %':'gs-penalty','Projected Earnings Rate %':'gs-pe-rate','Projected Earnings Stop Date':'gs-pe-stop'};
+var _GS_FIELDS={'Group Name':'gs-name','Monthly Contribution Target':'gs-target','Loan Limit %':'gs-limit','Interest Rate Default %':'gs-interest','Penalty Rate %':'gs-penalty','Projected Earnings Rate %':'gs-pe-rate','Projected Earnings Stop Date':'gs-pe-stop','Late Contribution Rate %':'gs-late'};
 function loadSettingsHub(){
   document.querySelectorAll('#st-theme .seg-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-m')===_themeMode());});
   var adm=hasPerm('ADMIN_MANAGEMENT');
@@ -4713,7 +4714,7 @@ function loadSettingsHub(){
   google.script.run.withSuccessHandler(function(res){
     if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
     if(!res||!res.success){showMsg('gs-msg',(res&&res.error)||'Could not load settings.','error');return;}
-    Object.keys(_GS_FIELDS).forEach(function(k){setVal(_GS_FIELDS[k],res.values[k]==null?'':res.values[k]);});
+    Object.keys(_GS_FIELDS).forEach(function(k){var x=res.values[k];if((x==null||x==='')&&k==='Late Contribution Rate %')x=10;setVal(_GS_FIELDS[k],x==null?'':x);});
   }).withFailureHandler(function(){showMsg('gs-msg','Connection error.','error');}).getGroupSettings(currentAdminSessionToken);
 }
 function saveGroupSettingsUi(btn){
