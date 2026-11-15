@@ -231,7 +231,7 @@ function sendContributionReceiptEmail(data) {
   var rows = [
     ['Reference',      esc(data.contributionId)],
     ['Date',           esc(data.date)],
-    ['Member',         esc(data.name) + ' (' + esc(data.memberId) + ')'],
+    ['Member',         esc(data.name)],
     ['Payment method', esc(data.paymentMethod)]
   ];
   if (data.notes) rows.push(['Notes', esc(data.notes)]);
@@ -303,7 +303,7 @@ function sendPenaltyNotificationEmail(data) {
     _emailDivider() +
     _infoTable([
       ['Penalty ID',   data.penaltyId],
-      ['Member',       data.name + ' (' + data.memberId + ')'],
+      ['Member',       data.name],
       ['Penalty Type', data.penaltyType],
       ['Amount',       _formatGHS(data.amount)],
       ['Date Issued',  data.date],
@@ -341,7 +341,7 @@ function sendLoanApplicationAdminEmail(data) {
     _emailDivider() +
     _infoTable([
       ['Application ID',  data.appId],
-      ['Member',          data.applicantName + ' (' + data.memberId + ')'],
+      ['Member',          data.applicantName],
       ['Amount Requested',_formatGHS(data.amount)],
       ['Repayment Date',  data.repaymentDate],
       ['Reason',          data.reason],
@@ -417,7 +417,7 @@ function sendLoanReminder3Days(data) {
     _emailDivider() +
     _infoTable([
       ['Loan ID',           data.loanId],
-      ['Member',            data.name + ' (' + data.memberId + ')'],
+      ['Member',            data.name],
       ['Outstanding Balance',_formatGHS(data.balance)],
       ['Due Date',          data.dueDate],
       ['Days Remaining',    '3 days']
@@ -454,7 +454,7 @@ function sendLoanMidpointReminder(data) {
     _emailDivider() +
     _infoTable([
       ['Loan ID',            data.loanId],
-      ['Member',             data.name + ' (' + data.memberId + ')'],
+      ['Member',             data.name],
       ['Outstanding Balance',_formatGHS(data.balance)],
       ['Due Date',           data.dueDate]
     ])
@@ -637,8 +637,8 @@ function generateMemberStatementPDF(memberData, contributions, loans, repayments
   var totalPenalty = penalties.reduce(function(s,r){    return s + (parseFloat(r[5])||0); }, 0);
   var docTitle = 'StackUp Nest Statement – ' + memberData.name + ' ' + fromDate + ' to ' + toDate;
   return _docPdf({
-    kind: 'MEMBER STATEMENT', title: memberData.name, small: true, ref: 'ST-' + memberData.memberId + '-' + toDate,
-    meta: [['Member ID', memberData.memberId], ['Phone', memberData.phone || '—'], ['Status', memberData.status || '—'], ['Period', fromDate + ' to ' + toDate]],
+    kind: 'MEMBER STATEMENT', title: memberData.name, small: true, ref: 'ST-' + _refTag(memberData.memberId) + '-' + toDate,
+    meta: [['Phone', memberData.phone || '—'], ['Status', memberData.status || '—'], ['Period', fromDate + ' to ' + toDate]],
     stats: [['Contributions', _formatGHS(totalContrib)], ['Loan repayments', _formatGHS(totalRepaid)], ['Penalties', _formatGHS(totalPenalty), totalPenalty > 0]],
     sections: [
       { title: 'Contributions', headers: ['ID', 'Date', 'Amount', 'Method', 'Notes'], align: ['l', 'l', 'r', 'l', 'l'],
@@ -652,4 +652,10 @@ function generateMemberStatementPDF(memberData, contributions, loans, repayments
     ],
     footer: 'Confidential member statement.'
   }).setName(docTitle + '.pdf');
+}
+
+// Short, non-reversible tag for document references (replaces the raw Member ID, which is a login PIN).
+function _refTag(id) {
+  try { return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(id)).slice(0, 3).map(function(b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('').toUpperCase(); }
+  catch (e) { return 'XXXXXX'; }
 }

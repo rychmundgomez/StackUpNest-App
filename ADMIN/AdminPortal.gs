@@ -2142,7 +2142,7 @@ function generateMemberStatementAdmin(sessionToken, memberId, fromDate, toDate) 
       _fmtDate(fromDate), _fmtDate(toDate)
     );
     return { success:true, base64:Utilities.base64Encode(pdfBlob.getBytes()),
-             filename:'StackUp_Statement_' + memberId + '.pdf' };
+             filename:'StackUp_Statement_' + _refTag(memberId) + '.pdf' };
   } catch (err) { return { success: false, error: err.message }; }
 }
 

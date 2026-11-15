@@ -1608,7 +1608,7 @@ function generateMemberStatement(sessionToken, memberId, fromDate, toDate) {
       _formatDate(fromDate), _formatDate(toDate)
     );
     var base64 = Utilities.base64Encode(pdfBlob.getBytes());
-    return { success: true, base64: base64, filename: 'StackUp_Nest_Statement_' + memberId + '.pdf' };
+    return { success: true, base64: base64, filename: 'StackUp_Nest_Statement_' + _refTag(memberId) + '.pdf' };
   } catch (err) {
     return { success: false, error: err.message };
   }
@@ -2306,8 +2306,8 @@ function generateAnnualReportPdf(sessionToken, memberId, year) {
     if (r.earnings !== null) rows.push(['Projected earnings share', g(r.earnings)]);
     if (r.attendance.rate !== null) rows.push(['Meeting attendance', r.attendance.attended + ' of ' + r.attendance.counted + ' (' + r.attendance.rate + '%)']);
     var pdf = _docPdf({
-      kind: 'YEAR IN REVIEW', title: 'Your ' + year + ' in review', ref: 'YR-' + r.memberId + '-' + year,
-      meta: [['Member', r.name], ['Member ID', r.memberId]].concat(r.since ? [['Member since', r.since]] : []),
+      kind: 'YEAR IN REVIEW', title: 'Your ' + year + ' in review', ref: 'YR-' + _refTag(r.memberId) + '-' + year,
+      meta: [['Member', r.name]].concat(r.since ? [['Member since', r.since]] : []),
       stats: [['Saved in ' + year, g(r.saved)], ['Total savings', g(r.totalSavingsAllTime)], ['Repaid', g(r.loans.repaid)], ['Dividends', g(r.dividends)]],
       kv: rows
     });
