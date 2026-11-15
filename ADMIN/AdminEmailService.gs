@@ -269,17 +269,16 @@ function sendOnboardingEmail(memberData) {
   var portalUrl = memberData.portalUrl || '';
   var body = (
     _heading('Welcome to StackUp Nest, ' + firstName + '!') +
-    _subText('Your membership has been activated. Here are your login details for the Member Portal.') +
+    _subText('Your membership has been activated. Here is how to log in to the Member Portal.') +
     _emailDivider() +
     _infoTable([
       ['Full Name',    memberData.name],
-      ['Member ID',    memberData.memberId],
       ['Phone Number', memberData.phone],
       ['Portal URL',   '<a href="' + portalUrl + '" style="color:#1565c0;">' + portalUrl + '</a>']
     ]) +
     _emailDivider() +
     '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' +
-      'Log in using your <strong>Member ID</strong> and <strong>Phone Number</strong>.' +
+      'Log in using your <strong>Phone Number</strong> and your <strong>login PIN</strong>. An admin will give you your PIN privately.' +
     '</p>'
   );
   GmailApp.sendEmail(memberData.email, 'Welcome to StackUp Nest, ' + firstName + '!', '', {
@@ -289,7 +288,7 @@ function sendOnboardingEmail(memberData) {
   });
   _logCommunication('Email', memberData.name, 'Member', memberData.email,
     'Welcome to StackUp Nest, ' + firstName + '!',
-    'Welcome email sent — Member ID ' + memberData.memberId + ', portal login instructions included.',
+    'Welcome email sent — portal login instructions included.',
     'Welcome Email', 'System');
 }
 
@@ -321,7 +320,7 @@ function sendContributionReceiptEmail(data) {
   var rows = [
     ['Reference',      esc(data.contributionId)],
     ['Date',           esc(data.date)],
-    ['Member',         esc(data.name) + ' (' + esc(data.memberId) + ')'],
+    ['Member',         esc(data.name)],
     ['Payment method', esc(data.paymentMethod)]
   ];
   if (data.notes) rows.push(['Notes', esc(data.notes)]);
@@ -359,7 +358,7 @@ function sendLoanDisbursementEmail(data) {
     _emailDivider() +
     _infoTable([
       ['Loan ID',          data.loanId],
-      ['Member',           data.name + ' (' + data.memberId + ')'],
+      ['Member',           data.name],
       ['Principal Amount', _formatGHS(data.principal)],
       ['Interest Rate',    data.interestRate + '%'],
       ['Interest Amount',  _formatGHS(data.interestAmount)],
@@ -419,7 +418,7 @@ function sendPenaltyNotificationEmail(data) {
     _emailDivider() +
     _infoTable([
       ['Penalty ID',   data.penaltyId],
-      ['Member',       data.name + ' (' + data.memberId + ')'],
+      ['Member',       data.name],
       ['Penalty Type', data.penaltyType],
       ['Amount',       _formatGHS(data.amount)],
       ['Date Issued',  data.date],
@@ -450,7 +449,7 @@ function sendCashoutNotificationEmail(data) {
     _subText('Your year-end savings cashout has been ' + (data.distributed ? 'paid out' : 'calculated') + '.') +
     _emailDivider() +
     _infoTable([
-      ['Member',              data.name + ' (' + data.memberId + ')'],
+      ['Member',              data.name],
       ['Year',                data.year],
       ['Total Contributions', _formatGHS(data.yearContrib)],
       ['Outstanding Loan',    _formatGHS(data.loanBalance)],
@@ -489,7 +488,7 @@ function sendLoanApplicationAdminEmail(data) {
     _emailDivider() +
     _infoTable([
       ['Application ID',   data.appId],
-      ['Member',           data.applicantName + ' (' + data.memberId + ')'],
+      ['Member',           data.applicantName],
       ['Amount Requested', _formatGHS(data.amount)],
       ['Repayment Date',   data.repaymentDate],
       ['Reason',           data.reason],
@@ -523,7 +522,7 @@ function sendLoanDecisionEmail(data) {
     _emailDivider() +
     _infoTable([
       ['Application ID', data.appId],
-      ['Member',         data.name + ' (' + data.memberId + ')'],
+      ['Member',         data.name],
       ['Amount',         _formatGHS(data.amount)],
       ['Repayment Date', data.repaymentDate],
       ['Decision Date',  data.reviewDate],
@@ -574,7 +573,7 @@ function sendMemberApplicationDecisionEmail(data) {
           '<a href="mailto:' + ADMIN_EMAIL + '" style="color:#1565c0;">' + ADMIN_EMAIL + '</a>.' +
         '</p>'
       : '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' +
-          'A separate welcome email with your Member ID and Member Portal access is on its way — ' +
+          'A separate welcome email with your Member Portal access is on its way — ' +
           'use it to log in and start tracking your savings.' +
         '</p>')
   );
@@ -606,8 +605,8 @@ function generateMemberStatementPDF(memberData, contributions, loans, repayments
   var totalPenalty = penalties.reduce(function(s,r){    return s + (parseFloat(r[5])||0); }, 0);
   var docTitle = 'StackUp Nest Statement – ' + memberData.name + ' ' + fromDate + ' to ' + toDate;
   return _docPdf({
-    kind: 'MEMBER STATEMENT', title: memberData.name, small: true, ref: 'ST-' + memberData.memberId + '-' + toDate,
-    meta: [['Member ID', memberData.memberId], ['Phone', memberData.phone || '—'], ['Status', memberData.status || '—'], ['Period', fromDate + ' to ' + toDate]],
+    kind: 'MEMBER STATEMENT', title: memberData.name, small: true, ref: 'ST-' + _refTag(memberData.memberId) + '-' + toDate,
+    meta: [['Phone', memberData.phone || '—'], ['Status', memberData.status || '—'], ['Period', fromDate + ' to ' + toDate]],
     stats: [['Contributions', _formatGHS(totalContrib)], ['Loan repayments', _formatGHS(totalRepaid)], ['Penalties', _formatGHS(totalPenalty), totalPenalty > 0]],
     sections: [
       { title: 'Contributions', headers: ['ID', 'Date', 'Amount', 'Method', 'Notes'], align: ['l', 'l', 'r', 'l', 'l'],
@@ -621,4 +620,10 @@ function generateMemberStatementPDF(memberData, contributions, loans, repayments
     ],
     footer: 'Confidential member statement.'
   }).setName(docTitle + '.pdf');
+}
+
+// Short, non-reversible tag for document references (replaces the raw Member ID, which is a login PIN).
+function _refTag(id) {
+  try { return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(id)).slice(0, 3).map(function(b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('').toUpperCase(); }
+  catch (e) { return 'XXXXXX'; }
 }

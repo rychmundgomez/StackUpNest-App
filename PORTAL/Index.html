@@ -2030,7 +2030,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       <!-- Remember-device toggle -->
       <div class="login-remember-row">
         <input type="checkbox" id="chk-remember" />
-        <label for="chk-remember">Remember my Member ID on this device</label>
+        <label for="chk-remember">Remember my phone number on this device</label>
       </div>
 
       <button class="btn-primary" id="btn-login" onclick="handleLogin()">
@@ -2782,7 +2782,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
         <div class="r3-card">
           <div class="r3-h"><span class="ms">lock</span>Sign-in</div>
           <label class="st-row"><span><b>Quick sign-in</b><small id="st-bio-sub">Face ID or fingerprint</small></span><input type="checkbox" class="st-sw" id="st-bio" onchange="stBioToggle(this)"></label>
-          <label class="st-row"><span><b>Remember my Member ID</b><small>Fills it in next time</small></span><input type="checkbox" class="st-sw" id="st-remember" onchange="stRememberToggle(this)"></label>
+          <label class="st-row"><span><b>Remember my phone number</b><small>Fills it in next time</small></span><input type="checkbox" class="st-sw" id="st-remember" onchange="stRememberToggle(this)"></label>
         </div>
         <div class="r3-card">
           <div class="r3-h"><span class="ms">tune</span>Experience</div>
@@ -2977,16 +2977,17 @@ window.addEventListener('load', function() {
     if (e.key === 'Enter') handleLogin();
   });
 
-  // Restore remembered Member ID
+  // The Member ID is a login PIN, so it is never stored on the device.
+  // Older versions remembered it; remove any copy left behind.
+  try { localStorage.removeItem('sn_member_id'); } catch(e) {}
+  // Restore remembered phone number
   try {
-    var saved = localStorage.getItem('sn_member_id');
-    if (saved) {
-      document.getElementById('input-member-id').value = saved;
+    var savedPhone = localStorage.getItem('sn_phone');
+    if (savedPhone) {
+      document.getElementById('input-phone').value = savedPhone;
       document.getElementById('chk-remember').checked = true;
-      // Apply auto-format in case a legacy digits-only value was saved
-      onMemberIdInput();
-      // Focus phone field since ID is already filled
-      setTimeout(function() { document.getElementById('input-phone').focus(); }, 600);
+      // Phone is filled, so go straight to the Member ID (PIN) field
+      setTimeout(function() { document.getElementById('input-member-id').focus(); }, 600);
     }
   } catch(e) {}
 });
@@ -3026,12 +3027,12 @@ function handleLogin() {
       btn.querySelector('.btn-label-text').textContent = 'Sign In';
 
       if (res.success) {
-        // Save remembered ID
+        // Save remembered phone number (never the Member ID)
         try {
           if (document.getElementById('chk-remember').checked) {
-            localStorage.setItem('sn_member_id', memberId);
+            localStorage.setItem('sn_phone', document.getElementById('input-phone').value.trim());
           } else {
-            localStorage.removeItem('sn_member_id');
+            localStorage.removeItem('sn_phone');
           }
         } catch(e) {}
 
@@ -3144,14 +3145,12 @@ function handleLogout() {
     });
     document.getElementById('portal-screen').classList.remove('active');
     document.getElementById('login-screen').style.display = '';
-    document.getElementById('input-phone').value = '';
-    // Keep the Member ID if they checked "remember"
+    // The Member ID (PIN) is always cleared on sign-out; the phone number stays only if remembered
+    document.getElementById('input-member-id').value = '';
     try {
-      if (!localStorage.getItem('sn_member_id')) {
-        document.getElementById('input-member-id').value = '';
-      }
+      document.getElementById('input-phone').value = localStorage.getItem('sn_phone') || '';
     } catch(e) {
-      document.getElementById('input-member-id').value = '';
+      document.getElementById('input-phone').value = '';
     }
     document.getElementById('hdr-greeting').textContent = 'Welcome back';
     document.getElementById('hdr-id').textContent = '—';
@@ -5436,7 +5435,7 @@ function settingsInit() {
   seg.onclick = function(e) { var b = e.target.closest('button'); if (!b) return; setThemeMode(b.dataset.m); paint(); };
   paint();
   var hap = document.getElementById('st-haptic'); try { hap.checked = localStorage.getItem('sn_haptic') !== '0'; } catch (e) { hap.checked = true; }
-  var rem = document.getElementById('st-remember'); try { rem.checked = !!localStorage.getItem('sn_member_id'); } catch (e) {}
+  var rem = document.getElementById('st-remember'); try { rem.checked = !!localStorage.getItem('sn_phone'); } catch (e) {}
   var bio = document.getElementById('st-bio'), sub = document.getElementById('st-bio-sub');
   bio.disabled = true; sub.textContent = 'Checking…';
   bioStatus().then(function(r) {
@@ -5457,7 +5456,7 @@ function stBioToggle(cb) {
     showToast(r ? 'Could not turn on quick sign-in (' + (r.error || 'cancelled') + ').' : 'Quick sign-in needs the portal home-screen link.', 'error', 5000);
   });
 }
-function stRememberToggle(cb) { try { if (cb.checked) localStorage.setItem('sn_member_id', currentMember.memberId); else localStorage.removeItem('sn_member_id'); } catch (e) {} }
+function stRememberToggle(cb) { try { if (cb.checked) localStorage.setItem('sn_phone', String((currentMember && currentMember.phone) || '').trim()); else localStorage.removeItem('sn_phone'); } catch (e) {} }
 function stHapticToggle(cb) { try { localStorage.setItem('sn_haptic', cb.checked ? '1' : '0'); } catch (e) {} if (cb.checked) haptic(15); }
 
 // Theme: Auto follows the phone until a choice is made here

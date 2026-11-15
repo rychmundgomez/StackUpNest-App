@@ -133,7 +133,6 @@ function _receiptHtml(r, opts) {
 
   var details = [];
   details.push(_rcpRow('Received from', r.name || '—', true));
-  if (r.memberId) details.push(_rcpRow('Member ID', r.memberId));
   if (isRepay && r.loanId) details.push(_rcpRow('Loan', r.loanId));
   details.push(_rcpRow('Payment method', r.method || '—'));
   if (isRepay && r.balance != null && r.balance !== '') details.push(_rcpRow('Balance after payment', _rcpMoney(r.balance)));
