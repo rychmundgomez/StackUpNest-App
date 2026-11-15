@@ -814,11 +814,11 @@ function _clearPinFailures(pin) {
 // Restricted role), stored as checkboxes in ADMINS columns E–L. Every
 // admin can still do routine data entry regardless — see _requireAdminSession().
 var ADMIN_PERMISSIONS = ['MEMBERS', 'LOANS', 'CONTRIBUTIONS', 'PENALTIES', 'CASHOUTS', 'COMMUNICATIONS', 'ADMIN_MANAGEMENT', 'DATA_EXPORT',
-                         'ATTENDANCE', 'DIVIDENDS', 'BULK_ENTRY', 'UNDO', 'REPORTS'];
+                         'ATTENDANCE', 'DIVIDENDS', 'BULK_ENTRY', 'UNDO', 'REPORTS', 'EXPENSES'];
 // Newer permissions. Until an admin's permissions are re-saved, a blank cell
 // inherits from the older permission it grew out of, so nobody loses access
 // they already had when these were added.
-var _PERM_PARENT = { ATTENDANCE: 'PENALTIES', DIVIDENDS: 'CASHOUTS', BULK_ENTRY: 'CONTRIBUTIONS', UNDO: 'CONTRIBUTIONS', REPORTS: 'MEMBERS' };
+var _PERM_PARENT = { ATTENDANCE: 'PENALTIES', DIVIDENDS: 'CASHOUTS', BULK_ENTRY: 'CONTRIBUTIONS', UNDO: 'CONTRIBUTIONS', REPORTS: 'MEMBERS', EXPENSES: 'CASHOUTS' };
 var ADMIN_PERMISSION_LABELS = {
   MEMBERS:          'Members (add/edit, correct balances, clear lockouts, decide applications)',
   LOANS:            'Loans (issue/void, void repayments, decide applications, apply overdue penalties)',
@@ -832,7 +832,8 @@ var ADMIN_PERMISSION_LABELS = {
   DIVIDENDS:        'Dividends (record and void payouts)',
   BULK_ENTRY:       'Bulk entry (record many contributions at once)',
   UNDO:             'Undo (reverse your own recent entries)',
-  REPORTS:          'Reports (monthly summary, member activity trail)'
+  REPORTS:          'Reports (monthly summary, member activity trail)',
+  EXPENSES:         'Expenses (record and void group expenses)'
 };
 var ADMIN_PERMISSIONS_COL_START = 5; // column E
 
@@ -5824,6 +5825,7 @@ function undoLastAction(sessionToken) {
       else if (it.type === 'penalty') r = voidPenalty(sessionToken, id, reason);
       else if (it.type === 'loan') r = voidLoan(sessionToken, id, reason);
       else if (it.type === 'dividend') r = voidDividend(sessionToken, id, reason);
+      else if (it.type === 'expense') r = voidExpense(sessionToken, id, reason);
       else r = { success: false, error: 'This kind of entry can\'t be undone.' };
       if (r && !r.success && !/already/i.test(r.error || '')) failed = r.error || 'Could not undo.';
     });
@@ -6119,6 +6121,112 @@ function _voidDividend_unlocked(sessionToken, dividendId, reason) {
       }
     }
     return { success: false, error: 'Payout not found.' };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+
+// ── Expenses ─────────────────────────────────────────────────────────────
+// Money the group spends running itself (SMS credits, data, printing, legal...).
+// Kept in its own sheet and never touches member balances or dividends. Voiding
+// keeps the row (with a reason) so the history stays auditable.
+var EXPENSE_CATEGORIES = ['Airtime & SMS', 'Internet & data', 'Software & subscriptions', 'Transport', 'Printing & stationery',
+  'Meetings & refreshments', 'Legal & registration', 'Bank & MoMo charges', 'Marketing', 'Equipment', 'Other'];
+var EXPENSE_METHODS = ['Mobile Money', 'Cash', 'Bank Transfer', 'Card'];
+
+function _expensesSheet() {
+  return _ensureSheet('EXPENSES', ['Expense ID', 'Date', 'Category', 'Description', 'Amount', 'Paid To', 'Method', 'Reference', 'Recorded By', 'Recorded At', 'Voided', 'Void Reason']);
+}
+
+function getExpenseOverview(sessionToken, year) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'EXPENSES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('EXPENSES') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var now = new Date(), curYear = now.getFullYear(), curMonth = now.getMonth();
+    year = parseInt(year, 10) || curYear;
+    var items = [], byCat = {}, byMonth = [0,0,0,0,0,0,0,0,0,0,0,0], yearTotal = 0, monthTotal = 0, allTime = 0, years = {};
+    years[curYear] = true;
+    _optSheetData('EXPENSES').forEach(function(r, i) {
+      if (!i || !r[0]) return;
+      var d = _safeDate(r[1]), amt = parseFloat(r[4]) || 0, voided = _isVoidFlag(r[10]);
+      var y = d ? d.getFullYear() : 0;
+      if (y) years[y] = true;
+      if (!voided) {
+        allTime += amt;
+        if (y === curYear && d.getMonth() === curMonth) monthTotal += amt;
+      }
+      if (y !== year) return;
+      if (!voided) {
+        yearTotal += amt; byMonth[d.getMonth()] += amt;
+        byCat[r[2]] = (byCat[r[2]] || 0) + amt;
+      }
+      items.push({ id: r[0], date: _isoDay(r[1]), ts: d ? d.getTime() : 0, category: r[2], description: r[3], amount: amt, paidTo: r[5] || '',
+        method: r[6] || '', reference: r[7] || '', by: r[8] || '', voided: voided, voidReason: r[11] || '' });
+    });
+    items.sort(function(a, b) { return b.ts - a.ts; });
+    var cats = Object.keys(byCat).map(function(k) { return { name: k, total: Math.round(byCat[k] * 100) / 100 }; })
+      .sort(function(a, b) { return b.total - a.total; });
+    var kept = null;
+    try { var model = _peModelAdmin(_ss()); kept = Math.max(0, (model.revenue || 0) - (model.sharedPool || 0)); } catch (e2) {}
+    var yrs = Object.keys(years).map(Number).sort(function(a, b) { return b - a; });
+    return { success: true, year: year, years: yrs, categories: EXPENSE_CATEGORIES, methods: EXPENSE_METHODS,
+      yearTotal: Math.round(yearTotal * 100) / 100, monthTotal: Math.round(monthTotal * 100) / 100, allTime: Math.round(allTime * 100) / 100,
+      kept: kept === null ? null : Math.round(kept * 100) / 100, byMonth: byMonth.map(function(v) { return Math.round(v * 100) / 100; }),
+      byCategory: cats, count: items.filter(function(x) { return !x.voided; }).length, items: items.slice(0, 1500) };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+// payload: {date, category, amount, description, paidTo, method, reference, confirmDuplicate}
+function recordExpense() { return _locked(_recordExpense_unlocked, arguments); }
+function _recordExpense_unlocked(sessionToken, payload) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'EXPENSES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('EXPENSES') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    payload = payload || {};
+    var d; try { d = _ledgerDate(payload.date, 'Expense date'); } catch (ve) { return { success: false, error: ve.message }; }
+    var amt; try { amt = _money(payload.amount, 'Amount'); } catch (me) { return { success: false, error: me.message }; }
+    var desc = String(payload.description || '').trim();
+    if (!desc) return { success: false, error: 'Describe what the money was spent on.' };
+    if (desc.length > 200) return { success: false, error: 'Keep the description under 200 characters.' };
+    var cat = EXPENSE_CATEGORIES.indexOf(payload.category) >= 0 ? payload.category : 'Other';
+    var method = EXPENSE_METHODS.indexOf(payload.method) >= 0 ? payload.method : 'Mobile Money';
+    var day = _isoDay(payload.date);
+    if (!payload.confirmDuplicate) {
+      var dup = false;
+      _optSheetData('EXPENSES').forEach(function(r, i) {
+        if (i && r[0] && !_isVoidFlag(r[10]) && _isoDay(r[1]) === day && Math.abs((parseFloat(r[4]) || 0) - amt) < 0.005 &&
+            String(r[3]).trim().toLowerCase() === desc.toLowerCase()) dup = true;
+      });
+      if (dup) return { success: false, duplicate: true, error: 'An expense with the same date, amount and description is already recorded. Record it again only if it is a separate payment.' };
+    }
+    var sh = _expensesSheet();
+    var id = _autoId('EXPENSES', 'EXP-', 1);
+    var nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+    sh.appendRow([id, day, cat, desc, amt, String(payload.paidTo || '').trim().slice(0, 80), method, String(payload.reference || '').trim().slice(0, 60), _admin.name, nowStr, false, '']);
+    _logAction('EXPENSE_RECORDED', id + ' — ' + cat + ': ' + desc + ' GHS ' + amt.toFixed(2), _admin.name);
+    _pushUndo(_admin.name, 'expense', [id], 'Expense of GHS ' + amt.toFixed(2) + ' — ' + desc);
+    return { success: true, expenseId: id };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function voidExpense() { return _locked(_voidExpense_unlocked, arguments); }
+function _voidExpense_unlocked(sessionToken, expenseId, reason) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'EXPENSES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('EXPENSES') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    if (!reason || !String(reason).trim()) return { success: false, error: 'A reason is required to void an expense.' };
+    var sh = _expensesSheet(), data = sh.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === expenseId) {
+        if (_isVoidFlag(data[i][10])) return { success: false, error: 'This expense has already been voided.' };
+        sh.getRange(i + 1, 11, 1, 2).setValues([[true, reason]]);
+        _logAction('EXPENSE_VOIDED', expenseId + ' — ' + data[i][3] + ' GHS ' + (parseFloat(data[i][4]) || 0).toFixed(2) + ' | Reason: ' + reason, _admin.name);
+        return { success: true };
+      }
+    }
+    return { success: false, error: 'Expense not found.' };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
