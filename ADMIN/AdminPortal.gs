@@ -1618,6 +1618,11 @@ function _addMember_unlocked(sessionToken, formData) {
 var REFERRAL_HEADERS = ['Referral ID', 'Date', 'Code', 'Referrer ID', 'Referrer Name', 'Application ID', 'Applicant Name', 'Status', 'Points'];
 var REFERRAL_POINTS_PER_MEMBER = 1;
 var _REF_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+// Column O on the live sheet carries a leftover Weekly/Monthly dropdown rule that
+// rejects referral codes; clear it before writing.
+function _prepReferralColumn(sh) {
+  try { sh.getRange(2, 15, Math.max(sh.getMaxRows() - 1, 1), 1).clearDataValidations(); } catch (e) {}
+}
 function _takenReferralCodes() {
   var sh = _getSheet('MEMBERS'), taken = {};
   if (sh.getLastRow() > 1 && sh.getLastColumn() >= 15) {
@@ -1642,6 +1647,7 @@ function backfillReferralCodes() {
   return _withLock(function() {
     var sh = _getSheet('MEMBERS'), last = sh.getLastRow();
     if (last < 2) return 0;
+    _prepReferralColumn(sh);
     var taken = _takenReferralCodes(), made = 0;
     var cur = sh.getRange(2, 15, last - 1, 1).getValues();
     var out = cur.map(function(r) {
@@ -1706,6 +1712,7 @@ function _addMemberCore(formData, adminName) {
       }
     }
 
+    _prepReferralColumn(sheet);
     sheet.appendRow([
       memberId,                                       // A - Member ID
       formData.name,                                  // B - Name

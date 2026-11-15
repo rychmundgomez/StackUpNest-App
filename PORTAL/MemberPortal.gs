@@ -136,6 +136,7 @@ function _ensureReferralCode(memberId) {
     var existing = String(rows[rowIdx][14] || '').trim().toUpperCase();
     if (existing) return existing;
     var code = _newReferralCode(taken);
+    try { sh.getRange(2, 15, Math.max(sh.getMaxRows() - 1, 1), 1).clearDataValidations(); } catch (e) {}
     sh.getRange(rowIdx + 2, 15).setValue(code);
     try { if (!String(sh.getRange(1, 15).getValue() || '')) sh.getRange(1, 15).setValue('Referral Code'); } catch (e) {}
     return code;
