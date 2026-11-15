@@ -1452,6 +1452,49 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .r3-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:14px 0; }
     .r3-card { border:1px solid var(--glass-border-soft); background:var(--glass-fill); border-radius:16px; padding:12px 14px; }
     .r3-card .k { font-size:11.5px; color:var(--muted); }
+    .exp-form { border:1px solid var(--glass-border-soft); background:var(--glass-fill); border-radius:16px; padding:16px; margin:12px 0 4px; }
+    .exp-form[hidden] { display:none; }
+    .exp-split { display:grid; grid-template-columns:1.2fr 1fr; gap:14px; margin:6px 0 16px; }
+    @media (max-width:820px){ .exp-split { grid-template-columns:1fr; } }
+    .exp-box { border:1px solid var(--glass-border-soft); background:var(--glass-fill); border-radius:16px; padding:14px; }
+    .exp-box h3 { font-size:12.5px; margin:0 0 12px; font-weight:600; color:var(--muted); }
+    .exp-months { display:flex; align-items:flex-end; gap:6px; height:120px; }
+    .exp-m { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:5px; font-size:10.5px; color:var(--muted); }
+    .exp-m i { display:block; width:100%; min-height:2px; border-radius:6px 6px 2px 2px; background:var(--green-2); opacity:.85; }
+    .exp-m.cur i { opacity:1; }
+    .exp-cat { display:grid; grid-template-columns:1fr auto; gap:4px 10px; margin-bottom:10px; font-size:12.5px; }
+    .exp-cat b { font-weight:600; font-variant-numeric:tabular-nums; }
+    .exp-cat .tr { grid-column:1/-1; height:5px; border-radius:99px; background:var(--glass-border-soft); overflow:hidden; }
+    .exp-cat .tr i { display:block; height:100%; border-radius:99px; background:var(--green-2); }
+    .exp-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin:4px 0 14px; }
+    .exp-search { flex:1 1 220px; min-width:0; display:flex; align-items:center; gap:8px; padding:0 14px; height:42px; border-radius:99px; border:1px solid var(--glass-border-soft); background:var(--glass-fill); transition:border-color .2s, box-shadow .2s; }
+    .exp-search:focus-within { border-color:var(--blue-2); box-shadow:0 0 0 4px rgba(110,140,255,.18); }
+    .exp-search .material-symbols-rounded { font-size:19px; color:var(--muted); }
+    .exp-search input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--text); font:inherit; font-size:14px; -webkit-appearance:none; appearance:none; }
+    .exp-search input::-webkit-search-cancel-button { -webkit-appearance:none; }
+    .exp-chips { order:3; flex:1 1 100%; display:flex; gap:8px; overflow-x:auto; padding:2px 1px 6px; scrollbar-width:none; }
+    .exp-chips::-webkit-scrollbar { display:none; }
+    .exp-chips button { flex:none; height:34px; padding:0 14px; border-radius:99px; border:1px solid var(--glass-border-soft); background:var(--glass-fill); color:var(--text); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; transition:background .2s, color .2s, border-color .2s, transform .15s; }
+    .exp-chips button:hover { border-color:var(--muted); }
+    .exp-chips button:active { transform:scale(.97); }
+    .exp-chips button.on { background:var(--text); color:var(--sheet-bg); border-color:var(--text); }
+    .exp-tools { display:flex; align-items:center; gap:14px; margin-left:auto; }
+    .exp-sw { display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer; white-space:nowrap; }
+    .exp-sw input { position:absolute; opacity:0; pointer-events:none; }
+    .exp-sw .tg { width:36px; height:20px; border-radius:99px; background:var(--glass-border-soft); position:relative; transition:background .2s; flex:none; }
+    .exp-sw .tg::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s; }
+    .exp-sw input:checked + .tg { background:var(--green-2); }
+    .exp-sw input:checked + .tg::after { transform:translateX(16px); }
+    .exp-sw input:focus-visible + .tg { box-shadow:0 0 0 3px rgba(110,140,255,.35); }
+    .exp-export { display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 14px; border-radius:99px; border:1px solid var(--glass-border-soft); background:var(--glass-fill); color:var(--text); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+    .exp-export .material-symbols-rounded { font-size:18px; }
+    .exp-export:hover { border-color:var(--muted); }
+    .exp-edit { display:inline-flex; align-items:center; gap:3px; font-size:12px; color:var(--text); text-decoration:none; font-weight:600; }
+    .exp-edit .material-symbols-rounded { font-size:15px; }
+    .exp-edit:hover { color:var(--green); }
+    .exp-chip { display:inline-block; padding:2px 9px; border-radius:99px; font-size:11px; font-weight:600; border:1px solid var(--glass-border-soft); background:var(--glass-fill); white-space:nowrap; }
+    .exp-void td, .exp-void.recordCard { opacity:.55; }
+    .exp-void .exp-amt { text-decoration:line-through; }
     .r3-card .v { font-size:18px; font-weight:700; letter-spacing:-0.02em; margin-top:4px; }
     .r3-card .s { font-size:11.5px; color:var(--muted); margin-top:3px; }
     .r3-bars { display:flex; align-items:flex-end; gap:3px; height:90px; margin:8px 0 2px; }
@@ -2839,6 +2882,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
         <button class="side-tab" data-tab="installments" onclick="switchAdminTab('installments');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">calendar_month</span><span class="side-tab-label">Monthly Split Payments</span></button>
         <button class="side-tab" data-tab="penalties" onclick="switchAdminTab('penalties');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">warning</span><span class="side-tab-label">Penalties</span></button>
         <button class="side-tab" data-tab="defaultinterest" onclick="switchAdminTab('defaultinterest');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">percent</span><span class="side-tab-label">Default Interest</span></button>
+        <button class="side-tab" data-tab="expenses" onclick="switchAdminTab('expenses');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">receipt_long</span><span class="side-tab-label">Expenses</span></button>
         <div class="side-group" role="presentation"><span>Payouts</span></div>
         <button class="side-tab" data-tab="dividends" onclick="switchAdminTab('dividends');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">redeem</span><span class="side-tab-label">Dividends</span></button>
         <button class="side-tab" data-tab="cashout" onclick="switchAdminTab('cashout');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">payments</span><span class="side-tab-label">Cashout</span></button>
@@ -2914,6 +2958,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
             <button class="mobile-nav-tab" data-tab="installments" onclick="switchAdminTab('installments')">Monthly Split Payments</button>
             <button class="mobile-nav-tab" data-tab="penalties" onclick="switchAdminTab('penalties')">Penalties</button>
             <button class="mobile-nav-tab" data-tab="defaultinterest" onclick="switchAdminTab('defaultinterest')">Default Interest</button>
+            <button class="mobile-nav-tab" data-tab="expenses" onclick="switchAdminTab('expenses')">Expenses</button>
             <button class="mobile-nav-tab" data-tab="cashout" onclick="switchAdminTab('cashout')">Cashout</button>
             <button class="mobile-nav-tab" data-tab="dividends" onclick="switchAdminTab('dividends')">Dividends</button>
             <button class="mobile-nav-tab" data-tab="summary" onclick="switchAdminTab('summary')">Monthly Summary</button>
@@ -3616,6 +3661,41 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 <select id="div-year" class="r3-input" onchange="loadDividends()"></select>
               </div>
               <div id="dividends-body"></div>
+            </div>
+          </div>
+
+          <!-- ── Expenses ── -->
+          <div class="tab-pane" id="tab-expenses">
+            <div class="section-card">
+              <div class="sc-header">
+                <div>
+                  <h2 class="sc-title">Expenses</h2>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">What the group spends to run itself. Kept apart from member savings and dividends.</div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <select id="exp-year" class="r3-input" onchange="loadExpenses()" aria-label="Year"></select>
+                  <button class="btn btn-green btn-sm" type="button" onclick="toggleExpenseForm()">+ Add expense</button>
+                </div>
+              </div>
+              <div id="exp-form" class="exp-form" hidden>
+                <div id="ex-title" style="font-weight:700;font-size:14px;margin-bottom:10px;">New expense</div>
+                <div class="form-row triple">
+                  <div class="field"><label for="ex-date">Date *</label><input type="date" id="ex-date"/></div>
+                  <div class="field"><label for="ex-cat">Category *</label><select id="ex-cat"></select></div>
+                  <div class="field"><label for="ex-amt">Amount (GHS) *</label><input type="number" id="ex-amt" inputmode="decimal" min="0" step="0.01" placeholder="0.00"/></div>
+                </div>
+                <div class="form-row">
+                  <div class="field"><label for="ex-desc">What was it for? *</label><input type="text" id="ex-desc" maxlength="200" placeholder="e.g. Bulk SMS credits for November reminders"/></div>
+                </div>
+                <div class="form-row triple">
+                  <div class="field"><label for="ex-to">Paid to</label><input type="text" id="ex-to" maxlength="80" placeholder="Person or business"/></div>
+                  <div class="field"><label for="ex-method">Paid by</label><select id="ex-method"></select></div>
+                  <div class="field"><label for="ex-ref">Receipt / reference</label><input type="text" id="ex-ref" maxlength="60"/></div>
+                </div>
+                <div class="form-actions"><button class="btn btn-green" type="button" id="ex-save" onclick="submitExpense(this)">Save expense</button><button class="btn btn-grey" type="button" onclick="cancelExpenseForm()">Cancel</button></div>
+                <div class="form-msg" id="ex-msg"></div>
+              </div>
+              <div id="expenses-body"></div>
             </div>
           </div>
 
@@ -4897,6 +4977,128 @@ function loadDividends(){
     h+='</div>';
     box.innerHTML=h;dvView(_dvView);
   }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getDividendOverview(currentAdminSessionToken,parseInt(sel.value||new Date().getFullYear(),10));
+}
+
+// ── Expenses ──
+var _exp={d:null,q:'',cat:'',voided:false,editing:null};
+var _EXP_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function _expToday(){return new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function _expMode(id){
+  _exp.editing=id||null;
+  var t=document.getElementById('ex-title'),b=document.getElementById('ex-save');
+  if(t)t.textContent=id?('Edit expense '+id):'New expense';
+  if(b)b.textContent=id?'Save changes':'Save expense';
+}
+function cancelExpenseForm(){_expMode(null);['ex-amt','ex-desc','ex-to','ex-ref'].forEach(function(i){setVal(i,'');});showMsg('ex-msg','','');toggleExpenseForm(false);}
+function editExpenseUi(id){
+  var x=(_exp.d?_exp.d.items:[]).filter(function(i){return i.id===id;})[0];if(!x)return;
+  _expMode(id);
+  var f=document.getElementById('exp-form');f.hidden=false;
+  setVal('ex-date',x.date);setVal('ex-cat',x.category);setVal('ex-amt',x.amount);setVal('ex-desc',x.description);setVal('ex-to',x.paidTo);setVal('ex-method',x.method);setVal('ex-ref',x.reference);
+  var d=document.getElementById('ex-date');if(d)d.max=_expToday();
+  showMsg('ex-msg','','');
+  f.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function toggleExpenseForm(show){
+  var f=document.getElementById('exp-form');if(!f)return;
+  var open=(show===undefined)?f.hidden:!!show;
+  if(open&&_exp.editing&&show===undefined){_expMode(null);}
+  f.hidden=!open;
+  if(open){if(!val('ex-date'))setVal('ex-date',_expToday());var d=document.getElementById('ex-date');if(d)d.max=_expToday();var a=document.getElementById('ex-amt');if(a)a.focus();}
+}
+function loadExpenses(){
+  var box=document.getElementById('expenses-body'),sel=document.getElementById('exp-year');if(!box)return;
+  box.innerHTML=_skeletonRows(5);
+  google.script.run.withSuccessHandler(function(res){
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load expenses.')+'</div>';return;}
+    _exp.d=res;
+    sel.innerHTML=res.years.map(function(y){return '<option value="'+y+'">'+y+'</option>';}).join('');sel.value=res.year;
+    var c=document.getElementById('ex-cat');if(c&&!c.options.length)c.innerHTML=res.categories.map(function(x){return '<option>'+esc(x)+'</option>';}).join('');
+    var m=document.getElementById('ex-method');if(m&&!m.options.length)m.innerHTML=res.methods.map(function(x){return '<option>'+esc(x)+'</option>';}).join('');
+    renderExpenses();
+  }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getExpenseOverview(currentAdminSessionToken,sel.value||'');
+}
+function renderExpenses(){
+  var r=_exp.d,box=document.getElementById('expenses-body');if(!r||!box)return;
+  function card(k,v,sub){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
+  var top=r.byCategory[0],now=new Date(),curM=(r.year===now.getFullYear())?now.getMonth():-1;
+  var h='<div class="r3-grid">'+card('This month',_fmt(r.monthTotal),_EXP_MON[now.getMonth()]+' '+now.getFullYear())
+    +card('In '+r.year,_fmt(r.yearTotal),r.count+' expense'+(r.count===1?'':'s'))
+    +card('Biggest category',top?esc(top.name):'None yet',top?_fmt(top.total):'')
+    +'</div>';
+  var maxM=Math.max.apply(null,r.byMonth.concat([1])),maxC=top?top.total:1;
+  h+='<div class="exp-split"><div class="exp-box"><h3>Spending by month, '+r.year+'</h3><div class="exp-months">'
+    +r.byMonth.map(function(v,i){return '<div class="exp-m'+(i===curM?' cur':'')+'" title="'+_EXP_MON[i]+': '+_fmt(v)+'"><i style="height:'+Math.round(v/maxM*100)+'%"></i><span>'+_EXP_MON[i].charAt(0)+'</span></div>';}).join('')+'</div></div>'
+    +'<div class="exp-box"><h3>By category</h3>'+(r.byCategory.length?r.byCategory.slice(0,6).map(function(c){return '<div class="exp-cat"><span>'+esc(c.name)+'</span><b>'+_fmt(c.total)+'</b><div class="tr"><i style="width:'+Math.max(3,Math.round(c.total/maxC*100))+'%"></i></div></div>';}).join(''):'<div class="at-empty">No spending recorded for '+r.year+'.</div>')+'</div></div>';
+  h+='<div class="exp-bar"><label class="exp-search"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="search" id="exs-q" placeholder="Search expenses" oninput="_exp.q=this.value;renderExpenseList()" aria-label="Search expenses"/></label>'
+    +'<div class="exp-chips" id="exs-chips" role="group" aria-label="Filter by category"><button type="button" class="on" onclick="expCat(\'\',this)">All</button>'+r.byCategory.map(function(c){return '<button type="button" onclick="expCat(\''+escJs(c.name)+'\',this)">'+esc(c.name)+'</button>';}).join('')+'</div>'
+    +'<div class="exp-tools"><label class="exp-sw"><input type="checkbox" id="exs-v" onchange="_exp.voided=this.checked;renderExpenseList()"/><span class="tg" aria-hidden="true"></span>Show voided</label>'
+    +'<button class="exp-export" type="button" onclick="exportExpenses()"><span class="material-symbols-rounded" aria-hidden="true">download</span>Export CSV</button></div></div>';
+  h+='<div id="exp-list"></div>';
+  box.innerHTML=h;
+  _exp.q='';_exp.cat='';_exp.voided=false;
+  renderExpenseList();
+}
+function expCat(c,btn){_exp.cat=c;document.querySelectorAll('#exs-chips button').forEach(function(b){b.classList.toggle('on',b===btn);});renderExpenseList();}
+function _expFiltered(){
+  var q=_exp.q.trim().toLowerCase();
+  return (_exp.d?_exp.d.items:[]).filter(function(x){
+    if(x.voided&&!_exp.voided)return false;
+    if(_exp.cat&&x.category!==_exp.cat)return false;
+    if(q&&(x.description+' '+x.paidTo+' '+x.reference+' '+x.id).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+}
+function renderExpenseList(){
+  var box=document.getElementById('exp-list');if(!box)return;
+  var rows=_expFiltered();
+  if(!rows.length){box.innerHTML='<div class="at-empty">'+(_exp.d&&_exp.d.items.length?'No expenses match.':'No expenses recorded for '+(_exp.d?_exp.d.year:'this year')+'. Use “+ Add expense” to record one.')+'</div>';return;}
+  var tot=rows.filter(function(x){return !x.voided;}).reduce(function(a,x){return a+x.amount;},0);
+  function act(x){return x.voided?'<span class="badge badge-voided" title="'+esc(x.voidReason)+'">Voided</span>':'<a href="#" onclick="event.preventDefault();editExpenseUi(\''+escJs(x.id)+'\')" class="exp-edit" title="Edit this expense"><span class="material-symbols-rounded" aria-hidden="true">edit</span>Edit</a> <a href="#" onclick="event.preventDefault();voidExpenseUi(\''+escJs(x.id)+'\')" style="color:var(--red,#d64545);font-size:12px;margin-left:8px;">Void</a>';}
+  function sub(x){return [x.paidTo,x.reference&&('Ref '+x.reference),x.id].filter(Boolean).map(esc).join(' &middot; ');}
+  var h='<div class="table-wrap responsiveCards"><table><thead><tr><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Description</th><th scope="col">Paid by</th><th scope="col" style="text-align:right">Amount</th><th scope="col"></th></tr></thead><tbody>'
+    +rows.map(function(x){return '<tr'+(x.voided?' class="exp-void"':'')+'><td>'+esc(x.date)+'</td><td><span class="exp-chip">'+esc(x.category)+'</span></td><td style="font-weight:600;">'+esc(x.description)+'<br><span style="font-size:11px;color:var(--muted);font-weight:400;">'+sub(x)+'</span></td><td>'+esc(x.method)+'</td><td class="exp-amt" style="text-align:right;font-variant-numeric:tabular-nums;font-weight:600;">'+_fmt(x.amount)+'</td><td>'+act(x)+'</td></tr>';}).join('')
+    +'</tbody><tfoot><tr><td colspan="4" style="font-weight:600;">Total shown (excluding voided)</td><td style="text-align:right;font-weight:700;">'+_fmt(tot)+'</td><td></td></tr></tfoot></table></div>'
+    +'<div class="cardList">'+rows.map(function(x){return '<div class="recordCard'+(x.voided?' exp-void':'')+'"><div class="rcTop"><span class="rcTitle">'+esc(x.description)+'</span><span class="exp-amt" style="font-weight:700;">'+_fmt(x.amount)+'</span></div>'
+      +'<div class="rcSub"><span class="exp-chip">'+esc(x.category)+'</span> '+esc(x.date)+'</div><div class="rcRow"><span>Paid by</span><b>'+esc(x.method)+'</b></div>'
+      +(x.paidTo?'<div class="rcRow"><span>Paid to</span><b>'+esc(x.paidTo)+'</b></div>':'')+(x.reference?'<div class="rcRow"><span>Reference</span><b>'+esc(x.reference)+'</b></div>':'')+'<div class="rcRow"><span>'+esc(x.id)+'</span><b>'+act(x)+'</b></div></div>';}).join('')
+    +'<div class="recordCard"><div class="rcRow"><span>Total shown (excluding voided)</span><b>'+_fmt(tot)+'</b></div></div></div>';
+  box.innerHTML=h;
+}
+function submitExpense(btn,confirmDup){
+  var body={date:val('ex-date'),category:val('ex-cat'),amount:val('ex-amt'),description:val('ex-desc'),paidTo:val('ex-to'),method:val('ex-method'),reference:val('ex-ref'),confirmDuplicate:!!confirmDup};
+  if(!body.date||!body.description.trim()||!(parseFloat(body.amount)>0)){showMsg('ex-msg','Enter a date, an amount and what it was for.','error');return;}
+  btn.disabled=true;
+  if(_exp.editing){
+    var eid=_exp.editing;
+    google.script.run.withSuccessHandler(function(res){
+      btn.disabled=false;
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){showMsg('ex-msg',(res&&res.error)||'Could not save.','error');return;}
+      cancelExpenseForm();toast('Expense updated ('+eid+').','success');loadExpenses();
+    }).withFailureHandler(function(){btn.disabled=false;showMsg('ex-msg','Connection error.','error');}).editExpense(currentAdminSessionToken,eid,body);
+    return;
+  }
+  google.script.run.withSuccessHandler(function(res){
+    btn.disabled=false;
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(res&&res.duplicate){showConfirm(res.error+' Record it anyway?',function(){submitExpense(btn,true);});return;}
+    if(!res||!res.success){showMsg('ex-msg',(res&&res.error)||'Could not save.','error');return;}
+    ['ex-amt','ex-desc','ex-to','ex-ref'].forEach(function(i){setVal(i,'');});
+    showMsg('ex-msg','','');toast('Expense saved ('+res.expenseId+').','success');loadExpenses();try{refreshUndoBar();}catch(e){}
+  }).withFailureHandler(function(){btn.disabled=false;showMsg('ex-msg','Connection error.','error');}).recordExpense(currentAdminSessionToken,body);
+}
+function voidExpenseUi(id){
+  showVoidModal('Void expense '+id+'? It will stop counting in the totals but stays in the history.',function(reason){
+    google.script.run.withSuccessHandler(function(res){if(res&&res.success){toast('Expense voided.','success');loadExpenses();}else toast((res&&res.error)||'Failed.','error');})
+    .withFailureHandler(function(){toast('Connection error.','error');}).voidExpense(currentAdminSessionToken,id,reason);
+  });
+}
+function exportExpenses(){
+  var rows=_expFiltered();if(!rows.length){toast('Nothing to export.','error');return;}
+  downloadCSV('expenses-'+_exp.d.year+'.csv',['ID','Date','Category','Description','Amount (GHS)','Paid to','Paid by','Reference','Recorded by','Status','Void reason'],
+    rows.map(function(x){return [x.id,x.date,x.category,x.description,x.amount.toFixed(2),x.paidTo,x.method,x.reference,x.by,x.voided?'Voided':'Active',x.voidReason];}));
 }
 function _dvFill(){document.querySelectorAll('#dividends-body input[data-mid]').forEach(function(i){var o=parseFloat(i.getAttribute('data-owed'))||0;i.value=o>0?o.toFixed(2):'';});}
 function _dvClear(){document.querySelectorAll('#dividends-body input[data-mid]').forEach(function(i){i.value='';});}
@@ -7504,6 +7706,7 @@ function openAppDetail(appId){
         +field('Gender', a.gender)
         +field('Occupation', a.occupation)
         +field('How Did You Hear', a.howHeard)
+        +(a.referralCode ? field('Referral Code', a.referralCode + (a.referredBy ? ' · ' + a.referredBy : ' · not found')) : '')
       +'</div>'
     +'</div>'
 
@@ -8156,6 +8359,7 @@ function switchAdminTab(name){
   if(name==='summary')gsOnOpen();
   if(name==='attendance')loadMeetings();
   if(name==='dividends')loadDividends();
+  if(name==='expenses')loadExpenses();
 }
 
 // ── Permission-aware UI ────────────────────────────────────────────────────
@@ -8172,7 +8376,8 @@ var _TAB_PERMISSIONS = {
   attention:'LOANS',
   summary:['REPORTS','DATA_EXPORT'],
   attendance:'ATTENDANCE',
-  dividends:'DIVIDENDS'
+  dividends:'DIVIDENDS',
+  expenses:'EXPENSES'
 };
 
 function hasPerm(key){
@@ -9562,7 +9767,7 @@ function _resendFailedRepaymentSms(repaymentId, btn){
 }
 
 // ── Admin Management (Full Admins only) ─────────────────────────────────────
-var ADMIN_PERMISSIONS = ['MEMBERS','LOANS','CONTRIBUTIONS','PENALTIES','CASHOUTS','COMMUNICATIONS','ADMIN_MANAGEMENT','DATA_EXPORT','ATTENDANCE','DIVIDENDS','BULK_ENTRY','UNDO','REPORTS'];
+var ADMIN_PERMISSIONS = ['MEMBERS','LOANS','CONTRIBUTIONS','PENALTIES','CASHOUTS','COMMUNICATIONS','ADMIN_MANAGEMENT','DATA_EXPORT','ATTENDANCE','DIVIDENDS','BULK_ENTRY','UNDO','REPORTS','EXPENSES'];
 var ADMIN_PERMISSION_META = {
   MEMBERS:          { icon: 'group',                  title: 'Members',           desc: 'Add/edit, correct balances, clear lockouts, decide applications' },
   LOANS:            { icon: 'account_balance',         title: 'Loans',             desc: 'Issue/void, void repayments, decide applications, apply overdue penalties' },
@@ -9576,13 +9781,14 @@ var ADMIN_PERMISSION_META = {
   DIVIDENDS:        { icon: 'redeem',                   title: 'Dividends',         desc: 'Record and void dividend payouts' },
   BULK_ENTRY:       { icon: 'playlist_add',             title: 'Bulk Entry',        desc: 'Record many contributions at once' },
   UNDO:             { icon: 'undo',                     title: 'Undo',              desc: 'Reverse your own entries from the last hour' },
-  REPORTS:          { icon: 'summarize',                title: 'Reports',           desc: 'Monthly summary, member activity trail' }
+  REPORTS:          { icon: 'summarize',                title: 'Reports',           desc: 'Monthly summary, member activity trail' },
+  EXPENSES:         { icon: 'receipt_long',             title: 'Expenses',          desc: 'Record and void group expenses' }
 };
 // Ready-made roles. Every admin can already record routine entries; these only
 // decide who can void, bulk-enter, run payouts and so on.
 var ADMIN_ROLE_PRESETS = {
   full:     { label: 'Full access',  keys: ADMIN_PERMISSIONS.slice() },
-  treasurer:{ label: 'Treasurer',    keys: ['CONTRIBUTIONS','BULK_ENTRY','UNDO','REPORTS','DIVIDENDS','CASHOUTS','DATA_EXPORT'] },
+  treasurer:{ label: 'Treasurer',    keys: ['CONTRIBUTIONS','BULK_ENTRY','UNDO','REPORTS','DIVIDENDS','CASHOUTS','EXPENSES','DATA_EXPORT'] },
   loan:     { label: 'Loan officer', keys: ['LOANS','PENALTIES','UNDO','REPORTS','COMMUNICATIONS'] },
   secretary:{ label: 'Secretary',    keys: ['MEMBERS','ATTENDANCE','COMMUNICATIONS','REPORTS'] },
   entry:    { label: 'Record only',  keys: [] }
