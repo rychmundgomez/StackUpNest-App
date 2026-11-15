@@ -1954,6 +1954,17 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   #ptr { position:fixed; left:50%; top:0; z-index:9997; transform:translate(-50%,-60px); width:38px; height:38px; border-radius:50%; background:var(--glass-fill-strong); box-shadow:var(--shadow-float); display:flex; align-items:center; justify-content:center; color:var(--green); transition:transform .2s; }
   #ptr.spin .ms { animation: r3spin .8s linear infinite; }
   @keyframes r3spin { to { transform: rotate(360deg); } }
+  #pin-back { position:fixed; inset:0; z-index:9997; background:rgba(10,10,20,.55); display:none; }
+  #pin-back.show { display:block; }
+  #pin-card { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(400px, calc(100% - 28px)); background:#fff; border-radius:var(--radius-xl); padding:22px; box-shadow:var(--shadow-float); color:var(--text); }
+  :root[data-theme="dark"] #pin-card { background:#1c1f33; }
+  #pin-card h3 { margin:0 0 6px; font-size:18px; }
+  #pin-card p { margin:0 0 14px; font-size:13.5px; color:var(--text-secondary); line-height:1.5; }
+  #pin-card label { display:block; font-size:12px; font-weight:600; color:var(--text-secondary); margin:10px 0 5px; }
+  .pin-input { width:100%; box-sizing:border-box; min-height:46px; padding:0 14px; border-radius:12px; border:1px solid var(--glass-border-soft); background:transparent; color:var(--text); font:inherit; font-size:16px; letter-spacing:.12em; text-transform:uppercase; }
+  .pin-input:focus-visible { outline:2px solid var(--green); outline-offset:1px; }
+  .pin-err { min-height:18px; margin-top:10px; font-size:12.5px; color:var(--red); }
+  .pin-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:8px; }
   #srch-back, #tour-back { position:fixed; inset:0; z-index:9996; background:rgba(10,10,20,.55); display:none; }
   #srch-back.show, #tour-back.show { display:block; }
   #srch-box { margin:calc(env(safe-area-inset-top) + 12px) auto 0; width:min(560px, calc(100% - 24px)); background:var(--bg-solid, #fff); border-radius:var(--radius-lg); padding:12px; box-shadow:var(--shadow-float); max-height:80vh; overflow:auto; }
@@ -2015,10 +2026,10 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       </div>
 
       <div class="form-group" id="fg-id">
-        <input type="text" id="input-member-id" placeholder=" "
-          autocomplete="username" autocapitalize="characters" spellcheck="false"
+        <input type="password" id="input-member-id" placeholder=" "
+          autocomplete="off" autocapitalize="characters" spellcheck="false"
           oninput="onMemberIdInput()" />
-        <label for="input-member-id">Member ID (e.g. SUN-XXXX)</label>
+        <label for="input-member-id">Member ID or PIN</label>
       </div>
 
       <div class="form-group" id="fg-phone">
@@ -2783,6 +2794,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <div class="r3-h"><span class="ms">lock</span>Sign-in</div>
           <label class="st-row"><span><b>Quick sign-in</b><small id="st-bio-sub">Face ID or fingerprint</small></span><input type="checkbox" class="st-sw" id="st-bio" onchange="stBioToggle(this)"></label>
           <label class="st-row"><span><b>Remember my phone number</b><small>Fills it in next time</small></span><input type="checkbox" class="st-sw" id="st-remember" onchange="stRememberToggle(this)"></label>
+          <div class="st-row"><span><b>Sign-in PIN</b><small>Set or change the PIN you sign in with</small></span><button type="button" class="r3-btn alt" onclick="openPinModal(false)">Change</button></div>
         </div>
         <div class="r3-card">
           <div class="r3-h"><span class="ms">tune</span>Experience</div>
@@ -2864,6 +2876,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   <div id="srch-res"></div>
 </div></div>
 <div id="tour-back"><div id="tour-card"></div></div>
+<div id="pin-back" onclick="if(event.target===this&&!_pinFirst)closePinModal()"><div id="pin-card" role="dialog" aria-modal="true" aria-labelledby="pin-title"></div></div>
 
 <!-- Confirm modal -->
 <div id="confirm-modal-backdrop" class="confirm-modal-backdrop">
@@ -2997,19 +3010,16 @@ window.addEventListener('load', function() {
 // removed — the single login-error line (matching the Admin Dashboard's
 // pin-error) now carries all feedback, checked on submit.
 function onMemberIdInput() {
-  var raw = document.getElementById('input-member-id').value.trim().toUpperCase();
-  // Auto-format: if user types digits only, prepend SUN-
-  if (/^\d+$/.test(raw) && raw.length > 0) {
-    document.getElementById('input-member-id').value = 'SUN-' + raw;
-  }
+  // The field takes either the Member ID (until a PIN is set) or the member's own PIN,
+  // so nothing is auto-formatted here.
 }
 
 // ── Login ──────────────────────────────────────────────────────────────────
 function handleLogin() {
   var memberId = document.getElementById('input-member-id').value.trim().toUpperCase();
   var phone    = document.getElementById('input-phone').value.trim();
-  if (!memberId) { showLoginError('Enter your Member ID, for example SUN-1234.'); document.getElementById('input-member-id').focus(); return; }
-  if (!/^[A-Z]{2,5}-?\d{3,6}$/.test(memberId)) { showLoginError('That Member ID does not look right. It looks like SUN-1234.'); document.getElementById('input-member-id').focus(); return; }
+  if (!memberId) { showLoginError('Enter your Member ID or the PIN you set.'); document.getElementById('input-member-id').focus(); return; }
+  if (memberId.length < 4) { showLoginError('That is too short. Enter your Member ID or the PIN you set.'); document.getElementById('input-member-id').focus(); return; }
   var phoneDigits = phone.replace(/\D/g, '');
   if (!phoneDigits) { showLoginError('Enter the phone number registered with StackUp Nest.'); document.getElementById('input-phone').focus(); return; }
   if (phoneDigits.length < 9) { showLoginError('That phone number is too short. Use the number you registered with, for example 0241234567.'); document.getElementById('input-phone').focus(); return; }
@@ -3041,10 +3051,13 @@ function handleLogin() {
         setTimeout(function() { btn.classList.remove('success-flash'); }, 700);
 
         currentMember  = res.member;
+        currentMember.hasPin = (res.pinIsDefault === false);
         currentSession = res.sessionToken || null;
         loginAttempts  = 0;
         hideLoginError();
         setTimeout(function() { showPortal(); }, 150);
+        // Still on the default Member ID: ask them to set their own PIN
+        if (res.pinIsDefault) setTimeout(function() { openPinModal(true); }, 1300);
 
       } else if (res.lockedOut || res.locked) {
         showLoginError('' + res.error);
@@ -3052,7 +3065,7 @@ function handleLogin() {
         btn.querySelector('.btn-label-text').textContent = 'Locked';
       } else {
         loginAttempts++;
-        showLoginError(res.error || 'Member ID and phone number do not match. Check both and try again.');
+        showLoginError(res.error || 'Member ID/PIN and phone number do not match. Check both and try again.');
         // Shake animation on card
         var card = document.querySelector('.login-card');
         card.style.animation = 'none';
@@ -3480,6 +3493,43 @@ function refreshProfile() {
     .getMemberProfile(currentSession, currentMember.memberId);
 }
 
+
+
+// ── Sign-in PIN ──────────────────────────────────────────────────────────────
+var _pinFirst = false;
+function openPinModal(first) {
+  if (!currentMember) return;
+  _pinFirst = !!first;
+  var has = !!currentMember.hasPin;
+  function fld(id, label) { return '<label for="' + id + '">' + label + '</label><input class="pin-input" type="password" id="' + id + '" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false">'; }
+  document.getElementById('pin-card').innerHTML =
+    '<h3 id="pin-title">' + (first ? 'Set your own PIN' : (has ? 'Change PIN' : 'Set a PIN')) + '</h3>' +
+    '<p>' + (first ? 'Your Member ID was sent to you by SMS. Choose a PIN only you know, 4 to 12 letters or numbers. You will use it to sign in from now on.' : 'Choose a PIN only you know, 4 to 12 letters or numbers.') + '</p>' +
+    (has ? fld('pin-cur', 'Current PIN') : '') + fld('pin-new', 'New PIN') + fld('pin-new2', 'Confirm new PIN') +
+    '<div class="pin-err" id="pin-err" role="alert"></div>' +
+    '<div class="pin-actions"><button type="button" class="r3-btn alt" onclick="closePinModal()">' + (first ? 'Later' : 'Cancel') + '</button><button type="button" class="r3-btn" id="pin-save" onclick="savePin()">Save PIN</button></div>';
+  document.getElementById('pin-back').classList.add('show');
+  setTimeout(function() { var f = document.getElementById(has ? 'pin-cur' : 'pin-new'); if (f) f.focus(); }, 80);
+}
+function closePinModal() { document.getElementById('pin-back').classList.remove('show'); }
+function savePin() {
+  var err = document.getElementById('pin-err'), btn = document.getElementById('pin-save');
+  var cur = document.getElementById('pin-cur'), n1 = document.getElementById('pin-new').value.trim(), n2 = document.getElementById('pin-new2').value.trim();
+  if (cur && !cur.value.trim()) { err.textContent = 'Enter your current PIN.'; return; }
+  if (!/^[A-Za-z0-9]{4,12}$/.test(n1)) { err.textContent = 'Use 4 to 12 letters or numbers, with no spaces or symbols.'; return; }
+  if (n1.toUpperCase() !== n2.toUpperCase()) { err.textContent = 'The two PINs do not match.'; return; }
+  err.textContent = ''; btn.disabled = true; btn.textContent = 'Saving…';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      btn.disabled = false; btn.textContent = 'Save PIN';
+      if (r && r.sessionExpired) { closePinModal(); _handleSessionExpired(); return; }
+      if (!r || !r.success) { err.textContent = (r && r.error) || 'Could not save your PIN. Try again.'; return; }
+      currentMember.hasPin = true; closePinModal();
+      showToast('PIN saved. Use it to sign in from now on.', 'success');
+    })
+    .withFailureHandler(function() { btn.disabled = false; btn.textContent = 'Save PIN'; err.textContent = 'Connection error. Try again.'; })
+    .setMemberPin(currentSession, currentMember.memberId, n1, cur ? cur.value.trim() : '');
+}
 
 // ── Referrals ────────────────────────────────────────────────────────────────
 var _refCode = '', _refLink = '';

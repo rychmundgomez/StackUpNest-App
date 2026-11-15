@@ -278,7 +278,7 @@ function sendOnboardingEmail(memberData) {
     ]) +
     _emailDivider() +
     '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' +
-      'Log in using your <strong>Phone Number</strong> and your <strong>login PIN</strong>. An admin will give you your PIN privately.' +
+      'Log in using your <strong>Phone Number</strong> and the <strong>Member ID</strong> sent to you by SMS, then change it to your own PIN when you first sign in. Keep it private.' +
     '</p>'
   );
   GmailApp.sendEmail(memberData.email, 'Welcome to StackUp Nest, ' + firstName + '!', '', {

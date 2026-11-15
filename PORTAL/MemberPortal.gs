@@ -916,78 +916,168 @@ function updateMemberPhoto(sessionToken, memberId, base64, mime) {
 
 var _MAX_LOGIN_ATTEMPTS = 5;
 
-function memberLogin(memberId, phone) {
+// ── Member PINs ──────────────────────────────────────────────────────────────
+// The Member ID (e.g. SUN-123456) is the permanent key every sheet uses, so it never
+// changes. A member can set their own PIN on top of it. Until they do, the Member ID
+// is accepted as the login credential; once a PIN is set, ONLY the PIN works.
+// MEMBER_PINS columns: A Member ID, B Salt, C Hash (SHA-256 of salt:PIN), D Updated At.
+function _pinSheet(ss, create) {
+  var sh = ss.getSheetByName('MEMBER_PINS');
+  if (!sh && create) {
+    sh = ss.insertSheet('MEMBER_PINS');
+    sh.getRange(1, 1, 1, 4).setValues([['Member ID', 'Salt', 'Hash', 'Updated At']]).setFontWeight('bold');
+    sh.getRange('B:C').setNumberFormat('@');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function _hashPin(salt, pin) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pin, Utilities.Charset.UTF_8);
+  return bytes.map(function(b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+function _normalizeCredential(c) { return String(c || '').trim().toUpperCase(); }
+function _getPinRecord(ss, memberId) {
+  var sh = _pinSheet(ss, false);
+  if (!sh || sh.getLastRow() < 2) return null;
+  var id = String(memberId).trim().toUpperCase();
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues();
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]).trim().toUpperCase() === id) return { row: i + 2, salt: String(rows[i][1]), hash: String(rows[i][2]) };
+  }
+  return null;
+}
+// True when `cred` is this member's current credential (their PIN, or their Member ID if no PIN is set).
+function _credentialOk(ss, memberId, cred) {
+  cred = _normalizeCredential(cred);
+  if (!cred) return false;
+  var rec = _getPinRecord(ss, memberId);
+  if (rec) return _hashPin(rec.salt, cred) === rec.hash;
+  return cred === String(memberId).trim().toUpperCase();
+}
+function _validatePin(pin, memberId) {
+  pin = _normalizeCredential(pin);
+  if (!/^[A-Z0-9]{4,12}$/.test(pin)) return 'Use 4 to 12 letters or numbers, with no spaces or symbols.';
+  if (pin === String(memberId).trim().toUpperCase().replace(/[^A-Z0-9]/g, '')) return 'Choose a PIN different from your Member ID.';
+  if (/^(.)\1+$/.test(pin)) return 'That PIN is too easy to guess. Avoid repeating one character.';
+  if ('0123456789012345678909876543210987654321'.indexOf(pin) >= 0) return 'That PIN is too easy to guess. Avoid number sequences like 1234.';
+  return '';
+}
+// Minutes left on a member's lockout (0 if not locked).
+function _lockMinutes(ss, memberId) {
+  var lockSheet = ss.getSheetByName('LOGIN_LOCKOUTS');
+  if (!lockSheet) return 0;
+  var lockData = lockSheet.getDataRange().getValues();
+  var idUpper = String(memberId).trim().toUpperCase();
+  for (var li = 1; li < lockData.length; li++) {
+    if (String(lockData[li][0]).trim().toUpperCase() === idUpper) {
+      var lockedUntil = lockData[li][2] ? new Date(lockData[li][2]) : null;
+      if (lockedUntil && Date.now() < lockedUntil.getTime()) return Math.ceil((lockedUntil.getTime() - Date.now()) / 60000);
+      return 0;
+    }
+  }
+  return 0;
+}
+function _lockMsg(mins) {
+  return 'Too many failed attempts. This account is locked for ' + mins + ' more minute' + (mins > 1 ? 's' : '') + '.';
+}
+
+// `credential` is the member's PIN, or their Member ID until they set one.
+// The member is found by phone number; failed attempts count toward that member's lockout.
+function memberLogin(credential, phone) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-
-    // ── Check lockout before touching member data ──
-    var lockSheet = ss.getSheetByName('LOGIN_LOCKOUTS');
-    if (lockSheet) {
-      var lockData = lockSheet.getDataRange().getValues();
-      var idUpper  = String(memberId).trim().toUpperCase();
-      for (var li = 1; li < lockData.length; li++) {
-        if (String(lockData[li][0]).trim().toUpperCase() === idUpper) {
-          var lockedUntil = lockData[li][2] ? new Date(lockData[li][2]) : null;
-          if (lockedUntil && Date.now() < lockedUntil.getTime()) {
-            var mins = Math.ceil((lockedUntil.getTime() - Date.now()) / 60000);
-            return { success: false, locked: true,
-              error: 'Too many failed attempts. This account is locked for ' + mins + ' more minute' + (mins > 1 ? 's' : '') + '.' };
-          }
-          break;
-        }
-      }
-    }
-
-    var sheet = ss.getSheetByName('MEMBERS');
-    var data  = sheet.getDataRange().getValues();
+    var cred = _normalizeCredential(credential);
     var normalizedInput = _normalizePhone(phone);
+    var generic = 'Incorrect Member ID/PIN or phone number. Please try again.';
+    if (!cred || !normalizedInput) return { success: false, error: generic };
 
+    var data = ss.getSheetByName('MEMBERS').getDataRange().getValues();
+    var candidates = [];
     for (var i = 1; i < data.length; i++) {
-      var row = data[i];
-      if (String(row[0]).trim() === memberId.trim()) {
-        var storedPhone = _normalizePhone(String(row[2]));
-        if (storedPhone === normalizedInput) {
-          if (row[8] !== 'Active') {
-            return { success: false, error: 'Your account is not active. Please contact the admin.' };
-          }
-          // ── Successful login — clear any lockout record ──
-          _clearMemberLockout(ss, memberId);
-          // ── Start session ──
-          var sessionToken;
-          try {
-            sessionToken = _createMemberSession(memberId);
-          } catch (sessErr) {
-            return { success: false, error: sessErr.message };
-          }
-          _logMemberAction(memberId, row[1], 'Login', '');
-          return {
-            success:      true,
-            sessionToken: sessionToken,
-            member: {
-              memberId:           row[0],
-              name:               row[1],
-              phone:              row[2],
-              whatsapp:           row[3],
-              email:              row[4],
-              joinDate:           _formatDate(row[5]),
-              totalContributions: parseFloat(row[6]) || 0,
-              loanBalance:        parseFloat(row[7]) || 0,
-              status:             row[8],
-              monthlyTarget:      parseFloat(row[9]) || 0,
-              photoUrl:           row[10] || ''
-            }
-          };
-        }
-        // ── Wrong phone — record failure ──
-        _recordMemberLoginFailure(ss, memberId);
-        _logMemberAction(memberId, row[1], 'Login Failed', 'Incorrect phone number');
-        return { success: false, error: 'Incorrect phone number. Please try again.' };
-      }
+      if (_normalizePhone(String(data[i][2])) === normalizedInput) candidates.push(data[i]);
     }
-    return { success: false, error: 'Member ID not found.' };
+    if (!candidates.length) return { success: false, error: generic };
+
+    var maxLock = 0, open = [];
+    candidates.forEach(function(r) {
+      var m = _lockMinutes(ss, r[0]);
+      if (m > maxLock) maxLock = m;
+      if (!m) open.push(r);
+    });
+    if (!open.length) return { success: false, locked: true, error: _lockMsg(maxLock) };
+
+    for (var k = 0; k < open.length; k++) {
+      var row = open[k], memberId = String(row[0]).trim();
+      if (!_credentialOk(ss, memberId, cred)) continue;
+      if (row[8] !== 'Active') return { success: false, error: 'Your account is not active. Please contact the admin.' };
+      _clearMemberLockout(ss, memberId);
+      var sessionToken;
+      try { sessionToken = _createMemberSession(memberId); }
+      catch (sessErr) { return { success: false, error: sessErr.message }; }
+      _logMemberAction(memberId, row[1], 'Login', '');
+      return {
+        success:      true,
+        sessionToken: sessionToken,
+        pinIsDefault: !_getPinRecord(ss, memberId),
+        member: {
+          memberId:           row[0],
+          name:               row[1],
+          phone:              row[2],
+          whatsapp:           row[3],
+          email:              row[4],
+          joinDate:           _formatDate(row[5]),
+          totalContributions: parseFloat(row[6]) || 0,
+          loanBalance:        parseFloat(row[7]) || 0,
+          status:             row[8],
+          monthlyTarget:      parseFloat(row[9]) || 0,
+          photoUrl:           row[10] || ''
+        }
+      };
+    }
+    open.forEach(function(r) {
+      _recordMemberLoginFailure(ss, r[0]);
+      _logMemberAction(String(r[0]).trim(), r[1], 'Login Failed', 'Incorrect Member ID/PIN');
+    });
+    return { success: false, error: generic };
   } catch (err) {
     return { success: false, error: err.message };
   }
+}
+
+// Sets or changes the member's own PIN. Needs a live session. If a PIN is already set,
+// the current PIN must be supplied too (wrong guesses count toward the lockout).
+function setMemberPin(sessionToken, memberId, newPin, currentPin) {
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+    var problem = _validatePin(newPin, verifiedId);
+    if (problem) return { success: false, error: problem };
+    return _withLock(function() {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var rec = _getPinRecord(ss, verifiedId);
+      var newNorm = _normalizeCredential(newPin);
+      if (rec) {
+        var mins = _lockMinutes(ss, verifiedId);
+        if (mins) return { success: false, locked: true, error: _lockMsg(mins) };
+        if (!_credentialOk(ss, verifiedId, currentPin)) {
+          _recordMemberLoginFailure(ss, verifiedId);
+          return { success: false, error: 'Your current PIN is not correct.' };
+        }
+        if (_hashPin(rec.salt, newNorm) === rec.hash) return { success: false, error: 'Choose a PIN different from your current one.' };
+      }
+      var salt = Utilities.getUuid();
+      var hash = _hashPin(salt, newNorm);
+      var sh = _pinSheet(ss, true);
+      if (rec) sh.getRange(rec.row, 1, 1, 4).setValues([[verifiedId, salt, hash, new Date()]]);
+      else { sh.appendRow([verifiedId, salt, hash, new Date()]); sh.getRange(sh.getLastRow(), 2, 1, 2).setNumberFormat('@').setValues([[salt, hash]]); }
+      _clearMemberLockout(ss, verifiedId);
+      var nm = '';
+      try { var md = ss.getSheetByName('MEMBERS').getDataRange().getValues(); for (var i = 1; i < md.length; i++) if (String(md[i][0]).trim() === verifiedId) { nm = md[i][1]; break; } } catch (e) {}
+      _logMemberAction(verifiedId, nm, rec ? 'PIN Changed' : 'PIN Set', '');
+      return { success: true };
+    });
+  } catch (err) { return { success: false, error: err.message }; }
 }
 
 // ── Sessions: PropertiesService, not CacheService ────────────────────────────

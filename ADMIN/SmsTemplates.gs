@@ -16,12 +16,15 @@
 function sms_welcome(p) {
   var formData = p.formData, memberId = p.memberId;
   return _pickVariant([
-        'Welcome, ' + formData.name + '! Your membership is approved. Monthly target: GHS ' + (parseFloat(formData.monthlyTarget)||0).toFixed(2) +
-          '. Log in at ' + MEMBER_PORTAL_URL + ' with your phone number and your login PIN, which an admin will give you privately.',
-        'Hi ' + formData.name + ', you\'re now a StackUp Nest member! Your monthly target is GHS ' + (parseFloat(formData.monthlyTarget)||0).toFixed(2) +
-          '. Access your account at ' + MEMBER_PORTAL_URL + ' with your phone number and the login PIN an admin will give you privately.',
-        formData.name + ', membership approved! Monthly target: GHS ' + (parseFloat(formData.monthlyTarget)||0).toFixed(2) +
-          '. Log in anytime at ' + MEMBER_PORTAL_URL + ' with your phone number and your login PIN (an admin will give it to you privately).'
+        'Welcome, ' + formData.name + '! Your membership is approved. Your Member ID is ' + memberId +
+          '. Monthly target: GHS ' + (parseFloat(formData.monthlyTarget)||0).toFixed(2) +
+          '. Log in at ' + MEMBER_PORTAL_URL + ' with your phone number and this ID, then change it to your own PIN when you first sign in. Keep it private.',
+        'Hi ' + formData.name + ', you\'re now a StackUp Nest member! Member ID: ' + memberId +
+          '. Your monthly target is GHS ' + (parseFloat(formData.monthlyTarget)||0).toFixed(2) +
+          '. Sign in at ' + MEMBER_PORTAL_URL + ' with your phone number and this ID, and set your own PIN straight away. Do not share it.',
+        formData.name + ', membership approved! Your Member ID is ' + memberId +
+          ' (monthly target: GHS ' + (parseFloat(formData.monthlyTarget)||0).toFixed(2) + '). Log in at ' +
+          MEMBER_PORTAL_URL + ' with your phone number and this ID, then change it to your own PIN on first login. Keep it private.'
       ]);
 }
 
