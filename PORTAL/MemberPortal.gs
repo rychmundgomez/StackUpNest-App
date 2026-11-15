@@ -48,6 +48,11 @@ function doPost(e) {
       return _jsonResponse(checkApplicant(data));
     }
 
+    // Public "where is my application?" lookup (needs App ID + phone).
+    if (data.action === 'checkApplicationStatus') {
+      return _jsonResponse(checkApplicationStatus(data));
+    }
+
     // File upload is a separate request from the main submission, so a
     // network failure on the upload never blocks the application itself
     // from being recorded.
@@ -294,6 +299,33 @@ function checkApplicant(data) {
     }
     return { success: true, ok: true };
   } catch (err) { return { success: false, error: err.message }; }
+}
+
+// Public application status lookup. Requires BOTH the App ID (sent by SMS) and
+// the phone it was submitted with, returns only a coarse status, and is
+// rate-limited per phone so it cannot be used to probe for applicants.
+function checkApplicationStatus(data) {
+  try {
+    var appId = String((data && data.appId) || '').trim().toUpperCase();
+    var phone = _normalizePhone(String((data && data.phone) || ''));
+    if (!appId || !phone) return { success: false, error: 'Enter your Application ID and phone number.' };
+    var cache = CacheService.getScriptCache();
+    var key = 'APPSTAT_' + phone;
+    var n = parseInt(cache.get(key) || '0', 10);
+    if (n >= 8) return { success: false, error: 'Too many checks. Please try again in an hour.' };
+    cache.put(key, String(n + 1), 3600);
+    var as = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('APPLICATIONS');
+    if (!as) return { success: false, error: 'Could not check right now.' };
+    var ad = as.getDataRange().getValues();
+    for (var a = 1; a < ad.length; a++) {
+      if (String(ad[a][0]).trim().toUpperCase() === appId && _normalizePhone(String(ad[a][3])) === phone) {
+        var st = String(ad[a][7] || 'Pending');
+        var label = st === 'Approved' ? 'approved' : (st === 'Rejected' ? 'declined' : 'pending');
+        return { success: true, status: label, applied: _isoDate(ad[a][1]) };
+      }
+    }
+    return { success: true, status: 'notfound' };
+  } catch (err) { return { success: false, error: 'Could not check right now.' }; }
 }
 
 // Returns an error string when the caller should be slowed down, else ''.
