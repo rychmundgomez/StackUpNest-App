@@ -6130,8 +6130,13 @@ function _voidDividend_unlocked(sessionToken, dividendId, reason) {
 // Kept in its own sheet and never touches member balances or dividends. Voiding
 // keeps the row (with a reason) so the history stays auditable.
 var EXPENSE_CATEGORIES = ['Airtime & SMS', 'Internet & data', 'Software & subscriptions', 'Transport', 'Printing & stationery',
-  'Meetings & refreshments', 'Legal & registration', 'Bank & MoMo charges', 'Marketing', 'Equipment', 'Other'];
+  'Meetings & refreshments', 'Legal & registration', 'Bank & MoMo charges', 'Marketing', 'Equipment', 'Repairs', 'Other'];
 var EXPENSE_METHODS = ['Mobile Money', 'Cash', 'Bank Transfer', 'Card'];
+
+function _expErr(err) {
+  var m = String((err && err.message) || err);
+  return /timed out|timeout/i.test(m) ? 'Google Sheets was slow to respond. Refresh the Expenses tab to see whether it saved before you try again.' : m;
+}
 
 function _expensesSheet() {
   return _ensureSheet('EXPENSES', ['Expense ID', 'Date', 'Category', 'Description', 'Amount', 'Paid To', 'Method', 'Reference', 'Recorded By', 'Recorded At', 'Voided', 'Void Reason']);
@@ -6144,6 +6149,7 @@ function getExpenseOverview(sessionToken, year) {
     if (!_admin) return { success: false, sessionExpired: true };
     var now = new Date(), curYear = now.getFullYear(), curMonth = now.getMonth();
     year = parseInt(year, 10) || curYear;
+    _expensesSheet(); // create it on first open so the first save isn't also creating a sheet
     var items = [], byCat = {}, byMonth = [0,0,0,0,0,0,0,0,0,0,0,0], yearTotal = 0, monthTotal = 0, allTime = 0, years = {};
     years[curYear] = true;
     _optSheetData('EXPENSES').forEach(function(r, i) {
@@ -6166,15 +6172,14 @@ function getExpenseOverview(sessionToken, year) {
     items.sort(function(a, b) { return b.ts - a.ts; });
     var cats = Object.keys(byCat).map(function(k) { return { name: k, total: Math.round(byCat[k] * 100) / 100 }; })
       .sort(function(a, b) { return b.total - a.total; });
-    var kept = null;
-    try { var model = _peModelAdmin(_ss()); kept = Math.max(0, (model.revenue || 0) - (model.sharedPool || 0)); } catch (e2) {}
     var yrs = Object.keys(years).map(Number).sort(function(a, b) { return b - a; });
     return { success: true, year: year, years: yrs, categories: EXPENSE_CATEGORIES, methods: EXPENSE_METHODS,
       yearTotal: Math.round(yearTotal * 100) / 100, monthTotal: Math.round(monthTotal * 100) / 100, allTime: Math.round(allTime * 100) / 100,
-      kept: kept === null ? null : Math.round(kept * 100) / 100, byMonth: byMonth.map(function(v) { return Math.round(v * 100) / 100; }),
+      byMonth: byMonth.map(function(v) { return Math.round(v * 100) / 100; }),
       byCategory: cats, count: items.filter(function(x) { return !x.voided; }).length, items: items.slice(0, 1500) };
   } catch (err) { return { success: false, error: err.message }; }
 }
+
 
 // payload: {date, category, amount, description, paidTo, method, reference, confirmDuplicate}
 function recordExpense() { return _locked(_recordExpense_unlocked, arguments); }
@@ -6207,7 +6212,7 @@ function _recordExpense_unlocked(sessionToken, payload) {
     _logAction('EXPENSE_RECORDED', id + ' — ' + cat + ': ' + desc + ' GHS ' + amt.toFixed(2), _admin.name);
     _pushUndo(_admin.name, 'expense', [id], 'Expense of GHS ' + amt.toFixed(2) + ' — ' + desc);
     return { success: true, expenseId: id };
-  } catch (err) { return { success: false, error: err.message }; }
+  } catch (err) { return { success: false, error: _expErr(err) }; }
 }
 
 function voidExpense() { return _locked(_voidExpense_unlocked, arguments); }

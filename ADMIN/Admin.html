@@ -1466,8 +1466,29 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .exp-cat b { font-weight:600; font-variant-numeric:tabular-nums; }
     .exp-cat .tr { grid-column:1/-1; height:5px; border-radius:99px; background:var(--glass-border-soft); overflow:hidden; }
     .exp-cat .tr i { display:block; height:100%; border-radius:99px; background:var(--green-2); }
-    .exp-filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:4px 0 12px; }
-    .exp-filters input[type=search], .exp-filters select { flex:1 1 160px; min-width:0; }
+    .exp-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin:4px 0 14px; }
+    .exp-search { flex:1 1 220px; min-width:0; display:flex; align-items:center; gap:8px; padding:0 14px; height:42px; border-radius:99px; border:1px solid var(--glass-border-soft); background:var(--glass-fill); transition:border-color .2s, box-shadow .2s; }
+    .exp-search:focus-within { border-color:var(--blue-2); box-shadow:0 0 0 4px rgba(110,140,255,.18); }
+    .exp-search .material-symbols-rounded { font-size:19px; color:var(--muted); }
+    .exp-search input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--text); font:inherit; font-size:14px; -webkit-appearance:none; appearance:none; }
+    .exp-search input::-webkit-search-cancel-button { -webkit-appearance:none; }
+    .exp-chips { order:3; flex:1 1 100%; display:flex; gap:8px; overflow-x:auto; padding:2px 1px 6px; scrollbar-width:none; }
+    .exp-chips::-webkit-scrollbar { display:none; }
+    .exp-chips button { flex:none; height:34px; padding:0 14px; border-radius:99px; border:1px solid var(--glass-border-soft); background:var(--glass-fill); color:var(--text); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; transition:background .2s, color .2s, border-color .2s, transform .15s; }
+    .exp-chips button:hover { border-color:var(--muted); }
+    .exp-chips button:active { transform:scale(.97); }
+    .exp-chips button.on { background:var(--text); color:var(--sheet-bg); border-color:var(--text); }
+    .exp-tools { display:flex; align-items:center; gap:14px; margin-left:auto; }
+    .exp-sw { display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer; white-space:nowrap; }
+    .exp-sw input { position:absolute; opacity:0; pointer-events:none; }
+    .exp-sw .tg { width:36px; height:20px; border-radius:99px; background:var(--glass-border-soft); position:relative; transition:background .2s; flex:none; }
+    .exp-sw .tg::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s; }
+    .exp-sw input:checked + .tg { background:var(--green-2); }
+    .exp-sw input:checked + .tg::after { transform:translateX(16px); }
+    .exp-sw input:focus-visible + .tg { box-shadow:0 0 0 3px rgba(110,140,255,.35); }
+    .exp-export { display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 14px; border-radius:99px; border:1px solid var(--glass-border-soft); background:var(--glass-fill); color:var(--text); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+    .exp-export .material-symbols-rounded { font-size:18px; }
+    .exp-export:hover { border-color:var(--muted); }
     .exp-chip { display:inline-block; padding:2px 9px; border-radius:99px; font-size:11px; font-weight:600; border:1px solid var(--glass-border-soft); background:var(--glass-fill); white-space:nowrap; }
     .exp-void td, .exp-void.recordCard { opacity:.55; }
     .exp-void .exp-amt { text-decoration:line-through; }
@@ -4984,20 +5005,21 @@ function renderExpenses(){
   var h='<div class="r3-grid">'+card('This month',_fmt(r.monthTotal),_EXP_MON[now.getMonth()]+' '+now.getFullYear())
     +card('In '+r.year,_fmt(r.yearTotal),r.count+' expense'+(r.count===1?'':'s'))
     +card('Biggest category',top?esc(top.name):'None yet',top?_fmt(top.total):'')
-    +(r.kept===null?'':card('Left from kept revenue',_fmt(r.kept-r.allTime),'of '+_fmt(r.kept)+' kept, all time'))+'</div>';
+    +'</div>';
   var maxM=Math.max.apply(null,r.byMonth.concat([1])),maxC=top?top.total:1;
   h+='<div class="exp-split"><div class="exp-box"><h3>Spending by month, '+r.year+'</h3><div class="exp-months">'
     +r.byMonth.map(function(v,i){return '<div class="exp-m'+(i===curM?' cur':'')+'" title="'+_EXP_MON[i]+': '+_fmt(v)+'"><i style="height:'+Math.round(v/maxM*100)+'%"></i><span>'+_EXP_MON[i].charAt(0)+'</span></div>';}).join('')+'</div></div>'
     +'<div class="exp-box"><h3>By category</h3>'+(r.byCategory.length?r.byCategory.slice(0,6).map(function(c){return '<div class="exp-cat"><span>'+esc(c.name)+'</span><b>'+_fmt(c.total)+'</b><div class="tr"><i style="width:'+Math.max(3,Math.round(c.total/maxC*100))+'%"></i></div></div>';}).join(''):'<div class="at-empty">No spending recorded for '+r.year+'.</div>')+'</div></div>';
-  h+='<div class="exp-filters"><input type="search" id="exq-q" placeholder="Search description, payee or reference" oninput="_exp.q=this.value;renderExpenseList()" aria-label="Search expenses"/>'
-    +'<select id="exq-cat" onchange="_exp.cat=this.value;renderExpenseList()" aria-label="Category"><option value="">All categories</option>'+r.categories.map(function(c){return '<option>'+esc(c)+'</option>';}).join('')+'</select>'
-    +'<label style="font-size:12.5px;display:flex;align-items:center;gap:6px;white-space:nowrap;"><input type="checkbox" id="exq-v" onchange="_exp.voided=this.checked;renderExpenseList()"/> Show voided</label>'
-    +'<button class="btn btn-grey btn-sm" type="button" onclick="exportExpenses()">Export CSV</button></div>';
+  h+='<div class="exp-bar"><label class="exp-search"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="search" id="exs-q" placeholder="Search expenses" oninput="_exp.q=this.value;renderExpenseList()" aria-label="Search expenses"/></label>'
+    +'<div class="exp-chips" id="exs-chips" role="group" aria-label="Filter by category"><button type="button" class="on" onclick="expCat(\'\',this)">All</button>'+r.byCategory.map(function(c){return '<button type="button" onclick="expCat(\''+escJs(c.name)+'\',this)">'+esc(c.name)+'</button>';}).join('')+'</div>'
+    +'<div class="exp-tools"><label class="exp-sw"><input type="checkbox" id="exs-v" onchange="_exp.voided=this.checked;renderExpenseList()"/><span class="tg" aria-hidden="true"></span>Show voided</label>'
+    +'<button class="exp-export" type="button" onclick="exportExpenses()"><span class="material-symbols-rounded" aria-hidden="true">download</span>Export CSV</button></div></div>';
   h+='<div id="exp-list"></div>';
   box.innerHTML=h;
   _exp.q='';_exp.cat='';_exp.voided=false;
   renderExpenseList();
 }
+function expCat(c,btn){_exp.cat=c;document.querySelectorAll('#exs-chips button').forEach(function(b){b.classList.toggle('on',b===btn);});renderExpenseList();}
 function _expFiltered(){
   var q=_exp.q.trim().toLowerCase();
   return (_exp.d?_exp.d.items:[]).filter(function(x){
