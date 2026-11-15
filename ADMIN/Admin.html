@@ -1489,6 +1489,9 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .exp-export { display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 14px; border-radius:99px; border:1px solid var(--glass-border-soft); background:var(--glass-fill); color:var(--text); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
     .exp-export .material-symbols-rounded { font-size:18px; }
     .exp-export:hover { border-color:var(--muted); }
+    .exp-edit { display:inline-flex; align-items:center; gap:3px; font-size:12px; color:var(--text); text-decoration:none; font-weight:600; }
+    .exp-edit .material-symbols-rounded { font-size:15px; }
+    .exp-edit:hover { color:var(--green); }
     .exp-chip { display:inline-block; padding:2px 9px; border-radius:99px; font-size:11px; font-weight:600; border:1px solid var(--glass-border-soft); background:var(--glass-fill); white-space:nowrap; }
     .exp-void td, .exp-void.recordCard { opacity:.55; }
     .exp-void .exp-amt { text-decoration:line-through; }
@@ -3675,6 +3678,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 </div>
               </div>
               <div id="exp-form" class="exp-form" hidden>
+                <div id="ex-title" style="font-weight:700;font-size:14px;margin-bottom:10px;">New expense</div>
                 <div class="form-row triple">
                   <div class="field"><label for="ex-date">Date *</label><input type="date" id="ex-date"/></div>
                   <div class="field"><label for="ex-cat">Category *</label><select id="ex-cat"></select></div>
@@ -3688,7 +3692,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                   <div class="field"><label for="ex-method">Paid by</label><select id="ex-method"></select></div>
                   <div class="field"><label for="ex-ref">Receipt / reference</label><input type="text" id="ex-ref" maxlength="60"/></div>
                 </div>
-                <div class="form-actions"><button class="btn btn-green" type="button" onclick="submitExpense(this)">Save expense</button><button class="btn btn-grey" type="button" onclick="toggleExpenseForm(false)">Cancel</button></div>
+                <div class="form-actions"><button class="btn btn-green" type="button" id="ex-save" onclick="submitExpense(this)">Save expense</button><button class="btn btn-grey" type="button" onclick="cancelExpenseForm()">Cancel</button></div>
                 <div class="form-msg" id="ex-msg"></div>
               </div>
               <div id="expenses-body"></div>
@@ -4976,12 +4980,29 @@ function loadDividends(){
 }
 
 // ── Expenses ──
-var _exp={d:null,q:'',cat:'',voided:false};
+var _exp={d:null,q:'',cat:'',voided:false,editing:null};
 var _EXP_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function _expToday(){return new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function _expMode(id){
+  _exp.editing=id||null;
+  var t=document.getElementById('ex-title'),b=document.getElementById('ex-save');
+  if(t)t.textContent=id?('Edit expense '+id):'New expense';
+  if(b)b.textContent=id?'Save changes':'Save expense';
+}
+function cancelExpenseForm(){_expMode(null);['ex-amt','ex-desc','ex-to','ex-ref'].forEach(function(i){setVal(i,'');});showMsg('ex-msg','','');toggleExpenseForm(false);}
+function editExpenseUi(id){
+  var x=(_exp.d?_exp.d.items:[]).filter(function(i){return i.id===id;})[0];if(!x)return;
+  _expMode(id);
+  var f=document.getElementById('exp-form');f.hidden=false;
+  setVal('ex-date',x.date);setVal('ex-cat',x.category);setVal('ex-amt',x.amount);setVal('ex-desc',x.description);setVal('ex-to',x.paidTo);setVal('ex-method',x.method);setVal('ex-ref',x.reference);
+  var d=document.getElementById('ex-date');if(d)d.max=_expToday();
+  showMsg('ex-msg','','');
+  f.scrollIntoView({behavior:'smooth',block:'center'});
+}
 function toggleExpenseForm(show){
   var f=document.getElementById('exp-form');if(!f)return;
   var open=(show===undefined)?f.hidden:!!show;
+  if(open&&_exp.editing&&show===undefined){_expMode(null);}
   f.hidden=!open;
   if(open){if(!val('ex-date'))setVal('ex-date',_expToday());var d=document.getElementById('ex-date');if(d)d.max=_expToday();var a=document.getElementById('ex-amt');if(a)a.focus();}
 }
@@ -5034,7 +5055,7 @@ function renderExpenseList(){
   var rows=_expFiltered();
   if(!rows.length){box.innerHTML='<div class="at-empty">'+(_exp.d&&_exp.d.items.length?'No expenses match.':'No expenses recorded for '+(_exp.d?_exp.d.year:'this year')+'. Use “+ Add expense” to record one.')+'</div>';return;}
   var tot=rows.filter(function(x){return !x.voided;}).reduce(function(a,x){return a+x.amount;},0);
-  function act(x){return x.voided?'<span class="badge badge-voided" title="'+esc(x.voidReason)+'">Voided</span>':'<a href="#" onclick="event.preventDefault();voidExpenseUi(\''+escJs(x.id)+'\')" style="color:var(--red,#d64545);font-size:12px;">Void</a>';}
+  function act(x){return x.voided?'<span class="badge badge-voided" title="'+esc(x.voidReason)+'">Voided</span>':'<a href="#" onclick="event.preventDefault();editExpenseUi(\''+escJs(x.id)+'\')" class="exp-edit" title="Edit this expense"><span class="material-symbols-rounded" aria-hidden="true">edit</span>Edit</a> <a href="#" onclick="event.preventDefault();voidExpenseUi(\''+escJs(x.id)+'\')" style="color:var(--red,#d64545);font-size:12px;margin-left:8px;">Void</a>';}
   function sub(x){return [x.paidTo,x.reference&&('Ref '+x.reference),x.id].filter(Boolean).map(esc).join(' &middot; ');}
   var h='<div class="table-wrap responsiveCards"><table><thead><tr><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Description</th><th scope="col">Paid by</th><th scope="col" style="text-align:right">Amount</th><th scope="col"></th></tr></thead><tbody>'
     +rows.map(function(x){return '<tr'+(x.voided?' class="exp-void"':'')+'><td>'+esc(x.date)+'</td><td><span class="exp-chip">'+esc(x.category)+'</span></td><td style="font-weight:600;">'+esc(x.description)+'<br><span style="font-size:11px;color:var(--muted);font-weight:400;">'+sub(x)+'</span></td><td>'+esc(x.method)+'</td><td class="exp-amt" style="text-align:right;font-variant-numeric:tabular-nums;font-weight:600;">'+_fmt(x.amount)+'</td><td>'+act(x)+'</td></tr>';}).join('')
@@ -5049,6 +5070,16 @@ function submitExpense(btn,confirmDup){
   var body={date:val('ex-date'),category:val('ex-cat'),amount:val('ex-amt'),description:val('ex-desc'),paidTo:val('ex-to'),method:val('ex-method'),reference:val('ex-ref'),confirmDuplicate:!!confirmDup};
   if(!body.date||!body.description.trim()||!(parseFloat(body.amount)>0)){showMsg('ex-msg','Enter a date, an amount and what it was for.','error');return;}
   btn.disabled=true;
+  if(_exp.editing){
+    var eid=_exp.editing;
+    google.script.run.withSuccessHandler(function(res){
+      btn.disabled=false;
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){showMsg('ex-msg',(res&&res.error)||'Could not save.','error');return;}
+      cancelExpenseForm();toast('Expense updated ('+eid+').','success');loadExpenses();
+    }).withFailureHandler(function(){btn.disabled=false;showMsg('ex-msg','Connection error.','error');}).editExpense(currentAdminSessionToken,eid,body);
+    return;
+  }
   google.script.run.withSuccessHandler(function(res){
     btn.disabled=false;
     if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
@@ -7675,6 +7706,7 @@ function openAppDetail(appId){
         +field('Gender', a.gender)
         +field('Occupation', a.occupation)
         +field('How Did You Hear', a.howHeard)
+        +(a.referralCode ? field('Referral Code', a.referralCode + (a.referredBy ? ' · ' + a.referredBy : ' · not found')) : '')
       +'</div>'
     +'</div>'
 

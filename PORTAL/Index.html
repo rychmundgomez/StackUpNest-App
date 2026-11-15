@@ -2292,6 +2292,11 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           </div>
         </div>
 
+        <div class="card" id="ref-card" style="margin-top:14px;">
+          <div class="card-title">Refer a friend</div>
+          <div id="ref-body"><div class="skeleton" style="height:44px;border-radius:12px;"></div><div class="skeleton" style="height:16px;border-radius:8px;margin-top:14px;width:60%;"></div></div>
+        </div>
+
         <div class="card" id="pd-card" style="margin-top:14px;display:none;">
           <div class="card-title">Edit profile</div>
           <form id="pd-form" onsubmit="savePersonalDetails();return false;" autocomplete="on" novalidate>
@@ -3120,7 +3125,7 @@ function switchTab(name) {
   // reload. The old content stays on screen until the new response
   // arrives, so this doesn't flash a loading spinner on revisits.
   if (name === 'overview')  { loadOverview(); return; }
-  if (name === 'profile')   { refreshProfile(); loadPersonalDetails(); return; }
+  if (name === 'profile')   { refreshProfile(); loadPersonalDetails(); loadReferrals(); return; }
   if (name === 'loans')     { loadLoans(); return; }
   if (name === 'savings')   { loadSavings(); loadNotificationCounts(); return; }
   if (name === 'penalties') { loadPenalties(); return; }
@@ -3417,6 +3422,48 @@ function refreshProfile() {
       document.getElementById('hdr-id').textContent = m.memberId;
     })
     .getMemberProfile(currentSession, currentMember.memberId);
+}
+
+
+// ── Referrals ────────────────────────────────────────────────────────────────
+var _refCode = '';
+function loadReferrals() {
+  var box = document.getElementById('ref-body');
+  if (!box || !currentSession || !currentMember) return;
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (r && r.sessionExpired) { _handleSessionExpired(); return; }
+      if (!r || !r.success) { box.innerHTML = '<div class="empty-state" style="padding:10px 0;">Could not load your referral code. Try again shortly.</div>'; return; }
+      _refCode = r.code;
+      var rows = (r.referrals || []).map(function(x) {
+        return '<div class="st-row"><span><b>' + _esc(x.name) + '</b><small>' + _esc(x.date) + '</small></span><span>+1 point</span></div>';
+      }).join('');
+      box.innerHTML =
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+          '<div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;font-weight:700;letter-spacing:.08em;padding:10px 14px;border:1.5px dashed var(--border,#cfd8d2);border-radius:12px;">' + _esc(r.code) + '</div>' +
+          '<button type="button" class="header-action-btn" onclick="copyReferralCode()"><span class="ms" style="font-size:16px;">content_copy</span>Copy</button>' +
+          '<button type="button" class="header-action-btn" onclick="shareReferralCode()"><span class="ms" style="font-size:16px;">ios_share</span>Share</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:22px;margin:16px 0 4px;">' +
+          '<div><div style="font-size:26px;font-weight:700;line-height:1;">' + r.points + '</div><div style="font-size:12px;opacity:.7;margin-top:4px;">Points earned</div></div>' +
+          (r.pending ? '<div><div style="font-size:26px;font-weight:700;line-height:1;">' + r.pending + '</div><div style="font-size:12px;opacity:.7;margin-top:4px;">Awaiting approval</div></div>' : '') +
+        '</div>' +
+        '<div style="font-size:12.5px;opacity:.7;margin:10px 0 ' + (rows ? '10px' : '0') + ';">A point is added once your friend\u2019s application is approved.</div>' + rows;
+    })
+    .withFailureHandler(function() { box.innerHTML = '<div class="empty-state" style="padding:10px 0;">Connection error. Try again shortly.</div>'; })
+    .getMemberReferrals(currentSession, currentMember.memberId);
+}
+function copyReferralCode() {
+  if (!_refCode) return;
+  var ok = function() { showToast('Referral code copied', 'success'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(_refCode).then(ok).catch(function() { _copyFallback(_refCode) ? ok() : showToast('Could not copy', 'error'); });
+  else _copyFallback(_refCode) ? ok() : showToast('Could not copy', 'error');
+}
+function shareReferralCode() {
+  if (!_refCode) return;
+  var text = 'Join me on StackUp Nest, a community savings and loans group. Use my referral code ' + _refCode + ' when you apply: https://stackupnest.pages.dev/apply';
+  if (navigator.share) navigator.share({ title: 'StackUp Nest', text: text }).catch(function() {});
+  else copyReferralCode();
 }
 
 // ── Overview ───────────────────────────────────────────────────────────────

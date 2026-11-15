@@ -48,6 +48,11 @@ function doPost(e) {
       return _jsonResponse(checkApplicant(data));
     }
 
+    // Live check of a referral code typed on the apply form.
+    if (data.action === 'checkReferralCode') {
+      return _jsonResponse(checkReferralCode(data));
+    }
+
     // Public "where is my application?" lookup (needs App ID + phone).
     if (data.action === 'checkApplicationStatus') {
       return _jsonResponse(checkApplicationStatus(data));
@@ -71,6 +76,99 @@ function _jsonResponse(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+
+
+// ── Referral codes ───────────────────────────────────────────────────────────
+// Each member has one code (MEMBERS column O, "SN-" + 5 characters). An applicant
+// types it on the apply form; the referrer earns 1 point when that application
+// is APPROVED (awarded by the Admin project into the REFERRALS sheet).
+// REFERRALS columns: A Referral ID, B Date, C Code, D Referrer ID, E Referrer Name,
+// F Application ID, G Applicant Name, H Status (Awarded / Void), I Points.
+var _REF_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
+function _normalizeReferralCode(c) {
+  var v = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (v.indexOf('SN') === 0) v = v.slice(2);
+  return v.length === 5 ? 'SN-' + v : '';
+}
+function _newReferralCode(taken) {
+  for (var n = 0; n < 50; n++) {
+    var c = '';
+    for (var i = 0; i < 5; i++) c += _REF_ALPHABET.charAt(Math.floor(Math.random() * _REF_ALPHABET.length));
+    c = 'SN-' + c;
+    if (!taken[c]) return c;
+  }
+  throw new Error('Could not generate a unique referral code.');
+}
+// Finds the member who owns a code. Returns {id, name, phone, status} or null.
+function _findMemberByReferralCode(code) {
+  code = _normalizeReferralCode(code);
+  if (!code) return null;
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('MEMBERS');
+  if (!sh || sh.getLastRow() < 2 || sh.getLastColumn() < 15) return null;
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 15).getValues();
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][14]).trim().toUpperCase() === code) {
+      return { id: String(rows[i][0]).trim(), name: String(rows[i][1]), phone: String(rows[i][2]), status: String(rows[i][8]) };
+    }
+  }
+  return null;
+}
+function checkReferralCode(data) {
+  try {
+    var m = _findMemberByReferralCode(data && data.code);
+    if (!m || m.status !== 'Active') return { success: true, valid: false };
+    return { success: true, valid: true, firstName: String(m.name).trim().split(/\s+/)[0] };
+  } catch (err) { return { success: false, valid: false }; }
+}
+// Returns the member's code, creating it on first use (existing members get one lazily).
+function _ensureReferralCode(memberId) {
+  return _withLock(function() {
+    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('MEMBERS');
+    var last = sh.getLastRow();
+    var rows = sh.getRange(2, 1, last - 1, Math.max(sh.getLastColumn(), 15)).getValues();
+    var taken = {}, rowIdx = -1;
+    rows.forEach(function(r, i) {
+      var c = String(r[14] || '').trim().toUpperCase();
+      if (c) taken[c] = true;
+      if (String(r[0]).trim() === memberId) rowIdx = i;
+    });
+    if (rowIdx < 0) return '';
+    var existing = String(rows[rowIdx][14] || '').trim().toUpperCase();
+    if (existing) return existing;
+    var code = _newReferralCode(taken);
+    sh.getRange(rowIdx + 2, 15).setValue(code);
+    try { if (!String(sh.getRange(1, 15).getValue() || '')) sh.getRange(1, 15).setValue('Referral Code'); } catch (e) {}
+    return code;
+  });
+}
+// Member-facing: own code, points and the people referred (first names only).
+function getMemberReferrals(sessionToken, memberId) {
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+    var code = _ensureReferralCode(verifiedId);
+    var points = 0, list = [];
+    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('REFERRALS');
+    if (sh && sh.getLastRow() > 1) {
+      sh.getRange(2, 1, sh.getLastRow() - 1, 9).getDisplayValues().forEach(function(r) {
+        if (String(r[3]).trim() !== verifiedId || r[7] === 'Void') return;
+        points += parseInt(r[8], 10) || 0;
+        list.push({ date: String(r[1]).slice(0, 10), name: String(r[6]).trim().split(/\s+/)[0] });
+      });
+    }
+    // Applications still waiting for review that used this code.
+    var pending = 0;
+    var ap = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('APPLICATIONS');
+    if (ap && ap.getLastRow() > 1 && ap.getLastColumn() >= 26) {
+      ap.getRange(2, 1, ap.getLastRow() - 1, 26).getValues().forEach(function(r) {
+        if (String(r[7]) === 'Pending' && String(r[25]).trim().toUpperCase() === code) pending++;
+      });
+    }
+    list.reverse();
+    return { success: true, code: code, points: points, pending: pending, referrals: list.slice(0, 20) };
+  } catch (err) { return { success: false, error: err.message }; }
+}
 
 // ── submitMemberApplication ──────────────────────────────────────────────────
 // New member application from the public two-step "Apply Now" form.
@@ -140,6 +238,10 @@ function _submitMemberApplication_unlocked(data) {
     var nokName   = String(data.nokName   || '').trim();
     var nokPhone  = String(data.nokPhone  || '').trim();
     var howHeard  = String(data.howHeard  || '').trim();
+    var refCode   = _normalizeReferralCode(data.referralCode);
+    if (String(data.referralCode || '').trim() && !refCode) {
+      return { success: false, error: 'That referral code does not look right. It should be like SN-7K4PQ, or leave it blank.' };
+    }
 
     // ── Step 2 fields ──
     var ghanaCard    = String(data.ghanaCard    || '').trim();
@@ -188,6 +290,17 @@ function _submitMemberApplication_unlocked(data) {
       }
     }
 
+    // ── Referral code: must belong to an active member who is not the applicant ──
+    if (refCode) {
+      var _refMember = _findMemberByReferralCode(refCode);
+      if (!_refMember || _refMember.status !== 'Active') {
+        return { success: false, error: 'We could not find that referral code. Check it, or leave it blank.' };
+      }
+      if (_normalizePhone(_refMember.phone) === normalizedPhone) {
+        return { success: false, error: 'You cannot use your own referral code.' };
+      }
+    }
+
     // ── Duplicate check: already a pending application? ──
     var appsData = appsSheet.getDataRange().getValues();
     for (var a = 1; a < appsData.length; a++) {
@@ -225,10 +338,12 @@ function _submitMemberApplication_unlocked(data) {
       loanInterest,   // V  - Loan Interest
       '',             // W  - Profile Photo URL (filled by uploadApplicationFiles)
       '',             // X  - Ghana Card Doc URL (filled by uploadApplicationFiles)
-      'Terms v' + String(data.termsVersion || '2.1') + ' accepted ' + now // Y - Terms acceptance record
+      'Terms v' + String(data.termsVersion || '2.1') + ' accepted ' + now, // Y - Terms acceptance record
+      refCode         // Z  - Referral code used (blank if none)
     ]);
     try {
       if (!String(appsSheet.getRange(1, 25).getValue() || '')) appsSheet.getRange(1, 25).setValue('Terms Accepted');
+      if (!String(appsSheet.getRange(1, 26).getValue() || '')) appsSheet.getRange(1, 26).setValue('Referral Code');
     } catch (hErr) { /* header cosmetic only */ }
 
     // ── Confirmation SMS to the applicant ──
