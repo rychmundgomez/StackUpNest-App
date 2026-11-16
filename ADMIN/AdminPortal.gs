@@ -6,7 +6,8 @@
 // Settings > Script Properties.
 var _SP = PropertiesService.getScriptProperties();
 var SPREADSHEET_ID    = _SP.getProperty('SPREADSHEET_ID')    || '';
-var MEMBER_PORTAL_URL = _SP.getProperty('MEMBER_PORTAL_URL') || '';
+// Always the public portal address, never the long Apps Script link (the old MEMBER_PORTAL_URL Script Property is ignored).
+var MEMBER_PORTAL_URL = 'https://stackupnest-portal.pages.dev';
 var LOGO_URL          = _SP.getProperty('LOGO_URL')          || '';
 
 var ROOT_FOLDER_ID = _SP.getProperty('ROOT_FOLDER_ID') || '';
@@ -112,13 +113,12 @@ function _generateRandomMemberId() {
     existing[String(data[i][0]).trim().toUpperCase()] = true;
   }
 
-  // Was 'SUN-' + 1000..9999: only 9,000 possible IDs, and after 200 collisions
-  // the old loop RETURNED A DUPLICATE silently - two members sharing an ID means
-  // contributions and loans land on the wrong person. Widened to 6 digits and
-  // now fails loudly rather than colliding.
+  // IDs are SUN- plus 4 digits (1000-9999). That is only 9,000 possibilities, so the
+  // loop checks for clashes and fails loudly rather than ever returning a duplicate
+  // (two members sharing an ID would put contributions on the wrong person).
   var id = '', attempts = 0;
   do {
-    id = 'SUN-' + Math.floor(100000 + Math.random() * 900000); // 100000-999999
+    id = 'SUN-' + Math.floor(1000 + Math.random() * 9000); // 1000-9999
     attempts++;
   } while (existing[id] && attempts < 500);
 
@@ -1616,7 +1616,7 @@ function _addMember_unlocked(sessionToken, formData) {
 // it on the apply form (stored in APPLICATIONS column Z); the referrer earns 1 point
 // when that application is approved. Points live in the REFERRALS sheet.
 var REFERRAL_HEADERS = ['Referral ID', 'Date', 'Code', 'Referrer ID', 'Referrer Name', 'Application ID', 'Applicant Name', 'Status', 'Points'];
-var REFERRAL_POINTS_PER_MEMBER = 1;
+var REFERRAL_POINTS_PER_MEMBER = 10;
 var _REF_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 // Column O on the live sheet carries a leftover Weekly/Monthly dropdown rule that
 // rejects referral codes; clear it before writing.
@@ -1643,6 +1643,16 @@ function _newReferralCode(taken) {
 }
 // One-off: gives every existing member without a code one. Run from the editor
 // (members also get one lazily the first time they open their portal).
+// One-off: raises points already awarded (at the old 1 point) to the current value.
+function backfillReferralPoints() {
+  var sh = _getSheet('REFERRALS');
+  if (!sh || sh.getLastRow() < 2) return 0;
+  var rows = sh.getRange(2, 8, sh.getLastRow() - 1, 2).getValues(), n = 0;
+  rows.forEach(function(r) { if (r[0] === 'Awarded' && Number(r[1]) !== REFERRAL_POINTS_PER_MEMBER) { r[1] = REFERRAL_POINTS_PER_MEMBER; n++; } });
+  sh.getRange(2, 8, rows.length, 2).setValues(rows);
+  Logger.log('Referral rows updated: ' + n);
+  return n;
+}
 function backfillReferralCodes() {
   return _withLock(function() {
     var sh = _getSheet('MEMBERS'), last = sh.getLastRow();

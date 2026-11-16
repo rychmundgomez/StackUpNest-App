@@ -2472,7 +2472,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <ol class="rf-steps">
             <li><span>1</span><div><b>Share your link</b><small>The code is filled in for your friend automatically.</small></div></li>
             <li><span>2</span><div><b>They apply</b><small>Their application carries your code.</small></div></li>
-            <li><span>3</span><div><b>You earn a point</b><small>Added once their application is approved.</small></div></li>
+            <li><span>3</span><div><b>You earn 10 points</b><small>Added once their application is approved.</small></div></li>
           </ol>
         </div>
         <div class="card rf-card">
@@ -3504,10 +3504,10 @@ function openPinModal(first) {
   if (!currentMember) return;
   _pinFirst = !!first;
   var has = !!currentMember.hasPin;
-  function fld(id, label) { return '<label for="' + id + '">' + label + '</label><input class="pin-input" type="password" id="' + id + '" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false">'; }
+  function fld(id, label) { return '<label for="' + id + '">' + label + '</label><input class="pin-input" type="password" id="' + id + '" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">'; }
   document.getElementById('pin-card').innerHTML =
     '<h3 id="pin-title">' + (first ? 'Set your own PIN' : (has ? 'Change PIN' : 'Set a PIN')) + '</h3>' +
-    '<p>' + (first ? 'Your Member ID was sent to you by SMS. Choose a PIN only you know, 4 to 12 letters or numbers. You will use it to sign in from now on.' : 'Choose a PIN only you know, 4 to 12 letters or numbers.') + '</p>' +
+    '<p>' + (first ? 'Your Member ID was sent to you by SMS. Choose a PIN only you know, exactly 4 letters or numbers. You will use it to sign in from now on.' : 'Choose a PIN only you know, exactly 4 letters or numbers.') + '</p>' +
     (has ? fld('pin-cur', 'Current PIN') : '') + fld('pin-new', 'New PIN') + fld('pin-new2', 'Confirm new PIN') +
     '<div class="pin-err" id="pin-err" role="alert"></div>' +
     '<div class="pin-actions"><button type="button" class="r3-btn alt" onclick="closePinModal()">' + (first ? 'Later' : 'Cancel') + '</button><button type="button" class="r3-btn" id="pin-save" onclick="savePin()">Save PIN</button></div>';
@@ -3519,7 +3519,7 @@ function savePin() {
   var err = document.getElementById('pin-err'), btn = document.getElementById('pin-save');
   var cur = document.getElementById('pin-cur'), n1 = document.getElementById('pin-new').value.trim(), n2 = document.getElementById('pin-new2').value.trim();
   if (cur && !cur.value.trim()) { err.textContent = 'Enter your current PIN.'; return; }
-  if (!/^[A-Za-z0-9]{4,12}$/.test(n1)) { err.textContent = 'Use 4 to 12 letters or numbers, with no spaces or symbols.'; return; }
+  if (!/^[A-Za-z0-9]{4}$/.test(n1)) { err.textContent = 'Use exactly 4 letters or numbers, with no spaces or symbols.'; return; }
   if (n1.toUpperCase() !== n2.toUpperCase()) { err.textContent = 'The two PINs do not match.'; return; }
   err.textContent = ''; btn.disabled = true; btn.textContent = 'Saving…';
   google.script.run
@@ -3552,7 +3552,7 @@ function loadReferrals() {
       document.getElementById('rf-points').textContent = r.points;
       document.getElementById('rf-pending').textContent = r.pending || 0;
       list.innerHTML = (r.referrals && r.referrals.length)
-        ? r.referrals.map(function(x) { return '<div class="st-row"><span><b>' + _esc(x.name) + '</b><small>' + _esc(x.date) + '</small></span><span>+1 point</span></div>'; }).join('')
+        ? r.referrals.map(function(x) { return '<div class="st-row"><span><b>' + _esc(x.name) + '</b><small>' + _esc(x.date) + '</small></span><span>+' + (x.points || 10) + ' points</span></div>'; }).join('')
         : '<div class="rf-empty">No approved referrals yet. Share your link to get started.</div>';
     })
     .withFailureHandler(function() {

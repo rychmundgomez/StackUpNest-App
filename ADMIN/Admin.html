@@ -7737,7 +7737,7 @@ function openAppDetail(appId){
       +'<div class="app-detail-section-title">Identity</div>'
       +'<div class="app-detail-grid">'
         +field('Ghana Card Number', a.ghanaCard)
-        +fieldLink('Ghana Card Image', _driveFileViewUrl(a.ghanaCardDocUrl), 'Open in Drive')
+        +(a.ghanaCardDocUrl ? fieldLink('Ghana Card Image', _driveFileViewUrl(a.ghanaCardDocUrl), 'Open in Drive') : '')
       +'</div>'
       +(a.ghanaCardDocUrl
         ? '<img class="app-detail-card-img" src="'+esc(a.ghanaCardDocUrl)+'" alt="Ghana Card" onclick="window.open(\''+escJs(_driveFileViewUrl(a.ghanaCardDocUrl))+'\',\'_blank\')" title="Click to open full size"/>'

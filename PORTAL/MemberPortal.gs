@@ -155,7 +155,7 @@ function getMemberReferrals(sessionToken, memberId) {
       sh.getRange(2, 1, sh.getLastRow() - 1, 9).getDisplayValues().forEach(function(r) {
         if (String(r[3]).trim() !== verifiedId || r[7] === 'Void') return;
         points += parseInt(r[8], 10) || 0;
-        list.push({ date: String(r[1]).slice(0, 10), name: String(r[6]).trim().split(/\s+/)[0] });
+        list.push({ date: String(r[1]).slice(0, 10), name: String(r[6]).trim().split(/\s+/)[0], points: parseInt(r[8], 10) || 0 });
       });
     }
     // Applications still waiting for review that used this code.
@@ -501,14 +501,18 @@ function uploadApplicationFiles(data) {
     if (!docsFolderId) {
       return { success: false, error: 'Documents folder is not configured. Run setupDocumentsFolder() once.' };
     }
-    var rootFolder = DriveApp.getFolderById(docsFolderId);
-
     // Per-application subfolders live under "Applications", alongside
-    // Member Photos/ and Backups/ from the Admin project.
-    var appsFolderIter = rootFolder.getFoldersByName('Applications');
-    var appsFolder      = appsFolderIter.hasNext()
-      ? appsFolderIter.next()
-      : rootFolder.createFolder('Applications');
+    // Member Photos/ and Backups/ from the Admin project. The folder ID is cached
+    // so each upload skips a slow Drive search.
+    var appsFolder = null, cache = CacheService.getScriptCache();
+    var cachedAppsId = cache.get('APPS_FOLDER_ID');
+    if (cachedAppsId) { try { appsFolder = DriveApp.getFolderById(cachedAppsId); } catch (e) { appsFolder = null; } }
+    if (!appsFolder) {
+      var rootFolder = DriveApp.getFolderById(docsFolderId);
+      var appsFolderIter = rootFolder.getFoldersByName('Applications');
+      appsFolder = appsFolderIter.hasNext() ? appsFolderIter.next() : rootFolder.createFolder('Applications');
+      cache.put('APPS_FOLDER_ID', appsFolder.getId(), 21600);
+    }
 
     var memberFolderName = appId;
     var memberFolderIter = appsFolder.getFoldersByName(memberFolderName);
@@ -517,7 +521,6 @@ function uploadApplicationFiles(data) {
       : appsFolder.createFolder(memberFolderName);
 
     var profilePhotoUrl  = '';
-    var ghanaCardDocUrl  = '';
     var errors           = [];
 
     // ── Save profile photo ──
@@ -543,41 +546,6 @@ function uploadApplicationFiles(data) {
       }
     }
 
-    // ── Save Ghana Card image ──
-    if (data.ghanaCardBase64 && data.ghanaCardMime) {
-      try {
-        var cardBlob = Utilities.newBlob(
-          Utilities.base64Decode(data.ghanaCardBase64),
-          data.ghanaCardMime,
-          appId + '_ghanacard'
-        );
-        var existingCard = memberFolder.getFilesByName(appId + '_ghanacard');
-        while (existingCard.hasNext()) { existingCard.next().setTrashed(true); }
-
-        var cardFile = memberFolder.createFile(cardBlob);
-        cardFile.setName(appId + '_ghanacard');
-        cardFile.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
-        _grantGhanaCardAccess(cardFile);
-        // /thumbnail returns actual image bytes (works in <img>); /view is
-        // Drive's HTML viewer and can't be embedded. Still respects the
-        // PRIVATE sharing + addViewer() grant above.
-        ghanaCardDocUrl = 'https://drive.google.com/thumbnail?id=' + cardFile.getId() + '&sz=w800';
-        appsSheet.getRange(appRowIndex, 24).setValue(ghanaCardDocUrl); // col X
-      } catch (cardErr) {
-        errors.push('Ghana Card: ' + cardErr.message);
-        Logger.log('uploadApplicationFiles — Ghana Card error: ' + cardErr.message);
-      }
-    }
-
-    function _grantGhanaCardAccess(file) {
-      try {
-        if (typeof ADMIN_EMAIL !== 'undefined' && ADMIN_EMAIL) {
-          file.addViewer(ADMIN_EMAIL);
-        }
-      } catch (e) {
-        Logger.log('_grantGhanaCardAccess error: ' + e.message);
-    }
-}
 
     // Single-use — prevent replay once the upload has succeeded.
     try { CacheService.getScriptCache().remove('UPLOAD_TOKEN_' + appId); } catch (e) {}
@@ -585,7 +553,6 @@ function uploadApplicationFiles(data) {
     return {
       success:         true,
       profilePhotoUrl: profilePhotoUrl,
-      ghanaCardDocUrl: ghanaCardDocUrl,
       warnings:        errors.length > 0 ? errors : null
     };
 
@@ -956,7 +923,7 @@ function _credentialOk(ss, memberId, cred) {
 }
 function _validatePin(pin, memberId) {
   pin = _normalizeCredential(pin);
-  if (!/^[A-Z0-9]{4,12}$/.test(pin)) return 'Use 4 to 12 letters or numbers, with no spaces or symbols.';
+  if (!/^[A-Z0-9]{4}$/.test(pin)) return 'Use exactly 4 letters or numbers, with no spaces or symbols.';
   if (pin === String(memberId).trim().toUpperCase().replace(/[^A-Z0-9]/g, '')) return 'Choose a PIN different from your Member ID.';
   if (/^(.)\1+$/.test(pin)) return 'That PIN is too easy to guess. Avoid repeating one character.';
   if ('0123456789012345678909876543210987654321'.indexOf(pin) >= 0) return 'That PIN is too easy to guess. Avoid number sequences like 1234.';
