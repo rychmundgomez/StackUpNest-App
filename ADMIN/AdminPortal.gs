@@ -6354,6 +6354,32 @@ function _voidExpense_unlocked(sessionToken, expenseId, reason) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
+// Clears a member's own PIN so their Member ID works as the login again (they are asked to set a new PIN).
+function resetMemberPin(sessionToken, memberId) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    memberId = String(memberId || '').trim();
+    if (!_memberIndex()[memberId]) return { success: false, error: 'Member ' + memberId + ' was not found.' };
+    return _withLock(function() {
+      var ss = _ss(), had = false;
+      var sh = ss.getSheetByName('MEMBER_PINS');
+      if (sh && sh.getLastRow() > 1) {
+        var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+        for (var i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]).trim().toUpperCase() === memberId.toUpperCase()) { sh.deleteRow(i + 2); had = true; }
+      }
+      var lk = ss.getSheetByName('LOGIN_LOCKOUTS');
+      if (lk && lk.getLastRow() > 1) {
+        var ld = lk.getDataRange().getValues();
+        for (var j = 1; j < ld.length; j++) if (String(ld[j][0]).trim().toUpperCase() === memberId.toUpperCase()) { lk.getRange(j + 1, 2).setValue(0); lk.getRange(j + 1, 3).setValue(''); break; }
+      }
+      _logAction('MEMBER_PIN_RESET', memberId + (had ? ' — own PIN cleared' : ' — no own PIN was set'), _admin.name);
+      return { success: true, hadPin: had };
+    });
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
 // ── Monthly summary ────────────────────────────────────────────────────────
 function _monthlySummaryData(year, month) {
   var tz = Session.getScriptTimeZone();

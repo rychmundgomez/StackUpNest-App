@@ -8764,6 +8764,15 @@ function gsPDF(){
 _dataRenderers.gs=renderGsTable;
 
 // \u2500\u2500 Member drill-down detail \u2500\u2500
+function resetMemberPinUi(memberId){
+  showConfirm('Reset the PIN for '+memberId+'? They will sign in with their Member ID again and be asked to set a new PIN.',function(){
+    google.script.run.withSuccessHandler(function(res){
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){toast((res&&res.error)||'Could not reset the PIN.','error');return;}
+      toast(res.hadPin?'PIN reset. '+memberId+' can sign in with their Member ID.':'No custom PIN was set; '+memberId+' already signs in with their Member ID.','success');
+    }).withFailureHandler(function(){toast('Connection error.','error');}).resetMemberPin(currentAdminSessionToken,memberId);
+  });
+}
 function openMemberDetail(memberId){
   var m=(D.members||[]).find(function(x){return x.memberId===memberId;});
   if(!m){toast('Member not found.','error');return;}
@@ -8859,6 +8868,7 @@ function openMemberDetail(memberId){
   inner+='<div class="md-group-title">Actions</div><div class="md-group md-group-actions">'
     +actionRow('edit','Edit member','Update contact details, target, status',"_editFromDetail('"+escJs(memberId)+"')")
     +actionRow('description','Statement','Download this member\u2019s PDF statement',"_statementFromDetail('"+escJs(memberId)+"')")
+    +actionRow('lock_reset','Reset PIN','Member signs in with their Member ID and sets a new PIN',"resetMemberPinUi('"+escJs(memberId)+"')")
     +(function(){
         var ph='233'+String(m.phone||'').replace(/\D/g,'').replace(/^0/,'').replace(/^233/,'');
         var lMsg=encodeURIComponent('Hi '+m.name.split(' ')[0]+', this is a reminder from StackUp Nest. Your current loan balance is '+_fmt(outstanding)+'. Please make arrangements to repay. Thank you.');
