@@ -2149,10 +2149,10 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
       <!-- Overview Tab (default landing tab) -->
       <div class="tab-panel active" id="panel-overview">
-        <div class="ov-greet">
+        <header class="ov3-head">
           <div class="ov-hello" id="ov-hello">Overview</div>
-          <div class="ov-name" id="ov-name">—</div>
-        </div>
+          <h1 class="ov-name" id="ov-name">—</h1>
+        </header>
 
         <div class="pc-banner" id="pc-banner" onclick="switchTab('profile')" role="button">
           <div class="pc-ic"><span class="ms">person_edit</span></div>
@@ -2164,50 +2164,41 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <span class="ms" style="color:var(--muted);">chevron_right</span>
         </div>
 
-        <div class="ov-hero">
-          <div class="ov-hero-label">Total contributions</div>
-          <div class="ov-hero-amount" id="ov-total"><span class="cur">GHS</span>0.00</div>
-          <div class="ov-hero-delta" id="ov-total-delta"></div>
-        </div>
+        <div class="ov3-grid">
+          <div class="ov3-main">
+            <section class="ov-hero" aria-label="Total contributions">
+              <div class="ov-hero-label">Total contributions</div>
+              <div class="ov-hero-amount" id="ov-total"><span class="cur">GHS</span>0.00</div>
+              <div class="ov-hero-delta" id="ov-total-delta"></div>
+            </section>
 
-        <div class="ov-mini-row solo" id="ov-mini-row">
-          <div class="ov-mini ov-mini-loan" id="ov-loan-card" onclick="switchTab('loans')" role="button" style="display:none;">
-            <div class="ov-mini-chip"><span class="ms">account_balance</span></div>
-            <div class="ov-mini-text">
-              <div class="ov-mini-label">Loan balance</div>
-              <div class="ov-mini-amount" id="ov-loan-amount">—</div>
+            <div class="ov3-loan" id="ov-loan-card" onclick="switchTab('loans')" role="button" tabindex="0" style="display:none;">
+              <div>
+                <div class="ov3-k">Loan balance</div>
+                <div class="ov3-loan-amt" id="ov-loan-amount">—</div>
+              </div>
               <div class="ov-mini-sub">View loan <span class="ms">chevron_right</span></div>
             </div>
-          </div>
-          <div class="ov-mini ov-mini-tgt">
-           <div class="ov-tgt-top">
-            <div class="ov-ring">
-              <svg viewBox="0 0 40 40" aria-hidden="true">
-                <circle cx="20" cy="20" r="16" fill="none" stroke="var(--chip)" stroke-width="4"></circle>
-                <circle cx="20" cy="20" r="16" fill="none" stroke="var(--gold)" stroke-width="4" stroke-linecap="butt"
-                        transform="rotate(-90 20 20)" id="ov-tgt-ring-fill" stroke-dasharray="0 100.53"
-                        style="transition:stroke-dasharray 600ms cubic-bezier(.4,0,.2,1);"></circle>
-              </svg>
-              <span class="ov-ring-pct" id="ov-tgt-pct">—</span>
-            </div>
-            <div class="ov-mini-text">
-              <div class="ov-mini-label">Monthly target</div>
-              <div class="ov-tgt-paid" id="ov-tgt-paid"></div>
-              <div class="ov-mini-sub" id="ov-tgt-sub"></div>
-            </div>
-           </div>
-           <div class="ov-banner" id="cycle-banner">
-            <div class="ov-banner-title" id="cycle-title">Everyone's contributions this month</div>
-            <div class="ov-banner-row">
-              <span class="ov-banner-amt" id="cycle-paid-count">—</span>
-              <span class="ov-banner-days" id="cycle-closes">—</span>
-            </div>
-            <div class="ov-banner-track"><div class="ov-banner-fill" id="cycle-fill" style="width:0%"></div></div>
-           </div>
-          </div>
-        </div>
 
-        <div id="ov-loading" class="sk-stack">
+            <section class="ov3-card" aria-labelledby="ov-month-head">
+              <h2 class="ov3-h" id="ov-month-head">This month</h2>
+              <div class="ov3-row">
+                <div class="ov3-rowtop"><span class="ov3-k">Your contribution</span><span class="ov3-pct" id="ov-tgt-pct">—</span></div>
+                <div class="ov3-fig" id="ov-tgt-paid"></div>
+                <div class="ov3-track"><i id="ov-tgt-fill" style="width:0%"></i></div>
+                <div class="ov3-meta"><span id="ov-tgt-status"></span><span id="ov-tgt-sub"></span></div>
+              </div>
+              <div class="ov3-row" id="cycle-banner" style="display:none;">
+                <div class="ov3-rowtop"><span class="ov3-k" id="cycle-title">Everyone's contributions</span><span class="ov3-days" id="cycle-closes">—</span></div>
+                <div class="ov3-fig" id="cycle-paid-count">—</div>
+                <div class="ov3-track"><i id="cycle-fill" style="width:0%"></i></div>
+                <div class="ov3-meta"><span id="cycle-target"></span></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="ov3-side">
+            <div id="ov-loading" class="sk-stack">
           <span class="sk sk-line" style="width:52%;height:16px;"></span>
           <span class="sk sk-card" style="height:132px;"></span>
           <span class="sk sk-card" style="height:112px;"></span>
@@ -2215,30 +2206,27 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <div class="sk-panel"><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div></div>
         </div>
 
-        <div id="ov-charts" style="display:none;">
-          <div class="ov-section-head"><div class="ov-section-title">Savings &amp; Contribution Trend</div></div>
-          <div class="ov-charts-row">
-            <div class="ov-trend-card">
-              <div class="ov-trend-head">
-                <div>
-                  <div class="ov-trend-label" id="ov-trend-label">Contributions this month</div>
-                  <div class="ov-trend-value" id="ov-trend-total">GHS 0.00</div>
+            <div id="ov-charts" style="display:none;">
+              <section class="ov3-card" aria-labelledby="ov-trend-h">
+                <h2 class="ov3-h" id="ov-trend-h">Your contributions by month</h2>
+                <div class="ov3-trend-top">
+                  <div>
+                    <div class="ov3-k" id="ov-trend-label">This month</div>
+                    <div class="ov3-fig" id="ov-trend-total">GHS 0.00</div>
+                  </div>
+                  <div class="ov3-delta" id="ov-trend-delta">—</div>
                 </div>
-                <div class="ov-trend-delta" id="ov-trend-delta">—</div>
-              </div>
-              <svg width="100%" height="58" viewBox="0 0 320 58" preserveAspectRatio="none" id="ov-trend-svg" style="display:block;"></svg>
-              <div class="ov-trend-months" id="ov-trend-months"></div>
-              <div class="ov-compare-title ov-compare-sep">Contributions by month</div>
-              <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:6px;height:74px;" id="ov-compare-bars"></div>
-            </div>
-          </div>
+                <div class="ov3-bars" id="ov-compare-bars"></div>
+              </section>
 
-          <div class="ov-section-head">
-            <div class="ov-section-title">Recent Transactions</div>
-            <button class="ov-viewall" id="ov-viewall" onclick="toggleOvTx()"></button>
-          </div>
-          <div class="ov-tx-card" id="ov-activity-list">
+              <div class="ov-section-head">
+                <h2 class="ov3-h ov3-h-plain">Recent transactions</h2>
+                <button class="ov-viewall" id="ov-viewall" onclick="toggleOvTx()"></button>
+              </div>
+              <div class="ov-tx-card" id="ov-activity-list">
             <div class="sk-tx-list"><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div><div class="sk-tx"><span class="sk sk-circle"></span><div class="sk-tx-body"><span class="sk sk-line" style="width:48%"></span><span class="sk sk-line sm" style="width:30%"></span></div><span class="sk sk-line" style="width:62px"></span></div></div>
+          </div>
+            </div>
           </div>
         </div>
       </div>
@@ -3600,6 +3588,7 @@ function loadOverview() {
   var m = currentMember;
   var _now = new Date();
   document.getElementById('ov-hello').textContent = 'Overview · ' + _now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  document.getElementById('ov-month-head').textContent = 'This month, ' + _now.toLocaleDateString('en-GB', { month: 'long' });
   var _jd = m.joinDate ? new Date(m.joinDate) : null;
   document.getElementById('ov-total-delta').textContent =
     (_jd && !isNaN(_jd.getTime())) ? 'Since ' + _jd.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '';
@@ -3617,13 +3606,14 @@ function _loadPoolHealthBanner() {
   google.script.run
     .withSuccessHandler(function(res) {
       if (!res.success) return;
-      document.getElementById('cycle-title').textContent = 'Everyone\'s contributions in ' + res.monthLabel;
+      document.getElementById('cycle-title').textContent = 'Everyone\'s contributions';
       document.getElementById('cycle-paid-count').textContent = _fmt(res.monthContributionsAllMembers);
       document.getElementById('cycle-closes').textContent = res.daysLeftInMonth === 0
-        ? 'Month ends today'
-        : res.daysLeftInMonth + ' day' + (res.daysLeftInMonth === 1 ? '' : 's') + ' left in the month';
+        ? 'Ends today'
+        : res.daysLeftInMonth + ' day' + (res.daysLeftInMonth === 1 ? '' : 's') + ' left';
       var pct = res.monthlyTarget > 0 ? Math.min(100, (res.monthContributionsAllMembers / res.monthlyTarget) * 100) : 0;
       document.getElementById('cycle-fill').style.width = pct + '%';
+      document.getElementById('cycle-target').textContent = res.monthlyTarget > 0 ? 'Group target ' + _fmt(res.monthlyTarget) + ' · ' + Math.round(pct) + '%' : '';
       document.getElementById('cycle-banner').style.display = 'block';
     })
     .withFailureHandler(function() {})
@@ -3635,8 +3625,7 @@ function _loadPoolHealthBanner() {
 function _ovRenderLoanCard() {
   var bal = parseFloat(currentMember.loanBalance) || 0;
   var has = bal > 0;
-  document.getElementById('ov-loan-card').style.display = has ? '' : 'none';
-  document.getElementById('ov-mini-row').classList.toggle('solo', !has);
+  document.getElementById('ov-loan-card').style.display = has ? 'flex' : 'none';
   if (has) {
     document.getElementById('ov-loan-amount').innerHTML = _fmtHtml(bal);
     if (_memberLoanCache) _ovLoanDue(_memberLoanCache);
@@ -3680,21 +3669,23 @@ function _ovRenderTarget() {
   var pctEl = document.getElementById('ov-tgt-pct');
   var subEl = document.getElementById('ov-tgt-sub');
   var paidEl = document.getElementById('ov-tgt-paid');
-  var ring  = document.getElementById('ov-tgt-ring-fill');
-  if (!pctEl || !subEl || !ring) return;
+  var fill = document.getElementById('ov-tgt-fill');
+  var statEl = document.getElementById('ov-tgt-status');
+  if (!pctEl || !subEl || !fill) return;
   var s = _ovState;
   if (!(s.monthTarget > 0)) {
-    pctEl.textContent = '—'; paidEl.textContent = 'No target set'; subEl.textContent = '';
-    ring.setAttribute('stroke-dasharray', '0 100.53');
+    pctEl.textContent = ''; paidEl.textContent = _fmtShort(s.monthContrib);
+    statEl.textContent = 'No monthly target set'; subEl.textContent = ''; fill.style.width = '0%';
     return;
   }
-  var mp = Math.round(Math.min(100, (s.monthContrib / s.monthTarget) * 100));
-  pctEl.textContent = mp + '%';
-  paidEl.textContent = _fmtShort(s.monthContrib) + ' of ' + _fmtShort(s.monthTarget);
-  ring.setAttribute('stroke-dasharray', (mp * 1.0053).toFixed(1) + ' 100.53');
+  var raw = (s.monthContrib / s.monthTarget) * 100;
+  pctEl.textContent = Math.round(raw) + '% of target';
+  paidEl.innerHTML = _esc(_fmtShort(s.monthContrib)) + ' <small>of ' + _esc(_fmtShort(s.monthTarget)) + '</small>';
+  fill.style.width = Math.min(100, raw) + '%';
+  var left = s.monthTarget - s.monthContrib;
+  statEl.textContent = left > 0 ? _fmtShort(left) + ' to go' : (left < 0 ? _fmtShort(-left) + ' over target' : 'Target met');
   if (s.yearTotal === null) { subEl.textContent = ''; return; }
-  var yp = Math.round(Math.min(100, (s.yearTotal / (s.monthTarget * 12)) * 100));
-  subEl.textContent = yp + '% of yearly target';
+  subEl.textContent = 'This year ' + _fmtShort(s.yearTotal) + ' of ' + _fmtShort(s.monthTarget * 12);
 }
 
 // Fills the figures that depend on the contribution history: the hero's
@@ -3755,55 +3746,26 @@ function _monthlyBuckets(contributions, count) {
 }
 
 function _renderSavingsTrend(contributions) {
-  var buckets = _monthlyBuckets(contributions, 7);
-  var max = Math.max.apply(null, buckets.map(function(b) { return b.total; }).concat([1]));
-  var w = 320, h = 58, pad = 5;
-  var pts = buckets.map(function(b, i) {
-    var x = (w / buckets.length) * (i + 0.5);
-    var y = h - pad - (b.total / max) * (h - pad * 2);
-    return [x, y];
-  });
-  var linePath = pts.map(function(p, i) { return (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
-  var areaPath = linePath + ' L' + pts[pts.length - 1][0].toFixed(1) + ',' + h + ' L' + pts[0][0].toFixed(1) + ',' + h + ' Z';
-  var last = pts[pts.length - 1];
-
-  var svg = document.getElementById('ov-trend-svg');
-  svg.innerHTML =
-    '<line x1="0" y1="' + (h - pad) + '" x2="' + w + '" y2="' + (h - pad) + '" stroke="rgba(120,130,150,0.28)" stroke-width="1" stroke-dasharray="2 3"></line>' +
-    '<path d="' + areaPath + '" style="fill:var(--gold)" opacity="0.12"></path>' +
-    '<path d="' + linePath + '" fill="none" style="stroke:var(--gold)" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"></path>' +
-    '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="2.6" style="fill:var(--gold)"></circle>';
-
-  document.getElementById('ov-trend-months').innerHTML = buckets.map(function(b) { return '<span>' + b.label + '</span>'; }).join('');
-
+  var buckets = _monthlyBuckets(contributions, 6);
   var thisMonthTotal = buckets[buckets.length - 1].total;
   var lastMonthTotal  = buckets[buckets.length - 2] ? buckets[buckets.length - 2].total : 0;
   var thisName = new Date().toLocaleDateString('en-GB', { month: 'long' });
   var lastName = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString('en-GB', { month: 'long' });
-  document.getElementById('ov-trend-label').textContent = 'Contributions in ' + thisName;
+  document.getElementById('ov-trend-label').textContent = thisName + ' so far';
   document.getElementById('ov-trend-total').textContent = _fmt(thisMonthTotal);
-  document.getElementById('ov-trend-delta').textContent = 'vs ' + _fmt(lastMonthTotal) + ' in ' + lastName;
+  document.getElementById('ov-trend-delta').textContent = _fmt(lastMonthTotal) + ' in ' + lastName;
 }
 
 function _renderMonthComparison(contributions) {
-  var buckets = _monthlyBuckets(contributions, 5);
+  var buckets = _monthlyBuckets(contributions, 6);
   var maxVal = Math.max.apply(null, buckets.map(function(b) { return b.total; }).concat([1]));
-  var maxPx = 38;
-  var lastIdx = buckets.length - 1;
-
-  var html = buckets.map(function(b, i) {
-    var isCurrent = i === lastIdx;
-    var barColor = isCurrent ? 'var(--gold)' : 'var(--chip)';
-    var labelColor = isCurrent ? 'var(--text)' : 'var(--muted)';
-    var barHeight = Math.max(2, (b.total / maxVal) * maxPx);
-    return '<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0;">' +
-      '<div style="font-size:9.5px;font-weight:' + (isCurrent ? '600' : '400') + ';color:' + labelColor + ';white-space:nowrap;">' + Math.round(b.total).toLocaleString('en-GH') + '</div>' +
-      '<div class="ov-compare-bar" style="width:70%;height:' + barHeight + 'px;background:' + barColor + ';"></div>' +
-      '<div style="font-size:10px;color:' + labelColor + ';">' + b.label + '</div>' +
-    '</div>';
+  var maxPx = 72, lastIdx = buckets.length - 1;
+  document.getElementById('ov-compare-bars').innerHTML = buckets.map(function(b, i) {
+    var h = b.total > 0 ? Math.max(4, (b.total / maxVal) * maxPx) : 2;
+    return '<div class="ov3-bar' + (i === lastIdx ? ' cur' : '') + '">' +
+      '<b>' + (b.total > 0 ? Math.round(b.total).toLocaleString('en-GH') : '–') + '</b>' +
+      '<i style="height:' + h + 'px"></i><span>' + b.label + '</span></div>';
   }).join('');
-
-  document.getElementById('ov-compare-bars').innerHTML = html;
 }
 
 // Merges contributions, loan payments, loan disbursements and penalties into
@@ -5565,6 +5527,55 @@ window.addEventListener('load', bioInitLogin);
   #ptr.spin .ms{animation:ptrSpin .8s linear infinite}
   @keyframes ptrSpin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){#ptr.spin .ms{animation:none}}
+
+  /* ================= Overview v3: structure ================= */
+  .ov3-head { padding: 2px 2px 14px; }
+  .ov3-head .ov-hello { font-size: 12.5px; color: var(--muted); margin: 0 0 2px; }
+  .ov3-head .ov-name { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .ov3-grid { display: block; }
+  .ov3-main, .ov3-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .ov3-side { margin-top: 12px; }
+  .ov3-main .ov-hero { margin: 0; }
+  .ov3-card, .ov3-loan {
+    background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; box-shadow: none;
+  }
+  .ov3-card { padding: 14px 16px 4px; }
+  .ov3-h { margin: 0 0 4px; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+  .ov3-h-plain { margin: 0; font-size: 15px; }
+  .ov3-k { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); line-height: 1.3; }
+  .ov3-row { padding: 12px 0 14px; }
+  .ov3-row + .ov3-row { border-top: 1px solid var(--hairline); }
+  .ov3-rowtop { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .ov3-pct, .ov3-days { font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ov3-days { font-weight: 500; color: var(--muted); }
+  .ov3-fig { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; margin: 4px 0 10px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .ov3-fig small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .ov3-track { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+  .ov3-track > i { display: block; height: 100%; width: 0; background: var(--gold); border-radius: 3px; transition: width .6s var(--ease-spring, ease); }
+  .ov3-meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--muted); min-height: 16px; }
+  .ov3-meta span:first-child { color: var(--text-secondary); }
+  .ov3-loan { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; cursor: pointer; }
+  .ov3-loan:active { background: var(--chip); }
+  .ov3-loan-amt { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .ov3-loan .ov-mini-sub { flex-shrink: 0; font-size: 12.5px; color: var(--text-secondary); text-align: right; }
+  .ov3-trend-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 10px; }
+  .ov3-trend-top .ov3-fig { margin: 2px 0 0; }
+  .ov3-delta { font-size: 12px; color: var(--muted); text-align: right; padding-bottom: 3px; }
+  .ov3-bars { display: flex; align-items: flex-end; gap: 10px; margin: 18px 0 14px; }
+  .ov3-bar { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
+  .ov3-bar b { font-size: 11px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ov3-bar i { display: block; width: 100%; max-width: 34px; background: var(--chip); border-radius: 3px 3px 0 0; }
+  .ov3-bar.cur b { color: var(--text); font-weight: 700; }
+  .ov3-bar.cur i { background: var(--gold); }
+  .ov3-bar span { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .ov3-bar.cur span { color: var(--text); font-weight: 600; }
+  .ov3-side .ov-section-head { margin: 8px 0 0; }
+  .ov3-loan-amt .cur { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-right: 4px; letter-spacing: 0; }
+  @media (min-width: 1024px) {
+    #panel-overview.active { display: block; }
+    .ov3-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: start; }
+    .ov3-side { margin-top: 0; }
+  }
 </style>
 <div id="ptr" aria-hidden="true"><span class="ms">refresh</span></div>
 <script>
