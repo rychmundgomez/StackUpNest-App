@@ -6369,6 +6369,11 @@ function resetMemberPin(sessionToken, memberId) {
         var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
         for (var i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]).trim().toUpperCase() === memberId.toUpperCase()) { sh.deleteRow(i + 2); had = true; }
       }
+      var dv = ss.getSheetByName('MEMBER_DEVICES');
+      if (dv && dv.getLastRow() > 1) {
+        var dr = dv.getRange(2, 1, dv.getLastRow() - 1, 1).getValues();
+        for (var k = dr.length - 1; k >= 0; k--) if (String(dr[k][0]).trim().toUpperCase() === memberId.toUpperCase()) dv.deleteRow(k + 2);
+      }
       var lk = ss.getSheetByName('LOGIN_LOCKOUTS');
       if (lk && lk.getLastRow() > 1) {
         var ld = lk.getDataRange().getValues();

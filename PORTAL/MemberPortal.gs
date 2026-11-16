@@ -981,6 +981,102 @@ function _lockMsg(mins) {
   return 'Too many failed attempts. This account is locked for ' + mins + ' more minute' + (mins > 1 ? 's' : '') + '.';
 }
 
+// Shared by PIN login and quick (fingerprint) login.
+function _loginSuccess(ss, row) {
+  var memberId = String(row[0]).trim();
+  if (row[8] !== 'Active') return { success: false, error: 'Your account is not active. Please contact the admin.' };
+  _clearMemberLockout(ss, memberId);
+  var sessionToken;
+  try { sessionToken = _createMemberSession(memberId); }
+  catch (sessErr) { return { success: false, error: sessErr.message }; }
+  _logMemberAction(memberId, row[1], 'Login', '');
+  return {
+    success:      true,
+    sessionToken: sessionToken,
+    pinIsDefault: !_getPinRecord(ss, memberId),
+    member: {
+      memberId:           row[0],
+      name:               row[1],
+      phone:              row[2],
+      whatsapp:           row[3],
+      email:              row[4],
+      joinDate:           _formatDate(row[5]),
+      totalContributions: parseFloat(row[6]) || 0,
+      loanBalance:        parseFloat(row[7]) || 0,
+      status:             row[8],
+      monthlyTarget:      parseFloat(row[9]) || 0,
+      photoUrl:           row[10] || ''
+    }
+  };
+}
+
+// ── Quick sign-in (fingerprint / Face ID) ───────────────────────────────────
+// The phone keeps a random device token, never the Member ID or PIN. The server keeps
+// only its hash (MEMBER_DEVICES: A Member ID, B Token Hash, C Created). Changing the PIN
+// or an admin PIN reset revokes every device token for that member.
+function _tokenHash(t) { return _hashPin('device', String(t)); }
+function _deviceSheet(ss, create) {
+  var sh = ss.getSheetByName('MEMBER_DEVICES');
+  if (!sh && create) {
+    sh = ss.insertSheet('MEMBER_DEVICES');
+    sh.getRange(1, 1, 1, 3).setValues([['Member ID', 'Token Hash', 'Created']]).setFontWeight('bold');
+    sh.getRange('B:B').setNumberFormat('@');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function _revokeDeviceTokens(ss, memberId) {
+  var sh = _deviceSheet(ss, false);
+  if (!sh || sh.getLastRow() < 2) return;
+  var id = String(memberId).trim().toUpperCase();
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+  for (var i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]).trim().toUpperCase() === id) sh.deleteRow(i + 2);
+}
+function createDeviceLogin(sessionToken, memberId) {
+  try {
+    var verifiedId = _verifyMemberSession(sessionToken);
+    if (!verifiedId) return { success: false, sessionExpired: true };
+    if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
+    return _withLock(function() {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sh = _deviceSheet(ss, true);
+      var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+      // keep at most 5 devices per member (oldest dropped)
+      var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues() : [];
+      var mine = [];
+      rows.forEach(function(r, i) { if (String(r[0]).trim() === verifiedId) mine.push(i + 2); });
+      while (mine.length >= 5) { sh.deleteRow(mine.shift()); mine = mine.map(function(x) { return x - 1; }); }
+      sh.appendRow([verifiedId, _tokenHash(token), new Date()]);
+      sh.getRange(sh.getLastRow(), 2).setNumberFormat('@').setValue(_tokenHash(token));
+      return { success: true, token: token };
+    });
+  } catch (err) { return { success: false, error: err.message }; }
+}
+function memberLoginWithDevice(token, phone) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var normalizedInput = _normalizePhone(phone);
+    var generic = 'Quick sign-in is no longer valid on this phone. Sign in with your PIN, then turn it on again in Settings.';
+    token = String(token || '');
+    if (token.length < 32 || !normalizedInput) return { success: false, error: generic, resetDevice: true };
+    var sh = _deviceSheet(ss, false);
+    if (!sh || sh.getLastRow() < 2) return { success: false, error: generic, resetDevice: true };
+    var hash = _tokenHash(token);
+    var devs = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+    var data = ss.getSheetByName('MEMBERS').getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (_normalizePhone(String(data[i][2])) !== normalizedInput) continue;
+      var id = String(data[i][0]).trim();
+      var mins = _lockMinutes(ss, id);
+      if (mins) return { success: false, locked: true, error: _lockMsg(mins) };
+      for (var d = 0; d < devs.length; d++) {
+        if (String(devs[d][0]).trim() === id && String(devs[d][1]) === hash) return _loginSuccess(ss, data[i]);
+      }
+    }
+    return { success: false, error: generic, resetDevice: true };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
 // `credential` is the member's PIN, or their Member ID until they set one.
 // The member is found by phone number; failed attempts count toward that member's lockout.
 function memberLogin(credential, phone) {
@@ -1009,30 +1105,7 @@ function memberLogin(credential, phone) {
     for (var k = 0; k < open.length; k++) {
       var row = open[k], memberId = String(row[0]).trim();
       if (!_credentialOk(ss, memberId, cred)) continue;
-      if (row[8] !== 'Active') return { success: false, error: 'Your account is not active. Please contact the admin.' };
-      _clearMemberLockout(ss, memberId);
-      var sessionToken;
-      try { sessionToken = _createMemberSession(memberId); }
-      catch (sessErr) { return { success: false, error: sessErr.message }; }
-      _logMemberAction(memberId, row[1], 'Login', '');
-      return {
-        success:      true,
-        sessionToken: sessionToken,
-        pinIsDefault: !_getPinRecord(ss, memberId),
-        member: {
-          memberId:           row[0],
-          name:               row[1],
-          phone:              row[2],
-          whatsapp:           row[3],
-          email:              row[4],
-          joinDate:           _formatDate(row[5]),
-          totalContributions: parseFloat(row[6]) || 0,
-          loanBalance:        parseFloat(row[7]) || 0,
-          status:             row[8],
-          monthlyTarget:      parseFloat(row[9]) || 0,
-          photoUrl:           row[10] || ''
-        }
-      };
+      return _loginSuccess(ss, row);
     }
     open.forEach(function(r) {
       _recordMemberLoginFailure(ss, r[0]);
@@ -1072,6 +1145,7 @@ function setMemberPin(sessionToken, memberId, newPin, currentPin) {
       if (rec) sh.getRange(rec.row, 1, 1, 4).setValues([[verifiedId, salt, hash, new Date()]]);
       else { sh.appendRow([verifiedId, salt, hash, new Date()]); sh.getRange(sh.getLastRow(), 2, 1, 2).setNumberFormat('@').setValues([[salt, hash]]); }
       _clearMemberLockout(ss, verifiedId);
+      _revokeDeviceTokens(ss, verifiedId);
       var nm = '';
       try { var md = ss.getSheetByName('MEMBERS').getDataRange().getValues(); for (var i = 1; i < md.length; i++) if (String(md[i][0]).trim() === verifiedId) { nm = md[i][1]; break; } } catch (e) {}
       _logMemberAction(verifiedId, nm, rec ? 'PIN Changed' : 'PIN Set', '');
