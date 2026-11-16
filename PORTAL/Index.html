@@ -2025,17 +2025,17 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
         Secured · Your data stays private
       </div>
 
+      <div class="form-group" id="fg-phone">
+        <input type="tel" id="input-phone" placeholder=" "
+          autocomplete="tel" inputmode="numeric" />
+        <label for="input-phone">Phone Number</label>
+      </div>
+
       <div class="form-group" id="fg-id">
         <input type="password" id="input-member-id" placeholder=" "
           autocomplete="off" autocapitalize="characters" spellcheck="false"
           oninput="onMemberIdInput()" />
         <label for="input-member-id">Member ID or PIN</label>
-      </div>
-
-      <div class="form-group" id="fg-phone">
-        <input type="tel" id="input-phone" placeholder=" "
-          autocomplete="tel" inputmode="numeric" />
-        <label for="input-phone">Phone Number</label>
       </div>
 
       <!-- Remember-device toggle -->
@@ -2983,10 +2983,10 @@ window.addEventListener('load', function() {
   document.getElementById('app-reason').style.display = 'none';
 
   // Keyboard navigation
-  document.getElementById('input-member-id').addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') document.getElementById('input-phone').focus();
-  });
   document.getElementById('input-phone').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') document.getElementById('input-member-id').focus();
+  });
+  document.getElementById('input-member-id').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') handleLogin();
   });
 
@@ -3018,8 +3018,9 @@ function onMemberIdInput() {
 function handleLogin() {
   var memberId = document.getElementById('input-member-id').value.trim().toUpperCase();
   var phone    = document.getElementById('input-phone').value.trim();
-  if (!memberId) { showLoginError('Enter your Member ID or the PIN you set.'); document.getElementById('input-member-id').focus(); return; }
-  if (memberId.length < 4) { showLoginError('That is too short. Enter your Member ID or the PIN you set.'); document.getElementById('input-member-id').focus(); return; }
+  var devTok   = window._devTok || ''; window._devTok = '';
+  if (!devTok && !memberId) { showLoginError('Enter your Member ID or the PIN you set.'); document.getElementById('input-member-id').focus(); return; }
+  if (!devTok && memberId.length < 4) { showLoginError('That is too short. Enter your Member ID or the PIN you set.'); document.getElementById('input-member-id').focus(); return; }
   var phoneDigits = phone.replace(/\D/g, '');
   if (!phoneDigits) { showLoginError('Enter the phone number registered with StackUp Nest.'); document.getElementById('input-phone').focus(); return; }
   if (phoneDigits.length < 9) { showLoginError('That phone number is too short. Use the number you registered with, for example 0241234567.'); document.getElementById('input-phone').focus(); return; }
@@ -3030,11 +3031,12 @@ function handleLogin() {
   btn.querySelector('.btn-label-text').textContent = 'Signing in…';
   hideLoginError();
 
-  google.script.run
+  var _lg = google.script.run
     .withSuccessHandler(function(res) {
       btn.disabled = false;
       btn.classList.remove('loading');
       btn.querySelector('.btn-label-text').textContent = 'Sign In';
+      if (res && res.resetDevice) { try { _bioAsk('remove'); } catch (e) {} }
 
       if (res.success) {
         // Save remembered phone number (never the Member ID)
@@ -3080,7 +3082,8 @@ function handleLogin() {
       btn.querySelector('.btn-label-text').textContent = 'Sign In';
       showLoginError('Could not reach the server. Check your internet connection and try again.');
     })
-    .memberLogin(memberId, phone);
+  ;
+  if (devTok) _lg.memberLoginWithDevice(devTok, phone); else _lg.memberLogin(memberId, phone);
 }
 
 function showLoginError(msg) {
@@ -3526,6 +3529,8 @@ function savePin() {
       if (!r || !r.success) { err.textContent = (r && r.error) || 'Could not save your PIN. Try again.'; return; }
       currentMember.hasPin = true; closePinModal();
       showToast('PIN saved. Use it to sign in from now on.', 'success');
+      // saving a PIN revokes quick sign-in on every device; clear this phone's copy too
+      _bioTag(currentMember.memberId).then(function(tag) { _bioAsk('status').then(function(st) { if (st && st.enabled && st.id === tag) { _bioAsk('remove'); showToast('Quick sign-in was turned off because your PIN changed. Turn it on again in Settings.', 'info', 6000); } }); });
     })
     .withFailureHandler(function() { btn.disabled = false; btn.textContent = 'Save PIN'; err.textContent = 'Connection error. Try again.'; })
     .setMemberPin(currentSession, currentMember.memberId, n1, cur ? cur.value.trim() : '');
@@ -5472,11 +5477,25 @@ function bioStatus() { return _bioAsk('status').then(function(r) { _bioState = r
 function bioInitLogin() {
   bioStatus().then(function(r) { var b = document.getElementById('bio-login'); if (b && r && r.supported && r.enabled) b.classList.add('show'); });
 }
+// Non-reversible tag that identifies which member enabled quick sign-in on this phone
+// (the Member ID itself is never stored there).
+function _bioTag(id) {
+  try {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode('sn:' + id)).then(function(b) {
+      return Array.from(new Uint8Array(b)).slice(0, 6).map(function(x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    });
+  } catch (e) { return Promise.resolve(''); }
+}
 function bioLogin() {
   _bioAsk('get', {}, 70000).then(function(r) {
-    if (r && r.ok && r.id && r.phone) {
-      document.getElementById('input-member-id').value = r.id; document.getElementById('input-phone').value = r.phone; handleLogin();
-    } else showLoginError('Quick sign-in was cancelled. Use your Member ID and phone.');
+    var parts = (r && r.ok && r.phone) ? String(r.phone).split('#') : [];
+    if (parts.length === 2 && parts[1].length >= 32) {
+      document.getElementById('input-phone').value = parts[0]; window._devTok = parts[1]; handleLogin();
+    } else if (r && r.ok) {
+      // saved by an older version that kept the Member ID on the phone: remove it
+      _bioAsk('remove'); document.getElementById('bio-login').classList.remove('show');
+      showLoginError('Quick sign-in needs to be set up again. Sign in with your PIN, then turn it on in Settings.');
+    } else showLoginError('Quick sign-in was cancelled. Use your phone number and PIN.');
   });
 }
 function settingsInit() {
@@ -5491,20 +5510,30 @@ function settingsInit() {
   bioStatus().then(function(r) {
     if (!r) { sub.textContent = 'Open the portal from its home-screen link to use this'; bio.checked = false; return; }
     if (!r.supported) { sub.textContent = 'This phone has no Face ID or fingerprint set up'; bio.checked = false; return; }
-    bio.disabled = false; bio.checked = !!(r.enabled && r.id === currentMember.memberId);
-    sub.textContent = r.enabled && r.id !== currentMember.memberId ? 'Currently on for another member on this phone' : 'Face ID or fingerprint';
+    _bioTag(currentMember.memberId).then(function(tag) {
+      bio.disabled = false; bio.checked = !!(r.enabled && r.id === tag);
+      sub.textContent = r.enabled && r.id !== tag ? 'Currently on for another member on this phone' : 'Face ID or fingerprint';
+    });
   });
 }
 function stBioToggle(cb) {
   cb.disabled = true;
   if (!cb.checked) { _bioAsk('remove').then(function() { cb.disabled = false; showToast('Quick sign-in is off.', 'info'); }); return; }
   if (!_bioPhone) { cb.checked = false; cb.disabled = false; showToast('Sign out and sign in with your phone number once, then turn this on.', 'info', 5000); return; }
-  _bioAsk('create', { id: currentMember.memberId, name: currentMember.name, phone: _bioPhone }, 70000).then(function(r) {
-    cb.disabled = false;
-    if (r && r.ok) { showSuccessPop('Quick sign-in on'); return; }
-    cb.checked = false;
-    showToast(r ? 'Could not turn on quick sign-in (' + (r.error || 'cancelled') + ').' : 'Quick sign-in needs the portal home-screen link.', 'error', 5000);
-  });
+  function fail(msg) { cb.checked = false; cb.disabled = false; showToast(msg, 'error', 5000); }
+  google.script.run
+    .withSuccessHandler(function(t) {
+      if (!t || !t.success) { if (t && t.sessionExpired) { cb.disabled = false; _handleSessionExpired(); return; } fail((t && t.error) || 'Could not turn on quick sign-in.'); return; }
+      _bioTag(currentMember.memberId).then(function(tag) {
+        _bioAsk('create', { id: tag, name: currentMember.name, phone: _bioPhone + '#' + t.token }, 70000).then(function(r) {
+          cb.disabled = false;
+          if (r && r.ok) { showSuccessPop('Quick sign-in on'); return; }
+          fail(r ? 'Could not turn on quick sign-in (' + (r.error || 'cancelled') + ').' : 'Quick sign-in needs the portal home-screen link.');
+        });
+      });
+    })
+    .withFailureHandler(function() { fail('Connection error. Try again.'); })
+    .createDeviceLogin(currentSession, currentMember.memberId);
 }
 function stRememberToggle(cb) { try { if (cb.checked) localStorage.setItem('sn_phone', String((currentMember && currentMember.phone) || '').trim()); else localStorage.removeItem('sn_phone'); } catch (e) {} }
 function stHapticToggle(cb) { try { localStorage.setItem('sn_haptic', cb.checked ? '1' : '0'); } catch (e) {} if (cb.checked) haptic(15); }
