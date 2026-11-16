@@ -2084,7 +2084,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
               <span class="ms">trending_up</span>Projected Earnings
             </button>
             <button class="sidebar-nav-item" onclick="switchTab('referrals')" id="tab-referrals">
-              <span class="ms">group_add</span>Refer a friend
+              <span class="ms">person_add</span>Refer a friend
             </button>
             <button class="sidebar-nav-item" onclick="switchTab('loans')" id="tab-loans">
               <span class="ms">account_balance</span>Loans
@@ -5392,7 +5392,7 @@ function yearShare() {
 }
 
 // ── Search ──────────────────────────────────────────────────────
-var _PAGES = [['overview','home','Overview','balance, summary'],['savings','savings','Savings','contributions deposits payments'],['earnings','trending_up','Earnings','dividend projected share'],['referrals','group_add','Refer a friend','referral code invite friend points share'],['loans','account_balance','Loans','borrow apply repay limit calculator'],['penalties','warning','Penalties','fines late missed'],['notifications','notifications','Notifications','alerts messages'],['statement','description','Statements','download pdf'],['year','insights','My Year','annual report dividends attendance'],['settings','settings','Settings','theme dark light quick sign-in biometric vibration walkthrough'],['profile','person','Profile','phone email photo details']];
+var _PAGES = [['overview','home','Overview','balance, summary'],['savings','savings','Savings','contributions deposits payments'],['earnings','trending_up','Earnings','dividend projected share'],["referrals","person_add",'Refer a friend','referral code invite friend points share'],['loans','account_balance','Loans','borrow apply repay limit calculator'],['penalties','warning','Penalties','fines late missed'],['notifications','notifications','Notifications','alerts messages'],['statement','description','Statements','download pdf'],['year','insights','My Year','annual report dividends attendance'],['settings','settings','Settings','theme dark light quick sign-in biometric vibration walkthrough'],['profile','person','Profile','phone email photo details']];
 function openSearch() { document.getElementById('srch-back').classList.add('show'); var i = document.getElementById('srch-in'); i.value = ''; runSearch(''); setTimeout(function() { i.focus(); }, 60); }
 function closeSearch() { document.getElementById('srch-back').classList.remove('show'); }
 function runSearch(q) {
