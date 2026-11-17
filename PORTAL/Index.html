@@ -353,6 +353,18 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   .rf-steps b { display: block; font-size: 14px; font-weight: 600; color: var(--text); }
   .rf-steps small { display: block; font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
   .rf-empty { font-size: 13px; color: var(--text-secondary); padding: 4px 0; }
+  .rf-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--hairline, var(--glass-border-soft)); }
+  .rf-row:last-child { border-bottom: 0; }
+  .rf-who { min-width: 0; }
+  .rf-who b { display: block; font-size: 14px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+  .rf-who small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .rf-tag { flex: none; font-size: 11.5px; font-weight: 600; line-height: 1; padding: 6px 9px; border-radius: 6px; border: 1px solid currentColor; white-space: nowrap; }
+  .rf-tag.applied { color: var(--text-secondary); }
+  .rf-tag.waiting { color: #b7791f; }
+  .rf-tag.earned { color: var(--green, #2f855a); }
+  .rf-tag.declined, .rf-tag.void { color: var(--red, #c53030); }
+  .rf-pts { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--green, #2f855a); }
+  .rf-pts.neg { color: var(--red, #c53030); }
 
   .ov-mini-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
   .ov-mini { position: relative; min-width: 0; border-radius: 15px; padding: 12px 13px; border: 1px solid var(--ov-card-border); }
@@ -2453,20 +2465,24 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           </div>
         </div>
         <div class="rf-stats">
-          <div class="rf-stat"><div class="rf-stat-num" id="rf-points">&ndash;</div><div class="rf-stat-lbl">Points earned</div></div>
-          <div class="rf-stat"><div class="rf-stat-num" id="rf-pending">&ndash;</div><div class="rf-stat-lbl">Awaiting approval</div></div>
+          <div class="rf-stat"><div class="rf-stat-num" id="rf-points">&ndash;</div><div class="rf-stat-lbl">Points balance</div></div>
+          <div class="rf-stat"><div class="rf-stat-num" id="rf-pending">&ndash;</div><div class="rf-stat-lbl">Pending points</div></div>
         </div>
         <div class="card rf-card">
           <div class="card-title">How it works</div>
           <ol class="rf-steps">
             <li><span>1</span><div><b>Share your link</b><small>The code is filled in for your friend automatically.</small></div></li>
             <li><span>2</span><div><b>They apply</b><small>Their application carries your code.</small></div></li>
-            <li><span>3</span><div><b>You earn 10 points</b><small>Added once their application is approved.</small></div></li>
+            <li><span>3</span><div><b>You earn 10 points</b><small>Added once they are approved and make their first contribution.</small></div></li>
           </ol>
         </div>
         <div class="card rf-card">
           <div class="card-title">People you referred</div>
           <div id="rf-list"><div class="sk" style="height:40px;border-radius:10px;opacity:.5;"></div></div>
+        </div>
+        <div class="card rf-card">
+          <div class="card-title">Points history</div>
+          <div id="rf-history"><div class="rf-empty">&ndash;</div></div>
         </div>
       </div>
 
@@ -3539,10 +3555,21 @@ function loadReferrals() {
       document.getElementById('rf-code').textContent = r.code;
       document.getElementById('rf-link').textContent = _refLink.replace('https://', '');
       document.getElementById('rf-points').textContent = r.points;
-      document.getElementById('rf-pending').textContent = r.pending || 0;
-      list.innerHTML = (r.referrals && r.referrals.length)
-        ? r.referrals.map(function(x) { return '<div class="st-row"><span><b>' + _esc(x.name) + '</b><small>' + _esc(x.date) + '</small></span><span>+' + (x.points || 10) + ' points</span></div>'; }).join('')
-        : '<div class="rf-empty">No approved referrals yet. Share your link to get started.</div>';
+      document.getElementById('rf-pending').textContent = r.pendingPoints || 0;
+      var TAG = { applied: 'Applied', waiting: 'Awaiting first contribution', earned: 'Points earned', declined: 'Declined', void: 'Not eligible' };
+      list.innerHTML = (r.friends && r.friends.length)
+        ? r.friends.map(function(x) {
+            return '<div class="rf-row"><div class="rf-who"><b>' + _esc(x.name) + '</b><small>Applied ' + _esc(x.date) + '</small></div>' +
+              '<span class="rf-tag ' + x.status + '">' + TAG[x.status] + '</span></div>';
+          }).join('')
+        : '<div class="rf-empty">No one yet. Share your link to get started.</div>';
+      var hist = document.getElementById('rf-history');
+      if (hist) hist.innerHTML = (r.history && r.history.length)
+        ? r.history.map(function(h) {
+            return '<div class="rf-row"><div class="rf-who"><b>' + _esc(h.text) + '</b><small>' + _esc(h.date) + '</small></div>' +
+              '<span class="rf-pts' + (h.points < 0 ? ' neg' : '') + '">' + (h.points > 0 ? '+' : '') + h.points + '</span></div>';
+          }).join('')
+        : '<div class="rf-empty">No points yet. They appear after a friend you referred makes a first contribution.</div>';
     })
     .withFailureHandler(function() {
       var list = document.getElementById('rf-list');

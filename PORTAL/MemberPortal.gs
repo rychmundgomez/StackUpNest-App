@@ -80,8 +80,8 @@ function _jsonResponse(obj) {
 
 // ── Referral codes ───────────────────────────────────────────────────────────
 // Each member has one code (MEMBERS column O, "SN-" + 5 characters). An applicant
-// types it on the apply form; the referrer earns 1 point when that application
-// is APPROVED (awarded by the Admin project into the REFERRALS sheet).
+// types it on the apply form; the referrer earns 10 points once the new member is
+// approved AND has made a first contribution (REFERRALS sheet, Pending -> Awarded).
 // REFERRALS columns: A Referral ID, B Date, C Code, D Referrer ID, E Referrer Name,
 // F Application ID, G Applicant Name, H Status (Awarded / Void), I Points.
 var _REF_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
@@ -142,32 +142,73 @@ function _ensureReferralCode(memberId) {
     return code;
   });
 }
-// Member-facing: own code, points and the people referred (first names only).
+// Awards Pending referrals once the new member has a first contribution and the
+// referrer is still Active. (Same rules as the Admin project; either may run it.)
+function _settleReferralsPortal() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('REFERRALS');
+  if (!sh || sh.getLastRow() < 2 || sh.getLastColumn() < 13) return;
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues();
+  var need = {}, any = false;
+  rows.forEach(function(r) { if (r[7] === 'Pending' && r[10]) { need[String(r[10]).trim()] = false; any = true; } });
+  if (!any) return;
+  var cs = ss.getSheetByName('CONTRIBUTIONS');
+  if (cs && cs.getLastRow() > 1) {
+    cs.getRange(2, 1, cs.getLastRow() - 1, 9).getValues().forEach(function(c) {
+      var id = String(c[2]).trim();
+      if (id in need && !(c[8] === true || c[8] === 'TRUE') && (parseFloat(c[4]) || 0) > 0) need[id] = true;
+    });
+  }
+  var active = {};
+  var ms = ss.getSheetByName('MEMBERS');
+  ms.getRange(2, 1, Math.max(ms.getLastRow() - 1, 1), 9).getValues().forEach(function(m) { active[String(m[0]).trim()] = String(m[8]) === 'Active'; });
+  var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  rows.forEach(function(r, i) {
+    if (r[7] !== 'Pending' || need[String(r[10]).trim()] !== true || !active[String(r[3]).trim()]) return;
+    sh.getRange(i + 2, 8).setValue('Awarded');
+    sh.getRange(i + 2, 12).setValue(today);
+  });
+}
+// Member-facing: own code, points balance, every friend referred (full name and
+// status) and the points history.
 function getMemberReferrals(sessionToken, memberId) {
   try {
     var verifiedId = _verifyMemberSession(sessionToken);
     if (!verifiedId) return { success: false, sessionExpired: true };
     if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
     var code = _ensureReferralCode(verifiedId);
-    var points = 0, list = [];
-    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('REFERRALS');
+    try { _withLock(_settleReferralsPortal); } catch (se) { /* shown on next open */ }
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var points = 0, pendingPts = 0, byApp = {}, history = [];
+    var sh = ss.getSheetByName('REFERRALS');
     if (sh && sh.getLastRow() > 1) {
-      sh.getRange(2, 1, sh.getLastRow() - 1, 9).getDisplayValues().forEach(function(r) {
-        if (String(r[3]).trim() !== verifiedId || r[7] === 'Void') return;
-        points += parseInt(r[8], 10) || 0;
-        list.push({ date: String(r[1]).slice(0, 10), name: String(r[6]).trim().split(/\s+/)[0], points: parseInt(r[8], 10) || 0 });
+      sh.getRange(2, 1, sh.getLastRow() - 1, Math.min(Math.max(sh.getLastColumn(), 9), 13)).getDisplayValues().forEach(function(r) {
+        if (String(r[3]).trim() !== verifiedId) return;
+        var pts = parseInt(r[8], 10) || 0;
+        if (r[5]) byApp[String(r[5])] = r;
+        if (r[7] === 'Awarded') {
+          points += pts;
+          history.push({ date: String(r[11] || r[1]).slice(0, 10), text: r[5] ? 'Referred ' + String(r[6]).trim() : (String(r[12] || 'Adjustment').replace(/\s*\(by [^)]*\)\s*$/, '')), points: pts });
+        } else if (r[7] === 'Pending') pendingPts += pts;
       });
     }
-    // Applications still waiting for review that used this code.
-    var pending = 0;
-    var ap = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('APPLICATIONS');
+    var friends = [];
+    var ap = ss.getSheetByName('APPLICATIONS');
     if (ap && ap.getLastRow() > 1 && ap.getLastColumn() >= 26) {
-      ap.getRange(2, 1, ap.getLastRow() - 1, 26).getValues().forEach(function(r) {
-        if (String(r[7]) === 'Pending' && String(r[25]).trim().toUpperCase() === code) pending++;
+      ap.getRange(2, 1, ap.getLastRow() - 1, 26).getDisplayValues().forEach(function(r) {
+        if (String(r[25]).trim().toUpperCase() !== code) return;
+        var ref = byApp[String(r[0])], status, pts = 0;
+        if (r[7] === 'Pending') status = 'applied';
+        else if (r[7] === 'Rejected') status = 'declined';
+        else if (!ref) status = 'waiting';
+        else if (ref[7] === 'Awarded') { status = 'earned'; pts = parseInt(ref[8], 10) || 0; }
+        else if (ref[7] === 'Void') status = 'void';
+        else { status = 'waiting'; pts = parseInt(ref[8], 10) || 0; }
+        friends.push({ date: String(r[1]).slice(0, 10), name: String(r[2]).trim(), status: status, points: pts });
       });
     }
-    list.reverse();
-    return { success: true, code: code, points: points, pending: pending, referrals: list.slice(0, 20) };
+    friends.reverse(); history.sort(function(a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    return { success: true, code: code, points: points, pendingPoints: pendingPts, friends: friends.slice(0, 50), history: history.slice(0, 50) };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
@@ -297,7 +338,8 @@ function _submitMemberApplication_unlocked(data) {
       if (!_refMember || _refMember.status !== 'Active') {
         return { success: false, error: 'We could not find that referral code. Check it, or leave it blank.' };
       }
-      if (_normalizePhone(_refMember.phone) === normalizedPhone) {
+      var _refPhone = _normalizePhone(_refMember.phone);
+      if (_refPhone === normalizedPhone || _refPhone === _normalizePhone(whatsapp) || _refPhone === _normalizePhone(nokPhone)) {
         return { success: false, error: 'You cannot use your own referral code.' };
       }
     }

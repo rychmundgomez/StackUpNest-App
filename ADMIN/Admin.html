@@ -26,7 +26,8 @@
 (function(){var h=document.documentElement;h.classList.add('icons-wait');function go(){h.classList.remove('icons-wait');}
 try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounded'","home").then(function(){clearTimeout(t);go();},function(){});}catch(e){go();}})();
 </script>
-<style>.icons-wait .ms,.icons-wait .material-symbols-rounded{color:transparent!important;overflow:hidden;max-width:1.1em;white-space:nowrap;}</style>
+<style>.icons-wait .ms,.icons-wait .material-symbols-rounded{color:transparent!important;overflow:hidden;max-width:1.1em;white-space:nowrap;}    #tab-referrals td a, #tab-referrals .rcRow a { font-weight: 600; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+</style>
 <style>/* Fonts and icons are served from our own site, not Google */
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:300;font-display:swap;src:url(https://stackupnest-admin.pages.dev/fonts/dm-sans-latin-300-normal.woff2) format('woff2')}
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:400;font-display:swap;src:url(https://stackupnest-admin.pages.dev/fonts/dm-sans-latin-400-normal.woff2) format('woff2')}
@@ -2872,6 +2873,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
         <div class="side-group" role="presentation"><span>People</span></div>
         <button class="side-tab" data-tab="members" onclick="switchAdminTab('members');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">group</span><span class="side-tab-label">Members</span></button>
         <button class="side-tab" data-tab="memberapps" onclick="switchAdminTab('memberapps');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">person_add</span><span class="side-tab-label">New Members</span><span class="side-tab-badge" id="memberapps-badge" style="display:none"></span></button>
+        <button class="side-tab" data-tab="referrals" onclick="switchAdminTab('referrals');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">redeem</span><span class="side-tab-label">Referrals</span></button>
         <button class="side-tab" data-tab="attention" onclick="switchAdminTab('attention');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">notification_important</span><span class="side-tab-label">Attention</span></button>
         <button class="side-tab" data-tab="attendance" onclick="switchAdminTab('attendance');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">event_available</span><span class="side-tab-label">Attendance</span></button>
         <div class="side-group" role="presentation"><span>Money</span></div>
@@ -2949,6 +2951,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
             <button class="mobile-nav-tab active" data-tab="overview" onclick="switchAdminTab('overview')">Overview</button>
             <button class="mobile-nav-tab" data-tab="members" onclick="switchAdminTab('members')">Members</button>
             <button class="mobile-nav-tab" data-tab="memberapps" onclick="switchAdminTab('memberapps')">New Members <span id="memberapps-badge-mobile" style="display:none;background:var(--risk);color:#fff;font-size:11px;font-weight:700;padding:1px 5px;border-radius:999px;vertical-align:middle;"></span></button>
+            <button class="mobile-nav-tab" data-tab="referrals" onclick="switchAdminTab('referrals')">Referrals</button>
             <button class="mobile-nav-tab" data-tab="attention" onclick="switchAdminTab('attention')">Attention</button>
             <button class="mobile-nav-tab" data-tab="attendance" onclick="switchAdminTab('attendance')">Attendance</button>
             <button class="mobile-nav-tab" data-tab="contributions" onclick="switchAdminTab('contributions')">Contributions</button>
@@ -3665,6 +3668,18 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           </div>
 
           <!-- ── Expenses ── -->
+          <div class="tab-pane" id="tab-referrals">
+            <div class="section-card">
+              <div class="sc-header">
+                <div>
+                  <h2 class="sc-title">Referrals</h2>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">A referrer earns points once the new member is approved and makes a first contribution.</div>
+                </div>
+                <button class="btn btn-grey btn-sm" type="button" onclick="loadReferralAdmin()">Refresh</button>
+              </div>
+              <div id="ref-body"></div>
+            </div>
+          </div>
           <div class="tab-pane" id="tab-expenses">
             <div class="section-card">
               <div class="sc-header">
@@ -5005,6 +5020,71 @@ function toggleExpenseForm(show){
   if(open&&_exp.editing&&show===undefined){_expMode(null);}
   f.hidden=!open;
   if(open){if(!val('ex-date'))setVal('ex-date',_expToday());var d=document.getElementById('ex-date');if(d)d.max=_expToday();var a=document.getElementById('ex-amt');if(a)a.focus();}
+}
+var _refAdm={d:null};
+function loadReferralAdmin(){
+  var box=document.getElementById('ref-body');if(!box)return;
+  box.innerHTML=_skeletonRows(5);
+  google.script.run.withSuccessHandler(function(res){
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load referrals.')+'</div>';return;}
+    _refAdm.d=res;renderReferralAdmin();
+  }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getReferralOverview(currentAdminSessionToken);
+}
+function _refBadge(st){
+  var cls=st==='Points earned'?'badge-active':(st==='Declined'||st==='Blocked')?'badge-voided':'badge-pending';
+  return '<span class="badge '+cls+'">'+esc(st)+'</span>';
+}
+function renderReferralAdmin(){
+  var r=_refAdm.d,box=document.getElementById('ref-body');if(!r||!box)return;
+  var t=r.totals;
+  function card(k,v,sub){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
+  var h='<div class="r3-grid">'+card('Referred applicants',t.applications,t.applied+' still applying')
+    +card('Points issued',t.issued,t.earned+' referral'+(t.earned===1?'':'s')+' paid')
+    +card('Pending points',t.pending,t.waiting+' awaiting first contribution')
+    +card('Blocked or declined',t.blocked+t.declined,t.blocked+' blocked, '+t.declined+' declined')+'</div>';
+  h+='<h3 style="font-size:14px;margin:22px 0 8px;">Top referrers</h3>';
+  h+=r.leaders.length?'<div class="table-wrap responsiveCards"><table><thead><tr><th scope="col">Member</th><th scope="col">Code</th><th scope="col" style="text-align:right">Referred</th><th scope="col" style="text-align:right">Waiting</th><th scope="col" style="text-align:right">Points</th></tr></thead><tbody>'
+    +r.leaders.map(function(x){return '<tr><td style="font-weight:600;">'+esc(x.name)+'<br><span style="font-size:11px;color:var(--muted);font-weight:400;">'+esc(x.id)+'</span></td><td>'+esc(x.code)+'</td><td style="text-align:right">'+x.referred+'</td><td style="text-align:right">'+x.waiting+'</td><td style="text-align:right;font-weight:700;">'+x.points+'</td></tr>';}).join('')+'</tbody></table></div>'
+    +'<div class="cardList">'+r.leaders.map(function(x){return '<div class="recordCard"><div class="rcTop"><span class="rcTitle">'+esc(x.name)+'</span><b>'+x.points+' pts</b></div><div class="rcSub">'+esc(x.id)+' &middot; '+esc(x.code)+'</div><div class="rcRow"><span>Referred / waiting</span><b>'+x.referred+' / '+x.waiting+'</b></div></div>';}).join('')+'</div>'
+    :'<div class="at-empty">No referrals yet.</div>';
+  h+='<h3 style="font-size:14px;margin:22px 0 8px;">Referred applicants</h3>';
+  function act(x){
+    if(!x.refId)return '';
+    if(x.refStatus==='Void')return '<a href="#" onclick="event.preventDefault();refRestore(\''+escJs(x.refId)+'\')">Restore</a>';
+    return '<a href="#" onclick="event.preventDefault();refVoid(\''+escJs(x.refId)+'\',\''+escJs(x.applicant)+'\')">Void</a>';
+  }
+  h+=r.items.length?'<div class="table-wrap responsiveCards"><table><thead><tr><th scope="col">Date</th><th scope="col">Applicant</th><th scope="col">Referred by</th><th scope="col">Status</th><th scope="col" style="text-align:right">Points</th><th scope="col"></th></tr></thead><tbody>'
+    +r.items.map(function(x){return '<tr><td>'+esc(x.date)+'</td><td style="font-weight:600;">'+esc(x.applicant)+'<br><span style="font-size:11px;color:var(--muted);font-weight:400;">'+esc(x.appId)+(x.note?' &middot; '+esc(x.note):'')+'</span></td><td>'+esc(x.referrer)+'</td><td>'+_refBadge(x.status)+'</td><td style="text-align:right">'+(x.points||'')+'</td><td>'+act(x)+'</td></tr>';}).join('')+'</tbody></table></div>'
+    +'<div class="cardList">'+r.items.map(function(x){return '<div class="recordCard"><div class="rcTop"><span class="rcTitle">'+esc(x.applicant)+'</span>'+_refBadge(x.status)+'</div><div class="rcSub">'+esc(x.date)+' &middot; '+esc(x.appId)+'</div><div class="rcRow"><span>Referred by</span><b>'+esc(x.referrer)+'</b></div>'+(x.note?'<div class="rcRow"><span>Note</span><b>'+esc(x.note)+'</b></div>':'')+(x.refId?'<div class="rcRow"><span>'+esc(x.refId)+' &middot; '+x.points+' pts</span><b>'+act(x)+'</b></div>':'')+'</div>';}).join('')+'</div>'
+    :'<div class="at-empty">No applicant has used a referral code yet.</div>';
+  h+='<h3 style="font-size:14px;margin:22px 0 8px;">Adjust points</h3>'
+    +'<div class="form-row triple"><div class="field"><label for="ra-id">Member ID</label><input type="text" id="ra-id" maxlength="12" placeholder="SUN-1234"/></div>'
+    +'<div class="field"><label for="ra-pts">Points (use - to remove)</label><input type="number" id="ra-pts" step="1" placeholder="10"/></div>'
+    +'<div class="field"><label for="ra-note">Reason</label><input type="text" id="ra-note" maxlength="120" placeholder="e.g. Correction for REF-004"/></div></div>'
+    +'<div class="form-actions"><button class="btn btn-green btn-sm" type="button" id="ra-btn" onclick="refAdjust(this)">Save adjustment</button></div><div class="form-msg" id="ra-msg"></div>';
+  if(r.adjustments.length){
+    h+='<div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th scope="col">Date</th><th scope="col">Member</th><th scope="col">Reason</th><th scope="col" style="text-align:right">Points</th><th scope="col"></th></tr></thead><tbody>'
+      +r.adjustments.map(function(x){return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.member)+' <span style="font-size:11px;color:var(--muted);">'+esc(x.memberId)+'</span></td><td>'+esc(x.note)+'</td><td style="text-align:right;font-weight:700;">'+(x.points>0?'+':'')+x.points+'</td><td>'+(x.status==='Void'?'<a href="#" onclick="event.preventDefault();refRestore(\''+escJs(x.refId)+'\')">Restore</a>':'<a href="#" onclick="event.preventDefault();refVoid(\''+escJs(x.refId)+'\',\'this adjustment\')">Void</a>')+'</td></tr>';}).join('')+'</tbody></table></div>';
+  }
+  box.innerHTML=h;
+}
+function refVoid(id,who){
+  showVoidModal('Void the referral for '+who+'? Its points are removed from the balance.',function(reason){
+    google.script.run.withSuccessHandler(function(res){if(res&&res.success){toast('Referral voided.','success');loadReferralAdmin();}else toast((res&&res.error)||'Failed.','error');})
+    .withFailureHandler(function(){toast('Connection error.','error');}).setReferralVoid(currentAdminSessionToken,id,true,reason);
+  });
+}
+function refRestore(id){
+  google.script.run.withSuccessHandler(function(res){if(res&&res.success){toast('Referral restored.','success');loadReferralAdmin();}else toast((res&&res.error)||'Failed.','error');})
+  .withFailureHandler(function(){toast('Connection error.','error');}).setReferralVoid(currentAdminSessionToken,id,false,'');
+}
+function refAdjust(btn){
+  var id=document.getElementById('ra-id').value.trim().toUpperCase(),pts=document.getElementById('ra-pts').value,note=document.getElementById('ra-note').value.trim();
+  if(!id||!pts||!note){showMsg('ra-msg','Member ID, points and a reason are required.','error');return;}
+  btn.disabled=true;
+  google.script.run.withSuccessHandler(function(res){btn.disabled=false;if(res&&res.success){toast('Points adjusted.','success');loadReferralAdmin();}else showMsg('ra-msg',(res&&res.error)||'Failed.','error');})
+  .withFailureHandler(function(){btn.disabled=false;showMsg('ra-msg','Connection error.','error');}).adjustReferralPoints(currentAdminSessionToken,id,pts,note);
 }
 function loadExpenses(){
   var box=document.getElementById('expenses-body'),sel=document.getElementById('exp-year');if(!box)return;
@@ -8360,6 +8440,7 @@ function switchAdminTab(name){
   if(name==='attendance')loadMeetings();
   if(name==='dividends')loadDividends();
   if(name==='expenses')loadExpenses();
+  if(name==='referrals')loadReferralAdmin();
 }
 
 // ── Permission-aware UI ────────────────────────────────────────────────────
@@ -8377,7 +8458,8 @@ var _TAB_PERMISSIONS = {
   summary:['REPORTS','DATA_EXPORT'],
   attendance:'ATTENDANCE',
   dividends:'DIVIDENDS',
-  expenses:'EXPENSES'
+  expenses:'EXPENSES',
+  referrals:'MEMBERS'
 };
 
 function hasPerm(key){

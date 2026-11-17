@@ -1615,7 +1615,17 @@ function _addMember_unlocked(sessionToken, formData) {
 // MEMBERS column O holds each member's code ("SN-" + 5 chars). An applicant enters
 // it on the apply form (stored in APPLICATIONS column Z); the referrer earns 1 point
 // when that application is approved. Points live in the REFERRALS sheet.
-var REFERRAL_HEADERS = ['Referral ID', 'Date', 'Code', 'Referrer ID', 'Referrer Name', 'Application ID', 'Applicant Name', 'Status', 'Points'];
+// Status: Pending (member approved, waiting for their first contribution),
+// Awarded (counts toward the balance) or Void (blocked or revoked; see Note).
+// Cols J-M were added later; _referralSheet() backfills the headers.
+var REFERRAL_HEADERS = ['Referral ID', 'Date', 'Code', 'Referrer ID', 'Referrer Name', 'Application ID', 'Applicant Name', 'Status', 'Points', 'Applicant Phone', 'New Member ID', 'Awarded On', 'Note'];
+function _referralSheet() {
+  var sh = _ensureSheet('REFERRALS', REFERRAL_HEADERS);
+  if (sh.getLastColumn() < REFERRAL_HEADERS.length) {
+    sh.getRange(1, 1, 1, REFERRAL_HEADERS.length).setValues([REFERRAL_HEADERS]).setFontWeight('bold');
+  }
+  return sh;
+}
 var REFERRAL_POINTS_PER_MEMBER = 10;
 var _REF_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 // Column O on the live sheet carries a leftover Weekly/Monthly dropdown rule that
@@ -1681,17 +1691,164 @@ function _memberByReferralCode(code) {
   }
   return null;
 }
-// Awards the referrer's point for an approved application. Once per application.
-function _awardReferralPoint(appId, applicantName, code, adminName) {
+// Called when an application is approved. Files the referral as Pending; the
+// points are awarded by _settleReferrals() once the new member's first
+// contribution is recorded. Blocked cases are filed as Void with the reason.
+// phones = every number the applicant gave (phone, WhatsApp, next of kin).
+function _awardReferralPoint(appId, applicantName, code, adminName, applicantPhone, newMemberId, phones) {
   var referrer = _memberByReferralCode(code);
   if (!referrer) return null;
-  var sh = _ensureSheet('REFERRALS', REFERRAL_HEADERS);
+  var sh = _referralSheet();
   var rows = sh.getDataRange().getValues();
-  for (var i = 1; i < rows.length; i++) if (String(rows[i][5]) === appId) return referrer; // already awarded
+  var normApplicant = _normalizePhone(applicantPhone);
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][5]) === appId) return referrer; // already filed for this application
+  }
+  var status = 'Pending', note = '';
+  var refPhone = _normalizePhone(_memberPhoneById(referrer.id));
+  var mine = (phones || []).concat([applicantPhone]).map(_normalizePhone);
+  if (refPhone && mine.indexOf(refPhone) !== -1) {
+    status = 'Void'; note = 'Blocked: applicant shares a phone number with the referrer';
+  }
+  if (status === 'Pending' && normApplicant) {
+    for (var j = 1; j < rows.length; j++) {
+      if (rows[j][7] !== 'Void' && _normalizePhone(rows[j][9]) === normApplicant) {
+        status = 'Void'; note = 'Blocked: this person was already referred (' + rows[j][0] + ')'; break;
+      }
+    }
+  }
   var date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  sh.appendRow([_autoId('REFERRALS', 'REF-', 1), date, String(code).toUpperCase(), referrer.id, referrer.name, appId, applicantName, 'Awarded', REFERRAL_POINTS_PER_MEMBER]);
-  _logAction('REFERRAL_AWARDED', referrer.id + ' ' + referrer.name + ' +' + REFERRAL_POINTS_PER_MEMBER + ' point for ' + appId + ' (' + applicantName + ')', adminName);
+  sh.appendRow([_autoId('REFERRALS', 'REF-', 1), date, String(code).toUpperCase(), referrer.id, referrer.name, appId, applicantName,
+    status, REFERRAL_POINTS_PER_MEMBER, normApplicant, newMemberId || '', '', note]);
+  _logAction(status === 'Void' ? 'REFERRAL_BLOCKED' : 'REFERRAL_PENDING',
+    referrer.id + ' ' + referrer.name + ' / ' + applicantName + ' (' + appId + ')' + (note ? ' - ' + note : ''), adminName);
   return referrer;
+}
+function _memberPhoneById(id) {
+  var rows = _optSheetData('MEMBERS');
+  for (var i = 1; i < rows.length; i++) if (String(rows[i][0]).trim() === String(id).trim()) return rows[i][2];
+  return '';
+}
+// Awards Pending referrals whose new member has made a first (non-voided)
+// contribution and whose referrer is still Active. Call inside _withLock or
+// before returning from one; it takes no lock itself. Returns how many.
+function _settleReferrals() {
+  var sh = _ss().getSheetByName('REFERRALS');
+  if (!sh || sh.getLastRow() < 2) return 0;
+  var width = Math.max(sh.getLastColumn(), REFERRAL_HEADERS.length);
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, width).getValues();
+  var need = {};
+  rows.forEach(function(r) { if (r[7] === 'Pending' && r[10]) need[String(r[10]).trim()] = false; });
+  if (!Object.keys(need).length) return 0;
+  _optSheetData('CONTRIBUTIONS').forEach(function(c, i) {
+    if (!i) return;
+    var id = String(c[2]).trim();
+    if (id in need && !_isVoidFlag(c[8]) && (parseFloat(c[4]) || 0) > 0) need[id] = true;
+  });
+  var active = {};
+  _optSheetData('MEMBERS').forEach(function(m, i) { if (i) active[String(m[0]).trim()] = String(m[8]) === 'Active'; });
+  var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), n = 0;
+  rows.forEach(function(r, i) {
+    if (r[7] !== 'Pending') return;
+    if (need[String(r[10]).trim()] !== true || !active[String(r[3]).trim()]) return;
+    sh.getRange(i + 2, 8).setValue('Awarded');
+    sh.getRange(i + 2, 12).setValue(today);
+    n++;
+    _logAction('REFERRAL_AWARDED', r[3] + ' ' + r[4] + ' +' + r[8] + ' points for ' + r[6] + ' (first contribution)', 'System');
+  });
+  return n;
+}
+
+// ── Admin: referral overview and corrections ────────────────────────────────
+function getReferralOverview(sessionToken) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    _withLock(function() { _settleReferrals(); });
+    var refs = _optSheetData('REFERRALS'), apps = _optSheetData('APPLICATIONS');
+    var byApp = {}, items = [], top = {}, t = { applications: 0, applied: 0, waiting: 0, earned: 0, declined: 0, blocked: 0, issued: 0, pending: 0 };
+    var nameOf = {};
+    refs.forEach(function(r, i) {
+      if (!i || !r[0]) return;
+      if (r[5]) byApp[String(r[5])] = r;
+      var pts = parseInt(r[8], 10) || 0, id = String(r[3]);
+      if (!top[id]) top[id] = { id: id, name: String(r[4]), code: String(r[2]), referred: 0, points: 0, waiting: 0 };
+      if (r[7] === 'Awarded') { top[id].points += pts; t.issued += pts; }
+      if (r[7] === 'Pending') { top[id].waiting += 1; t.pending += pts; }
+    });
+    apps.forEach(function(a, i) {
+      if (!i || !String(a[25] || '').trim()) return;
+      var code = String(a[25]).trim().toUpperCase(), ref = byApp[String(a[0])] || null, m = _memberByReferralCode(code);
+      var st = String(a[7]), status;
+      if (st === 'Pending') status = 'Applied';
+      else if (st === 'Rejected') status = 'Declined';
+      else if (!ref) status = 'Joined';
+      else status = ref[7] === 'Awarded' ? 'Points earned' : ref[7] === 'Void' ? 'Blocked' : 'Waiting for first contribution';
+      t.applications++;
+      if (status === 'Applied') t.applied++; else if (status === 'Declined') t.declined++; else if (status === 'Blocked') t.blocked++;
+      else if (status === 'Points earned') t.earned++; else t.waiting++;
+      if (m) { if (!top[m.id]) top[m.id] = { id: m.id, name: m.name, code: code, referred: 0, points: 0, waiting: 0 }; top[m.id].referred++; }
+      items.push({ date: String(a[1]).slice(0, 10), appId: String(a[0]), applicant: String(a[2]), referrer: m ? m.name : code, referrerId: m ? m.id : '',
+        status: status, refId: ref ? String(ref[0]) : '', points: ref ? (parseInt(ref[8], 10) || 0) : 0, note: ref ? String(ref[12] || '') : '', refStatus: ref ? String(ref[7]) : '' });
+    });
+    var adjustments = [];
+    refs.forEach(function(r, i) {
+      if (!i || !r[0] || r[5]) return;
+      var pts = parseInt(r[8], 10) || 0, id = String(r[3]);
+      adjustments.push({ refId: String(r[0]), date: String(r[1]).slice(0, 10), memberId: id, member: String(r[4]), points: pts, note: String(r[12] || r[6] || ''), status: String(r[7]) });
+    });
+    items.reverse();
+    var leaders = Object.keys(top).map(function(k) { return top[k]; }).filter(function(x) { return x.referred || x.points; })
+      .sort(function(a, b) { return b.points - a.points || b.referred - a.referred; }).slice(0, 10);
+    return { success: true, totals: t, leaders: leaders, items: items.slice(0, 200), adjustments: adjustments.reverse().slice(0, 50), pointsPerReferral: REFERRAL_POINTS_PER_MEMBER };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+// Void a filed referral (removes its points) or restore a voided one to Pending.
+function setReferralVoid(sessionToken, refId, makeVoid, reason) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    return _withLock(function() {
+      var sh = _referralSheet(), rows = sh.getDataRange().getValues();
+      for (var i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) !== String(refId)) continue;
+        if (makeVoid) {
+          sh.getRange(i + 1, 8).setValue('Void');
+          sh.getRange(i + 1, 13).setValue('Voided by ' + _admin.name + (reason ? ': ' + String(reason).slice(0, 120) : ''));
+        } else {
+          sh.getRange(i + 1, 8).setValue(rows[i][5] ? 'Pending' : 'Awarded');
+          sh.getRange(i + 1, 13).setValue('Restored by ' + _admin.name);
+          _settleReferrals();
+        }
+        _logAction(makeVoid ? 'REFERRAL_VOIDED' : 'REFERRAL_RESTORED', refId + ' ' + rows[i][3] + ' / ' + rows[i][6], _admin.name);
+        return { success: true };
+      }
+      return { success: false, error: 'Referral not found.' };
+    });
+  } catch (err) { return { success: false, error: err.message }; }
+}
+// Manual +/- points for a member, kept as its own row so the history shows why.
+function adjustReferralPoints(sessionToken, memberId, points, note) {
+  try {
+    var _admin = _requirePermission(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    points = parseInt(points, 10);
+    if (!points || Math.abs(points) > 1000) return { success: false, error: 'Enter points between -1000 and 1000 (not 0).' };
+    note = String(note || '').trim().slice(0, 120);
+    if (!note) return { success: false, error: 'Add a short reason.' };
+    return _withLock(function() {
+      var rows = _optSheetData('MEMBERS'), m = null;
+      for (var i = 1; i < rows.length; i++) if (String(rows[i][0]).trim() === String(memberId).trim()) m = rows[i];
+      if (!m) return { success: false, error: 'Member not found.' };
+      var date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      _referralSheet().appendRow([_autoId('REFERRALS', 'REF-', 1), date, String(m[14] || ''), String(m[0]).trim(), String(m[1]), '', 'Adjustment', 'Awarded', points, '', '', date, note + ' (by ' + _admin.name + ')']);
+      _logAction('REFERRAL_ADJUSTED', m[0] + ' ' + m[1] + ' ' + (points > 0 ? '+' : '') + points + ': ' + note, _admin.name);
+      return { success: true };
+    });
+  } catch (err) { return { success: false, error: err.message }; }
 }
 
 function _addMemberCore(formData, adminName) {
@@ -2208,6 +2365,7 @@ function _recordContributionCore(formData, adminName) {
         _sendSms(contribPhone, sms_contributionReceipt({amount: amount, contribId: contribId, formData: formData}), 'Contribution Receipt', memberId, adminName);
       }
       _logAction('CONTRIBUTION', contribId + ' — ' + memberName + ' GHS ' + amount.toFixed(2), adminName);
+      try { _settleReferrals(); } catch (re) { Logger.log('Referral settle error: ' + re.message); }
       _invalidateDashboardCache();
       return { success: true, contributionId: contribId };
     });
@@ -4884,7 +5042,7 @@ function _reviewMemberApplication_unlocked(sessionToken, appId, decision) {
         _logAction('MEMBER_APP_APPROVED', appId + ' — ' + name + ' ' + addResult.memberId, adminName);
         var referredBy = '';
         if (referralCode) {
-          try { var rf = _awardReferralPoint(appId, name, referralCode, adminName); if (rf) referredBy = rf.name; }
+          try { var rf = _awardReferralPoint(appId, name, referralCode, adminName, phone, addResult.memberId, [whatsapp, _safeCol(data[i], 16)]); if (rf) referredBy = rf.name; }
           catch (re) { Logger.log('Referral award error: ' + re.message); }
         }
         return { success: true, memberId: addResult.memberId, referredBy: referredBy };
