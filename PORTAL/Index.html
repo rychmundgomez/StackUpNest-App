@@ -339,7 +339,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   .rf-btn { white-space: nowrap; }
   .rf-btn .ms { font-size: 18px; }
   .rf-btn:active { transform: scale(.97); }
-  .rf-btn-main { background: #fff; color: #0e3b2c; flex: 1 1 140px; }
+  .rf-btn-main { background: #fff; color: #0e3b2c; flex: 1 1 100%; }
   .rf-btn-ghost { background: rgba(255,255,255,0.14); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28); flex: 1 1 120px; }
   .rf-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .rf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
@@ -2461,6 +2461,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <div class="rf-link" id="rf-link">&nbsp;</div>
           <div class="rf-actions">
             <button type="button" class="rf-btn rf-btn-main" onclick="shareReferralCode()"><span class="ms">share</span>Share link</button>
+            <button type="button" class="rf-btn rf-btn-ghost" onclick="copyReferralLink()"><span class="ms">content_copy</span>Copy link</button>
             <button type="button" class="rf-btn rf-btn-ghost" onclick="copyReferralCode()"><span class="ms">content_copy</span>Copy code</button>
           </div>
         </div>
@@ -3582,6 +3583,12 @@ function copyReferralCode() {
   var ok = function() { showToast('Referral code copied', 'success'); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(_refCode).then(ok).catch(function() { _copyFallback(_refCode) ? ok() : showToast('Could not copy', 'error'); });
   else _copyFallback(_refCode) ? ok() : showToast('Could not copy', 'error');
+}
+function copyReferralLink() {
+  if (!_refLink) return;
+  var ok = function() { showToast('Referral link copied', 'success'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(_refLink).then(ok).catch(function() { _copyFallback(_refLink) ? ok() : showToast('Could not copy', 'error'); });
+  else _copyFallback(_refLink) ? ok() : showToast('Could not copy', 'error');
 }
 function shareReferralCode() {
   if (!_refCode) return;
