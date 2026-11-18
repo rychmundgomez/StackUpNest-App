@@ -27,6 +27,13 @@
 try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounded'","home").then(function(){clearTimeout(t);go();},function(){});}catch(e){go();}})();
 </script>
 <style>.icons-wait .ms,.icons-wait .material-symbols-rounded{color:transparent!important;overflow:hidden;max-width:1.1em;white-space:nowrap;}    #tab-referrals td a, #tab-referrals .rcRow a { font-weight: 600; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+    /* Grouped navigation: one bar of sibling pages at the top of each page in a group */
+    .sbt[data-sg="loans"]{display:none}
+    .sbt.gbar{max-width:100%;width:fit-content;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .sbt.gbar::-webkit-scrollbar{display:none}
+    .sbt.gbar button{flex:0 0 auto}
+    .gb-badge{background:var(--risk);color:#fff;border-radius:999px;font-size:11px;line-height:1;padding:3px 7px;font-weight:700}
+    @media (max-width:520px){.sbt.gbar{width:100%}.sbt.gbar button{padding:10px 12px}}
 </style>
 <style>/* Fonts and icons are served from our own site, not Google */
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:300;font-display:swap;src:url(https://stackupnest-admin.pages.dev/fonts/dm-sans-latin-300-normal.woff2) format('woff2')}
@@ -2860,9 +2867,9 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     <!-- Phone bottom bar: four daily tabs + More (opens the full menu) -->
     <nav class="bnav" id="bnav" aria-label="Quick navigation">
       <button type="button" class="bnav-item active" data-tab="overview" onclick="switchAdminTab('overview')"><span class="material-symbols-rounded" aria-hidden="true">space_dashboard</span><span>Overview</span></button>
-      <button type="button" class="bnav-item" data-tab="members" onclick="switchAdminTab('members')"><span class="material-symbols-rounded" aria-hidden="true">group</span><span>Members</span></button>
-      <button type="button" class="bnav-item" data-tab="contributions" onclick="switchAdminTab('contributions')"><span class="material-symbols-rounded" aria-hidden="true">savings</span><span>Savings</span></button>
-      <button type="button" class="bnav-item" data-tab="loans" onclick="switchAdminTab('loans')"><span class="material-symbols-rounded" aria-hidden="true">account_balance</span><span>Loans</span></button>
+      <button type="button" class="bnav-item" data-tab="members" data-group="members" data-tabs="members memberapps referrals attendance" onclick="navGroup('members')"><span class="material-symbols-rounded" aria-hidden="true">group</span><span>Members</span></button>
+      <button type="button" class="bnav-item" data-tab="contributions" data-group="savings" data-tabs="contributions dividends cashout" onclick="navGroup('savings')"><span class="material-symbols-rounded" aria-hidden="true">savings</span><span>Savings</span></button>
+      <button type="button" class="bnav-item" data-tab="loans" data-group="loans" data-tabs="loans requests repayments installments" onclick="navGroup('loans')"><span class="material-symbols-rounded" aria-hidden="true">account_balance</span><span>Loans</span></button>
       <button type="button" class="bnav-item" id="bnav-more" onclick="openSidebarDrawer()"><span class="material-symbols-rounded" aria-hidden="true">apps</span><span>More</span></button>
     </nav>
     <!-- ── Sidebar with icon + label ── -->
@@ -2871,25 +2878,14 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
         <img class="sidebar-logo" src="https://stackupnest.pages.dev/img/logo.png" alt="StackUp Nest"/>
         <button class="side-tab active" data-tab="overview" onclick="switchAdminTab('overview');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">space_dashboard</span><span class="side-tab-label">Overview</span></button>
         <div class="side-group" role="presentation"><span>People</span></div>
-        <button class="side-tab" data-tab="members" onclick="switchAdminTab('members');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">group</span><span class="side-tab-label">Members</span></button>
-        <button class="side-tab" data-tab="memberapps" onclick="switchAdminTab('memberapps');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">person_add</span><span class="side-tab-label">New Members</span><span class="side-tab-badge" id="memberapps-badge" style="display:none"></span></button>
-        <button class="side-tab" data-tab="referrals" onclick="switchAdminTab('referrals');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">redeem</span><span class="side-tab-label">Referrals</span></button>
         <button class="side-tab" data-tab="attention" onclick="switchAdminTab('attention');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">notification_important</span><span class="side-tab-label">Attention</span></button>
-        <button class="side-tab" data-tab="attendance" onclick="switchAdminTab('attendance');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">event_available</span><span class="side-tab-label">Attendance</span></button>
+        <button class="side-tab" data-tab="members" data-group="members" data-tabs="members memberapps referrals attendance" onclick="navGroup('members');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">group</span><span class="side-tab-label">Members</span><span class="side-tab-badge" id="memberapps-badge" style="display:none"></span></button>
         <div class="side-group" role="presentation"><span>Money</span></div>
-        <button class="side-tab" data-tab="contributions" onclick="switchAdminTab('contributions');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">savings</span><span class="side-tab-label">Contributions</span></button>
-        <button class="side-tab" data-tab="loans" onclick="switchAdminTab('loans');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">account_balance</span><span class="side-tab-label">Loans</span></button>
-        <button class="side-tab" data-tab="requests" onclick="switchAdminTab('requests');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">request_quote</span><span class="side-tab-label">Loan Requests</span></button>
-        <button class="side-tab" data-tab="repayments" onclick="switchAdminTab('repayments');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">undo</span><span class="side-tab-label">Repayments</span></button>
-        <button class="side-tab" data-tab="installments" onclick="switchAdminTab('installments');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">calendar_month</span><span class="side-tab-label">Monthly Split Payments</span></button>
-        <button class="side-tab" data-tab="penalties" onclick="switchAdminTab('penalties');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">warning</span><span class="side-tab-label">Penalties</span></button>
-        <button class="side-tab" data-tab="defaultinterest" onclick="switchAdminTab('defaultinterest');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">percent</span><span class="side-tab-label">Default Interest</span></button>
-        <button class="side-tab" data-tab="expenses" onclick="switchAdminTab('expenses');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">receipt_long</span><span class="side-tab-label">Expenses</span></button>
-        <div class="side-group" role="presentation"><span>Payouts</span></div>
-        <button class="side-tab" data-tab="dividends" onclick="switchAdminTab('dividends');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">redeem</span><span class="side-tab-label">Dividends</span></button>
-        <button class="side-tab" data-tab="cashout" onclick="switchAdminTab('cashout');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">payments</span><span class="side-tab-label">Cashout</span></button>
+        <button class="side-tab" data-tab="contributions" data-group="savings" data-tabs="contributions dividends cashout" onclick="navGroup('savings');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">savings</span><span class="side-tab-label">Savings</span></button>
+        <button class="side-tab" data-tab="loans" data-group="loans" data-tabs="loans requests repayments installments" onclick="navGroup('loans');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">account_balance</span><span class="side-tab-label">Loans</span></button>
+        <button class="side-tab" data-tab="penalties" data-group="penalties" data-tabs="penalties defaultinterest" onclick="navGroup('penalties');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">warning</span><span class="side-tab-label">Penalties</span></button>
+        <button class="side-tab" data-tab="expenses" data-group="finance" data-tabs="expenses summary" onclick="navGroup('finance');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">receipt_long</span><span class="side-tab-label">Finance</span></button>
         <div class="side-group" role="presentation"><span>System</span></div>
-        <button class="side-tab" data-tab="summary" onclick="switchAdminTab('summary');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">summarize</span><span class="side-tab-label">Monthly Summary</span></button>
         <button class="side-tab" data-tab="emailcenter" onclick="switchAdminTab('emailcenter');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">mail</span><span class="side-tab-label">Email &amp; SMS</span></button>
         <button class="side-tab" data-tab="logs" onclick="switchAdminTab('logs');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">history</span><span class="side-tab-label">Logs</span></button>
         <button class="side-tab" data-tab="settings" onclick="switchAdminTab('settings');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">settings</span><span class="side-tab-label">Settings</span></button>
@@ -2949,23 +2945,13 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <!-- Mobile Tabs -->
           <div class="mobile-tab-select" role="group" aria-label="Sections">
             <button class="mobile-nav-tab active" data-tab="overview" onclick="switchAdminTab('overview')">Overview</button>
-            <button class="mobile-nav-tab" data-tab="members" onclick="switchAdminTab('members')">Members</button>
-            <button class="mobile-nav-tab" data-tab="memberapps" onclick="switchAdminTab('memberapps')">New Members <span id="memberapps-badge-mobile" style="display:none;background:var(--risk);color:#fff;font-size:11px;font-weight:700;padding:1px 5px;border-radius:999px;vertical-align:middle;"></span></button>
-            <button class="mobile-nav-tab" data-tab="referrals" onclick="switchAdminTab('referrals')">Referrals</button>
             <button class="mobile-nav-tab" data-tab="attention" onclick="switchAdminTab('attention')">Attention</button>
-            <button class="mobile-nav-tab" data-tab="attendance" onclick="switchAdminTab('attendance')">Attendance</button>
-            <button class="mobile-nav-tab" data-tab="contributions" onclick="switchAdminTab('contributions')">Contributions</button>
-            <button class="mobile-nav-tab" data-tab="loans" onclick="switchAdminTab('loans')">Loans</button>
-            <button class="mobile-nav-tab" data-tab="requests" onclick="switchAdminTab('requests')">Loan Requests</button>
-            <button class="mobile-nav-tab" data-tab="repayments" onclick="switchAdminTab('repayments')">Repayments</button>
-            <button class="mobile-nav-tab" data-tab="installments" onclick="switchAdminTab('installments')">Monthly Split Payments</button>
-            <button class="mobile-nav-tab" data-tab="penalties" onclick="switchAdminTab('penalties')">Penalties</button>
-            <button class="mobile-nav-tab" data-tab="defaultinterest" onclick="switchAdminTab('defaultinterest')">Default Interest</button>
-            <button class="mobile-nav-tab" data-tab="expenses" onclick="switchAdminTab('expenses')">Expenses</button>
-            <button class="mobile-nav-tab" data-tab="cashout" onclick="switchAdminTab('cashout')">Cashout</button>
-            <button class="mobile-nav-tab" data-tab="dividends" onclick="switchAdminTab('dividends')">Dividends</button>
-            <button class="mobile-nav-tab" data-tab="summary" onclick="switchAdminTab('summary')">Monthly Summary</button>
-            <button class="mobile-nav-tab" data-tab="emailcenter" onclick="switchAdminTab('emailcenter')">Email & SMS</button>
+            <button class="mobile-nav-tab" data-tab="members" data-group="members" data-tabs="members memberapps referrals attendance" onclick="navGroup('members')">Members <span id="memberapps-badge-mobile" style="display:none;background:var(--risk);color:#fff;font-size:11px;font-weight:700;padding:1px 5px;border-radius:999px;vertical-align:middle;"></span></button>
+            <button class="mobile-nav-tab" data-tab="contributions" data-group="savings" data-tabs="contributions dividends cashout" onclick="navGroup('savings')">Savings</button>
+            <button class="mobile-nav-tab" data-tab="loans" data-group="loans" data-tabs="loans requests repayments installments" onclick="navGroup('loans')">Loans</button>
+            <button class="mobile-nav-tab" data-tab="penalties" data-group="penalties" data-tabs="penalties defaultinterest" onclick="navGroup('penalties')">Penalties</button>
+            <button class="mobile-nav-tab" data-tab="expenses" data-group="finance" data-tabs="expenses summary" onclick="navGroup('finance')">Finance</button>
+            <button class="mobile-nav-tab" data-tab="emailcenter" onclick="switchAdminTab('emailcenter')">Email &amp; SMS</button>
             <button class="mobile-nav-tab" data-tab="logs" onclick="switchAdminTab('logs')">Logs</button>
             <button class="mobile-nav-tab" data-tab="settings" onclick="switchAdminTab('settings')">Settings</button>
           </div>
@@ -7729,6 +7715,7 @@ function _updateMemberAppsBadge(){
   var badgeM = document.getElementById('memberapps-badge-mobile');
   if(badge){  badge.textContent  = count; badge.style.display  = count ? '' : 'none'; }
   if(badgeM){ badgeM.textContent = count; badgeM.style.display = count ? '' : 'none'; }
+  document.querySelectorAll('.gb-badge[data-for="memberapps"]').forEach(function(x){ x.textContent = count; x.style.display = count ? '' : 'none'; });
   try{renderAttention();}catch(e){}
 }
 
@@ -8264,6 +8251,7 @@ function subTab(g,k,silent){
   var bar=document.querySelector('.sbt[data-sg="'+g+'"]');if(!bar)return;
   bar.querySelectorAll('button').forEach(function(b){var on=b.getAttribute('data-sk')===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
   document.querySelectorAll('[data-sp^="'+g+':"]').forEach(function(p){p.hidden=(p.getAttribute('data-sp')!==g+':'+k);});
+  _syncGroupBars();
   if(silent)return;
   if(g==='loans'){if(k==='borrowers')openBorrowers();else if(k==='agreements')openAgreementArchive();}
   else if(g==='logs')switchLogsSource(k);
@@ -8408,6 +8396,64 @@ function populateMemberDropdowns(){
   sync();
   if('MutationObserver' in window) new MutationObserver(sync).observe(nav,{attributes:true,attributeFilter:['style'],subtree:true});
 })();
+// ── Grouped navigation ─────────────────────────────────────────────────────
+// Each group is a sidebar item; its pages are the existing tabs, so loaders and
+// permissions are untouched. Entries with "s" open a sub-view of the Loans tab.
+var _NAV_GROUPS={
+  members:[{t:'members',l:'Members'},{t:'memberapps',l:'New Members',badge:1},{t:'referrals',l:'Referrals'},{t:'attendance',l:'Attendance'}],
+  savings:[{t:'contributions',l:'Contributions'},{t:'dividends',l:'Dividends'},{t:'cashout',l:'Cashout'}],
+  loans:[{t:'loans',s:'active',l:'Active loans'},{t:'requests',l:'Requests'},{t:'repayments',l:'Repayments'},{t:'installments',l:'Split Payments'},{t:'loans',s:'borrowers',l:'Borrowers'},{t:'loans',s:'agreements',l:'Agreements'}],
+  penalties:[{t:'penalties',l:'Penalties'},{t:'defaultinterest',l:'Default Interest'}],
+  finance:[{t:'expenses',l:'Expenses'},{t:'summary',l:'Monthly Summary'}]
+};
+function _groupOf(tab){for(var g in _NAV_GROUPS){if(_NAV_GROUPS[g].some(function(i){return i.t===tab;}))return g;}return null;}
+function _groupFirst(g){var l=_NAV_GROUPS[g]||[];for(var i=0;i<l.length;i++){if(hasPerm(_TAB_PERMISSIONS[l[i].t]))return l[i];}return null;}
+function navGroup(g){var f=_groupFirst(g);if(f)navTo(f.t,f.s);}
+function navTo(t,s){
+  if(t==='loans'){
+    if(_activeTab!=='loans'){_keepSub=true;try{switchAdminTab('loans');}finally{_keepSub=false;}}
+    subTab('loans',s||'active');
+  }else switchAdminTab(t);
+  _syncGroupBars();
+}
+function _buildGroupBars(){
+  Object.keys(_NAV_GROUPS).forEach(function(g){
+    var html=_NAV_GROUPS[g].map(function(i){
+      return '<button type="button" role="tab" data-gt="'+i.t+'"'+(i.s?' data-gs="'+i.s+'"':'')+' aria-selected="false" onclick="navTo(\''+i.t+'\''+(i.s?',\''+i.s+'\'':'')+')">'+i.l
+        +(i.badge?' <span class="gb-badge" data-for="memberapps" style="display:none;">0</span>':'')+'</button>';
+    }).join('');
+    var seen={};
+    _NAV_GROUPS[g].forEach(function(i){
+      if(seen[i.t])return;seen[i.t]=1;
+      var pane=document.getElementById('tab-'+i.t);if(!pane||pane.querySelector('.gbar'))return;
+      var bar=document.createElement('div');bar.className='sbt gbar';bar.setAttribute('role','tablist');bar.setAttribute('data-gb',g);bar.setAttribute('aria-label',g);bar.innerHTML=html;
+      pane.insertBefore(bar,pane.firstChild);
+    });
+  });
+  _syncGroupBars();
+}
+function _syncGroupBars(){
+  var sub='active';var lb=document.querySelector('.sbt[data-sg="loans"] button.on');if(lb)sub=lb.getAttribute('data-sk');
+  document.querySelectorAll('.gbar').forEach(function(bar){
+    bar.querySelectorAll('button').forEach(function(b){
+      var t=b.getAttribute('data-gt'),s=b.getAttribute('data-gs');
+      var on=(t===_activeTab)&&(!s||(_activeTab==='loans'&&s===sub));
+      b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');
+      if(on&&bar.scrollWidth>bar.clientWidth&&bar.scrollTo)bar.scrollTo({left:Math.max(0,b.offsetLeft-16)});
+    });
+  });
+}
+function _applyGroupPerms(){
+  Object.keys(_NAV_GROUPS).forEach(function(g){
+    var f=_groupFirst(g);
+    document.querySelectorAll('[data-group="'+g+'"]').forEach(function(b){b.style.display=f?'':'none';if(f)b.setAttribute('data-tab',f.t);});
+    document.querySelectorAll('.gbar[data-gb="'+g+'"]').forEach(function(bar){
+      var vis=0;bar.querySelectorAll('button').forEach(function(b){var ok=hasPerm(_TAB_PERMISSIONS[b.getAttribute('data-gt')]);b.style.display=ok?'':'none';if(ok)vis++;});
+      bar.style.display=vis>1?'':'none';
+    });
+  });
+}
+_buildGroupBars();
 function switchAdminTab(name){
   // Block navigation to a section this admin has no permission for, rather than
   // letting them fill in a whole form and only fail on submit.
@@ -8417,15 +8463,15 @@ function switchAdminTab(name){
   document.querySelectorAll('.tab-pane').forEach(function(p){p.classList.remove('active');});
   // aria-current tells assistive tech which section is active; the CSS 'active'
   // class alone conveyed that visually only.
-  document.querySelectorAll('.side-tab[data-tab="'+name+'"]').forEach(function(b){b.classList.add('active');b.setAttribute('aria-current','page');});
-  document.querySelectorAll('.mobile-nav-tab[data-tab="'+name+'"]').forEach(function(b){b.classList.add('active');b.setAttribute('aria-current','page');});
+  document.querySelectorAll('.side-tab[data-tab="'+name+'"],.side-tab[data-tabs~="'+name+'"]').forEach(function(b){b.classList.add('active');b.setAttribute('aria-current','page');});
+  document.querySelectorAll('.mobile-nav-tab[data-tab="'+name+'"],.mobile-nav-tab[data-tabs~="'+name+'"]').forEach(function(b){b.classList.add('active');b.setAttribute('aria-current','page');});
   var _mt=document.querySelector('.mobile-nav-tab.active');
   if(_mt&&_mt.parentNode&&_mt.parentNode.scrollTo){var _c=_mt.parentNode;_c.scrollTo({left:_c.scrollLeft+_mt.getBoundingClientRect().left-_c.getBoundingClientRect().left-16,behavior:'smooth'});}
   document.getElementById('tab-'+name).classList.add('active');
   var _onBar=false;
-  document.querySelectorAll('.bnav-item[data-tab]').forEach(function(b){var on=b.getAttribute('data-tab')===name;b.classList.toggle('active',on);if(on)_onBar=true;});
+  document.querySelectorAll('.bnav-item[data-tab]').forEach(function(b){var on=b.getAttribute('data-tab')===name||(' '+(b.getAttribute('data-tabs')||'')+' ').indexOf(' '+name+' ')>-1;b.classList.toggle('active',on);if(on)_onBar=true;});
   var _bm=document.getElementById('bnav-more');if(_bm)_bm.classList.toggle('active',!_onBar);
-  _activeTab=name;_ensureTab(name);
+  _activeTab=name;_syncGroupBars();_ensureTab(name);
   if(!_keepSub){if(name==='loans')subTab('loans','active',true);else if(name==='emailcenter')subTab('ec','center',true);else if(name==='settings')subTab('st','prefs',true);}
   if(name==='logs')reloadCurrentLogSource();
   if(name==='cashout')loadCashoutHistory();
@@ -8481,6 +8527,7 @@ function applyPermissionsToUi(){
       btn.style.display = allowed ? '' : 'none';
     });
   });
+  _applyGroupPerms();
   // Individual destructive/privileged buttons carry data-perm="KEY".
   document.querySelectorAll('[data-perm]').forEach(function(el){
     var allowed=hasPerm(el.getAttribute('data-perm'));
