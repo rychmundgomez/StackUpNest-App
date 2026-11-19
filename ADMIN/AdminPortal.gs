@@ -638,7 +638,7 @@ function getRecentCommunications(sessionToken) {
         timestamp:         Utilities.formatDate(new Date(row[0]), Session.getScriptTimeZone(), 'dd MMM yyyy, HH:mm'),
         _sortKey:          new Date(row[0]).getTime(),
         channel:           row[1],
-        recipientName:     row[2],
+        recipientName:     (/^[\d\s+()-]{7,}$/.test(String(row[2] || '')) ? ((_recipientByPhone(row[4] || row[2]) || {}).name || row[2]) : row[2]),
         recipientType:     row[3],
         recipientContact:  row[4],
         subject:           row[5],
@@ -681,14 +681,47 @@ function _logCommunication(channel, recipientName, recipientType, recipientConta
 // Resolves a name/type for the communications log from whatever the call site
 // has: a member / non-member ID when given, otherwise the contact itself.
 // Called by _sendSms() in AdminEmailService.gs - do not remove.
-function _resolveRecipientForLog(memberId, fallbackContact) {
+function _resolveRecipientForLog(memberId, fallbackContact, nameOverride) {
   if (memberId) {
     var info = _getLoanContactInfo(memberId);
-    if (info) {
+    if (info && info.name) {
       return { name: info.name, type: String(memberId).indexOf('NM-') === 0 ? 'Non-Member' : 'Member' };
     }
   }
+  if (nameOverride) return { name: nameOverride, type: 'Unknown' };
+  var hit = _recipientByPhone(fallbackContact);
+  if (hit) return hit;
   return { name: fallbackContact || 'Unknown', type: 'Unknown' };
+}
+
+// Finds a member / non-member by phone (matches on the last 9 digits, so
+// 024..., 24..., +23324... all hit). Used when a send has no usable ID.
+var _PHONE_NAME_CACHE = null;
+function _recipientByPhone(phone) {
+  var key = String(phone || '').replace(/\D/g, '').slice(-9);
+  if (key.length < 9) return null;
+  if (!_PHONE_NAME_CACHE) {
+    var map = {};
+    function add(sheetName, type, cols) {
+      try {
+        var sh = _ss().getSheetByName(sheetName);
+        if (!sh) return;
+        var d = sh.getDataRange().getValues();
+        for (var i = 1; i < d.length; i++) {
+          var nm = String(d[i][1] || '').trim();
+          if (!nm) continue;
+          cols.forEach(function(c) {
+            var k = String(d[i][c] || '').replace(/\D/g, '').slice(-9);
+            if (k.length === 9 && !map[k]) map[k] = { name: nm, type: type };
+          });
+        }
+      } catch (e) {}
+    }
+    add('MEMBERS', 'Member', [2, 16]);
+    add('NON_MEMBERS', 'Non-Member', [2]);
+    _PHONE_NAME_CACHE = map;
+  }
+  return _PHONE_NAME_CACHE[key] || null;
 }
 
 // ── Email failure tracking ───────────────────────────────────────────────────

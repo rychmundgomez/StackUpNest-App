@@ -113,7 +113,7 @@ function _sendSms(toPhone, message, context, memberId, sentBy, recipientNameOver
     // v2 returns {"status":"success", ...} on success. Anything else —
     // including unparseable responses — is treated as failure.
     if (parsed && String(parsed.status).toLowerCase() === 'success') {
-      var _who = memberId ? _resolveRecipientForLog(memberId, toPhone) : { name: recipientNameOverride || toPhone, type: 'Unknown' };
+      var _who = _resolveRecipientForLog(memberId, toPhone, recipientNameOverride);
       var _ref = _smsProviderRef(parsed);
       _logCommunication('SMS', _who.name, _who.type, toPhone, '', message, context || '', sentBy, _ref);
       return { success: true, ref: _ref };

@@ -48,6 +48,42 @@ function _logCommunication(channel, recipientName, recipientType, recipientConta
 // Every communication sent from this project goes to an actual member
 // (non-members don't have portal accounts), so recipient type is always
 // 'Member' once a name is resolved.
+// Name for the communications log: by ID (members, then non-members), else by
+// phone number, else the number itself.
+function _resolveLogRecipient(memberId, phone) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (memberId) {
+      var m = _lookupMemberById(memberId);
+      if (m && m.name) return { name: m.name, type: 'Member' };
+      if (String(memberId).indexOf('NM-') === 0) {
+        var nm = ss.getSheetByName('NON_MEMBERS');
+        if (nm) {
+          var nd = nm.getDataRange().getValues();
+          for (var i = 1; i < nd.length; i++) {
+            if (String(nd[i][0]).trim() === String(memberId).trim() && nd[i][1]) return { name: nd[i][1], type: 'Non-Member' };
+          }
+        }
+      }
+    }
+    var key = String(phone || '').replace(/\D/g, '').slice(-9);
+    if (key.length === 9) {
+      var tabs = [['MEMBERS', 'Member', [2, 16]], ['NON_MEMBERS', 'Non-Member', [2]]];
+      for (var t = 0; t < tabs.length; t++) {
+        var sh = ss.getSheetByName(tabs[t][0]);
+        if (!sh) continue;
+        var d = sh.getDataRange().getValues();
+        for (var r = 1; r < d.length; r++) {
+          for (var c = 0; c < tabs[t][2].length; c++) {
+            if (String(d[r][tabs[t][2][c]] || '').replace(/\D/g, '').slice(-9) === key && d[r][1]) return { name: d[r][1], type: tabs[t][1] };
+          }
+        }
+      }
+    }
+  } catch (e) {}
+  return { name: phone, type: 'Unknown' };
+}
+
 function _lookupMemberById(memberId) {
   try {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('MEMBERS');
@@ -91,12 +127,8 @@ function _sendSms(toPhone, message, context, memberId, sentBy) {
     // Arkesel returns {"code":"ok"} on success. Anything else — including
     // unparseable responses — is treated as failure.
     if (parsed && String(parsed.code).toLowerCase() === 'ok') {
-      var recName = toPhone;
-      if (memberId) {
-        var m = _lookupMemberById(memberId);
-        if (m) recName = m.name;
-      }
-      _logCommunication('SMS', recName, 'Member', toPhone, '', message, context || '', sentBy || 'System');
+      var _who = _resolveLogRecipient(memberId, toPhone);
+      _logCommunication('SMS', _who.name, _who.type, toPhone, '', message, context || '', sentBy || 'System');
       return { success: true };
     }
     Logger.log('_sendSms provider error: ' + body);
