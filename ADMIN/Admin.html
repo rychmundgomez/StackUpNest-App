@@ -8454,6 +8454,7 @@ function _buildGroupBars(){
   _syncGroupBars();
 }
 function _syncGroupBars(){
+  var _wb=document.querySelector('.welcome-banner');if(_wb)_wb.style.display=(_activeTab==='overview')?'':'none';
   var sub='active';var lb=document.querySelector('.sbt[data-sg="loans"] button.on');if(lb)sub=lb.getAttribute('data-sk');
   document.querySelectorAll('.gbar').forEach(function(bar){
     bar.querySelectorAll('button').forEach(function(b){
