@@ -2881,6 +2881,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     table .action-btns .btn-red { background: transparent; color: var(--red); border: 1px solid var(--glass-border-soft); box-shadow: none; }
     table .action-btns .btn-red:hover { background: rgba(248,113,113,0.12); border-color: transparent; }
     #chart-meta-loans { font-family: inherit; font-size: 12px; display: flex; gap: 14px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+    #chart-meta-loans .chart-key { font-size: 12px; white-space: nowrap; }
     #chart-meta-loans .chart-key + .chart-key { margin-left: 0; }
     .chart-head .chart-title { text-transform: none; letter-spacing: 0; font-size: 14px; }
     .chart-head .chart-meta { font-family: inherit; font-variant-numeric: tabular-nums; }
@@ -5728,7 +5729,7 @@ function renderCharts(){
   if(_elC){_trendContribChart=new Chart(_elC,{type:'line',data:{labels:months,datasets:[{label:'Contributions',segment:{borderDash:function(c){return c.p1DataIndex===_nowM?[5,4]:undefined;}},data:_cut(D.monthlyChart),borderColor:colGreen2,backgroundColor:_hexToRgba(colGreen2,0.12),fill:true,tension:0.35,pointRadius:2,borderWidth:2}]},options:{plugins:{legend:{display:false},tooltip:customTooltip},scales:{y:{ticks:{callback:function(v){return _num(v);},color:tickColor},grid:{color:gridColor}},x:{ticks:{color:tickColor},grid:{display:false}}},responsive:true,maintainAspectRatio:false,animation:{duration:700,easing:'easeOutQuart'}}});}
   _chartMeta(D,_loanByMonth,_repayByMonth);
   var _elL=document.getElementById('chartTrendLoans');
-  if(_elL){_trendLoanChart=new Chart(_elL,{type:'bar',data:{labels:months,datasets:[{label:'Issued',data:_loanByMonth,backgroundColor:colBlue2,hoverBackgroundColor:colBlue2,borderRadius:3,borderSkipped:false,maxBarThickness:14},{label:'Repaid',data:_repayByMonth,backgroundColor:colGreen2,hoverBackgroundColor:colGreen2,borderRadius:3,borderSkipped:false,maxBarThickness:14}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:customTooltip},scales:{y:{beginAtZero:true,suggestedMax:1000,ticks:{callback:function(v){return _num(v);},color:tickColor,maxTicksLimit:5,precision:0},grid:{color:gridColor},border:{display:false}},x:{ticks:{color:tickColor,maxRotation:0,autoSkip:false,font:{size:11}},grid:{display:false}}}}});}
+  if(_elL){_trendLoanChart=new Chart(_elL,{type:'line',data:{labels:months,datasets:[{label:'Loans issued',segment:{borderDash:function(c){return c.p1DataIndex===_nowM?[5,4]:undefined;}},data:_loanByMonth,borderColor:colBlue2,backgroundColor:_hexToRgba(colBlue2,0.10),fill:true,tension:0.35,pointRadius:2,borderWidth:2},{label:'Repayments',segment:{borderDash:function(c){return c.p1DataIndex===_nowM?[5,4]:undefined;}},data:_repayByMonth,borderColor:colOrange,backgroundColor:_hexToRgba(colOrange,0.08),fill:true,tension:0.35,pointRadius:2,borderWidth:2}]},options:{plugins:{legend:{display:false},tooltip:customTooltip},scales:{y:{beginAtZero:true,suggestedMax:1000,ticks:{callback:function(v){return _num(v);},color:tickColor,maxTicksLimit:5,precision:0},grid:{color:gridColor},border:{display:false}},x:{ticks:{color:tickColor,maxRotation:0,minRotation:0,autoSkip:true,maxTicksLimit:7},grid:{display:false}}},responsive:true,maintainAspectRatio:false,animation:{duration:700,easing:'easeOutQuart'}}});}
 }
 function _chartMeta(D,loanArr,repArr){
   var sum=function(a){return (a||[]).reduce(function(s,v){return s+(parseFloat(v)||0);},0);};
@@ -5737,7 +5738,7 @@ function _chartMeta(D,loanArr,repArr){
   mc.forEach(function(v,i){if((parseFloat(v)||0)>(parseFloat(mc[best])||0))best=i;});
   set('chart-meta-bar','Total GHS '+_num(sum(mc)));
   set('chart-meta-trend',sum(mc)>0?'Peak '+mo[best]+' \u00b7 GHS '+_num(mc[best]):'');
-  var lm=document.getElementById('chart-meta-loans');if(lm)lm.innerHTML='<span class="chart-key"><i style="background:var(--blue-2)"></i>Issued '+_num(sum(loanArr))+'</span><span class="chart-key"><i style="background:var(--green-2)"></i>Repaid '+_num(sum(repArr))+'</span>';
+  var lm=document.getElementById('chart-meta-loans');if(lm)lm.innerHTML='<span class="chart-key"><i style="background:var(--blue-2)"></i>Issued '+_num(sum(loanArr))+'</span><span class="chart-key"><i style="background:var(--orange)"></i>Repaid '+_num(sum(repArr))+'</span>';
 }
 function _hexToRgba(hex,alpha){
   hex=String(hex).trim();
