@@ -2838,6 +2838,29 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 #ecx-review .ecx-rv-f{display:flex;gap:10px;justify-content:flex-end;padding:14px 22px 18px;border-top:1px solid var(--hairline);flex-wrap:wrap}
 @media (max-width:1080px){#tab-emailcenter .ecx{grid-template-columns:minmax(0,1fr)}#tab-emailcenter .ecx-side{display:none}}
 @media (max-width:560px){#tab-emailcenter .ecx-head,#tab-emailcenter .ecx-body,#tab-emailcenter .ecx-pane,#tab-emailcenter .ecx-foot{padding-left:16px;padding-right:16px}#tab-emailcenter .ecx-seg{grid-auto-flow:row;grid-auto-columns:auto}#tab-emailcenter .ecx-seg-sm{grid-auto-flow:column;grid-auto-columns:1fr}#tab-emailcenter .ecx-foot .btn{width:100%}#ecx-review .ecx-rv-f .btn{flex:1}}
+
+    /* ── Overview v2: flat surfaces, one scale of radius, neutral icons ── */
+    .welcome-banner h1 { font-size: 22px; letter-spacing: -0.02em; margin: 0; }
+    .welcome-banner p { margin: 4px 0 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .hero-card, .fh-card, .ledger-card, .chart-card, .attention-card, .fh-alt-card {
+      backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; border-top-width: 1px;
+      border-top-color: var(--glass-border-soft); border-radius: 14px;
+    }
+    .hero-ring-fill { stroke: var(--pos) !important; }
+    .hero-value, .fh-value, .ledger-value, .fh-alt-value { font-variant-numeric: tabular-nums; }
+    .hero-trend-badge { border-radius: 6px; }
+    .fh-icon { color: var(--muted); }
+    .fh-alt-card { margin: 18px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--glass-border-soft); border-radius: 0; background: none; }
+    .fh-alt-label { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .fh-alt-sub { font-size: 11.5px; opacity: 1; }
+    .fh-alt-value { font-family: 'DM Sans', sans-serif; font-size: 18px; color: var(--text); }
+    .ledger-icon[class*="tint-"], .tool-row-icon[class*="tint-"] { background: var(--chip); color: var(--text-secondary); }
+    .attention-card.clear { padding: 12px 16px; }
+    .attention-card.clear .attention-clear { margin: 0; font-size: 13px; }
+    .chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 20px; font-size: 13px; color: var(--muted); }
+    .chart-body { position: relative; }
+    @media (max-width: 640px) { .hero-ring-wrap { width: 96px; height: 96px; } }
+    @media (min-width: 721px) { .header-settings-btn { display: none !important; } }
 </style>
 </head>
 
@@ -2908,8 +2931,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <button class="header-search-clear" id="search-clear-btn" onclick="clearGlobalSearch()" aria-label="Clear search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="sj-pop" id="sj-pop" role="listbox" aria-label="Search results" onpointerdown="event.preventDefault()"></div>
-        <button class="header-theme-toggle" onclick="switchAdminTab('settings')" aria-label="Settings"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button>
-        <button class="header-theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Switch to dark theme">
+        <button class="header-theme-toggle header-settings-btn" onclick="switchAdminTab('settings')" aria-label="Settings" title="Settings"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button>
+        <button class="header-theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" aria-label="Switch to dark theme" title="Change theme">
           <span class="material-symbols-rounded" id="theme-toggle-icon" aria-hidden="true">dark_mode</span>
         </button>
         <div class="header-actions-cluster">
@@ -2930,8 +2953,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
         </div>
         <div id="dash-content" role="main" style="display:none;">
           <div class="welcome-banner">
-            <h1 id="welcome-heading">Welcome back</h1>
-            <p>Here's the state of the pool today.</p>
+            <h1 id="welcome-heading">Overview</h1>
+            <p id="welcome-sub"></p>
           </div>
           <div class="undo-bar" id="undo-bar" style="display:none;"></div>
           <div class="email-failure-banner" id="email-failure-banner" style="display:none;">
@@ -2997,24 +3020,23 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 <div class="fh-head">
                   <span class="material-symbols-rounded fh-icon" aria-hidden="true">account_balance_wallet</span>
                   <div>
-                    <div class="fh-title">Overall Financial Health</div>
-                    <div class="fh-formula">All-time Savings + Total Revenue − Loan Principal Outstanding</div>
+                    <div class="fh-title">Pool position</div>
+                    <div class="fh-formula">All-time savings + revenue − loan principal still out</div>
                   </div>
                 </div>
                 <div class="fh-value" id="fh-value">GHS 0.00</div>
                 <div class="fh-badge" id="fh-badge"></div>
+                <div class="fh-alt-card" id="fh-alt-card">
+                  <div class="fh-alt-text">
+                    <div class="fh-alt-label">If unpaid interest is written off</div>
+                    <div class="fh-alt-sub">Counts interest not yet paid as lost</div>
+                  </div>
+                  <div class="fh-alt-value" id="fh-alt-value">GHS 0.00</div>
+                </div>
               </div>
             </div>
 
-            <!-- Secondary Financial Health figure — principal-basis, a more
-                 conservative companion to the headline card above -->
-            <div class="fh-alt-card" id="fh-alt-card">
-              <div class="fh-alt-text">
-                <div class="fh-alt-label">All-time Savings + Total Revenue − Loans Outstanding</div>
-                <div class="fh-alt-sub">Worst-case view — counts unpaid interest as already lost from the pool</div>
-              </div>
-              <div class="fh-alt-value" id="fh-alt-value">GHS 0.00</div>
-            </div>
+
 
             <!-- Savings / Loan Recovery / Revenue — each card is glanceable even
                  collapsed (headline number + a real composition bar), and expands
@@ -3085,19 +3107,14 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 <div class="chart-body"><canvas id="chartBar"></canvas></div>
               </div>
               <div class="chart-card">
-                <div class="chart-head"><div class="chart-title">Financial Overview</div></div>
-                <div class="chart-body"><canvas id="chartDoughnut"></canvas></div>
+                <div class="chart-head"><div class="chart-title">Loans issued vs repaid, 12 months</div><div class="chart-meta" id="chart-meta-loans"></div></div>
+                <div class="chart-body"><canvas id="chartTrendLoans"></canvas><div class="chart-empty" id="chart-empty-loans" hidden>No loans issued or repaid in the last 12 months.</div></div>
               </div>
             </div>
-            <div class="charts-grid second">
-              <div class="chart-card">
-                <div class="chart-head"><div class="chart-title">Contributions Trend — 12 months</div><div class="chart-meta" id="chart-meta-trend"></div></div>
-                <div class="chart-body"><canvas id="chartTrendContrib"></canvas></div>
-              </div>
-              <div class="chart-card">
-                <div class="chart-head"><div class="chart-title">Loans Issued vs Repayments — 12 months</div><div class="chart-meta" id="chart-meta-loans"></div></div>
-                <div class="chart-body"><canvas id="chartTrendLoans"></canvas></div>
-              </div>
+            <!-- Kept for the chart code; hidden because they repeat the figures above -->
+            <div hidden aria-hidden="true">
+              <canvas id="chartDoughnut"></canvas>
+              <span id="chart-meta-trend"></span><canvas id="chartTrendContrib"></canvas>
             </div>
           </div>
 
@@ -5398,7 +5415,9 @@ function onDashboardLoaded(data){
   if(!data.success){_showDashLoadError(data.error);return;}
   D=data;
   var wh=document.getElementById('welcome-heading');
-  if(wh)wh.textContent=_currentGreeting||'Welcome back'+(currentAdminName?', '+currentAdminName.split(' ')[0]:'');
+  if(wh)wh.textContent='Overview';
+  var ws=document.getElementById('welcome-sub');
+  if(ws){var _n=new Date();ws.textContent=_n.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' \u00b7 updated '+_n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
   updateEmailFailureBanner(data.emailFailureCount||0);
   renderSummaryCards();renderCharts();
   populateMemberDropdowns();
@@ -5454,12 +5473,12 @@ function renderSummaryCards(){
     } else if(lastPeriod > 0){
       var deltaPct = ((D.thisMonth - lastPeriod) / lastPeriod) * 100;
       var up = deltaPct >= 0;
-      trendBadge.textContent = (up?'':'') + Math.abs(deltaPct).toFixed(1) + '%';
+      trendBadge.textContent = (up?'Up ':'Down ') + Math.abs(deltaPct).toFixed(1) + '%';
       trendBadge.className = 'hero-trend-badge ' + (up?'up':'down');
     } else {
       trendBadge.textContent = '— 0%'; trendBadge.className = 'hero-trend-badge up';
     }
-    trendSub.textContent = 'vs ' + _fmt(lastPeriod) + ' last month';
+    trendSub.textContent = 'vs ' + _fmt(lastPeriod) + ' in ' + new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString('en-GB', { month: 'long' });
   } else {
     trendBadge.textContent = '';
     trendSub.textContent = target>0 ? 'Target: ' + _fmt(target) : '';
@@ -5667,7 +5686,7 @@ function renderCharts(){
   barGrad.addColorStop(0,colGreen2);barGrad.addColorStop(1,colBlue2);
   var barGradHover=document.getElementById('chartBar').getContext('2d').createLinearGradient(0,0,0,300);
   barGradHover.addColorStop(0,'#5CEFA0');barGradHover.addColorStop(1,'#8AA3FF');
-  _barChart=new Chart(document.getElementById('chartBar'),{type:'bar',data:{labels:months,datasets:[{data:D.monthlyChart,backgroundColor:barGrad,hoverBackgroundColor:barGradHover,borderRadius:10,borderSkipped:false}]},options:{plugins:{legend:{display:false},tooltip:customTooltip},scales:{y:{ticks:{callback:function(v){return 'GHS '+_num(v);},color:tickColor},grid:{color:gridColor}},x:{ticks:{color:tickColor},grid:{display:false}}},responsive:true,maintainAspectRatio:false,animation:{duration:900,easing:'easeOutQuart'}}});
+  _barChart=new Chart(document.getElementById('chartBar'),{type:'bar',data:{labels:months,datasets:[{data:D.monthlyChart,backgroundColor:colGreen2,hoverBackgroundColor:colGreen2,borderRadius:4,borderSkipped:false}]},options:{plugins:{legend:{display:false},tooltip:customTooltip},scales:{y:{ticks:{callback:function(v){return 'GHS '+_num(v);},color:tickColor},grid:{color:gridColor}},x:{ticks:{color:tickColor},grid:{display:false}}},responsive:true,maintainAspectRatio:false,animation:{duration:900,easing:'easeOutQuart'}}});
   _doughnutChart=new Chart(document.getElementById('chartDoughnut'),{type:'doughnut',data:{labels:['Savings','Loans','Penalties'],datasets:[{data:[(typeof D.totalSavingsAllTime==='number'?D.totalSavingsAllTime:D.totalSavingsYear),D.loansOutstanding,D.penaltiesOutstanding],backgroundColor:[colGreen2,colBlue2,colRed],borderWidth:2,borderColor:colGlassStrong,hoverOffset:6}]},options:{plugins:{legend:{position:(window.innerWidth<=760?'bottom':'right'),labels:{font:{size:12},padding:14,color:tickColor,usePointStyle:true,pointStyle:'rectRounded',boxWidth:9,boxHeight:9,generateLabels:function(ch){var ds=ch.data.datasets[0];return ch.data.labels.map(function(l,i){return {text:l+'  GHS '+_num(ds.data[i]),fillStyle:ds.backgroundColor[i],strokeStyle:ds.backgroundColor[i],fontColor:tickColor,pointStyle:'rectRounded',hidden:!ch.getDataVisibility(i),index:i};});}}},tooltip:customTooltip},cutout:'68%',responsive:true,maintainAspectRatio:false,animation:{duration:900,easing:'easeOutQuart'}}});
   // ── Trend charts (Phase 5) ──
   var _yr=new Date().getFullYear();
@@ -5690,6 +5709,8 @@ function _chartMeta(D,loanArr,repArr){
   mc.forEach(function(v,i){if((parseFloat(v)||0)>(parseFloat(mc[best])||0))best=i;});
   set('chart-meta-bar','Total GHS '+_num(sum(mc)));
   set('chart-meta-trend',sum(mc)>0?'Peak '+mo[best]+' \u00b7 GHS '+_num(mc[best]):'');
+  var _le=document.getElementById('chart-empty-loans'),_lc=document.getElementById('chartTrendLoans');
+  if(_le&&_lc){var _none=(sum(loanArr)+sum(repArr))===0;_le.hidden=!_none;_lc.style.visibility=_none?'hidden':'';}
   var lm=document.getElementById('chart-meta-loans');if(lm)lm.innerHTML='<span class="chart-key"><i style="background:var(--blue-2)"></i>Issued '+_num(sum(loanArr))+'</span><span class="chart-key"><i style="background:var(--orange)"></i>Repaid '+_num(sum(repArr))+'</span>';
 }
 function _hexToRgba(hex,alpha){
@@ -9290,10 +9311,12 @@ function renderAttention(){
   if(newApps) items.push({c:newApps,l:'New member application'+(newApps>1?'s':''),icon:'person_add',sev:'info',tab:'memberapps'});
   if(unpaidPen) items.push({c:unpaidPen,l:'Unpaid penalt'+(unpaidPen>1?'ies':'y'),icon:'warning',sev:'warn',tab:'penalties'});
   if(failed) items.push({c:failed,l:'Failed email'+(failed>1?'s':'')+' (7d)',icon:'mail',sev:'risk',tab:'emailcenter'});
-  var html='<div class="attention-head"><span class="material-symbols-rounded" aria-hidden="true">notifications_active</span> Needs attention</div>';
+  var html='';
+  card.classList.toggle('clear',!items.length);
   if(!items.length){
-    html+='<div class="attention-clear"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> All clear \u2014 nothing needs your attention right now.</div>';
+    html='<div class="attention-clear"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Nothing needs attention: no overdue loans, pending requests, applications or unpaid penalties.</div>';
   } else {
+    html='<div class="attention-head"><span class="material-symbols-rounded" aria-hidden="true">notifications_active</span> Needs attention</div>';
     html+='<div class="attention-grid">'+items.map(function(it){
       var cls='attention-pill '+it.sev+(it.tab?'':' static');
       var attr=it.tab?(' onclick="switchAdminTab(\''+escJs(it.tab)+'\')" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();switchAdminTab(\''+escJs(it.tab)+'\');}"'):'';
