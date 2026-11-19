@@ -2859,6 +2859,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .attention-card.clear .attention-clear { margin: 0; font-size: 13px; }
     .chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 20px; font-size: 13px; color: var(--muted); }
     .chart-body { position: relative; }
+    .chartjs-glass-tooltip { max-width: 90%; }
     @media (max-width: 640px) { .hero-ring-wrap { width: 96px; height: 96px; } }
     @media (min-width: 721px) { .header-settings-btn { display: none !important; } }
 </style>
@@ -5680,7 +5681,12 @@ function renderCharts(){
     var tp=context.tooltip;
     if(tp.opacity===0){tooltipEl.style.opacity='0';return;}
     if(tp.body){var titleLines=tp.title||[];var bodyLines=tp.body.map(function(b){return b.lines;});var html=titleLines.map(function(t){return '<div style="font-weight:700;margin-bottom:3px;">'+t+'</div>';}).join('');bodyLines.forEach(function(lines){lines.forEach(function(line){html+='<div style="color:#aab0c4;">'+line+'</div>';});});tooltipEl.innerHTML=html;}
-    var pos=chart.canvas.getBoundingClientRect();tooltipEl.style.opacity='1';tooltipEl.style.left=pos.left+window.pageXOffset+tp.caretX+'px';tooltipEl.style.top=pos.top+window.pageYOffset+tp.caretY-46+'px';
+    var par=chart.canvas.parentNode,cr=chart.canvas.getBoundingClientRect(),pr=par.getBoundingClientRect();
+    tooltipEl.style.left='0px';tooltipEl.style.top='0px';
+    var tw=tooltipEl.offsetWidth,th=tooltipEl.offsetHeight;
+    var x=(cr.left-pr.left)+tp.caretX-tw/2,y=(cr.top-pr.top)+tp.caretY-th-10;
+    x=Math.max(0,Math.min(x,par.clientWidth-tw));if(y<0)y=(cr.top-pr.top)+tp.caretY+14;
+    tooltipEl.style.opacity='1';tooltipEl.style.left=x+'px';tooltipEl.style.top=y+'px';
   }};
   var barGrad=document.getElementById('chartBar').getContext('2d').createLinearGradient(0,0,0,300);
   barGrad.addColorStop(0,colGreen2);barGrad.addColorStop(1,colBlue2);
