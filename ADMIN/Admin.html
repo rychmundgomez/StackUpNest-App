@@ -2862,6 +2862,17 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .chartjs-glass-tooltip { max-width: 90%; }
     @media (max-width: 640px) { .hero-ring-wrap { width: 96px; height: 96px; } }
     @media (min-width: 721px) { .header-settings-btn { display: none !important; } }
+
+    /* ── Tables v2: figures are data, not alarms ── */
+    table td.amount-pos, table td.amount-neg { color: var(--text); font-family: inherit; font-weight: 600; }
+    table th.num, table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    table td.num.zero { color: var(--muted); font-weight: 400; }
+    table td.num { padding-right: 18px; } table th.num { padding-right: 18px; }
+    .row-void-btn { background: none; border: 1px solid transparent; color: var(--muted); font-weight: 500; }
+    tr:hover .row-void-btn, .row-void-btn:focus-visible { border-color: var(--glass-border-soft); color: var(--text-secondary); }
+    .row-void-btn:hover { background: rgba(248,113,113,0.12); color: var(--red); border-color: transparent; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) table thead th { background: rgba(255,255,255,0.04); } }
+    :root[data-theme="dark"] table thead th { background: rgba(255,255,255,0.04); }
 </style>
 </head>
 
@@ -10579,7 +10590,24 @@ function escJs(s){
 }
 function _fmt(v){return 'GHS '+parseFloat(v||0).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function _num(v){return parseFloat(v||0).toLocaleString('en-GH',{minimumFractionDigits:0,maximumFractionDigits:0});}
-  </script>
+  
+// Right-align money columns, mute zeros (runs after any table render)
+function _polishTables(){
+  document.querySelectorAll('.tab-pane table').forEach(function(t){
+    var rows=t.querySelectorAll('tbody tr');if(!rows.length)return;
+    var heads=t.querySelectorAll('thead th');
+    heads.forEach(function(th,c){
+      var all=true,n=0;
+      rows.forEach(function(r){var td=r.children[c];if(!td)return;var tx=td.textContent.trim();if(!tx)return;n++;if(!/^[-\u2212+]?(GHS|GH\u20b5)\s?[\d,]+(\.\d+)?$/.test(tx))all=false;});
+      var on=all&&n>0;th.classList.toggle('num',on);
+      rows.forEach(function(r){var td=r.children[c];if(!td)return;td.classList.toggle('num',on);td.classList.toggle('zero',on&&/[\s]0(\.0+)?$/.test(td.textContent.trim()));});
+    });
+  });
+}
+(function(){var q=0;var mo=new MutationObserver(function(){if(q)return;q=requestAnimationFrame(function(){q=0;try{_polishTables();}catch(e){}});});
+  function go(){var m=document.querySelector('.main')||document.body;mo.observe(m,{childList:true,subtree:true});}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();
+</script>
 <div class="ge-back" id="ge-back" onclick="if(event.target===this)closeGroupEntry()"><div class="ge-sheet" role="dialog" aria-modal="true" aria-label="Group entry">
   <div class="ge-head"><div><div class="ge-title" id="ge-title">Bulk record</div><div class="ge-sub" id="ge-sub"></div></div><button type="button" class="qa-kebab" onclick="closeGroupEntry()" aria-label="Close"><span class="material-symbols-rounded" aria-hidden="true">close</span></button></div>
   <div class="form-row triple">
