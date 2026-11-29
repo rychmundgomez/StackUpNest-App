@@ -2885,6 +2885,12 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     #chart-meta-loans .chart-key + .chart-key { margin-left: 0; }
     .chart-head .chart-title { text-transform: none; letter-spacing: 0; font-size: 14px; }
     .chart-head .chart-meta { font-family: inherit; font-variant-numeric: tabular-nums; }
+    /* Native pickers: icon colour follows the theme (the forced dark scheme made it white on light) */
+    input, select, textarea, .field input, .field select, .field textarea, .filter-bar input[type="date"], .gs-dates input[type=date] { color-scheme: light !important; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) input, :root:not([data-theme="light"]) select, :root:not([data-theme="light"]) textarea, :root:not([data-theme="light"]) .field input, :root:not([data-theme="light"]) .field select, :root:not([data-theme="light"]) .field textarea, :root:not([data-theme="light"]) .filter-bar input[type="date"], :root:not([data-theme="light"]) .gs-dates input[type=date] { color-scheme: dark !important; } }
+    :root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea, :root[data-theme="dark"] .field input, :root[data-theme="dark"] .field select, :root[data-theme="dark"] .field textarea, :root[data-theme="dark"] .filter-bar input[type="date"], :root[data-theme="dark"] .gs-dates input[type=date] { color-scheme: dark !important; }
+    input[type="date"]::-webkit-calendar-picker-indicator { opacity: .7; cursor: pointer; }
+    input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
 </style>
 </head>
 
@@ -3418,7 +3424,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 <div id="r-member-fields">
                   <div class="form-row triple">
                     <div class="field"><label for="r-member">Member *</label><select id="r-member" onchange="loadMemberLoansForRepay()"></select></div>
-                    <div class="field"><label for="r-loan">Loan *</label><select id="r-loan"></select></div>
+                    <div class="field"><label for="r-loan">Loan *</label><select id="r-loan" onchange="_repayPrefill()"></select></div>
                     <div class="field"><label for="r-date">Date *</label><input type="date" id="r-date"/></div>
                   </div>
                 </div>
@@ -3430,7 +3436,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                   </div>
                 </div>
                 <div class="form-row">
-                  <div class="field"><label for="r-amount">Amount Paid (GHS) *</label><input type="number" id="r-amount" min="0.01" step="0.01"/></div>
+                  <div class="field"><label for="r-amount">Amount Paid (GHS) *</label><input type="number" id="r-amount" min="0.01" step="0.01" oninput="this.dataset.touched=this.value?'1':''"/></div>
                   <div class="field"><label for="r-method">Payment Method *</label><select id="r-method"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option></select></div>
                   <div class="field"><label for="r-notes">Notes</label><input type="text" id="r-notes"/></div>
                 </div>
@@ -6892,7 +6898,7 @@ function toggleNonMemberRepay(){
         sel.innerHTML='<option value="">— Select loan —</option>'+res.loans.map(function(l){
           var phoneMatch=l.notes?l.notes.match(/Phone:\s*([^.]+)/):null;
           var phone=phoneMatch?phoneMatch[1].trim():'N/A';
-          return '<option value="'+esc(l.loanId)+'" data-name="'+esc(l.memberName)+'" data-id="'+esc(l.memberId)+'">'+esc(l.loanId)+' — '+esc(l.memberName)+' | '+esc(phone)+' (Bal: '+_fmt(l.balance)+')</option>';
+          return '<option value="'+esc(l.loanId)+'" data-bal="'+esc(l.balance)+'" data-name="'+esc(l.memberName)+'" data-id="'+esc(l.memberId)+'">'+esc(l.loanId)+' — '+esc(l.memberName)+' | '+esc(phone)+' (Bal: '+_fmt(l.balance)+')</option>';
         }).join('');
       } else sel.innerHTML='<option value="">No active non-member loans</option>';
     }).withFailureHandler(function(){toast('Couldn\'t load non-member loans.','error');}).getNonMemberLoans(currentAdminSessionToken);
@@ -6902,6 +6908,16 @@ function toggleNonMemberRepay(){
 function onNonMemberLoanSelect(){
   var sel=document.getElementById('r-nm-loan'),opt=sel.options[sel.selectedIndex];
   document.getElementById('r-nm-name').value=opt?(opt.dataset.name||''):'';
+  _repayPrefill();
+}
+
+// Fills Amount Paid with the selected loan's outstanding balance, unless the admin has typed their own figure.
+function _repayPrefill(){
+  var a=document.getElementById('r-amount');if(!a||a.dataset.touched==='1')return;
+  var nm=document.getElementById('r-nonmember')&&document.getElementById('r-nonmember').checked;
+  var sel=document.getElementById(nm?'r-nm-loan':'r-loan'),opt=sel&&sel.options[sel.selectedIndex];
+  var bal=opt?parseFloat(opt.dataset.bal):NaN;
+  a.value=(bal>0)?bal.toFixed(2):'';
 }
 
 function loadMemberLoansForRepay(){
@@ -6910,7 +6926,8 @@ function loadMemberLoansForRepay(){
   target.innerHTML='<option value="">Loading…</option>';
   google.script.run.withSuccessHandler(function(res){
     if(res.sessionExpired){_handleAdminSessionExpired();return;}
-    target.innerHTML=res.success&&res.loans.length?res.loans.map(function(l){return '<option value="'+esc(l.loanId)+'">'+esc(l.loanId)+' (Balance: '+_fmt(l.balance)+')</option>';}).join(''):'<option value="">No active loans</option>';
+    target.innerHTML=res.success&&res.loans.length?res.loans.map(function(l){return '<option value="'+esc(l.loanId)+'" data-bal="'+esc(l.balance)+'">'+esc(l.loanId)+' (Balance: '+_fmt(l.balance)+')</option>';}).join(''):'<option value="">No active loans</option>';
+    _repayPrefill();
   }).withFailureHandler(function(){toast('Couldn\'t load member loans.','error');}).getMemberActiveLoans(currentAdminSessionToken,memberId);
 }
 
@@ -6930,7 +6947,7 @@ function submitRepayment(){
   if(!val('r-amount')||parseFloat(val('r-amount'))<=0){showMsg('add-repay-msg','Valid amount required.','error');return;}
   var btn=_forcedBtn||event.target;btn.disabled=true;btn.textContent='Saving…';
   google.script.run
-    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Save Repayment';if(res.success){showMsg('add-repay-msg','Repayment recorded: '+res.repaymentId,'success');setVal('r-amount','');setVal('r-notes','');refreshDashboard();}else if(res.duplicate){_askDuplicate(res.error,btn,submitRepayment,'add-repay-msg');}else showMsg('add-repay-msg',res.error,'error');})
+    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Save Repayment';if(res.success){showMsg('add-repay-msg','Repayment recorded: '+res.repaymentId,'success');setVal('r-amount','');document.getElementById('r-amount').dataset.touched='';setVal('r-notes','');refreshDashboard();}else if(res.duplicate){_askDuplicate(res.error,btn,submitRepayment,'add-repay-msg');}else showMsg('add-repay-msg',res.error,'error');})
     .withFailureHandler(function(){btn.disabled=false;btn.textContent='Save Repayment';showMsg('add-repay-msg','Connection error.','error');})
     .recordRepayment(currentAdminSessionToken,{memberId:memberId,memberName:memberName,loanId:loanId,date:date,amountPaid:val('r-amount'),paymentMethod:val('r-method'),notes:val('r-notes'),confirmDuplicate:_takeDup()});
 }
