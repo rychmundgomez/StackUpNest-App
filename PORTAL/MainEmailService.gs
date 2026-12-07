@@ -630,12 +630,14 @@ function _formatDate_(value) {
 function _getSetting_(key) {
   var ss    = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('SETTINGS');
-  if (!sheet) return 0;
+  if (!sheet) return null;
   var data  = sheet.getDataRange().getValues();
   for (var i = 1; i < data.length; i++) {
-    if (data[i][0] === key) return parseFloat(data[i][1]) || 0;
+    if (data[i][0] === key) return (data[i][1] === '' || data[i][1] === null) ? null : data[i][1];
   }
-  return 0;
+  // Missing key: null (matching the Admin project), so callers' own
+  // defaults apply instead of a silent 0% rate or 0% loan limit.
+  return null;
 }
 
 

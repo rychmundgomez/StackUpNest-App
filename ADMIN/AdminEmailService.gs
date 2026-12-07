@@ -454,6 +454,7 @@ function sendCashoutNotificationEmail_(data) {
       ['Total Contributions', _formatGHS_(data.yearContrib)],
       ['Outstanding Loan',    _formatGHS_(data.loanBalance)],
       ['Unpaid Penalties',    _formatGHS_(data.unpaidPenalties)],
+      ['Unpaid Default Interest', _formatGHS_(data.unpaidDefaultInterest || 0)],
       ['Projected Earnings',  _formatGHS_(data.projectedEarnings || 0)],
       ['Net Payout',          _formatGHS_(data.netPayout)],
       ['Status',              data.distributed

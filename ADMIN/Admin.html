@@ -3051,7 +3051,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                   <span class="material-symbols-rounded fh-icon" aria-hidden="true">account_balance_wallet</span>
                   <div>
                     <div class="fh-title">Pool position</div>
-                    <div class="fh-formula">All-time savings + revenue − loan principal still out</div>
+                    <div class="fh-formula">Savings + revenue − loan principal still out − cashouts, dividends and expenses paid</div>
                   </div>
                 </div>
                 <div class="fh-value" id="fh-value">GHS 0.00</div>
@@ -4904,7 +4904,7 @@ function loadSummary(){
     function card(k,v,sub){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
     var h='<div class="r3-grid">'
       +card('Collected',_fmt(c.total),c.payers+' member'+(c.payers===1?'':'s')+', '+c.count+' payment'+(c.count===1?'':'s')+(delta===null?'':' &middot; '+(delta>=0?'+':'')+delta+'% vs last month'))
-      +card('Repayments',_fmt(s.repayments.total),s.repayments.count+' loan payment(s), '+s.repayments.installmentCount+' instalment(s)')
+      +card('Repayments',_fmt(s.repayments.total),s.repayments.count+' payment(s), including '+s.repayments.installmentCount+' instalment(s)')
       +card('Loans issued',_fmt(s.loansIssued.amount),s.loansIssued.count+' loan(s)')
       +card('Penalties raised',_fmt(s.penalties.amount),s.penalties.count+' ('+_fmt(s.penalties.paid)+' paid)')
       +card('Dividends paid',_fmt(s.dividends.amount),s.dividends.count+' payout(s)')
@@ -4929,7 +4929,7 @@ function sumExport(fmt){
   (c.methods||[]).forEach(function(m){r('Contributions by method',m.method,'',m.amount);});
   (c.byDay||[]).forEach(function(v,i){if(v)r('Collections by day','Day '+(i+1),'',v);});
   r('Repayments','Loan repayments received',s.repayments.count,s.repayments.total);
-  r('Repayments','Instalments paid',s.repayments.installmentCount,'');
+  r('Repayments','of which instalments',s.repayments.installmentCount,s.repayments.installmentAmount);
   r('Loans','Loans issued',s.loansIssued.count,s.loansIssued.amount);
   r('Penalties','Penalties raised',s.penalties.count,s.penalties.amount);
   r('Penalties','Penalties paid','',s.penalties.paid);
@@ -7997,13 +7997,13 @@ function loadCashoutPreview(){
         '<span style="font-size:15px;font-weight:700;">'+esc(res.year)+' Cashout Preview</span>'+
         '<span style="font-size:13px;color:var(--muted)">Pool: <strong>'+_fmt(res.totalPool)+'</strong> · Projected Earnings: <strong style="color:var(--green-2)">'+_fmt(res.totalProjectedEarnings)+'</strong> · Total Payout: <strong style="color:var(--green-2)">'+_fmt(res.totalPayout)+'</strong></span>'+
       '</div><div class="table-wrap"><table class="cashout-preview-table"><thead><tr>'+
-        '<th scope="col">Member</th><th scope="col">Year Contributions</th><th scope="col">Loan Deduction</th><th scope="col">Penalty Deduction</th><th scope="col">Projected Earnings</th><th scope="col">Net Payout</th>'+
+        '<th scope="col">Member</th><th scope="col">Year Contributions</th><th scope="col">Loan Deduction</th><th scope="col">Penalties &amp; default interest</th><th scope="col">Projected Earnings</th><th scope="col">Net Payout</th>'+
       '</tr></thead><tbody>';
       res.preview.forEach(function(p){
         html+='<tr><td>'+esc(p.name)+'<br><span style="font-size:11px;color:var(--muted)">'+esc(p.memberId)+'</span></td>'+
           '<td>'+_fmt(p.yearContrib)+'</td>'+
           '<td class="negative">'+(p.loanBalance>0?'− '+_fmt(p.loanBalance):'—')+'</td>'+
-          '<td class="negative">'+(p.unpaidPenalties>0?'− '+_fmt(p.unpaidPenalties):'—')+'</td>'+
+          '<td class="negative">'+((p.unpaidPenalties+(p.unpaidDefaultInterest||0))>0?'− '+_fmt(p.unpaidPenalties+(p.unpaidDefaultInterest||0)):'—')+'</td>'+
           '<td class="positive">'+(p.projectedEarnings>0?'+ '+_fmt(p.projectedEarnings):'—')+'</td>'+
           '<td style="font-weight:700;" class="'+(p.netPayout<0?'negative':'positive')+'">'+_fmt(p.netPayout)+'</td></tr>';
       });
@@ -8700,9 +8700,9 @@ function _pagerHTML(tabKey,total,page,totalPages,pageSize){
 function _goPage(tabKey,delta){_pages[tabKey]=(_pages[tabKey]||1)+delta;if(_dataRenderers[tabKey])_dataRenderers[tabKey]();}
 
 // ── General Statement ──
-var _GS_LABEL={contribution:'Contribution',repayment:'Loan repayment',penalty:'Penalty',defint:'Default interest',loan:'Loan issued',topup:'Loan top-up',dividend:'Dividend',cashout:'Year-end cashout'};
-var _GS_DIR={contribution:'in',repayment:'in',penalty:'in',defint:'in',loan:'out',topup:'out',dividend:'out',cashout:'out'};
-var _GS_ICON={contribution:'savings',repayment:'payments',penalty:'gavel',defint:'percent',loan:'account_balance',topup:'add_card',dividend:'redeem',cashout:'logout'};
+var _GS_LABEL={contribution:'Contribution',repayment:'Loan repayment',penalty:'Penalty',defint:'Default interest',loan:'Loan issued',topup:'Loan top-up',dividend:'Dividend',cashout:'Year-end cashout',expense:'Group expense'};
+var _GS_DIR={contribution:'in',repayment:'in',penalty:'in',defint:'in',loan:'out',topup:'out',dividend:'out',cashout:'out',expense:'out'};
+var _GS_ICON={contribution:'savings',repayment:'payments',penalty:'gavel',defint:'percent',loan:'account_balance',topup:'add_card',dividend:'redeem',cashout:'logout',expense:'receipt_long'};
 var _GS_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var _GS_DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 // Two independent views. Each keeps its own period (and its own result), so

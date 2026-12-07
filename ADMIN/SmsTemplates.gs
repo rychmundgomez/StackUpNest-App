@@ -151,7 +151,7 @@ function sms_applicationRejected_(p) {
 }
 
 function sms_cashoutCalculated_(p) {
-  var p = p.p, year = p.year;
+  var year = p.year; p = p.p;
   return _pickVariant_([
               'Hi ' + p.name + ', your ' + year + ' year-end cashout has been calculated: net payout GHS ' +
                 p.netPayout.toFixed(2) + '. You will be notified once it is paid out.',

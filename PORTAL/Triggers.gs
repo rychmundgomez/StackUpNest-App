@@ -40,6 +40,12 @@ function installTriggers() {
     .atHour(7)
     .create();
 
+  // MoMo reconciler — hourly; settles payments whose browser closed early
+  ScriptApp.newTrigger('reconcileMomoPayments')
+    .timeBased()
+    .everyHours(1)
+    .create();
+
   // Monthly late contribution penalties — 11th of each month 7–8am
   ScriptApp.newTrigger('runMonthlyLateContributionPenalties')
     .timeBased()
@@ -384,14 +390,20 @@ function _runMonthlyLateContributionPenalties_unlocked_() {
   var penaltiesSheet    = ss.getSheetByName('PENALTIES');
   if (!membersSheet || !contributionsSheet || !penaltiesSheet) return;
 
+  // Policy: monthly members have until the 10th to complete the PREVIOUS
+  // month. Running on the 11th, the period checked is last month, and any
+  // payment dated last month or 1st-10th of this month counts for it.
   var today  = new Date();
-  var year   = today.getFullYear();
-  var month  = today.getMonth(); // 0-based
+  var periodStart = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+  var graceEnd    = new Date(today.getFullYear(), today.getMonth(), CONTRIB_DUE_DAY, 23, 59, 59);
+  var year   = periodStart.getFullYear();
+  var month  = periodStart.getMonth(); // 0-based, the month being checked
+  var periodLabel = Utilities.formatDate(periodStart, Session.getScriptTimeZone(), 'MMMM yyyy');
 
   var members = membersSheet.getDataRange().getValues();
   var contribs = contributionsSheet.getDataRange().getValues();
   var penalties = penaltiesSheet.getDataRange().getValues();
-  var _rawLateRate = _getSetting_('Late Contribution Rate %');
+  var _rawLateRate = parseFloat(_getSetting_('Late Contribution Rate %'));
   var penaltyRate  = (_rawLateRate > 0) ? _rawLateRate / 100 : 0.10; // fallback: 10%
 
   for (var i = 1; i < members.length; i++) {
@@ -399,21 +411,26 @@ function _runMonthlyLateContributionPenalties_unlocked_() {
     if (member[8] !== 'Active') continue;
     var memberId = member[0];
 
-    // Check if already penalized this month
+    // Members who joined after the month began weren't members for all of it.
+    var joined = member[5] ? new Date(member[5]) : null;
+    if (joined && !isNaN(joined.getTime()) && joined > periodStart) continue;
+
+    // One penalty per member per month checked (matched on the notes label,
+    // with the old "penalty dated in the same month" rule as a fallback).
     var alreadyPenalized = penalties.some(function(p) {
-      if (p[2] !== memberId || p[4] !== 'Late Contribution') return false;
+      if (p[2] !== memberId || p[4] !== 'Late Contribution' || p[6] === 'Voided') return false;
+      if (String(p[7] || '').indexOf(periodLabel) !== -1) return true;
       var d = new Date(p[1]);
-      return d.getFullYear() === year && d.getMonth() === month;
+      return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth();
     });
     if (alreadyPenalized) continue;
 
-    // Voided contributions don't count toward "contributed this month" —
-    // a void means it never really happened.
+    // Voided contributions don't count: a void means it never happened.
     var contributed = contribs.some(function(c) {
       if (c[2] !== memberId) return false;
       if (c[8] === true || c[8] === 'TRUE') return false;
       var d = new Date(c[1]);
-      return d.getFullYear() === year && d.getMonth() === month;
+      return !isNaN(d.getTime()) && d >= periodStart && d <= graceEnd;
     });
     if (contributed) continue;
 
@@ -432,14 +449,13 @@ function _runMonthlyLateContributionPenalties_unlocked_() {
     if (penaltyBase <= 0) continue;
 
     var penaltyAmount = Math.round(penaltyBase * penaltyRate * 100) / 100;
-    var penId = _autoGenerateId_(penaltiesSheet, 'PEN-', 1);
+    var penId = _autoGenerateId_(penaltiesSheet, 'PENL-', 1); // own prefix: the Admin project numbers PEN- under a different lock
     var penDate = Utilities.formatDate(today, Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
     penaltiesSheet.appendRow([
       penId, penDate, memberId, member[1],
       'Late Contribution', penaltyAmount, 'Unpaid',
-      'Auto-applied: No contribution recorded for ' +
-        Utilities.formatDate(today, Session.getScriptTimeZone(), 'MMMM yyyy')
+      'Auto-applied: No contribution recorded for ' + periodLabel
     ]);
 
     if (member[4]) {
@@ -452,8 +468,7 @@ function _runMonthlyLateContributionPenalties_unlocked_() {
           date:        penDate,
           penaltyType: 'Late Contribution',
           amount:      penaltyAmount,
-          notes:       'No contribution recorded for ' +
-            Utilities.formatDate(today, Session.getScriptTimeZone(), 'MMMM yyyy')
+          notes:       'No contribution recorded for ' + periodLabel
         });
       } catch (err) {
         Logger.log('Monthly penalty email error for ' + memberId + ': ' + err.message);

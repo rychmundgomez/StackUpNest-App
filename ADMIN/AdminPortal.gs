@@ -1385,8 +1385,15 @@ function _buildDashboardData_(fromDate, toDate) {
     var emailStatus = _getEmailFailureStatusData_();
 
     var totalCollected = interestCollected + penaltiesPaid;
-    // Matches the formula shown on the card: savings + revenue - principal out.
-    var netPosition   = totalSavingsAllTime + totalCollected - principalOutstanding;
+    // Money that has left the pool for good: distributed cashouts, dividends
+    // and group expenses. Without this the position still counted savings
+    // already paid back to members.
+    var paidOut = 0;
+    _optSheetData_('CASHOUTS').forEach(function(r, i) { if (i && String(r[9]) === 'Distributed') paidOut += Math.max(0, parseFloat(r[8]) || 0); });
+    _optSheetData_('DIVIDENDS').forEach(function(r, i) { if (i && r[0] && !_isVoidFlag_(r[9])) paidOut += parseFloat(r[4]) || 0; });
+    _optSheetData_('EXPENSES').forEach(function(r, i) { if (i && r[0] && !_isVoidFlag_(r[10])) paidOut += parseFloat(r[4]) || 0; });
+    // Matches the card: savings + revenue - principal out - money paid out.
+    var netPosition   = totalSavingsAllTime + totalCollected - principalOutstanding - paidOut;
 
     var _contribSet  = hasRange ? filteredContribs  : activeContributions;
     var _repaySet    = hasRange ? filteredRepay     : activeRepayments;
@@ -1418,6 +1425,7 @@ function _buildDashboardData_(fromDate, toDate) {
       savingsSparkline:           savingsSparkline,
       emailFailureCount:    emailStatus.count || 0,
       netPosition:          netPosition,
+      paidOut:              Math.round(paidOut * 100) / 100,
       totalCollected:       totalCollected,
       members:              members.map(_mapMember_),
       contributions:        _contribSet.slice(-DASHBOARD_ROW_CAP).reverse().map(_mapContribution_),
@@ -2068,7 +2076,8 @@ var _GS_KINDS = {
   loan:         { label: 'Loan issued',      order: 5, dir: 'out' },
   topup:        { label: 'Loan top-up',      order: 6, dir: 'out' },
   dividend:     { label: 'Dividend',         order: 7, dir: 'out' },
-  cashout:      { label: 'Year-end cashout', order: 8, dir: 'out' }
+  cashout:      { label: 'Year-end cashout', order: 8, dir: 'out' },
+  expense:      { label: 'Group expense',    order: 9, dir: 'out' }
 };
 
 function _gsR2_(n) { return Math.round((parseFloat(n) || 0) * 100) / 100; }
@@ -2166,8 +2175,10 @@ function _gsBuild_() {
     if (!i || !r[0]) return;
     var desc = 'Cycle ' + r[6] + ' on loan ' + r[2] + (r[5] ? ' (installment ' + r[5] + ')' : '');
     if (String(r[10]) === 'Paid') {
-      var sm = String(r[11] || '').match(/settled by .* on (\d{4}-\d{2}-\d{2})/);
+      var sm = String(r[11] || '').match(/settled .*?by .* on (\d{4}-\d{2}-\d{2})/);
       add('defint', sm ? sm[1] : _isoDayValue_(r[1]), r[0], r[3], r[4], desc, '', r[9], 'Paid', true);
+    } else if (String(r[10]) === 'Voided') {
+      add('defint', _isoDayValue_(r[1]), r[0], r[3], r[4], desc, '', r[9], 'Voided', false);
     } else {
       pos.unpaidDefaultInterest += _gsR2_(r[9]);
       add('defint', _isoDayValue_(r[1]), r[0], r[3], r[4], desc, '', r[9], String(r[10] || 'Unpaid'), false);
@@ -2187,12 +2198,22 @@ function _gsBuild_() {
     var s = String(r[9] || 'Pending');
     var desc = r[2] + ' payout (savings GHS ' + _gsR2_(r[5]).toFixed(2) + ', loan GHS ' + _gsR2_(r[6]).toFixed(2) +
       ', penalties GHS ' + _gsR2_(r[7]).toFixed(2) + ', earnings GHS ' + _gsR2_(r[11]).toFixed(2) + ')';
+    // A negative net payout means the member owed more than they had saved;
+    // no cash leaves the pool for them, so it counts as zero, never as cash in.
+    var paidOut = Math.max(0, _gsR2_(r[8]));
     if (s === 'Distributed') {
-      add('cashout', cashoutOn[String(r[2])] || _isoDayValue_(r[1]), r[0], r[3], r[4], desc, '', r[8], 'Distributed', true);
+      add('cashout', cashoutOn[String(r[2])] || _isoDayValue_(r[1]), r[0], r[3], r[4], desc, '', paidOut, 'Distributed', true);
     } else {
-      if (s === 'Pending') pos.pendingCashouts += _gsR2_(r[8]);
-      add('cashout', _isoDayValue_(r[1]), r[0], r[3], r[4], desc, '', r[8], s, false);
+      if (s === 'Pending') pos.pendingCashouts += paidOut;
+      add('cashout', _isoDayValue_(r[1]), r[0], r[3], r[4], desc, '', paidOut, s, false);
     }
+  });
+
+  // Group expenses are money out of the pool too.
+  _optSheetData_('EXPENSES').forEach(function(r, i) {
+    if (!i || !r[0]) return;
+    var v = _isVoidFlag_(r[10]);
+    add('expense', _isoDayValue_(r[1]), r[0], '', String(r[5] || ''), String(r[2] || '') + (r[3] ? ' · ' + r[3] : ''), r[6], r[4], v ? 'Voided' : 'Paid', !v);
   });
 
   // Chronological order; on the same day money in is listed before money out.
@@ -2361,14 +2382,18 @@ function recordContribution(sessionToken, formData) {
   var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   var adminName = _admin.name;
-  if (!formData.confirmDuplicate) {
-    var dup = _findDuplicate_('contribution', formData);
-    if (dup) return { success: false, duplicate: true, error: dup.text };
-  }
-  var r = _recordContributionCore_(formData, adminName);
-  if (r.success) _pushUndo_(adminName, 'contribution', [r.contributionId],
-    'Contribution of GHS ' + (parseFloat(formData.amount) || 0).toFixed(2) + ' for ' + (formData.memberName || formData.memberId));
-  return r;
+  // The duplicate check runs inside the lock, so a double-click cannot slip a
+  // second copy past it while the first is still being written.
+  return _locked_(function() {
+    if (!formData.confirmDuplicate) {
+      var dup = _findDuplicate_('contribution', formData);
+      if (dup) return { success: false, duplicate: true, error: dup.text };
+    }
+    var r = _recordContributionCore_(formData, adminName);
+    if (r.success) _pushUndo_(adminName, 'contribution', [r.contributionId],
+      'Contribution of GHS ' + (parseFloat(formData.amount) || 0).toFixed(2) + ' for ' + (formData.memberName || formData.memberId));
+    return r;
+  }, []);
 }
 
 // Core logic, reused by recordContributionList() per member without
@@ -2511,6 +2536,17 @@ function sendCustomEmail(sessionToken, payload) {
 // Equal principal installments, interest on the declining balance each
 // period, last installment absorbs rounding. Mirrored in the Member Portal
 // project's MemberPortal.gs (separate projects — keep both in sync).
+// Adds whole months, clamping to the last day of the target month, so a loan
+// issued on 31 Jan falls due on 28/29 Feb rather than rolling into March.
+function _addMonths_(start, n) {
+  var d = new Date(start), day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + n);
+  var last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, last));
+  return d;
+}
+
 function _buildRepaymentSchedule_(principal, tenureMonths, startDate) {
   principal    = _money_(principal, 'Loan principal');
   tenureMonths = parseInt(tenureMonths, 10);
@@ -2525,8 +2561,8 @@ function _buildRepaymentSchedule_(principal, tenureMonths, startDate) {
   var tz = Session.getScriptTimeZone();
 
   for (var n = 1; n <= tenureMonths; n++) {
-    var periodStart = new Date(startDate); periodStart.setMonth(periodStart.getMonth() + (n - 1));
-    var dueDate      = new Date(startDate); dueDate.setMonth(dueDate.getMonth() + n);
+    var periodStart = _addMonths_(startDate, n - 1);
+    var dueDate      = _addMonths_(startDate, n);
     var periodEnd    = new Date(dueDate); periodEnd.setDate(periodEnd.getDate() - 1);
 
     var interest = Math.round(balance * monthlyRate * 100) / 100;
@@ -2601,7 +2637,7 @@ function _issueLoanImpl_(sessionToken, formData) {
         }
         schedule = _buildRepaymentSchedule_(principal, tenureMonths, _safeDate_(formData.dateIssued) || new Date());
       }
-      var interestAmt    = schedule ? schedule.totalInterest  : principal * (interestRate / 100);
+      var interestAmt    = schedule ? schedule.totalInterest  : Math.round(principal * (interestRate / 100) * 100) / 100;
       var totalRepayable = schedule ? schedule.totalRepayment : principal + interestAmt;
       var dueDate         = schedule ? schedule.schedule[schedule.schedule.length-1].dueDate : formData.dueDate;
       // For a Monthly Split loan the schedule is built from the SETTINGS rate,
@@ -2656,7 +2692,7 @@ function _issueLoanImpl_(sessionToken, formData) {
       if (!isNonMember) {
         var _mRow = _memberIndex_()[String(formData.memberId || '').trim()];
         if (!_mRow) return { success: false, error: 'Member ' + formData.memberId + ' was not found.' };
-        var memberContrib = parseFloat(_mRow[6]) || 0;
+        var memberContrib = _heldSavings_(formData.memberId);
         var _rawLimitPct = parseFloat(_getSetting_('Loan Limit %'));
         var limitPct     = isNaN(_rawLimitPct) ? 0.8 : _rawLimitPct / 100;
         var loanLimit  = memberContrib * limitPct;
@@ -2667,7 +2703,7 @@ function _issueLoanImpl_(sessionToken, formData) {
           return { success: false,
             error: 'Total repayable (GHS ' + totalRepayable.toFixed(2) + ') exceeds the ' +
               (limitPct * 100) + '% loan limit of GHS ' + loanLimit.toFixed(2) +
-              ' for this member (contributions: GHS ' + memberContrib.toFixed(2) + ').' +
+              ' for this member (savings held: GHS ' + memberContrib.toFixed(2) + ').' +
               (memberContrib <= 0 ? ' This member has no recorded contributions yet, so they have no borrowing capacity.' : '') };
         }
       }
@@ -2874,7 +2910,7 @@ function topUpLoan(sessionToken, loanId, amount, interestRate, newDueDate, reaso
       if (!isNM) {
         var m = _memberIndex_()[memberId];
         if (!m) return { success: false, error: 'Member ' + memberId + ' was not found.' };
-        var contrib = parseFloat(m[6]) || 0;
+        var contrib = _heldSavings_(memberId);
         var rawPct = parseFloat(_getSetting_('Loan Limit %'));
         var limitPct = isNaN(rawPct) ? 0.8 : rawPct / 100;
         var limit = contrib * limitPct;
@@ -3005,6 +3041,29 @@ function voidLoan(sessionToken, loanId, reason) {
               }
             }
           } catch (e) { Logger.log('Could not void installment rows for ' + loanId + ': ' + e.message); }
+
+          // The loan never existed, so its unpaid auto "Loan Default" penalty
+          // and unpaid default-interest charges go with it. Paid ones are kept:
+          // that money was received and is handled case by case.
+          try {
+            var penS = _getSheet_('PENALTIES'), penD = penS.getDataRange().getValues();
+            for (var pv = 1; pv < penD.length; pv++) {
+              if (penD[pv][4] === 'Loan Default' && penD[pv][6] === 'Unpaid' &&
+                  String(penD[pv][7]) === ('Auto-applied: Loan ' + loanId + ' overdue')) {
+                penS.getRange(pv + 1, 7).setValue('Voided');
+                penS.getRange(pv + 1, 9).setValue('Loan ' + loanId + ' voided: ' + reason);
+              }
+            }
+            var diS = _ss_().getSheetByName('LOAN_DEFAULT_INTEREST');
+            if (diS && diS.getLastRow() > 1) {
+              var diD = diS.getDataRange().getValues();
+              for (var dv = 1; dv < diD.length; dv++) {
+                if (String(diD[dv][2]) === String(loanId) && diD[dv][10] !== 'Paid' && diD[dv][10] !== 'Voided') {
+                  diS.getRange(dv + 1, 11).setValue('Voided');
+                }
+              }
+            }
+          } catch (e) { Logger.log('Could not void charges for ' + loanId + ': ' + e.message); }
 
           if (isNonMember) {
             _syncNonMemberContactStatus_(memberId, 'Voided');
@@ -3248,17 +3307,34 @@ function getProjectedEarningsSettings(sessionToken) {
 //   member earnings = (member savings / total savings of all members) x shared half
 var PE_SHARE_OF_REVENUE = 0.5;
 
-function _peModelAdmin_(ss) {
+function _peModelAdmin_(ss, year) {
+  // Earnings belong to one year: that year's revenue shared by that year's
+  // savings. An all-time model paid the same revenue out again every year,
+  // and again through dividends. Revenue counts when it is received:
+  // a loan's interest in the year its final repayment landed, a penalty in
+  // the year it was charged (paid ones only).
+  year = parseInt(year, 10) || new Date().getFullYear();
+  function yr(v) { var d = _safeDate_(v); return d ? d.getFullYear() : null; }
+  var lastPay = {};
+  var repSheet = ss.getSheetByName('REPAYMENTS');
+  var reps = repSheet ? repSheet.getDataRange().getValues() : [];
+  for (var r = 1; r < reps.length; r++) {
+    if (reps[r][8] === true || reps[r][8] === 'TRUE') continue;
+    var d = _safeDate_(reps[r][1]), lid = String(reps[r][2]).trim();
+    if (d && (!lastPay[lid] || d > lastPay[lid])) lastPay[lid] = d;
+  }
   var interest = 0, penalties = 0;
   var loanSheet = ss.getSheetByName('LOANS');
   var loans = loanSheet ? loanSheet.getDataRange().getValues() : [];
   for (var i = 1; i < loans.length; i++) {
-    if (loans[i][11] === 'Paid') interest += parseFloat(loans[i][6]) || 0;
+    if (loans[i][11] !== 'Paid') continue;
+    var settled = lastPay[String(loans[i][0]).trim()] || _safeDate_(loans[i][1]);
+    if (settled && settled.getFullYear() === year) interest += parseFloat(loans[i][6]) || 0;
   }
   var penSheet = ss.getSheetByName('PENALTIES');
   var pens = penSheet ? penSheet.getDataRange().getValues() : [];
   for (var p = 1; p < pens.length; p++) {
-    if (pens[p][6] === 'Paid') penalties += parseFloat(pens[p][5]) || 0;
+    if (pens[p][6] === 'Paid' && yr(pens[p][1]) === year) penalties += parseFloat(pens[p][5]) || 0;
   }
   var contribSheet = ss.getSheetByName('CONTRIBUTIONS');
   var data = contribSheet ? contribSheet.getDataRange().getValues() : [];
@@ -3266,20 +3342,38 @@ function _peModelAdmin_(ss) {
   for (var c = 1; c < data.length; c++) {
     var row = data[c];
     if (row[8] === true || row[8] === 'TRUE') continue; // voided
+    if (yr(row[1]) !== year) continue;
     var amount = parseFloat(row[4]) || 0;
     var mid = String(row[2]).trim();
     if (amount <= 0 || !mid) continue;
     byMember[mid] = (byMember[mid] || 0) + amount;
     totalSavings += amount;
   }
-  var revenue = interest + penalties;
-  return { revenue: revenue, sharedPool: revenue * PE_SHARE_OF_REVENUE, byMember: byMember, totalSavings: totalSavings };
+  // Dividends already paid out of this year's earnings.
+  var divPaid = {};
+  var divSheet = ss.getSheetByName('DIVIDENDS');
+  var divs = divSheet ? divSheet.getDataRange().getValues() : [];
+  for (var v = 1; v < divs.length; v++) {
+    if (_isVoidFlag_(divs[v][9]) || parseInt(divs[v][5], 10) !== year) continue;
+    var dm = String(divs[v][2]).trim();
+    divPaid[dm] = (divPaid[dm] || 0) + (parseFloat(divs[v][4]) || 0);
+  }
+  var revenue = Math.round((interest + penalties) * 100) / 100;
+  return { year: year, revenue: revenue, sharedPool: revenue * PE_SHARE_OF_REVENUE, byMember: byMember,
+           totalSavings: totalSavings, dividendsPaid: divPaid };
 }
 
-function _peEarningFor_(model, memberId) {
+// A member's full share of the year's earnings, before any dividend.
+function _peGrossFor_(model, memberId) {
   var mine = model.byMember[memberId] || 0;
   if (model.totalSavings <= 0) return 0;
   return Math.round(model.sharedPool * (mine / model.totalSavings) * 100) / 100;
+}
+
+// What is still owed: the share minus dividends already paid from it.
+function _peEarningFor_(model, memberId) {
+  var paid = (model.dividendsPaid && model.dividendsPaid[memberId]) || 0;
+  return Math.max(0, Math.round((_peGrossFor_(model, memberId) - paid) * 100) / 100);
 }
 
 
@@ -3318,6 +3412,7 @@ function getProjectedEarningsLiabilityReport(sessionToken) {
       totalContributions:  Math.round(model.totalSavings * 100) / 100,
       totalRevenue:        Math.round(model.revenue * 100) / 100,
       sharedPool:          Math.round(model.sharedPool * 100) / 100,
+      year:                model.year,
       keptBack:            Math.round((model.revenue - model.sharedPool) * 100) / 100,
       memberCount:         rows.length,
       members:             rows,
@@ -3476,6 +3571,11 @@ function _applyOverdueLoanPenaltiesUnlocked_(adminNameForLog) {
       // second penalty through, but that's an unlikely, deliberate edit,
       // versus the column approach which broke on its own twice.
       var already = !!_findAutoPenaltyForLoan(loanId);
+      if (already && row[11] !== 'Overdue') {
+        // A partial payment used to reset the status to Partial; restore it.
+        loansSheet.getRange(i + 1, 12).setValue('Overdue');
+        if (String(row[2]).indexOf('NM-') === 0) _syncNonMemberContactStatus_(row[2], 'Overdue');
+      }
 
       if (!already) {
         // First day past the grace period: apply the one-time penalty.
@@ -3597,7 +3697,7 @@ function _sumLoanDefaultInterest_(diData, loanId, installment) {
   for (var i = 1; i < diData.length; i++) {
     if (String(diData[i][2]) !== String(loanId)) continue;
     if (installment != null && String(diData[i][5]) !== String(installment)) continue;
-    if (diData[i][10] === 'Paid') continue; // already settled by the admin -- not part of what's still owed
+    if (diData[i][10] === 'Paid' || diData[i][10] === 'Voided') continue; // already settled by the admin -- not part of what's still owed
     total += parseFloat(diData[i][9]) || 0;
   }
   return Math.round(total * 100) / 100;
@@ -4179,7 +4279,7 @@ function setupLoanDefaultInterestTrigger(sessionToken) {
 // (recordRepayment never touches it), so settling it is its own explicit
 // step -- mark every currently-unpaid charge on this loan as Paid once the
 // member has actually settled it (in person, by MoMo, however).
-function markLoanDefaultInterestPaid(sessionToken, loanId) {
+function markLoanDefaultInterestPaid(sessionToken, loanId, method) {
   var _admin = _requirePermission_(sessionToken, 'LOANS');
   if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
   if (!_admin) return { success: false, sessionExpired: true };
@@ -4188,15 +4288,16 @@ function markLoanDefaultInterestPaid(sessionToken, loanId) {
       var sheet = _getSheet_('LOAN_DEFAULT_INTEREST');
       var data = sheet.getDataRange().getValues();
       var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-      var count = 0;
+      var count = 0, settled = 0, how = String(method || '').trim() || 'not stated';
       for (var i = 1; i < data.length; i++) {
-        if (String(data[i][2]) !== String(loanId) || data[i][10] === 'Paid') continue;
-        sheet.getRange(i + 1, 11).setValue('Paid');
-        sheet.getRange(i + 1, 12).setValue((data[i][11] || '') + ' -- settled by ' + _admin.name + ' on ' + today);
-        count++;
+        if (String(data[i][2]) !== String(loanId) || data[i][10] === 'Paid' || data[i][10] === 'Voided') continue;
+        var amt = Math.round((parseFloat(data[i][9]) || 0) * 100) / 100;
+        sheet.getRange(i + 1, 11, 1, 2).setValues([['Paid', (data[i][11] || '') + ' -- settled GHS ' + amt.toFixed(2) + ' (' + how + ') by ' + _admin.name + ' on ' + today]]);
+        settled += amt; count++;
       }
-      if (count) { _logAction_('LOAN_DEFAULT_INTEREST_SETTLED', count + ' charge(s) on loan ' + loanId + ' marked settled', _admin.name); _invalidateDashboardCache_(); }
-      return { success: true, updated: count };
+      settled = Math.round(settled * 100) / 100;
+      if (count) { _logAction_('LOAN_DEFAULT_INTEREST_SETTLED', count + ' charge(s) on loan ' + loanId + ' settled, GHS ' + settled.toFixed(2) + ' (' + how + ')', _admin.name); _invalidateDashboardCache_(); }
+      return { success: true, updated: count, amount: settled };
     } catch (err) { return { success: false, error: err.message }; }
   });
 }
@@ -4426,14 +4527,16 @@ function getNonMemberLoans(sessionToken) {
 function recordRepayment(sessionToken, formData) {
   var _a = _requireAdminSession_(sessionToken);
   if (!_a) return { success: false, sessionExpired: true };
-  if (!formData.confirmDuplicate) {
-    var dup = _findDuplicate_('repayment', formData);
-    if (dup) return { success: false, duplicate: true, error: dup.text };
-  }
-  var r = _recordRepaymentImpl_(sessionToken, formData);
-  if (r && r.success) _pushUndo_(_a.name, 'repayment', [r.repaymentId],
-    'Repayment of GHS ' + (parseFloat(formData.amountPaid) || 0).toFixed(2) + ' on ' + formData.loanId);
-  return r;
+  return _locked_(function() {
+    if (!formData.confirmDuplicate) {
+      var dup = _findDuplicate_('repayment', formData);
+      if (dup) return { success: false, duplicate: true, error: dup.text };
+    }
+    var r = _recordRepaymentImpl_(sessionToken, formData);
+    if (r && r.success) _pushUndo_(_a.name, 'repayment', [r.repaymentId],
+      'Repayment of GHS ' + (parseFloat(formData.amountPaid) || 0).toFixed(2) + ' on ' + formData.loanId);
+    return r;
+  }, []);
 }
 
 function _recordRepaymentImpl_(sessionToken, formData) {
@@ -4491,12 +4594,13 @@ function _recordRepaymentImpl_(sessionToken, formData) {
       var dueDate = _fmtDate_(lData[li][10]);
       // One batched write instead of three separate setValue round-trips.
       lSheet.getRange(li + 1, 9, 1, 2).setValues([[amtR, newBal]]);
-      lSheet.getRange(li + 1, 12).setValue(newBal <= 0 ? 'Paid' : 'Partial');
+      var repStatus = _loanStatusAfter_(lData[li][11], newBal, amtR);
+      lSheet.getRange(li + 1, 12).setValue(repStatus);
       formData.memberId   = repayMemberId;
       formData.memberName = repayMemberName;
       var isNM = String(formData.memberId).indexOf('NM-')===0;
       if (isNM) {
-        _syncNonMemberContactStatus_(formData.memberId, newBal<=0?'Paid':'Partial');
+        _syncNonMemberContactStatus_(formData.memberId, repStatus);
       } else {
         _invalidateMemberIndex_();
         _adjustMemberBalance_(formData.memberId, 'loanBalance', -amountPaid, true);
@@ -4627,33 +4731,33 @@ function markInstallmentPaid(sessionToken, scheduleId, formData) {
       var memberName = mi ? mi.name : memberId;
       var payDate = formData.date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
-      mspSheet.getRange(found+1,12).setValue('Paid');
-      mspSheet.getRange(found+1,13).setValue(payDate);
+      // Find the parent loan before writing anything, so a missing loan can
+      // never leave an installment marked Paid with no matching repayment.
+      var lSheet = _getSheet_('LOANS'); var lData = lSheet.getDataRange().getValues();
+      var lj = -1;
+      for (var j = 1; j < lData.length; j++) {
+        if (String(lData[j][0]).trim() === String(loanId).trim()) { lj = j; break; }
+      }
+      if (lj === -1) return { success: false, error: 'Parent loan ' + loanId + ' was not found. Nothing has been recorded.' };
+
+      mspSheet.getRange(found+1,12,1,2).setValues([['Paid', payDate]]);
 
       var repayId = _autoId_('REPAYMENTS','REP-',1);
       _getSheet_('REPAYMENTS').appendRow([repayId, payDate, loanId, memberId, memberName,
         amountPaid, formData.paymentMethod||'Installment', 'Installment ' + row[3] + ' of loan ' + loanId + (formData.notes?(' — '+formData.notes):''),
         false, '']);
 
-      var lSheet = _getSheet_('LOANS'); var lData = lSheet.getDataRange().getValues();
-      var newBal = 0, dueDate = '', foundLoan = false;
-      for (var j = 1; j < lData.length; j++) {
-        if (String(lData[j][0]).trim() === String(loanId).trim()) {
-          foundLoan = true;
-          var amtR  = Math.round(((parseFloat(lData[j][8])||0) + amountPaid) * 100) / 100;
-          var total = parseFloat(lData[j][7])||0;
-          newBal    = Math.max(0, Math.round((total - amtR) * 100) / 100);
-          dueDate   = _fmtDate_(lData[j][10]);
-          lSheet.getRange(j+1, 9, 1, 2).setValues([[amtR, newBal]]); // batched
-          lSheet.getRange(j+1,12).setValue(newBal<=0?'Paid':'Partial');
-          break;
-        }
-      }
-      if (!foundLoan) return { success: false, error: 'Parent loan ' + loanId + ' was not found. Nothing has been recorded.' };
+      var amtR  = Math.round(((parseFloat(lData[lj][8])||0) + amountPaid) * 100) / 100;
+      var total = parseFloat(lData[lj][7])||0;
+      var newBal = Math.max(0, Math.round((total - amtR) * 100) / 100);
+      var dueDate = _fmtDate_(lData[lj][10]);
+      var instStatus = _loanStatusAfter_(lData[lj][11], newBal, amtR);
+      lSheet.getRange(lj+1, 9, 1, 2).setValues([[amtR, newBal]]);
+      lSheet.getRange(lj+1,12).setValue(instStatus);
       _invalidateMemberIndex_();
       var isNM = String(memberId).indexOf('NM-')===0;
       if (isNM) {
-        _syncNonMemberContactStatus_(memberId, newBal<=0?'Paid':'Partial');
+        _syncNonMemberContactStatus_(memberId, instStatus);
       } else {
         _adjustMemberBalance_(memberId, 'loanBalance', -amountPaid, true);
         if (mi && mi.email) {
@@ -4699,6 +4803,34 @@ function resendInstallmentReminder(sessionToken, scheduleId) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
+// Savings the member still holds in the pool: every contribution except those
+// from a year already paid back to them in a distributed cashout. The loan
+// limit is based on this, not on all-time contributions.
+function _heldSavings_(memberId) {
+  memberId = String(memberId || '').trim();
+  var paidYears = {};
+  _optSheetData_('CASHOUTS').forEach(function(r, i) {
+    if (i && String(r[3]).trim() === memberId && String(r[9]) === 'Distributed') paidYears[parseInt(r[2], 10)] = true;
+  });
+  var held = 0;
+  _getSheet_('CONTRIBUTIONS').getDataRange().getValues().forEach(function(c, i) {
+    if (!i || String(c[2]).trim() !== memberId || c[8] === true || c[8] === 'TRUE') return;
+    var d = _safeDate_(c[1]);
+    if (d && paidYears[d.getFullYear()]) return;
+    held += parseFloat(c[4]) || 0;
+  });
+  return Math.round(held * 100) / 100;
+}
+
+// Status after a payment or reversal. A loan the overdue job has marked
+// Overdue stays Overdue until it is fully paid or rescheduled; a partial
+// payment no longer hides it from the defaulter counts.
+function _loanStatusAfter_(oldStatus, balance, repaid) {
+  if (balance <= 0) return 'Paid';
+  if (String(oldStatus || '') === 'Overdue') return 'Overdue';
+  return repaid > 0 ? 'Partial' : 'Active';
+}
+
 function voidRepayment(sessionToken, repaymentId, reason) {
   try {
     var _admin = _requirePermission_(sessionToken, 'LOANS');
@@ -4733,9 +4865,9 @@ function voidRepayment(sessionToken, repaymentId, reason) {
         if (lData[j][0] === loanId) {
           var totalRepayable  = parseFloat(lData[j][7]) || 0;
           var currentRepaid   = parseFloat(lData[j][8]) || 0;
-          var newAmountRepaid = Math.max(0, currentRepaid - amountPaid);
-          newLoanBalance       = Math.max(0, totalRepayable - newAmountRepaid);
-          var newStatus = newLoanBalance <= 0 ? 'Paid' : (newAmountRepaid > 0 ? 'Partial' : 'Active');
+          var newAmountRepaid = Math.max(0, Math.round((currentRepaid - amountPaid) * 100) / 100);
+          newLoanBalance       = Math.max(0, Math.round((totalRepayable - newAmountRepaid) * 100) / 100);
+          var newStatus = _loanStatusAfter_(lData[j][11], newLoanBalance, newAmountRepaid);
           lSheet.getRange(j + 1, 9).setValue(newAmountRepaid);
           lSheet.getRange(j + 1, 10).setValue(newLoanBalance);
           lSheet.getRange(j + 1, 12).setValue(newStatus);
@@ -4750,8 +4882,24 @@ function voidRepayment(sessionToken, repaymentId, reason) {
         _adjustMemberBalance_(memberId, 'loanBalance', amountPaid, false);
       }
 
-      repaySheet.getRange(targetRow + 1, 9).setValue(true);
-      repaySheet.getRange(targetRow + 1, 10).setValue(reason);
+      repaySheet.getRange(targetRow + 1, 9, 1, 2).setValues([[true, reason]]);
+
+      // An installment payment writes "Installment N of loan X" in the notes.
+      // Voiding it must reopen that installment, or it stays Paid and can
+      // never be collected again.
+      var instMatch = String(repayData[targetRow][7] || '').match(/^Installment\s+(\d+)\s+of loan\s+(\S+)/);
+      if (instMatch) {
+        var msp = _getSheet_('MONTHLY_SPLIT_PAYMENTS');
+        if (msp) {
+          var mspRows = msp.getDataRange().getValues();
+          for (var k = 1; k < mspRows.length; k++) {
+            if (String(mspRows[k][1]).trim() === instMatch[2] && String(mspRows[k][3]) === instMatch[1] && mspRows[k][11] === 'Paid') {
+              msp.getRange(k + 1, 12, 1, 2).setValues([['Pending', '']]);
+              break;
+            }
+          }
+        }
+      }
 
       _logAction_('REPAYMENT_VOIDED', repaymentId + ' — ' + repayData[targetRow][4] +
         ' GHS ' + amountPaid.toFixed(2) + ' on ' + loanId + ' | Reason: ' + reason, adminName);
@@ -4825,6 +4973,8 @@ function _markPenaltyPaid_unlocked_(sessionToken, penaltyId) {
     for (var i = 1; i < data.length; i++) {
       if (data[i][0]===penaltyId) {
         if (data[i][6] === 'Voided') return { success: false, error: 'This penalty has been voided and cannot be marked paid.' };
+        if (data[i][6] === 'Waived') return { success: false, error: 'This penalty was waived, so nothing is owed on it.' };
+        if (data[i][6] === 'Paid') return { success: false, error: 'This penalty is already marked paid.' };
         sheet.getRange(i+1,7).setValue('Paid');
         _logAction_('PENALTY_PAID', penaltyId + ' — ' + data[i][3], adminName);
         _invalidateDashboardCache_();
@@ -4842,10 +4992,14 @@ function _waivePenalty_unlocked_(sessionToken, penaltyId, reason) {
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('PENALTIES') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
+    if (!reason || !String(reason).trim()) return { success: false, error: 'A reason is required to waive a penalty.' };
     var sheet = _getSheet_('PENALTIES'); var data = sheet.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0]===penaltyId) {
         if (data[i][6] === 'Voided') return { success: false, error: 'This penalty has been voided and cannot be waived.' };
+        // Waiving a paid penalty would erase money the group actually received.
+        if (data[i][6] === 'Paid') return { success: false, error: 'This penalty has already been paid. Void the payment instead if it was recorded by mistake.' };
+        if (data[i][6] === 'Waived') return { success: false, error: 'This penalty is already waived.' };
         sheet.getRange(i+1,7).setValue('Waived');
         var existingNotes = data[i][7] || '';
         sheet.getRange(i+1,8).setValue(existingNotes + (existingNotes?' | ':'') + 'Waived: ' + reason);
@@ -5148,12 +5302,27 @@ function _previewYearEndCashoutData_(year) {
       var k = String(p[2]).trim();
       penaltyByMember[k] = (penaltyByMember[k] || 0) + (parseFloat(p[5]) || 0);
     });
+    // Loan deduction from the loans themselves (MEMBERS column H is a running
+    // total that can drift), plus unpaid default interest, which the cashout
+    // previously ignored.
+    var loanByMember = {}, diByMember = {};
+    _getSheet_('LOANS').getDataRange().getValues().slice(1).forEach(function(l) {
+      var st = String(l[11] || '');
+      if (st !== 'Active' && st !== 'Partial' && st !== 'Overdue') return;
+      var k = String(l[2]).trim();
+      loanByMember[k] = (loanByMember[k] || 0) + (parseFloat(l[9]) || 0);
+    });
+    _optSheetData_('LOAN_DEFAULT_INTEREST').forEach(function(d, i) {
+      if (!i || !d[0] || d[10] === 'Paid' || d[10] === 'Voided') return;
+      var k = String(d[3]).trim();
+      diByMember[k] = (diByMember[k] || 0) + (parseFloat(d[9]) || 0);
+    });
 
     // Members receive their Projected Earnings together with their savings
     // at cashout, so it's folded into netPayout below - same model as the
     // Projected Earnings Liability report (_peModelAdmin): half of total
     // revenue, shared by each member's savings relative to everyone's.
-    var peModel = _peModelAdmin_(_ss_());
+    var peModel = _peModelAdmin_(_ss_(), year);
 
     var preview = members
       .filter(function(m){ return m[8]==='Active'; })
@@ -5161,12 +5330,13 @@ function _previewYearEndCashoutData_(year) {
         var memberId = m[0];
         var mKey = String(memberId).trim();
         var yearContrib     = Math.round((contribByMember[mKey] || 0) * 100) / 100;
-        var loanBalance     = parseFloat(m[7]) || 0;
+        var loanBalance     = Math.round((loanByMember[mKey] || 0) * 100) / 100;
         var unpaidPenalties = Math.round((penaltyByMember[mKey] || 0) * 100) / 100;
+        var unpaidDefaultInterest = Math.round((diByMember[mKey] || 0) * 100) / 100;
         var projectedEarnings = _peEarningFor_(peModel, mKey);
-        var netPayout = yearContrib - loanBalance - unpaidPenalties + projectedEarnings;
+        var netPayout = Math.round((yearContrib - loanBalance - unpaidPenalties - unpaidDefaultInterest + projectedEarnings) * 100) / 100;
         return { memberId:memberId, name:m[1], yearContrib:yearContrib,
-          loanBalance:loanBalance, unpaidPenalties:unpaidPenalties,
+          loanBalance:loanBalance, unpaidPenalties:unpaidPenalties, unpaidDefaultInterest:unpaidDefaultInterest,
           projectedEarnings:projectedEarnings, netPayout:netPayout };
       });
 
@@ -5243,7 +5413,8 @@ function executeYearEndCashout(sessionToken, year, notes) {
       //    notification failure or timeout can never leave the ledger partial.
       var rows = pending.map(function(p, k) {
         return [ 'CO-' + String(idBase + k).padStart(3, '0'), date, year, p.memberId, p.name,
-                 p.yearContrib, p.loanBalance, p.unpaidPenalties, p.netPayout, 'Pending', notes||'', p.projectedEarnings ];
+                 p.yearContrib, p.loanBalance, p.unpaidPenalties, p.netPayout, 'Pending', notes||'', p.projectedEarnings,
+                 p.unpaidDefaultInterest ];
       });
       if (rows.length) {
         cashoutSheet.getRange(cashoutSheet.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
@@ -5260,7 +5431,8 @@ function executeYearEndCashout(sessionToken, year, notes) {
             try {
               sendCashoutNotificationEmail_({ email:cEmail, name:p.name, memberId:p.memberId, year:year,
                 yearContrib:p.yearContrib, loanBalance:p.loanBalance, unpaidPenalties:p.unpaidPenalties,
-                projectedEarnings:p.projectedEarnings, netPayout:p.netPayout, distributed:false });
+                projectedEarnings:p.projectedEarnings, unpaidDefaultInterest:p.unpaidDefaultInterest,
+                netPayout:p.netPayout, distributed:false });
             } catch(e) { notifyFailed++; _logEmailFailure_('Cashout Notification', cEmail, p.memberId, e.message); }
           }
           var cPhone = _getMemberPhone_(p.memberId);
@@ -5304,10 +5476,89 @@ function getCashoutHistory(sessionToken) {
         return { cashoutId:r[0], date:_fmtDate_(r[1]), year:r[2], memberId:r[3],
           memberName:r[4], yearContrib:parseFloat(r[5])||0, loanBalance:parseFloat(r[6])||0,
           penalties:parseFloat(r[7])||0, netPayout:parseFloat(r[8])||0,
-          status:r[9], notes:r[10], projectedEarnings:parseFloat(r[11])||0 };
+          status:r[9], notes:r[10], projectedEarnings:parseFloat(r[11])||0, defaultInterest:parseFloat(r[12])||0 };
       })
     };
   } catch (err) { return { success: false, error: err.message }; }
+}
+
+// Settles what a cashout deducted. The payout already took the member's loan,
+// default interest and penalties out of their savings, so on distribution
+// those items are marked paid: loans first (oldest first), then default
+// interest, then penalties. Only the part actually covered by savings is
+// settled; a shortfall stays owed. Anything the deduction can no longer
+// find (the member paid it some other way after the preview) is added back
+// to their payout. Returns { settled, refund, notes }.
+function _settleCashoutOffsets_(row, cashoutId, year, adminName) {
+  var memberId = String(row[3]).trim();
+  var deducted = (parseFloat(row[6]) || 0) + (parseFloat(row[7]) || 0) + (parseFloat(row[12]) || 0);
+  var shortfall = Math.max(0, -(parseFloat(row[8]) || 0));
+  var budget = Math.round(Math.max(0, deducted - shortfall) * 100) / 100;
+  var start = budget, notes = [];
+  if (budget <= 0) return { settled: 0, refund: 0, notes: notes };
+  var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var tag = 'Cashout offset ' + year + ' (' + cashoutId + ')';
+
+  // 1. Loans, oldest first.
+  var lSheet = _getSheet_('LOANS'), lData = lSheet.getDataRange().getValues();
+  var open = [];
+  for (var i = 1; i < lData.length; i++) {
+    var st = String(lData[i][11] || '');
+    if (String(lData[i][2]).trim() === memberId && (st === 'Active' || st === 'Partial' || st === 'Overdue') && (parseFloat(lData[i][9]) || 0) > 0) open.push(i);
+  }
+  open.sort(function(x, y) { return (_safeDate_(lData[x][1]) || 0) - (_safeDate_(lData[y][1]) || 0); });
+  var repSheet = _getSheet_('REPAYMENTS');
+  open.forEach(function(i) {
+    if (budget <= 0) return;
+    var bal = parseFloat(lData[i][9]) || 0, pay = Math.min(bal, budget);
+    pay = Math.round(pay * 100) / 100;
+    var repaid = Math.round(((parseFloat(lData[i][8]) || 0) + pay) * 100) / 100;
+    var newBal = Math.max(0, Math.round(((parseFloat(lData[i][7]) || 0) - repaid) * 100) / 100);
+    repSheet.appendRow([_autoId_('REPAYMENTS', 'REP-', 1), today, lData[i][0], memberId, row[4], pay, 'Cashout offset', tag, false, '']);
+    lSheet.getRange(i + 1, 9, 1, 2).setValues([[repaid, newBal]]);
+    lSheet.getRange(i + 1, 12).setValue(_loanStatusAfter_(lData[i][11], newBal, repaid));
+    // Monthly Split loans: mark the installments the offset fully covers.
+    if (String(lData[i][17] || '') === 'Monthly Split') {
+      var msp = _ss_().getSheetByName('MONTHLY_SPLIT_PAYMENTS');
+      if (msp) {
+        var mRows = msp.getDataRange().getValues(), left = pay;
+        for (var k = 1; k < mRows.length && left > 0; k++) {
+          if (String(mRows[k][1]).trim() !== String(lData[i][0]).trim() || mRows[k][11] === 'Paid' || mRows[k][11] === 'Voided') continue;
+          var due = parseFloat(mRows[k][9]) || 0;
+          if (due <= left + 0.004) { msp.getRange(k + 1, 12, 1, 2).setValues([['Paid', today]]); left = Math.round((left - due) * 100) / 100; }
+          else { notes.push('installment ' + mRows[k][3] + ' of ' + lData[i][0] + ' part-covered (GHS ' + left.toFixed(2) + ')'); left = 0; }
+        }
+      }
+    }
+    _adjustMemberBalance_(memberId, 'loanBalance', -pay, true);
+    budget = Math.round((budget - pay) * 100) / 100;
+    notes.push(lData[i][0] + ' GHS ' + pay.toFixed(2));
+  });
+
+  // 2. Default interest, then 3. penalties: each charge settled only if fully covered.
+  var diS = _ss_().getSheetByName('LOAN_DEFAULT_INTEREST');
+  if (diS && budget > 0) {
+    var dD = diS.getDataRange().getValues();
+    for (var d = 1; d < dD.length && budget > 0; d++) {
+      if (String(dD[d][3]).trim() !== memberId || dD[d][10] === 'Paid' || dD[d][10] === 'Voided') continue;
+      var amt = Math.round((parseFloat(dD[d][9]) || 0) * 100) / 100;
+      if (amt > budget + 0.004) continue;
+      diS.getRange(d + 1, 11, 1, 2).setValues([['Paid', (dD[d][11] || '') + ' -- settled GHS ' + amt.toFixed(2) + ' (' + tag + ') by ' + adminName + ' on ' + today]]);
+      budget = Math.round((budget - amt) * 100) / 100;
+      notes.push(dD[d][0] + ' GHS ' + amt.toFixed(2));
+    }
+  }
+  var pS = _getSheet_('PENALTIES'), pD = pS.getDataRange().getValues();
+  for (var q = 1; q < pD.length && budget > 0; q++) {
+    if (String(pD[q][2]).trim() !== memberId || pD[q][6] !== 'Unpaid') continue;
+    var pa = Math.round((parseFloat(pD[q][5]) || 0) * 100) / 100;
+    if (pa > budget + 0.004) continue;
+    pS.getRange(q + 1, 7).setValue('Paid');
+    pS.getRange(q + 1, 8).setValue((pD[q][7] || '') + (pD[q][7] ? ' | ' : '') + tag);
+    budget = Math.round((budget - pa) * 100) / 100;
+    notes.push(pD[q][0] + ' GHS ' + pa.toFixed(2));
+  }
+  return { settled: Math.round((start - budget) * 100) / 100, refund: budget, notes: notes };
 }
 
 function markCashoutDistributed() { return _locked_(_markCashoutDistributed_unlocked_, arguments); }
@@ -5321,7 +5572,19 @@ function _markCashoutDistributed_unlocked_(sessionToken, year) {
     var count = 0;
     for (var i = 1; i < data.length; i++) {
       if (parseInt(data[i][2])===parseInt(year) && data[i][9]==='Pending') {
+        // Settle the deducted loan, default interest and penalties first; any
+        // deduction that no longer has anything to settle goes back to the member.
+        var off = _settleCashoutOffsets_(data[i], data[i][0], year, adminName);
+        if (off.refund > 0) {
+          data[i][8] = Math.round((Math.max(0, parseFloat(data[i][8]) || 0) + off.refund) * 100) / 100;
+          sheet.getRange(i+1,9).setValue(data[i][8]);
+          sheet.getRange(i+1,11).setValue((data[i][10] ? data[i][10] + ' | ' : '') + 'GHS ' + off.refund.toFixed(2) + ' added back: already paid since the preview');
+        }
         sheet.getRange(i+1,10).setValue('Distributed');
+        if (off.settled > 0 || off.refund > 0) {
+          _logAction_('CASHOUT_OFFSET', data[i][0] + ' ' + data[i][3] + ' settled GHS ' + off.settled.toFixed(2) +
+            (off.refund > 0 ? ', added back GHS ' + off.refund.toFixed(2) : '') + (off.notes.length ? ' | ' + off.notes.join('; ') : ''), adminName);
+        }
         count++;
 
         var cMemberId = data[i][3], cName = data[i][4];
@@ -5331,6 +5594,7 @@ function _markCashoutDistributed_unlocked_(sessionToken, year) {
             sendCashoutNotificationEmail_({ email:cEmail, name:cName, memberId:cMemberId, year:year,
               yearContrib:parseFloat(data[i][5])||0, loanBalance:parseFloat(data[i][6])||0,
               unpaidPenalties:parseFloat(data[i][7])||0, projectedEarnings:parseFloat(data[i][11])||0,
+              unpaidDefaultInterest:parseFloat(data[i][12])||0,
               netPayout:parseFloat(data[i][8])||0, distributed:true });
           } catch(e) { _logEmailFailure_('Cashout Notification', cEmail, cMemberId, e.message); }
         }
@@ -5342,6 +5606,8 @@ function _markCashoutDistributed_unlocked_(sessionToken, year) {
       }
     }
     _logAction_('CASHOUT_DISTRIBUTED', year+' — '+count+' records marked distributed', adminName);
+    _invalidateMemberIndex_();
+    _invalidateDashboardCache_();
     return { success: true, count: count };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -6340,7 +6606,7 @@ function getDividendOverview(sessionToken, year) {
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('DIVIDENDS') };
     if (!_admin) return { success: false, sessionExpired: true };
     year = parseInt(year, 10) || new Date().getFullYear();
-    var model = _peModelAdmin_(_ss_());
+    var model = _peModelAdmin_(_ss_(), year);
     var paid = {}, history = [];
     _optSheetData_('DIVIDENDS').forEach(function(r, i) {
       if (!i || !r[0]) return;
@@ -6352,7 +6618,7 @@ function getDividendOverview(sessionToken, year) {
     _getSheet_('MEMBERS').getDataRange().getValues().forEach(function(r, i) {
       if (!i || !r[0]) return;
       var mid = String(r[0]).trim();
-      var earn = _peEarningFor_(model, mid), p = Math.round((paid[mid] || 0) * 100) / 100;
+      var earn = _peGrossFor_(model, mid), p = Math.round((paid[mid] || 0) * 100) / 100;
       if (String(r[8]).trim().toLowerCase() !== 'active' && !earn && !p) return;
       members.push({ memberId: mid, name: r[1], savings: model.byMember[mid] || 0, earning: earn, paid: p, remaining: Math.max(0, Math.round((earn - p) * 100) / 100) });
       totEarn += earn; totPaid += p;
@@ -6645,7 +6911,7 @@ function _monthlySummaryData_(year, month) {
     contributions: { total: R(contribTotal), count: contribCount, payers: Object.keys(payers).length, previous: R(prevTotal), byDay: byDay.map(R),
       methods: Object.keys(methods).map(function(k) { return { method: k, amount: R(methods[k]) }; }).sort(function(a, b) { return b.amount - a.amount; }) },
     loansIssued: { count: loansN, amount: R(loansSum) },
-    repayments: { count: repN, amount: R(repSum), installmentCount: instN, installmentAmount: R(instSum), total: R(repSum + instSum) },
+    repayments: { count: repN, amount: R(repSum), installmentCount: instN, installmentAmount: R(instSum), total: R(repSum) }, // installment payments are already REPAYMENTS rows
     penalties: { count: penN, amount: R(penSum), paid: R(penPaidSum) },
     newMembers: newMembers, dividends: { count: divN, amount: R(divSum) },
     overdueNow: { count: odN, amount: R(odSum) }
@@ -6678,7 +6944,7 @@ function generateMonthlySummaryPdf(sessionToken, year, month) {
       ['Contributions collected', g(s.contributions.total) + ' from ' + s.contributions.payers + ' member(s), ' + s.contributions.count + ' payment(s)'],
       ['Previous month collections', g(s.contributions.previous)],
       ['Loans issued', s.loansIssued.count + ' loan(s), ' + g(s.loansIssued.amount)],
-      ['Repayments received', g(s.repayments.total) + ' (' + s.repayments.count + ' loan payment(s), ' + s.repayments.installmentCount + ' instalment(s))'],
+      ['Repayments received', g(s.repayments.total) + ' (' + s.repayments.count + ' payment(s), including ' + s.repayments.installmentCount + ' instalment(s))'],
       ['Penalties raised', s.penalties.count + ' penalt' + (s.penalties.count === 1 ? 'y' : 'ies') + ', ' + g(s.penalties.amount) + ' (GHS ' + s.penalties.paid.toFixed(2) + ' paid so far)'],
       ['Dividends paid', s.dividends.count + ' payout(s), ' + g(s.dividends.amount)],
       ['New members', String(s.newMembers)],

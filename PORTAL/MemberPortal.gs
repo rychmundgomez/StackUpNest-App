@@ -1354,7 +1354,7 @@ function getMemberLoanData(sessionToken, memberId) {
       var total = 0;
       for (var d = 1; d < diData.length; d++) {
         if (String(diData[d][2]) !== String(loanId)) continue;
-        if (diData[d][10] === 'Paid') continue;
+        if (diData[d][10] === 'Paid' || diData[d][10] === 'Voided') continue;
         total += parseFloat(diData[d][9]) || 0;
       }
       return Math.round(total * 100) / 100;
@@ -1584,6 +1584,17 @@ function calculateRepaymentSchedule(sessionToken, memberId, amount, tenureMonths
 // Equal principal installments, interest on the declining balance each
 // period, last installment absorbs rounding. Mirrored in the Admin
 // Project's AdminPortal.gs (separate projects — keep both in sync).
+// Adds whole months, clamping to the last day of the target month, so a loan
+// issued on 31 Jan falls due on 28/29 Feb rather than rolling into March.
+function _addMonths_(start, n) {
+  var d = new Date(start), day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + n);
+  var last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, last));
+  return d;
+}
+
 function _buildRepaymentSchedule_(principal, tenureMonths, startDate) {
   var rateSetting = parseFloat(_getSetting_('Interest Rate Default %'));
   var monthlyRate = (isNaN(rateSetting) ? 10 : rateSetting) / 100;
@@ -1594,8 +1605,8 @@ function _buildRepaymentSchedule_(principal, tenureMonths, startDate) {
   var tz = Session.getScriptTimeZone();
 
   for (var n = 1; n <= tenureMonths; n++) {
-    var periodStart = new Date(startDate); periodStart.setMonth(periodStart.getMonth() + (n - 1));
-    var dueDate      = new Date(startDate); dueDate.setMonth(dueDate.getMonth() + n);
+    var periodStart = _addMonths_(startDate, n - 1);
+    var dueDate      = _addMonths_(startDate, n);
     var periodEnd    = new Date(dueDate); periodEnd.setDate(periodEnd.getDate() - 1);
 
     var interest = Math.round(balance * monthlyRate * 100) / 100;
@@ -2017,50 +2028,71 @@ function _peVisibleNow_(ss) {
 // liability report and cashout - the two projects share no library, keep them in sync.
 var PE_SHARE_OF_REVENUE = 0.5;
 
-function _peRevenue_(ss) {
+// One year at a time (default: this year), matching _peModelAdmin_ in
+// AdminPortal.gs: that year's revenue shared by that year's savings, minus
+// dividends already paid from it. An all-time figure re-paid old revenue.
+function _peDate_(v) { if (v instanceof Date) return v; var d = new Date(v); return isNaN(d.getTime()) ? null : d; }
+function _peVoid_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
+
+function _peModel_(ss, year) {
+  year = parseInt(year, 10) || new Date().getFullYear();
+  function yr(v) { var d = _peDate_(v); return d ? d.getFullYear() : null; }
+  var lastPay = {};
+  var repSheet = ss.getSheetByName('REPAYMENTS');
+  var reps = repSheet ? repSheet.getDataRange().getValues() : [];
+  for (var r = 1; r < reps.length; r++) {
+    if (_peVoid_(reps[r][8])) continue;
+    var d = _peDate_(reps[r][1]), lid = String(reps[r][2]).trim();
+    if (d && (!lastPay[lid] || d > lastPay[lid])) lastPay[lid] = d;
+  }
   var interest = 0, penalties = 0;
   var loanSheet = ss.getSheetByName('LOANS');
   var loans = loanSheet ? loanSheet.getDataRange().getValues() : [];
   for (var i = 1; i < loans.length; i++) {
-    if (loans[i][11] === 'Paid') interest += parseFloat(loans[i][6]) || 0;   // col G interest, col L status
+    if (loans[i][11] !== 'Paid') continue;
+    var settled = lastPay[String(loans[i][0]).trim()] || _peDate_(loans[i][1]);
+    if (settled && settled.getFullYear() === year) interest += parseFloat(loans[i][6]) || 0;
   }
   var penSheet = ss.getSheetByName('PENALTIES');
   var pens = penSheet ? penSheet.getDataRange().getValues() : [];
   for (var p = 1; p < pens.length; p++) {
-    if (pens[p][6] === 'Paid') penalties += parseFloat(pens[p][5]) || 0;     // col F amount, col G status
+    if (pens[p][6] === 'Paid' && yr(pens[p][1]) === year) penalties += parseFloat(pens[p][5]) || 0;
   }
-  return interest + penalties;
-}
-
-function _peSavingsByMember_(ss) {
-  var sheet = ss.getSheetByName('CONTRIBUTIONS');
-  var data = sheet ? sheet.getDataRange().getValues() : [];
+  var cSheet = ss.getSheetByName('CONTRIBUTIONS');
+  var data = cSheet ? cSheet.getDataRange().getValues() : [];
   var byMember = {}, total = 0;
-  for (var i = 1; i < data.length; i++) {
-    var row = data[i];
-    if (row[8] === true || row[8] === 'TRUE') continue; // voided
-    var amount = parseFloat(row[4]) || 0;
-    var mid = String(row[2]).trim();
+  for (var c = 1; c < data.length; c++) {
+    if (_peVoid_(data[c][8]) || yr(data[c][1]) !== year) continue;
+    var amount = parseFloat(data[c][4]) || 0, mid = String(data[c][2]).trim();
     if (amount <= 0 || !mid) continue;
     byMember[mid] = (byMember[mid] || 0) + amount;
     total += amount;
   }
-  return { byMember: byMember, total: total };
+  var divPaid = {};
+  var dSheet = ss.getSheetByName('DIVIDENDS');
+  var divs = dSheet ? dSheet.getDataRange().getValues() : [];
+  for (var v = 1; v < divs.length; v++) {
+    if (_peVoid_(divs[v][9]) || parseInt(divs[v][5], 10) !== year) continue;
+    var dm = String(divs[v][2]).trim();
+    divPaid[dm] = (divPaid[dm] || 0) + (parseFloat(divs[v][4]) || 0);
+  }
+  var revenue = interest + penalties;
+  return { year: year, revenue: revenue, sharedPool: revenue * PE_SHARE_OF_REVENUE, byMember: byMember, total: total, dividendsPaid: divPaid };
 }
 
-function _peAccruedForMember_(ss, memberId) {
-  var revenue = _peRevenue_(ss);
-  var sharedPool = revenue * PE_SHARE_OF_REVENUE;
-  var savings = _peSavingsByMember_(ss);
-  var mine = savings.byMember[memberId] || 0;
-  var sharePct = savings.total > 0 ? mine / savings.total * 100 : 0;
+function _peAccruedForMember_(ss, memberId, year) {
+  var m = _peModel_(ss, year);
+  var mine = m.byMember[memberId] || 0;
+  var gross = m.total > 0 ? m.sharedPool * (mine / m.total) : 0;
+  var net = Math.max(0, gross - (m.dividendsPaid[memberId] || 0));
   return {
+    year:               m.year,
     totalContributions: Math.round(mine * 100) / 100,
-    accruedEarnings:    Math.round(sharedPool * (savings.total > 0 ? mine / savings.total : 0) * 100) / 100,
-    sharePct:           Math.round(sharePct * 10) / 10,
-    sharedPool:         Math.round(sharedPool * 100) / 100,
-    totalRevenue:       Math.round(revenue * 100) / 100,
-    totalSavings:       Math.round(savings.total * 100) / 100
+    accruedEarnings:    Math.round(net * 100) / 100,
+    sharePct:           Math.round((m.total > 0 ? mine / m.total * 100 : 0) * 10) / 10,
+    sharedPool:         Math.round(m.sharedPool * 100) / 100,
+    totalRevenue:       Math.round(m.revenue * 100) / 100,
+    totalSavings:       Math.round(m.total * 100) / 100
   };
 }
 
@@ -2091,7 +2123,8 @@ function getProjectedEarnings(sessionToken, memberId) {
       visible: true,
       totalContributions: figures.totalContributions,
       accruedEarnings:     figures.accruedEarnings,
-      sharePct:            figures.sharePct
+      sharePct:            figures.sharePct,
+      year:                figures.year
     };
   } catch (err) {
     return { success: false, error: err.message };
@@ -2379,7 +2412,16 @@ function getLoanLimit(sessionToken, memberId) {
     var rateRaw = parseFloat(_getSetting_('Interest Rate Default %'));
     var rate = isNaN(rateRaw) ? 10 : rateRaw;
     var savings = 0;
-    _r3Sheet_('MEMBERS').forEach(function(r, i) { if (i && String(r[0]).trim() === a.id) savings = parseFloat(r[6]) || 0; });
+    // Savings still held: contributions from years already paid back in a
+    // distributed cashout don't count (matches _heldSavings_ in AdminPortal.gs).
+    var paidYears = {};
+    _r3Sheet_('CASHOUTS').forEach(function(r, i) { if (i && String(r[3]).trim() === a.id && String(r[9]) === 'Distributed') paidYears[parseInt(r[2], 10)] = true; });
+    _r3Sheet_('CONTRIBUTIONS').forEach(function(r, i) {
+      if (!i || String(r[2]).trim() !== a.id || r[8] === true || r[8] === 'TRUE') return;
+      var d = new Date(r[1]);
+      if (!isNaN(d.getTime()) && paidYears[d.getFullYear()]) return;
+      savings += parseFloat(r[4]) || 0;
+    });
     var limit = _r3Round_(savings * limitPct / 100);
     var activeBal = 0, hasActive = false, activeId = '';
     _r3Sheet_('LOANS').forEach(function(r, i) {
@@ -2468,7 +2510,7 @@ function _annualReportData_(memberId, year) {
   var name = memberId, since = '', total = 0;
   _r3Sheet_('MEMBERS').forEach(function(r, i) { if (i && String(r[0]).trim() === memberId) { name = r[1]; since = _formatDate_(r[5]); total = parseFloat(r[6]) || 0; } });
   var earned = null;
-  try { if (_peVisibleNow_(ss)) earned = _peAccruedForMember_(ss, memberId).accruedEarnings; } catch (e) {}
+  try { if (_peVisibleNow_(ss)) earned = _peAccruedForMember_(ss, memberId, year).accruedEarnings; } catch (e) {}
   var best = 0; for (var k = 1; k < 12; k++) if (months[k] > months[best]) best = k;
   var mn = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   return { year: year, name: name, memberId: memberId, since: since, totalSavingsAllTime: _r3Round_(total),

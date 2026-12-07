@@ -108,47 +108,41 @@ function checkMomoRepaymentStatus(sessionToken, memberId, referenceId) {
     if (!verifiedId) return { success: false, sessionExpired: true };
     if (verifiedId !== memberId) return { success: false, error: 'Unauthorised.' };
 
-    var token = _getMomoAccessToken_();
-    var url = MOMO_BASE_URL + '/collection/v1_0/requesttopay/' + referenceId;
-    var options = {
-      method: 'get',
-      headers: {
-        'Authorization': 'Bearer ' + token,
-        'X-Target-Environment': MOMO_TARGET_ENV,
-        'Ocp-Apim-Subscription-Key': MOMO_SUBSCRIPTION_KEY
-      },
-      muteHttpExceptions: true
-    };
-    var response = UrlFetchApp.fetch(url, options);
-    var data = JSON.parse(response.getContentText());
+    var st = _momoRequestStatus_(referenceId);
 
-    if (data.status === 'SUCCESSFUL') {
-      // Remove the cache entry BEFORE writing, inside a script lock, so
-      // two overlapping polls can never both write the same payment.
-      var lock = LockService.getScriptLock();
-      lock.waitLock(10000);
-      var remainingBalance = null;
-      try {
-        var pending = _getAndClearMomoPending_('MOMOREP_PENDING_' + referenceId);
-        if (pending) {
-          var result = _writeMomoRepayment_(pending.memberId, pending.loanId, pending.scheduleId, pending.amount);
-          remainingBalance = result ? result.remainingBalance : null;
-        } else {
-          Logger.log('checkMomoRepaymentStatus: no pending record for ' + referenceId + ' — repayment not written (already handled by an earlier poll, or the request-time save failed).');
-        }
-      } finally {
-        lock.releaseLock();
-      }
-      return { success: true, status: 'SUCCESSFUL', remainingBalance: remainingBalance };
+    if (st.status === 'SUCCESSFUL') {
+      var result = _settleMomoRepayment_(referenceId);
+      return { success: true, status: 'SUCCESSFUL', remainingBalance: (result && result.remainingBalance !== undefined) ? result.remainingBalance : null };
     }
 
-    if (data.status === 'FAILED') {
-      return { success: true, status: 'FAILED', reason: data.reason ? data.reason.message : 'Payment failed.' };
+    if (st.status === 'FAILED') {
+      _getAndClearMomoPending_('MOMOREP_PENDING_' + referenceId);
+      return { success: true, status: 'FAILED', reason: st.reason || 'Payment failed.' };
     }
 
     return { success: true, status: 'PENDING' };
   } catch (err) {
     return { success: false, error: err.message };
+  }
+}
+
+// Writes a confirmed repayment exactly once (pending record removed inside
+// the lock first). Returns the write result, or false if already handled.
+function _settleMomoRepayment_(referenceId) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var pending = _getAndClearMomoPending_('MOMOREP_PENDING_' + referenceId);
+    if (!pending) return false;
+    try {
+      return _writeMomoRepayment_(pending.memberId, pending.loanId, pending.scheduleId, pending.amount) || true;
+    } catch (e) {
+      _logMomoWriteFailure_('MoMo Repayment', pending.memberId, pending.loanId, parseFloat(pending.amount) || 0,
+        'Confirmed by MTN (ref ' + referenceId + ') but could not be recorded: ' + e.message + '. Record it manually.');
+      return true;
+    }
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -185,9 +179,25 @@ function _writeMomoRepayment_(memberId, loanId, scheduleId, amount) {
     }
   }
 
+  // The balance may have changed since the member started the payment (an
+  // admin may have recorded a cash payment meanwhile). Apply only what is
+  // still owed and flag any excess for the admin to refund or re-record.
+  var paidSoFar   = parseFloat(loansData[loanRow][8]) || 0;
+  var totalDue    = parseFloat(loansData[loanRow][7]) || 0;
+  var outstanding = Math.max(0, Math.round((totalDue - paidSoFar) * 100) / 100);
+  amount = Math.round(amount * 100) / 100;
+  if (amount > outstanding + 0.004) {
+    var excess = Math.round((amount - outstanding) * 100) / 100;
+    _logMomoWriteFailure_('MoMo Repayment', memberId, loanId, excess,
+      'Overpayment: MTN confirmed GHS ' + amount.toFixed(2) + ' but only GHS ' + outstanding.toFixed(2) +
+      ' was still owed. Refund the GHS ' + excess.toFixed(2) + ' excess or record it as a contribution.');
+    amount = outstanding;
+    if (!(amount > 0)) return null;
+  }
+
   var repayDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   var repaySheet = ss.getSheetByName('REPAYMENTS');
-  var repayId = _autoGenerateId_(repaySheet, 'REP-', 1);
+  var repayId = _autoGenerateId_(repaySheet, 'MREP-', 1); // own prefix: the Admin project numbers REP- under a different lock
   var note = scheduleId
     ? 'Installment ' + (function(){
         var mspSheet = ss.getSheetByName('MONTHLY_SPLIT_PAYMENTS');
@@ -198,27 +208,25 @@ function _writeMomoRepayment_(memberId, loanId, scheduleId, amount) {
     : 'Paid via Member Portal (MoMo)';
   repaySheet.appendRow([repayId, repayDate, loanId, memberId, memberName, amount, 'MoMo', note, false, '']);
 
-  var amtR  = (parseFloat(loansData[loanRow][8]) || 0) + amount;
-  var total = parseFloat(loansData[loanRow][7]) || 0;
-  var newBal = Math.max(0, total - amtR);
-  loansSheet.getRange(loanRow + 1, 9).setValue(amtR);
-  loansSheet.getRange(loanRow + 1, 10).setValue(newBal);
-  loansSheet.getRange(loanRow + 1, 12).setValue(newBal <= 0 ? 'Paid' : 'Partial');
+  var amtR  = Math.round((paidSoFar + amount) * 100) / 100;
+  var newBal = Math.max(0, Math.round((totalDue - amtR) * 100) / 100);
+  var newStatus = newBal <= 0 ? 'Paid' : (String(loansData[loanRow][11]) === 'Overdue' ? 'Overdue' : 'Partial');
+  loansSheet.getRange(loanRow + 1, 9, 1, 2).setValues([[amtR, newBal]]);
+  loansSheet.getRange(loanRow + 1, 12).setValue(newStatus);
 
   if (scheduleId) {
     var mspSheet2 = ss.getSheetByName('MONTHLY_SPLIT_PAYMENTS');
     var mspData2  = mspSheet2.getDataRange().getValues();
     for (var k = 1; k < mspData2.length; k++) {
       if (mspData2[k][0] === scheduleId) {
-        mspSheet2.getRange(k + 1, 12).setValue('Paid');
-        mspSheet2.getRange(k + 1, 13).setValue(repayDate);
+        mspSheet2.getRange(k + 1, 12, 1, 2).setValues([['Paid', repayDate]]);
         break;
       }
     }
   }
 
   if (memberRowIdx !== -1) {
-    var newMemberLoanBal = Math.max(0, (parseFloat(membersData[memberRowIdx][7]) || 0) - amount);
+    var newMemberLoanBal = Math.max(0, Math.round(((parseFloat(membersData[memberRowIdx][7]) || 0) - amount) * 100) / 100);
     membersSheet.getRange(memberRowIdx + 1, 8).setValue(newMemberLoanBal); // col H = Loan Balance
   }
 

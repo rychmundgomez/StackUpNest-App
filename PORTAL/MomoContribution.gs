@@ -24,6 +24,11 @@ function _toMomoMsisdn_(phone) {
 }
 
 function _getMomoAccessToken_() {
+  // MTN tokens last about an hour; reuse one for 50 minutes instead of
+  // fetching a new token on every 3-second status poll.
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get('MOMO_ACCESS_TOKEN');
+  if (cached) return cached;
   var url = MOMO_BASE_URL + '/collection/token/';
   var credentials = Utilities.base64Encode(MOMO_API_USER + ':' + MOMO_API_KEY);
   var options = {
@@ -37,7 +42,46 @@ function _getMomoAccessToken_() {
   var response = UrlFetchApp.fetch(url, options);
   var data = JSON.parse(response.getContentText());
   if (!data.access_token) throw new Error('Failed to get MoMo token: ' + response.getContentText());
+  try { cache.put('MOMO_ACCESS_TOKEN', data.access_token, 3000); } catch (e) {}
   return data.access_token;
+}
+
+// Status of one request-to-pay: 'SUCCESSFUL' | 'FAILED' | 'PENDING', plus reason.
+function _momoRequestStatus_(referenceId) {
+  var token = _getMomoAccessToken_();
+  var response = UrlFetchApp.fetch(MOMO_BASE_URL + '/collection/v1_0/requesttopay/' + referenceId, {
+    method: 'get',
+    headers: {
+      'Authorization': 'Bearer ' + token,
+      'X-Target-Environment': MOMO_TARGET_ENV,
+      'Ocp-Apim-Subscription-Key': MOMO_SUBSCRIPTION_KEY
+    },
+    muteHttpExceptions: true
+  });
+  var data = JSON.parse(response.getContentText());
+  return { status: data.status || 'PENDING', reason: data.reason ? data.reason.message : '' };
+}
+
+// Writes a confirmed contribution exactly once. The pending record is
+// removed inside the lock before writing, so overlapping polls (or the
+// hourly reconciler) can never write the same payment twice. A write that
+// fails after MTN confirmed is logged for the admin instead of vanishing.
+function _settleMomoContribution_(referenceId) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var pending = _getAndClearMomoPending_('MOMO_PENDING_' + referenceId);
+    if (!pending) return false;
+    try {
+      _writeMomoContribution_(pending.memberId, pending.amount);
+    } catch (e) {
+      _logMomoWriteFailure_('MoMo Contribution', pending.memberId, '', parseFloat(pending.amount) || 0,
+        'Confirmed by MTN (ref ' + referenceId + ') but could not be recorded: ' + e.message + '. Record it manually.');
+    }
+    return true;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // ── Pending-payment storage ──────────────────────────────────────────────
@@ -49,7 +93,7 @@ function _getMomoAccessToken_() {
 // both MomoContribution.gs and MomoRepayment.gs (same Apps Script project,
 // different key prefixes). Properties have no built-in TTL, so a manual
 // createdAt timestamp stands in for Cache's TTL.
-var MOMO_PENDING_MAX_AGE_MS = 60 * 60 * 1000; // 1 hour — generous vs. the ~30s a real payment takes
+var MOMO_PENDING_MAX_AGE_MS = 24 * 60 * 60 * 1000; // a day, so the hourly reconciler can still settle a payment whose browser closed
 
 function _momoPendingProps_() { return PropertiesService.getScriptProperties(); }
 
@@ -151,43 +195,16 @@ function checkMomoContributionStatus(sessionToken, memberId, referenceId) {
     if (!verifiedId) return { success: false, sessionExpired: true };
     if (verifiedId !== memberId) return { success: false, error: 'Unauthorised.' };
 
-    var token = _getMomoAccessToken_();
-    var url = MOMO_BASE_URL + '/collection/v1_0/requesttopay/' + referenceId;
-    var options = {
-      method: 'get',
-      headers: {
-        'Authorization': 'Bearer ' + token,
-        'X-Target-Environment': MOMO_TARGET_ENV,
-        'Ocp-Apim-Subscription-Key': MOMO_SUBSCRIPTION_KEY
-      },
-      muteHttpExceptions: true
-    };
-    var response = UrlFetchApp.fetch(url, options);
-    var data = JSON.parse(response.getContentText());
+    var st = _momoRequestStatus_(referenceId);
 
-    if (data.status === 'SUCCESSFUL') {
-      // The frontend polls every 3s without waiting for the previous
-      // response — an invocation still mid-flight when the next poll fires
-      // could let both see the same pending payment and both write it.
-      // Removing the cache entry first, inside a script lock, closes that
-      // window.
-      var lock = LockService.getScriptLock();
-      lock.waitLock(10000);
-      try {
-        var pending = _getAndClearMomoPending_('MOMO_PENDING_' + referenceId);
-        if (pending) {
-          _writeMomoContribution_(pending.memberId, pending.amount);
-        } else {
-          Logger.log('checkMomoContributionStatus: no pending record for ' + referenceId + ' — contribution not written (already handled by an earlier poll, or the request-time save failed).');
-        }
-      } finally {
-        lock.releaseLock();
-      }
+    if (st.status === 'SUCCESSFUL') {
+      _settleMomoContribution_(referenceId);
       return { success: true, status: 'SUCCESSFUL' };
     }
 
-    if (data.status === 'FAILED') {
-      return { success: true, status: 'FAILED', reason: data.reason ? data.reason.message : 'Payment failed.' };
+    if (st.status === 'FAILED') {
+      _getAndClearMomoPending_('MOMO_PENDING_' + referenceId);
+      return { success: true, status: 'FAILED', reason: st.reason || 'Payment failed.' };
     }
 
     return { success: true, status: 'PENDING' };
@@ -252,4 +269,29 @@ function _sumMemberContributions_(memberId) {
     }
   }
   return Math.round(sum * 100) / 100;
+}
+
+// ── Hourly reconciler ─────────────────────────────────────────────────────────
+// A payment is normally written while the member's screen polls for its
+// status. If they close the app first, the money has moved but nothing was
+// recorded. This job re-checks every pending request and settles it.
+function reconcileMomoPayments(e) {
+  _assertTriggerContext_(e, 'reconcileMomoPayments');
+  var props = _momoPendingProps_(), all = props.getProperties(), done = 0;
+  Object.keys(all).forEach(function(k) {
+    var isContrib = k.indexOf('MOMO_PENDING_') === 0, isRepay = k.indexOf('MOMOREP_PENDING_') === 0;
+    if (!isContrib && !isRepay) return;
+    var ref = k.replace(isContrib ? 'MOMO_PENDING_' : 'MOMOREP_PENDING_', '');
+    try {
+      var st = _momoRequestStatus_(ref);
+      if (st.status === 'SUCCESSFUL') {
+        if (isContrib) { if (_settleMomoContribution_(ref)) done++; }
+        else if (_settleMomoRepayment_(ref)) done++;
+      } else if (st.status === 'FAILED') {
+        props.deleteProperty(k);
+      }
+    } catch (err) { Logger.log('reconcileMomoPayments ' + k + ': ' + err.message); }
+  });
+  if (done) Logger.log('reconcileMomoPayments settled ' + done + ' payment(s).');
+  return done;
 }
