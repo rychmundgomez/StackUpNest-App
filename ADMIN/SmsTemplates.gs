@@ -315,3 +315,6 @@ function sms_signOtp_(p) {
   if (p.host) msg += '\n\n@' + p.host + ' #' + p.code;
   return msg;
 }
+function sms_adminLoginCode_(p) {
+  return 'StackUp Nest admin sign-in code: ' + p.code + '. It expires in 10 minutes. If you did not try to sign in, tell another admin.';
+}

@@ -31,14 +31,14 @@ function _pickVariant_(variants) {
 // Admin Dashboard and Member Portal are separate Apps Script projects but
 // both bind to the same spreadsheet — writes here show up in the Admin
 // Dashboard's Email & SMS → Recent Sends section automatically.
-function _logCommunication_(channel, recipientName, recipientType, recipientContact, subject, content, context, sentBy) {
+function _logCommunication_(channel, recipientName, recipientType, recipientContact, subject, content, context, sentBy, providerRef) {
   try {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('COMMUNICATIONS_LOG');
     if (!sheet) return;
     var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
     sheet.appendRow([
       timestamp, channel, recipientName || 'Unknown', recipientType || 'Unknown',
-      recipientContact || '', subject || '', String(content || ''), context || '', sentBy || 'System'
+      recipientContact || '', subject || '', String(content || ''), context || '', sentBy || 'System', providerRef || ''
     ]);
   } catch (e) {
     Logger.log('_logCommunication error: ' + e.message);
@@ -109,13 +109,18 @@ function _sendSms_(toPhone, message, context, memberId, sentBy) {
       Logger.log('_sendSms: invalid phone "' + toPhone + '" "' + to + '"');
       return { success: false, error: 'Invalid phone number: ' + toPhone };
     }
-    var url = 'https://sms.arkesel.com/sms/api'
-      + '?action=send-sms'
-      + '&api_key=' + encodeURIComponent(apiKey)
-      + '&to=' + encodeURIComponent(to)
-      + '&from=' + encodeURIComponent(ARKESEL_SENDER_ID)
-      + '&sms=' + encodeURIComponent(message);
-    var response = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    // Arkesel v2: the key travels in a header, not in the URL (where it ends
+    // up in request logs). Same endpoint and retry rule as the Admin project.
+    var smsReq = {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'api-key': apiKey },
+      payload: JSON.stringify({ sender: ARKESEL_SENDER_ID, message: message, recipients: [to] })
+    };
+    var response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
+    if ([502, 503, 504, 520, 521, 522, 523, 525, 526, 527].indexOf(response.getResponseCode()) !== -1) {
+      Utilities.sleep(2500);
+      response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
+    }
     var code = response.getResponseCode();
     var body = response.getContentText();
     if (code !== 200) {
@@ -124,12 +129,13 @@ function _sendSms_(toPhone, message, context, memberId, sentBy) {
     }
     var parsed = null;
     try { parsed = JSON.parse(body); } catch (e) {}
-    // Arkesel returns {"code":"ok"} on success. Anything else — including
-    // unparseable responses — is treated as failure.
-    if (parsed && String(parsed.code).toLowerCase() === 'ok') {
+    // v2 returns {"status":"success", data:[{id,...}]} on success.
+    if (parsed && String(parsed.status).toLowerCase() === 'success') {
       var _who = _resolveLogRecipient_(memberId, toPhone);
-      _logCommunication_('SMS', _who.name, _who.type, toPhone, '', message, context || '', sentBy || 'System');
-      return { success: true };
+      var d = Array.isArray(parsed.data) ? parsed.data[0] : parsed.data;
+      var ref = (d && (d.id || d.reference || d.message_id)) || '';
+      _logCommunication_('SMS', _who.name, _who.type, toPhone, '', message, context || '', sentBy || 'System', ref ? String(ref) : '');
+      return { success: true, ref: ref };
     }
     Logger.log('_sendSms provider error: ' + body);
     return { success: false, error: (parsed && parsed.message) ? parsed.message : ('Unexpected SMS response: ' + body) };
@@ -186,7 +192,16 @@ function _wrapEmail_(bodyHtml) {
 }
 
 
+// Escapes text for email HTML. Member-supplied values (names, notes) must
+// not be able to inject markup into emails sent from the group's address.
+function _e_(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+// Marks a value as trusted HTML built by this file (a badge, a link).
+function _html_(s) { return { __html: String(s) }; }
+
 function _infoRow_(label, value) {
+  value = (value && value.__html !== undefined) ? value.__html : _e_(value);
   return (
     '<tr>' +
       '<td style="padding:8px 12px;font-weight:600;color:#555;font-family:Arial,sans-serif;' +
@@ -211,13 +226,13 @@ function _infoTable_(rows) {
 
 function _heading_(text) {
   return '<h2 style="margin:0 0 8px;color:#1a1a2e;font-family:Arial,sans-serif;font-size:20px;">' +
-    text + '</h2>';
+    _e_(text) + '</h2>';
 }
 
 
 function _subText_(text) {
   return '<p style="margin:4px 0 0;color:#666;font-family:Arial,sans-serif;font-size:14px;">' +
-    text + '</p>';
+    _e_(text) + '</p>';
 }
 
 
@@ -339,7 +354,7 @@ function sendPenaltyNotificationEmail_(data) {
       ['Penalty Type', data.penaltyType],
       ['Amount',       _formatGHS_(data.amount)],
       ['Date Issued',  data.date],
-      ['Status',       _badge_('UNPAID', '#c62828')],
+      ['Status',       _html_(_badge_('UNPAID', '#c62828'))],
       ['Notes',        data.notes || '—']
     ]) +
     _emailDivider_() +

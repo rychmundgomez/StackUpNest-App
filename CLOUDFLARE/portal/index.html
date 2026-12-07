@@ -60,9 +60,20 @@
       }
       return Promise.resolve({ ok: false, error: "unknown" });
     }
+    // Only the app's own frames (inside #app) may ask for a fingerprint check.
+    // Any other window, such as a site that opened this page in a popup, is ignored.
+    function fromApp(src) {
+      var root = document.getElementById("app").contentWindow;
+      return (function walk(w, d) {
+        if (w === src) return true;
+        if (d > 4) return false;
+        try { for (var i = 0; i < w.frames.length; i++) if (walk(w.frames[i], d + 1)) return true; } catch (x) {}
+        return false;
+      })(root, 0);
+    }
     window.addEventListener("message", function (e) {
       var d = e.data;
-      if (!d || !d.snBio || !e.source || e.source === window) return;
+      if (!d || !d.snBio || !e.source || e.source === window || !fromApp(e.source)) return;
       run(d).catch(function (err) { return { ok: false, error: (err && err.name) || "error" }; }).then(function (res) {
         res.snBioRes = d.rid;
         try { e.source.postMessage(res, e.origin && e.origin !== "null" ? e.origin : "*"); } catch (x) {}

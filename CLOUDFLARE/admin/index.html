@@ -27,11 +27,18 @@
 </script>
 
 <script>
-  // Signing links only: Android Chrome can read the SMS code, but only from this top-level page,
-  // not from inside Apps Script's nested frames. Listen here and pass the code down to the signing page.
+  // Android Chrome can read an SMS code (agreement signing, admin sign-in), but only from this
+  // top-level page, not from inside Apps Script's nested frames. Listen here and pass the code down.
   (function () {
-    if (!/[?&]sign=/.test(location.search)) return;
     var fr = document.getElementById("app"), ac = null;
+    function fromApp(src) {
+      return (function walk(w, d) {
+        if (w === src) return true;
+        if (d > 4) return false;
+        try { for (var i = 0; i < w.frames.length; i++) if (walk(w.frames[i], d + 1)) return true; } catch (x) {}
+        return false;
+      })(fr.contentWindow, 0);
+    }
     function relay(code) {
       var m = { sn: "otp", code: code };
       (function walk(w, d) {
@@ -49,7 +56,7 @@
           .then(function (c) { if (c && c.code) relay(c.code); }).catch(function () {});
       } catch (e) {}
     }
-    window.addEventListener("message", function (e) { if (e.data && e.data.sn === "otp-listen") arm(); });
+    window.addEventListener("message", function (e) { if (e.data && e.data.sn === "otp-listen" && fromApp(e.source)) arm(); });
   })();
 </script>
 

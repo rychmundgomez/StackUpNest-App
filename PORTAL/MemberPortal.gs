@@ -407,17 +407,22 @@ function _submitMemberApplication_unlocked_(data) {
       '',             // X  - Ghana Card Doc URL (filled by uploadApplicationFiles)
       'Terms v' + String(data.termsVersion || '2.1') + ' accepted ' + now, // Y - Terms acceptance record
       refCode         // Z  - Referral code used (blank if none)
-    ]);
+    ].map(_safeCell_));
     try {
       if (!String(appsSheet.getRange(1, 25).getValue() || '')) appsSheet.getRange(1, 25).setValue('Terms Accepted');
       if (!String(appsSheet.getRange(1, 26).getValue() || '')) appsSheet.getRange(1, 26).setValue('Referral Code');
     } catch (hErr) { /* header cosmetic only */ }
 
     // ── Confirmation SMS to the applicant ──
+    // No applicant-typed text goes into this SMS (the form is public, so a name
+    // could be used to send any message to any number), and a daily cap stops
+    // the form being used to drain SMS credit.
     try {
-      _sendSms_(normalizedPhone,
-        'Hi ' + name.split(' ')[0] + ', we have received your StackUp Nest application (' + appId + '). An admin will review it and get back to you. Questions? WhatsApp +233 50 509 9296.',
-        'Application Received', appId, 'System', name);
+      if (_dailyCount_('APPLY_SMS_DAY', 60)) {
+        _sendSms_(normalizedPhone,
+          'StackUp Nest: we have received your membership application (' + appId + '). An admin will review it and get back to you. Questions? WhatsApp +233 50 509 9296.',
+          'Application Received', appId, 'System', name);
+      }
     } catch (smsErr) {
       Logger.log('Application confirmation SMS error: ' + smsErr.message);
     }
@@ -460,6 +465,9 @@ function checkApplicant_(data) {
   try {
     var phone = _normalizePhone_(String((data && data.phone) || ''));
     if (!phone) return { success: true, ok: true };
+    // This answers "is this number a member?", so it is capped to stop
+    // anyone walking through phone numbers to find members.
+    if (!_dailyCount_('CHECK_APPLICANT', 500)) return { success: true, ok: true };
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var ms = ss.getSheetByName('MEMBERS');
     if (ms) {
@@ -510,8 +518,20 @@ function checkApplicationStatus_(data) {
   } catch (err) { return { success: false, error: 'Could not check right now.' }; }
 }
 
+// True while today's count for `key` is under `max` (and counts this one).
+function _dailyCount_(key, max) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var k = key + '_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd');
+    var n = parseInt(cache.get(k) || '0', 10);
+    if (n >= max) return false;
+    cache.put(k, String(n + 1), 86400);
+  } catch (e) {}
+  return true;
+}
+
 // Returns an error string when the caller should be slowed down, else ''.
-// Per phone: max 6 submissions per hour. Overall: max 40 per 10 minutes.
+// Per phone: max 6 submissions per hour. Overall: max 20 per 10 minutes.
 function _applyRateLimit_(rawPhone) {
   try {
     var cache = CacheService.getScriptCache();
@@ -519,7 +539,7 @@ function _applyRateLimit_(rawPhone) {
     var k1 = 'APPLY_RL_P_' + ph, k2 = 'APPLY_RL_ALL';
     var n1 = parseInt(cache.get(k1) || '0', 10), n2 = parseInt(cache.get(k2) || '0', 10);
     if (n1 >= 6) return 'Too many attempts with this number. Please try again in an hour or contact us on WhatsApp.';
-    if (n2 >= 40) return 'We are receiving many requests right now. Please try again in a few minutes.';
+    if (n2 >= 20) return 'We are receiving many requests right now. Please try again in a few minutes.';
     cache.put(k1, String(n1 + 1), 3600);
     cache.put(k2, String(n2 + 1), 600);
   } catch (e) { /* cache failure must never block a real applicant */ }
@@ -592,11 +612,16 @@ function uploadApplicationFiles_(data) {
     // ── Save profile photo ──
     if (data.profilePhotoBase64 && data.profilePhotoMime) {
       try {
-        var photoBlob = Utilities.newBlob(
-          Utilities.base64Decode(data.profilePhotoBase64),
-          data.profilePhotoMime,
-          appId + '_profile'
-        );
+        // Accept only a real JPEG, PNG or WebP image under 5 MB: the file is
+        // shared by link, so it must not be able to carry anything else.
+        var photoBytes = Utilities.base64Decode(data.profilePhotoBase64);
+        var b = function(i) { return photoBytes[i] & 0xff; };
+        var kind = (b(0) === 0xFF && b(1) === 0xD8) ? 'image/jpeg'
+                 : (b(0) === 0x89 && b(1) === 0x50 && b(2) === 0x4E && b(3) === 0x47) ? 'image/png'
+                 : (b(0) === 0x52 && b(1) === 0x49 && b(8) === 0x57 && b(9) === 0x45) ? 'image/webp' : '';
+        if (!kind) throw new Error('Upload a JPG, PNG or WebP photo.');
+        if (photoBytes.length > 5 * 1024 * 1024) throw new Error('The photo is larger than 5 MB.');
+        var photoBlob = Utilities.newBlob(photoBytes, kind, appId + '_profile');
         // Trash any existing file with the same name (re-upload case)
         var existingPhoto = memberFolder.getFilesByName(appId + '_profile');
         while (existingPhoto.hasNext()) { existingPhoto.next().setTrashed(true); }
@@ -697,7 +722,15 @@ function _profileSheet_(ss) {
 }
 
 function _cleanText_(v, max) {
-  return String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max || 120);
+  return _safeCell_(String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max || 120));
+}
+
+// Text typed by the public must never become a live formula when an admin
+// opens the sheet (=IMPORTXML(...) could leak data). A leading ' makes Sheets
+// store it as plain text; numbers and dates pass through unchanged.
+function _safeCell_(v) {
+  if (typeof v !== 'string') return v;
+  return /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
 }
 
 function _isoDate_(v) {
@@ -968,6 +1001,21 @@ function _hashPin_(salt, pin) {
   var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pin, Utilities.Charset.UTF_8);
   return bytes.map(function(b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
 }
+// Stretched hash, stored as "v2$<hex>". 4-character PINs are few enough that
+// one SHA-256 round falls to an offline guess in seconds if the sheet leaks;
+// 1,500 rounds make each guess that much slower. Old single-round hashes
+// still verify and are upgraded on the member's next successful sign-in.
+var _PIN_ROUNDS = 1500;
+function _hashPinV2_(salt, pin) {
+  var h = _hashPin_(salt, pin);
+  for (var i = 0; i < _PIN_ROUNDS; i++) h = _hashPin_(salt, h);
+  return 'v2$' + h;
+}
+function _pinHashMatches_(salt, pin, stored) {
+  stored = String(stored || '');
+  if (stored.indexOf('v2$') === 0) return _hashPinV2_(salt, pin) === stored;
+  return _hashPin_(salt, pin) === stored;
+}
 function _normalizeCredential_(c) { return String(c || '').trim().toUpperCase(); }
 function _getPinRecord_(ss, memberId) {
   var sh = _pinSheet_(ss, false);
@@ -984,7 +1032,13 @@ function _credentialOk_(ss, memberId, cred) {
   cred = _normalizeCredential_(cred);
   if (!cred) return false;
   var rec = _getPinRecord_(ss, memberId);
-  if (rec) return _hashPin_(rec.salt, cred) === rec.hash;
+  if (rec) {
+    if (!_pinHashMatches_(rec.salt, cred, rec.hash)) return false;
+    if (rec.hash.indexOf('v2$') !== 0) {
+      try { _pinSheet_(ss, false).getRange(rec.row, 3).setValue(_hashPinV2_(rec.salt, cred)); } catch (e) {}
+    }
+    return true;
+  }
   return cred === String(memberId).trim().toUpperCase();
 }
 function _validatePin_(pin, memberId) {
@@ -1019,14 +1073,14 @@ function _loginSuccess_(ss, row) {
   var memberId = String(row[0]).trim();
   if (row[8] !== 'Active') return { success: false, error: 'Your account is not active. Please contact the admin.' };
   _clearMemberLockout_(ss, memberId);
-  var sessionToken;
-  try { sessionToken = _createMemberSession_(memberId); }
+  var sessionToken, needsPin = !_getPinRecord_(ss, memberId);
+  try { sessionToken = _createMemberSession_(memberId, needsPin); }
   catch (sessErr) { return { success: false, error: sessErr.message }; }
   _logMemberAction_(memberId, row[1], 'Login', '');
   return {
     success:      true,
     sessionToken: sessionToken,
-    pinIsDefault: !_getPinRecord_(ss, memberId),
+    pinIsDefault: needsPin,
     member: {
       memberId:           row[0],
       name:               row[1],
@@ -1154,7 +1208,7 @@ function memberLogin(credential, phone) {
 // the current PIN must be supplied too (wrong guesses count toward the lockout).
 function setMemberPin(sessionToken, memberId, newPin, currentPin) {
   try {
-    var verifiedId = _verifyMemberSession_(sessionToken);
+    var verifiedId = _verifyMemberSession_(sessionToken, true);
     if (!verifiedId) return { success: false, sessionExpired: true };
     if (verifiedId !== String(memberId).trim()) return { success: false, error: 'Not authorized.' };
     var problem = _validatePin_(newPin, verifiedId);
@@ -1170,15 +1224,20 @@ function setMemberPin(sessionToken, memberId, newPin, currentPin) {
           _recordMemberLoginFailure_(ss, verifiedId);
           return { success: false, error: 'Your current PIN is not correct.' };
         }
-        if (_hashPin_(rec.salt, newNorm) === rec.hash) return { success: false, error: 'Choose a PIN different from your current one.' };
+        if (_pinHashMatches_(rec.salt, newNorm, rec.hash)) return { success: false, error: 'Choose a PIN different from your current one.' };
       }
       var salt = Utilities.getUuid();
-      var hash = _hashPin_(salt, newNorm);
+      var hash = _hashPinV2_(salt, newNorm);
       var sh = _pinSheet_(ss, true);
       if (rec) sh.getRange(rec.row, 1, 1, 4).setValues([[verifiedId, salt, hash, new Date()]]);
       else { sh.appendRow([verifiedId, salt, hash, new Date()]); sh.getRange(sh.getLastRow(), 2, 1, 2).setNumberFormat('@').setValues([[salt, hash]]); }
       _clearMemberLockout_(ss, verifiedId);
       _revokeDeviceTokens_(ss, verifiedId);
+      // The PIN is set, so this session is now a full one.
+      try {
+        var sp = _memberSessionProps_(), sk = 'MEMBER_SESSION_' + sessionToken, sraw = sp.getProperty(sk);
+        if (sraw) { var so = JSON.parse(sraw); delete so.pinSetup; sp.setProperty(sk, JSON.stringify(so)); }
+      } catch (e) {}
       var nm = '';
       try { var md = ss.getSheetByName('MEMBERS').getDataRange().getValues(); for (var i = 1; i < md.length; i++) if (String(md[i][0]).trim() === verifiedId) { nm = md[i][1]; break; } } catch (e) {}
       _logMemberAction_(verifiedId, nm, rec ? 'PIN Changed' : 'PIN Set', '');
@@ -1198,11 +1257,15 @@ var _MEMBER_SESSION_TTL_SECONDS = 7200; // 2 hours, unchanged
 
 function _memberSessionProps_() { return PropertiesService.getScriptProperties(); }
 
-function _createMemberSession_(memberId) {
+// pinSetup: the member signed in with their Member ID and has no PIN yet.
+// Such a session can only set a PIN (or sign out) until they do.
+function _createMemberSession_(memberId, pinSetup) {
   var token = Utilities.getUuid();
   var key = 'MEMBER_SESSION_' + token;
   var props = _memberSessionProps_();
-  var payload = JSON.stringify({ memberId: memberId, exp: Date.now() + (_MEMBER_SESSION_TTL_SECONDS * 1000) });
+  var data = { memberId: memberId, exp: Date.now() + (_MEMBER_SESSION_TTL_SECONDS * 1000) };
+  if (pinSetup) data.pinSetup = true;
+  var payload = JSON.stringify(data);
   props.setProperty(key, payload);
   // Read-back guard — some failure modes don't throw on setProperty() but
   // also don't persist the value.
@@ -1230,7 +1293,7 @@ function _cleanupExpiredMemberSessions_(props) {
   } catch (e) { Logger.log('_cleanupExpiredMemberSessions: ' + e.message); }
 }
 
-function _verifyMemberSession_(sessionToken) {
+function _verifyMemberSession_(sessionToken, allowPinSetup) {
   if (!sessionToken) return null;
   try {
     var key = 'MEMBER_SESSION_' + sessionToken;
@@ -1241,6 +1304,7 @@ function _verifyMemberSession_(sessionToken) {
     try { session = JSON.parse(raw); } catch (e) { return null; }
     if (!session || typeof session !== 'object' || !session.memberId) return null;
     if (session.exp && Date.now() > session.exp) { props.deleteProperty(key); return null; }
+    if (session.pinSetup && !allowPinSetup) return null; // must set a PIN first
     // Sliding expiry — an active member's session stays alive.
     session.exp = Date.now() + (_MEMBER_SESSION_TTL_SECONDS * 1000);
     props.setProperty(key, JSON.stringify(session));
@@ -1510,7 +1574,7 @@ function _submitLoanApplication_unlocked_(sessionToken, memberId, formData) {
     var now   = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
     var disbursementJson = formData.disbursement ? JSON.stringify(formData.disbursement) : '';
     sheet.appendRow([appId, now, memberId, memberRow[1],
-      principal, repaymentDate, formData.reason, 'Pending', '', '', disbursementJson,
+      principal, repaymentDate, _safeCell_(String(formData.reason || '')), 'Pending', '', '', disbursementJson,
       method, tenureMonths || '', scheduleJson]);
     try {
       if (memberRow[1] && appId && formData.amount) {

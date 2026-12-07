@@ -113,12 +113,12 @@ function _generateRandomMemberId_() {
     existing[String(data[i][0]).trim().toUpperCase()] = true;
   }
 
-  // IDs are SUN- plus 4 digits (1000-9999). That is only 9,000 possibilities, so the
-  // loop checks for clashes and fails loudly rather than ever returning a duplicate
-  // (two members sharing an ID would put contributions on the wrong person).
+  // New IDs are SUN- plus 6 digits. The Member ID is also the first sign-in
+  // credential, so 9,000 four-digit IDs were too easy to guess; existing
+  // 4-digit IDs keep working. The loop still refuses to return a duplicate.
   var id = '', attempts = 0;
   do {
-    id = 'SUN-' + Math.floor(1000 + Math.random() * 9000); // 1000-9999
+    id = 'SUN-' + Math.floor(100000 + Math.random() * 900000); // 100000-999999
     attempts++;
   } while (existing[id] && attempts < 500);
 
@@ -928,9 +928,13 @@ function verifyAdminPin(pin) {
         return { success: false, error: 'This admin account has been deactivated. Contact another admin.' };
       }
       _clearPinFailures_(pinTrimmed);
+      if (match.phone && String(match.phone).replace(/\D/g, '').length >= 9) {
+        return _startAdminCodeChallenge_(match);
+      }
       _clearGlobalPinFailures_();
       var token1 = _createAdminSession_(match.name, match.permissions);
-      return { success: true, adminName: match.name, adminPermissions: match.permissions, sessionToken: token1 };
+      _logAction_('ADMIN_LOGIN', match.name + ' signed in (PIN only - no phone on file for a sign-in code)', match.name);
+      return { success: true, adminName: match.name, adminPermissions: match.permissions, sessionToken: token1, noPhone: true };
     }
 
     if (!_ss_().getSheetByName('ADMINS')) {
@@ -974,9 +978,105 @@ function _findAdminByPin_(pin) {
       try { sheet.getRange(i + 1, 2).setValue(_hashPinV2_(pin)); }
       catch (e) { Logger.log('PIN hash upgrade failed for row ' + (i + 1) + ': ' + e.message); }
     }
-    return { name: String(data[i][0]).trim() || 'Admin', status: data[i][2], permissions: _readAdminPermissionsFromRow_(data[i]) };
+    var pc = _adminPhoneCol_(sheet, false);
+    return { name: String(data[i][0]).trim() || 'Admin', status: data[i][2], permissions: _readAdminPermissionsFromRow_(data[i]),
+             row: i + 1, phone: pc ? String(data[i][pc - 1] || '').trim() : '' };
   }
   return null;
+}
+
+// ADMINS "Phone" column (found by header; added after the last column when
+// create is true). Returns the 1-based column, or 0 when absent.
+function _adminPhoneCol_(sheet, create) {
+  var lastCol = sheet.getLastColumn();
+  var head = sheet.getRange(1, 1, 1, Math.max(1, lastCol)).getValues()[0];
+  for (var c = 0; c < head.length; c++) if (String(head[c]).trim().toLowerCase() === 'phone') return c + 1;
+  if (!create) return 0;
+  sheet.getRange(1, lastCol + 1).setValue('Phone').setFontWeight('bold');
+  return lastCol + 1;
+}
+
+// ── Admin sign-in code (second step) ──────────────────────────────────────
+// An admin with a phone on file must also enter a 6-digit code sent by SMS,
+// so a guessed or leaked PIN alone no longer opens the dashboard. Codes live
+// 10 minutes, allow 5 tries and 3 sends, and are stored only as a hash.
+var ADMIN_CODE_TTL_SECONDS = 600;
+
+function _adminCodeHash_(challenge, code) {
+  return _hexDigest_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, challenge + ':' + String(code).trim() + ':' + _pinPepper_()));
+}
+
+function _newAdminCode_() {
+  var hex = Utilities.getUuid().replace(/-/g, '');
+  return String(parseInt(hex.slice(0, 12), 16) % 1000000).padStart(6, '0');
+}
+
+function _startAdminCodeChallenge_(match) {
+  var challenge = Utilities.getUuid().replace(/-/g, '');
+  var code = _newAdminCode_();
+  var rec = { hash: _adminCodeHash_(challenge, code), name: match.name, permissions: match.permissions,
+              phone: match.phone, tries: 0, sends: 1 };
+  CacheService.getScriptCache().put('ADMCODE_' + challenge, JSON.stringify(rec), ADMIN_CODE_TTL_SECONDS);
+  _sendSms_(match.phone, sms_adminLoginCode_({ code: code }), 'Admin Sign-in Code', '', match.name, match.name, sms_adminLoginCode_({ code: '••••••' }));
+  var digits = String(match.phone).replace(/\D/g, '');
+  return { success: false, codeRequired: true, challenge: challenge, phoneHint: '•••' + digits.slice(-3) };
+}
+
+function verifyAdminLoginCode(challenge, code) {
+  try {
+    challenge = String(challenge || '').replace(/[^a-f0-9]/gi, '');
+    if (!challenge) return { success: false, error: 'This sign-in has expired. Enter your PIN again.', restart: true };
+    var cache = CacheService.getScriptCache(), key = 'ADMCODE_' + challenge;
+    var raw = cache.get(key);
+    if (!raw) return { success: false, error: 'This code has expired. Enter your PIN again.', restart: true };
+    var rec = JSON.parse(raw);
+    if (rec.tries >= 5) { cache.remove(key); return { success: false, error: 'Too many wrong codes. Enter your PIN again.', restart: true }; }
+    if (!/^\d{6}$/.test(String(code || '').trim()) || !_safeEquals_(_adminCodeHash_(challenge, code), rec.hash)) {
+      rec.tries++;
+      cache.put(key, JSON.stringify(rec), ADMIN_CODE_TTL_SECONDS);
+      _recordGlobalPinFailure_();
+      return { success: false, error: 'That code is not right. ' + (5 - rec.tries) + ' tries left.' };
+    }
+    cache.remove(key);
+    var token = _createAdminSession_(rec.name, rec.permissions);
+    _logAction_('ADMIN_LOGIN', rec.name + ' signed in (PIN + SMS code)', rec.name);
+    return { success: true, adminName: rec.name, adminPermissions: rec.permissions, sessionToken: token };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function resendAdminLoginCode(challenge) {
+  try {
+    challenge = String(challenge || '').replace(/[^a-f0-9]/gi, '');
+    var cache = CacheService.getScriptCache(), key = 'ADMCODE_' + challenge;
+    var raw = challenge && cache.get(key);
+    if (!raw) return { success: false, error: 'This sign-in has expired. Enter your PIN again.', restart: true };
+    var rec = JSON.parse(raw);
+    if (rec.sends >= 3) return { success: false, error: 'Code already sent 3 times. Enter your PIN again to restart.' };
+    var code = _newAdminCode_();
+    rec.hash = _adminCodeHash_(challenge, code); rec.sends++; rec.tries = 0;
+    cache.put(key, JSON.stringify(rec), ADMIN_CODE_TTL_SECONDS);
+    _sendSms_(rec.phone, sms_adminLoginCode_({ code: code }), 'Admin Sign-in Code (resent)', '', rec.name, rec.name, sms_adminLoginCode_({ code: '••••••' }));
+    return { success: true };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
+function setAdminPhone(sessionToken, row, phone) {
+  try {
+    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var digits = String(phone || '').replace(/\D/g, '');
+    if (digits && digits.length < 9) return { success: false, error: 'Enter a full phone number, e.g. 0241234567.' };
+    var sheet = _ss_().getSheetByName('ADMINS');
+    if (!sheet) return { success: false, error: 'ADMINS sheet not found.' };
+    row = parseInt(row, 10);
+    var name = sheet.getRange(row, 1).getValue();
+    if (!name) return { success: false, error: 'Admin not found.' };
+    var col = _adminPhoneCol_(sheet, true);
+    sheet.getRange(row, col).setNumberFormat('@').setValue(String(phone || '').trim());
+    _logAction_('ADMIN_PHONE_SET', name + (digits ? ' — sign-in codes on' : ' — sign-in codes off'), _admin.name);
+    return { success: true };
+  } catch (err) { return { success: false, error: err.message }; }
 }
 
 // Reads permission columns E–L; falls back to the legacy Role column (D)
@@ -1985,21 +2085,27 @@ function _updateMember_unlocked_(sessionToken, memberId, formData) {
       if (data[i][0] === memberId) {
         var row = i + 1;
         var wasActive = data[i][8] === 'Active';
-        sheet.getRange(row, 2).setValue(formData.name);
-        sheet.getRange(row, 3).setValue(_normalizePhone_(formData.phone));
-        sheet.getRange(row, 4).setValue(formData.whatsapp);
-        sheet.getRange(row, 5).setValue(formData.email);
-        sheet.getRange(row, 9).setValue(formData.status);
+        var before = { name: data[i][1], phone: data[i][2], whatsapp: data[i][3], email: data[i][4], status: data[i][8], type: data[i][13] };
+        var after  = { name: formData.name, phone: _normalizePhone_(formData.phone), whatsapp: formData.whatsapp, email: formData.email, status: formData.status };
+        sheet.getRange(row, 2, 1, 4).setValues([[after.name, after.phone, after.whatsapp, after.email]]);
+        sheet.getRange(row, 9).setValue(after.status);
         if (formData.contribType === 'Weekly' || formData.contribType === 'Monthly' || formData.contribType === '') {
           sheet.getRange(row, 14).setValue(formData.contribType);   // N - Contribution Type
+          after.type = formData.contribType;
         }
+        // Record what changed, with the old value: phone is a sign-in factor,
+        // so a changed number must be traceable.
+        var changes = [];
+        Object.keys(after).forEach(function(k) {
+          if (String(before[k] == null ? '' : before[k]) !== String(after[k] == null ? '' : after[k])) changes.push(k + ': "' + before[k] + '" -> "' + after[k] + '"');
+        });
         if (!wasActive && formData.status === 'Active' && formData.email) {
           try {
             sendOnboardingEmail_({ name:formData.name, memberId:memberId,
               phone:formData.phone, email:formData.email, portalUrl:MEMBER_PORTAL_URL });
           } catch(e) { _logEmailFailure_('Onboarding', formData.email, memberId, e.message); }
         }
-        _logAction_('MEMBER_UPDATED', memberId + ' — ' + formData.name + ' status: ' + formData.status, adminName);
+        _logAction_('MEMBER_UPDATED', memberId + ' — ' + formData.name + (changes.length ? ' | ' + changes.join('; ') : ' | no changes'), adminName);
         _invalidateDashboardCache_();
         return { success: true };
       }
@@ -5799,11 +5905,13 @@ function getAdminsList(sessionToken) {
     var sheet = _ss_().getSheetByName('ADMINS');
     if (!sheet) return { success: true, admins: [] };
     var data = sheet.getDataRange().getValues();
+    var _pc = _adminPhoneCol_(sheet, false);
     var admins = [];
     for (var i = 1; i < data.length; i++) {
       if (!String(data[i][0] || '').trim()) continue;
       admins.push({
         row:         i + 1,
+        phone:       _pc ? String(data[i][_pc - 1] || '') : '',
         name:        data[i][0],
         status:      String(data[i][2] || 'Active').trim() || 'Active',
         permissions: _readAdminPermissionsFromRow_(data[i])
@@ -5839,7 +5947,7 @@ function addAdmin(sessionToken, name, pin, permissions) {
     var pinTrimmed = String(pin || '').trim();
     var perms = _normalizePermissions_(permissions);
     if (!name) return { success: false, error: 'Name is required.' };
-    if (!/^\d{4,8}$/.test(pinTrimmed)) return { success: false, error: 'PIN must be 4–8 digits.' };
+    if (!/^\d{6,8}$/.test(pinTrimmed)) return { success: false, error: 'PIN must be 6–8 digits.' };
 
     var sheet = _ss_().getSheetByName('ADMINS');
     if (!sheet) {
@@ -5943,7 +6051,7 @@ function resetAdminPin(sessionToken, row, newPin) {
     if (!_admin) return { success: false, sessionExpired: true };
 
     var pinTrimmed = String(newPin || '').trim();
-    if (!/^\d{4,8}$/.test(pinTrimmed)) return { success: false, error: 'PIN must be 4–8 digits.' };
+    if (!/^\d{6,8}$/.test(pinTrimmed)) return { success: false, error: 'PIN must be 6–8 digits.' };
 
     var sheet = _ss_().getSheetByName('ADMINS');
     if (!sheet) return { success: false, error: 'ADMINS sheet not found.' };
@@ -7163,4 +7271,20 @@ function comparePhase2Changes() {
   sh.getRange(1, 1, 1, 6).setFontWeight('bold');
   Logger.log('PHASE2_IMPACT written: ' + (rows.length - 1) + ' rows.');
   return rows.length - 1;
+}
+
+
+// One-off: run from the Apps Script editor. Protects the LOGS sheet so only
+// the spreadsheet owner (and this script, which runs as the owner) can change
+// it; other editors can still read it.
+function protectLogsSheet() {
+  _assertPrivilegedContext_('protectLogsSheet');
+  var sh = _ss_().getSheetByName('LOGS');
+  if (!sh) return 'No LOGS sheet.';
+  var p = sh.protect().setDescription('Audit log: written by the app only');
+  var me = Session.getEffectiveUser();
+  p.addEditor(me);
+  p.removeEditors(p.getEditors().filter(function(u) { return u.getEmail() !== me.getEmail(); }));
+  if (p.canDomainEdit()) p.setDomainEdit(false);
+  return 'LOGS protected.';
 }

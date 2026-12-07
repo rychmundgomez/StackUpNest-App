@@ -58,7 +58,9 @@ function _toE164_(phone) {
   return null;
 }
 
-function _sendSms_(toPhone, message, context, memberId, sentBy, recipientNameOverride) {
+// logText (optional) replaces the message in the communications log, so a
+// one-time code is never readable there.
+function _sendSms_(toPhone, message, context, memberId, sentBy, recipientNameOverride, logText) {
   try {
     var apiKey = PropertiesService.getScriptProperties().getProperty('ARKESEL_API_KEY');
     if (!apiKey) {
@@ -115,7 +117,7 @@ function _sendSms_(toPhone, message, context, memberId, sentBy, recipientNameOve
     if (parsed && String(parsed.status).toLowerCase() === 'success') {
       var _who = _resolveRecipientForLog_(memberId, toPhone, recipientNameOverride);
       var _ref = _smsProviderRef_(parsed);
-      _logCommunication_('SMS', _who.name, _who.type, toPhone, '', message, context || '', sentBy, _ref);
+      _logCommunication_('SMS', _who.name, _who.type, toPhone, '', logText || message, context || '', sentBy, _ref);
       return { success: true, ref: _ref };
     }
     Logger.log('_sendSms provider error: ' + body);
@@ -208,7 +210,16 @@ function _wrapEmail_(bodyHtml) {
   );
 }
 
+// Escapes text for email HTML. Member-supplied values (names, notes) must
+// not be able to inject markup into emails sent from the group's address.
+function _e_(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+// Marks a value as trusted HTML built by this file (a badge, a link).
+function _html_(s) { return { __html: String(s) }; }
+
 function _infoRow_(label, value) {
+  value = (value && value.__html !== undefined) ? value.__html : _e_(value);
   return (
     '<tr>' +
       '<td style="padding:8px 12px;font-weight:600;color:#555;font-family:Arial,sans-serif;' +
@@ -231,12 +242,12 @@ function _infoTable_(rows) {
 
 function _heading_(text) {
   return '<h2 style="margin:0 0 8px;color:#1a1a2e;font-family:Arial,sans-serif;font-size:20px;">' +
-    text + '</h2>';
+    _e_(text) + '</h2>';
 }
 
 function _subText_(text) {
   return '<p style="margin:4px 0 0;color:#666;font-family:Arial,sans-serif;font-size:14px;">' +
-    text + '</p>';
+    _e_(text) + '</p>';
 }
 
 function _badge_(text, color) {
@@ -274,7 +285,7 @@ function sendOnboardingEmail_(memberData) {
     _infoTable_([
       ['Full Name',    memberData.name],
       ['Phone Number', memberData.phone],
-      ['Portal URL',   '<a href="' + portalUrl + '" style="color:#1565c0;">' + portalUrl + '</a>']
+      ['Portal URL',   _html_('<a href="' + _e_(portalUrl) + '" style="color:#1565c0;">' + _e_(portalUrl) + '</a>')]
     ]) +
     _emailDivider_() +
     '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' +
@@ -422,7 +433,7 @@ function sendPenaltyNotificationEmail_(data) {
       ['Penalty Type', data.penaltyType],
       ['Amount',       _formatGHS_(data.amount)],
       ['Date Issued',  data.date],
-      ['Status',       _badge_('UNPAID', '#c62828')],
+      ['Status',       _html_(_badge_('UNPAID', '#c62828'))],
       ['Notes',        data.notes || '—']
     ]) +
     _emailDivider_() +
@@ -458,8 +469,8 @@ function sendCashoutNotificationEmail_(data) {
       ['Projected Earnings',  _formatGHS_(data.projectedEarnings || 0)],
       ['Net Payout',          _formatGHS_(data.netPayout)],
       ['Status',              data.distributed
-                                ? _badge_('DISTRIBUTED', '#1a7f4b')
-                                : _badge_('PENDING', '#e65100')]
+                                ? _html_(_badge_('DISTRIBUTED', '#1a7f4b'))
+                                : _html_(_badge_('PENDING', '#e65100'))]
     ]) +
     _emailDivider_() +
     '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;">' +
@@ -527,12 +538,12 @@ function sendLoanDecisionEmail_(data) {
       ['Amount',         _formatGHS_(data.amount)],
       ['Repayment Date', data.repaymentDate],
       ['Decision Date',  data.reviewDate],
-      ['Status',         badge]
+      ['Status',         _html_(badge)]
     ]) +
     (approved ? '' :
       _emailDivider_() +
       (data.reviewNote
-        ? '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;"><strong>Reason:</strong> ' + data.reviewNote + '</p>'
+        ? '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;"><strong>Reason:</strong> ' + _e_(data.reviewNote) + '</p>'
         : '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;">' +
             'If you have questions, please reach out to your group admin directly.' +
           '</p>')
@@ -564,7 +575,7 @@ function sendMemberApplicationDecisionEmail_(data) {
       ['Application ID', data.appId],
       ['Applicant',       data.name],
       ['Decision Date',   data.reviewDate],
-      ['Status',          rejected ? _badge_('NOT APPROVED', '#c62828') : _badge_('APPROVED', '#1a7f4b')]
+      ['Status',          _html_(rejected ? _badge_('NOT APPROVED', '#c62828') : _badge_('APPROVED', '#1a7f4b'))]
     ]) +
     _emailDivider_() +
     (rejected

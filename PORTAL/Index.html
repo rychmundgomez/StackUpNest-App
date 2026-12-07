@@ -3063,9 +3063,10 @@ function handleLogin() {
         currentSession = res.sessionToken || null;
         loginAttempts  = 0;
         hideLoginError();
-        setTimeout(function() { showPortal(); }, 150);
-        // Still on the default Member ID: ask them to set their own PIN
-        if (res.pinIsDefault) setTimeout(function() { openPinModal(true); }, 1300);
+        // Still on the default Member ID: the PIN is set first; the portal
+        // opens once it is saved (the server allows nothing else until then).
+        if (res.pinIsDefault) { _pinThenPortal = true; openPinModal(true); }
+        else setTimeout(function() { showPortal(); }, 150);
 
       } else if (res.lockedOut || res.locked) {
         showLoginError('' + res.error);
@@ -3506,6 +3507,7 @@ function refreshProfile() {
 
 // ── Sign-in PIN ──────────────────────────────────────────────────────────────
 var _pinFirst = false;
+var _pinThenPortal = false;
 function openPinModal(first) {
   if (!currentMember) return;
   _pinFirst = !!first;
@@ -3516,11 +3518,17 @@ function openPinModal(first) {
     '<p>' + (first ? 'Your Member ID was sent to you by SMS. Choose a PIN only you know, exactly 4 letters or numbers. You will use it to sign in from now on.' : 'Choose a PIN only you know, exactly 4 letters or numbers.') + '</p>' +
     (has ? fld('pin-cur', 'Current PIN') : '') + fld('pin-new', 'New PIN') + fld('pin-new2', 'Confirm new PIN') +
     '<div class="pin-err" id="pin-err" role="alert"></div>' +
-    '<div class="pin-actions"><button type="button" class="r3-btn alt" onclick="closePinModal()">' + (first ? 'Later' : 'Cancel') + '</button><button type="button" class="r3-btn" id="pin-save" onclick="savePin()">Save PIN</button></div>';
+    '<div class="pin-actions"><button type="button" class="r3-btn alt" onclick="' + (first ? '_pinSetupSignOut()' : 'closePinModal()') + '">' + (first ? 'Sign out' : 'Cancel') + '</button><button type="button" class="r3-btn" id="pin-save" onclick="savePin()">Save PIN</button></div>';
   document.getElementById('pin-back').classList.add('show');
   setTimeout(function() { var f = document.getElementById(has ? 'pin-cur' : 'pin-new'); if (f) f.focus(); }, 80);
 }
-function closePinModal() { document.getElementById('pin-back').classList.remove('show'); }
+function closePinModal() { if (_pinThenPortal) return; document.getElementById('pin-back').classList.remove('show'); }
+function _pinSetupSignOut() {
+  _pinThenPortal = false;
+  document.getElementById('pin-back').classList.remove('show');
+  try { google.script.run.endMemberSession(currentSession); } catch (e) {}
+  currentSession = null; currentMember = null;
+}
 function savePin() {
   var err = document.getElementById('pin-err'), btn = document.getElementById('pin-save');
   var cur = document.getElementById('pin-cur'), n1 = document.getElementById('pin-new').value.trim(), n2 = document.getElementById('pin-new2').value.trim();
@@ -3533,7 +3541,9 @@ function savePin() {
       btn.disabled = false; btn.textContent = 'Save PIN';
       if (r && r.sessionExpired) { closePinModal(); _handleSessionExpired(); return; }
       if (!r || !r.success) { err.textContent = (r && r.error) || 'Could not save your PIN. Try again.'; return; }
-      currentMember.hasPin = true; closePinModal();
+      currentMember.hasPin = true;
+      var openPortal = _pinThenPortal; _pinThenPortal = false; closePinModal();
+      if (openPortal) setTimeout(function() { showPortal(); }, 150);
       showToast('PIN saved. Use it to sign in from now on.', 'success');
       // saving a PIN revokes quick sign-in on every device; clear this phone's copy too
       _bioTag(currentMember.memberId).then(function(tag) { _bioAsk('status').then(function(st) { if (st && st.enabled && st.id === tag) { _bioAsk('remove'); showToast('Quick sign-in was turned off because your PIN changed. Turn it on again in Settings.', 'info', 6000); } }); });

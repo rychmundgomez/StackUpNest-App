@@ -346,7 +346,7 @@ function _signSendOtp_unlocked_(token) {
     if (sends >= SIGN_OTP_MAX_SENDS) return { success: false, error: 'Too many codes requested. Ask StackUp Nest to send a new link.' };
     if (now - last < SIGN_OTP_COOLDOWN_MS) return { success: false, error: 'Please wait a moment before requesting another code.', wait: Math.ceil((SIGN_OTP_COOLDOWN_MS - (now - last)) / 1000) };
     var code = _sgOtp_();
-    var sent = _sendSms_(f.row[SG.PHONE], sms_signOtp_({ code: code, minutes: SIGN_OTP_MINUTES, host: (_sgBaseUrl_().match(/^https?:\/\/([^\/?#]+)/) || [])[1] || '' }), 'Agreement Signing Code', '', 'Signer: ' + f.row[SG.NAME], f.row[SG.NAME]);
+    var sent = _sendSms_(f.row[SG.PHONE], sms_signOtp_({ code: code, minutes: SIGN_OTP_MINUTES, host: (_sgBaseUrl_().match(/^https?:\/\/([^\/?#]+)/) || [])[1] || '' }), 'Agreement Signing Code', '', 'Signer: ' + f.row[SG.NAME], f.row[SG.NAME], 'Agreement signing code sent (code hidden).');
     if (!sent.success) return { success: false, error: 'We could not send the code. Please try again shortly.' };
     f.sh.getRange(f.rowNum, SG.OTP + 1, 1, 5).setValues([[_sgHash_(code + ':' + f.tokenHash), now + SIGN_OTP_MINUTES * 60000, 0, sends + 1, now]]);
     return { success: true, phoneMasked: _sgMask_(f.row[SG.PHONE]), cooldown: Math.ceil(SIGN_OTP_COOLDOWN_MS / 1000) };

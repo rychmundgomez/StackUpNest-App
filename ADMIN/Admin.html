@@ -823,6 +823,17 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .confirm-modal-btn:active { transform: scale(0.96); }
     .confirm-modal-cancel { background: var(--glass-fill); color: var(--text-secondary, var(--muted)); border: 1px solid var(--glass-border-soft); }
     .confirm-modal-ok { background: #1f9d5c; color: #fff; }
+    .confirm-modal-ok.danger { background: var(--red); }
+    #pin-screen [hidden] { display: none !important; }
+    .pin-code-step { display: grid; gap: 12px; }
+    .pin-code-step[hidden] { display: none; }
+    .pin-code-links { display: flex; justify-content: space-between; gap: 12px; }
+    .pin-link { background: none; border: 0; padding: 10px 2px; min-height: 44px; font: 600 13px 'DM Sans', sans-serif; color: var(--text-secondary); cursor: pointer; }
+    .pin-link:hover { color: var(--text); text-decoration: underline; }
+    .confirm-modal-input { width: 100%; margin: -6px 0 6px; padding: 12px 14px; font: 500 16px 'DM Sans', sans-serif; color: var(--text);
+      background: var(--glass-fill-soft); border: 1px solid var(--glass-border-soft); border-radius: var(--radius-sm); outline: none; }
+    .confirm-modal-input:focus { border-color: var(--text-secondary); }
+    .confirm-modal-err { min-height: 18px; margin-bottom: 10px; font-size: 12.5px; color: var(--red); }
 
     .void-modal-reason {
       width: 100%;
@@ -2912,7 +2923,13 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
              autocomplete="current-password" aria-label="Admin PIN" placeholder="••••"
              onkeydown="if(event.key==='Enter')submitPin()"/>
       <button class="btn-pin" id="btn-pin" onclick="submitPin()">Unlock Dashboard</button>
-      <div class="pin-error" id="pin-error"></div>
+      <div class="pin-code-step" id="pin-code-step" hidden>
+        <input type="text" class="pin-input" id="pin-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code"
+               aria-label="6-digit sign-in code" placeholder="••••••" onkeydown="if(event.key==='Enter')submitAdminCode()"/>
+        <button class="btn-pin" id="btn-code" onclick="submitAdminCode()">Verify code</button>
+        <div class="pin-code-links"><button type="button" class="pin-link" onclick="resendAdminCode()">Resend code</button><button type="button" class="pin-link" onclick="restartAdminLogin()">Use a different PIN</button></div>
+      </div>
+      <div class="pin-error" id="pin-error" role="alert"></div>
     </div>
   </div>
   <div id="app">
@@ -4251,6 +4268,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   <div id="confirm-modal-backdrop" class="confirm-modal-backdrop">
     <div class="confirm-modal-card" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-msg">
       <div class="confirm-modal-msg" id="confirm-modal-msg"></div>
+      <input id="confirm-modal-input" class="confirm-modal-input" hidden autocomplete="off"/>
+      <div class="confirm-modal-err" id="confirm-modal-err" role="alert"></div>
       <div class="confirm-modal-btns">
         <button class="confirm-modal-btn confirm-modal-cancel" id="confirm-modal-cancel">Cancel</button>
         <button class="confirm-modal-btn confirm-modal-ok" id="confirm-modal-ok">Confirm</button>
@@ -4411,19 +4430,43 @@ function _randomGreeting(firstName) {
 }
 
 // ── Custom confirm modal ──────────────────────────────────────────────────────
-function showConfirm(message, onConfirm){
+// opts: { okLabel, danger, input: { placeholder, value, type, inputmode, required, validate(v) -> error text } }
+// With opts.input the typed value is passed to onConfirm. Replaces the
+// browser's prompt()/confirm(), which can't show context and look different
+// on every device.
+function showConfirm(message, onConfirm, opts){
+  opts = opts || {};
   var backdrop = document.getElementById('confirm-modal-backdrop');
   document.getElementById('confirm-modal-msg').textContent = message;
-  backdrop.classList.add('show');
+  var input = document.getElementById('confirm-modal-input');
+  var err = document.getElementById('confirm-modal-err');
   var okBtn = document.getElementById('confirm-modal-ok');
   var cancelBtn = document.getElementById('confirm-modal-cancel');
-  function cleanup(){ backdrop.classList.remove('show'); okBtn.removeEventListener('click', onOk); cancelBtn.removeEventListener('click', onCancel); backdrop.removeEventListener('click', onBackdropClick); }
-  function onOk(){ cleanup(); onConfirm(); }
+  err.textContent = '';
+  okBtn.textContent = opts.okLabel || 'Confirm';
+  okBtn.classList.toggle('danger', !!opts.danger);
+  var ip = opts.input;
+  input.hidden = !ip;
+  if (ip) {
+    input.value = ip.value || ''; input.placeholder = ip.placeholder || '';
+    input.type = ip.type || 'text'; input.setAttribute('inputmode', ip.inputmode || 'text');
+  }
+  backdrop.classList.add('show');
+  setTimeout(function(){ (ip ? input : okBtn).focus(); }, 30);
+  function cleanup(){ backdrop.classList.remove('show'); okBtn.removeEventListener('click', onOk); cancelBtn.removeEventListener('click', onCancel); backdrop.removeEventListener('click', onBackdropClick); input.removeEventListener('keydown', onKey); }
+  function onOk(){
+    var v = ip ? input.value.trim() : undefined;
+    if (ip && ip.required && !v) { err.textContent = 'This is required.'; input.focus(); return; }
+    if (ip && ip.validate) { var e = ip.validate(v); if (e) { err.textContent = e; input.focus(); return; } }
+    cleanup(); onConfirm(v);
+  }
   function onCancel(){ cleanup(); }
   function onBackdropClick(e){ if(e.target === backdrop) onCancel(); }
+  function onKey(e){ if (e.key === 'Enter') onOk(); else if (e.key === 'Escape') onCancel(); }
   okBtn.addEventListener('click', onOk);
   cancelBtn.addEventListener('click', onCancel);
   backdrop.addEventListener('click', onBackdropClick);
+  input.addEventListener('keydown', onKey);
 }
 
 // The Portal link navigates away from the admin dashboard entirely (target=_self) —
@@ -5395,6 +5438,70 @@ window.onload=function(){
   }, { passive: true });
 };
 
+var _adminChallenge='';
+function _adminLoggedIn(res){
+  pinAttempts=0;
+  currentAdminName=res.adminName||'';
+  currentAdminPermissions=res.adminPermissions||{};
+  try{ applyPermissionsToUi(); }catch(e){}
+  currentAdminSessionToken=res.sessionToken||'';
+  _currentGreeting=_randomGreeting(currentAdminName?currentAdminName.split(' ')[0]:'');
+  document.getElementById('pin-screen').classList.remove('show');
+  document.getElementById('app').classList.add('ready');
+  loadDashboard();
+  if(res.noPhone&&currentAdminPermissions.ADMIN_MANAGEMENT){setTimeout(function(){toast('Turn on sign-in codes: add each admin\'s phone in Admins.','info');},2500);}
+}
+function _showCodeStep(res){
+  _adminChallenge=res.challenge;
+  document.getElementById('pin-input').hidden=true;
+  document.getElementById('btn-pin').hidden=true;
+  document.getElementById('pin-code-step').hidden=false;
+  document.querySelector('#pin-screen .pin-sub').textContent='Enter the code sent to '+(res.phoneHint||'your phone');
+  document.getElementById('pin-error').textContent='';
+  var c=document.getElementById('pin-code');c.value='';c.focus();
+  try{ window.top.postMessage({sn:'otp-listen'},'*'); }catch(e){}
+}
+function restartAdminLogin(){
+  _adminChallenge='';
+  document.getElementById('pin-code-step').hidden=true;
+  var p=document.getElementById('pin-input');p.hidden=false;p.value='';p.disabled=false;
+  var b=document.getElementById('btn-pin');b.hidden=false;b.disabled=false;
+  document.querySelector('#pin-screen .pin-sub').textContent='Enter your PIN to continue';
+  document.getElementById('pin-error').textContent='';
+  p.focus();
+}
+function submitAdminCode(){
+  var code=document.getElementById('pin-code').value.replace(/\D/g,'');
+  if(code.length!==6){document.getElementById('pin-error').textContent='Enter the 6-digit code.';return;}
+  var btn=document.getElementById('btn-code');btn.disabled=true;btn.textContent='Checking…';
+  google.script.run
+    .withSuccessHandler(function(res){
+      btn.disabled=false;btn.textContent='Verify code';
+      if(res.success){_adminLoggedIn(res);return;}
+      if(res.restart){restartAdminLogin();}
+      document.getElementById('pin-error').textContent=res.error||'That code is not right.';
+      document.getElementById('pin-code').value='';
+    })
+    .withFailureHandler(function(err){btn.disabled=false;btn.textContent='Verify code';document.getElementById('pin-error').textContent='Connection error: '+(err.message||'Try again.');})
+    .verifyAdminLoginCode(_adminChallenge,code);
+}
+function resendAdminCode(){
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(res.success){document.getElementById('pin-error').textContent='';toast('New code sent.','success');return;}
+      if(res.restart)restartAdminLogin();
+      document.getElementById('pin-error').textContent=res.error||'Could not resend.';
+    })
+    .withFailureHandler(function(){document.getElementById('pin-error').textContent='Connection error. Try again.';})
+    .resendAdminLoginCode(_adminChallenge);
+}
+// Code typed in by the phone's SMS autofill, relayed by the app shell.
+window.addEventListener('message',function(e){
+  if(e.source!==window.top||!e.data||e.data.sn!=='otp'||!_adminChallenge)return;
+  var c=String(e.data.code||'').replace(/\D/g,'').slice(0,6);
+  if(c.length===6){document.getElementById('pin-code').value=c;submitAdminCode();}
+});
+
 function submitPin(){
   var pin=document.getElementById('pin-input').value.trim();
   if(!pin){document.getElementById('pin-error').textContent='Please enter your PIN.';return;}
@@ -5403,15 +5510,9 @@ function submitPin(){
     .withSuccessHandler(function(res){
       btn.disabled=false; btn.textContent='Unlock Dashboard';
       if(res.success){
-        pinAttempts=0;
-        currentAdminName=res.adminName||'';
-        currentAdminPermissions=res.adminPermissions||{};
-      try{ applyPermissionsToUi(); }catch(e){}
-        currentAdminSessionToken=res.sessionToken||'';
-        _currentGreeting=_randomGreeting(currentAdminName?currentAdminName.split(' ')[0]:'');
-        document.getElementById('pin-screen').classList.remove('show');
-        document.getElementById('app').classList.add('ready');
-        loadDashboard();
+        _adminLoggedIn(res);
+      } else if(res.codeRequired){
+        _showCodeStep(res);
       } else if(res.lockedOut){
         // Server-side lockout is the real, persistent limit — button stays
         // disabled until the server's cooldown passes.
@@ -7002,10 +7103,10 @@ function confirmMarkPenaltyPaid(penaltyId,memberName,btn){
 function markPenaltyPaid(penaltyId,btn){btn.disabled=true;btn.textContent='Saving…';google.script.run.withSuccessHandler(function(res){if(res.success)refreshDashboard();else{btn.disabled=false;btn.textContent='Mark Paid';toast(res.error||'Something went wrong.','error');}}).withFailureHandler(function(){btn.disabled=false;btn.textContent='Mark Paid';}).markPenaltyPaid(currentAdminSessionToken,penaltyId);}
 
 function waivePenaltyPrompt(penaltyId,btn){
-  var reason=prompt('Enter reason for waiving this penalty:');
-  if(!reason||!reason.trim())return;
-  btn.disabled=true;btn.textContent='Waiving…';
-  google.script.run.withSuccessHandler(function(res){if(res.success)refreshDashboard();else{btn.disabled=false;btn.textContent='Waive';toast(res.error||'Something went wrong.','error');}}).withFailureHandler(function(){btn.disabled=false;btn.textContent='Waive';}).waivePenalty(currentAdminSessionToken,penaltyId,reason.trim());
+  showConfirm('Waive penalty '+penaltyId+'? The member will no longer owe it. Give the reason; it is kept on the record.',function(reason){
+    btn.disabled=true;btn.textContent='Waiving…';
+    google.script.run.withSuccessHandler(function(res){if(res.success)refreshDashboard();else{btn.disabled=false;btn.textContent='Waive';toast(res.error||'Something went wrong.','error');}}).withFailureHandler(function(){btn.disabled=false;btn.textContent='Waive';}).waivePenalty(currentAdminSessionToken,penaltyId,reason);
+  },{okLabel:'Waive penalty',input:{placeholder:'Reason for waiving',required:true}});
 }
 
 function submitPenalty(){
@@ -7669,12 +7770,13 @@ function closeLoanReqDetail(e) {
 }
 
 function reviewApp(appId,decision,btn){
-  var note='';
-  if(decision==='Rejected'){
-    note=prompt('Reason for rejecting this application? (Shown to the member — leave blank to skip.)')||'';
+  function go(note){
+    btn.disabled=true;
+    google.script.run.withSuccessHandler(function(res){if(res.success)refreshDashboard();else{btn.disabled=false;toast(res.error||'Something went wrong.','error');}}).withFailureHandler(function(){btn.disabled=false;}).reviewLoanApplication(currentAdminSessionToken,appId,decision,note||'');
   }
-  btn.disabled=true;
-  google.script.run.withSuccessHandler(function(res){if(res.success)refreshDashboard();else{btn.disabled=false;toast(res.error||'Something went wrong.','error');}}).withFailureHandler(function(){btn.disabled=false;}).reviewLoanApplication(currentAdminSessionToken,appId,decision,note);
+  if(decision==='Rejected'){
+    showConfirm('Reject application '+appId+'? The member is told by SMS. Add a reason if you want them to see one.',go,{okLabel:'Reject',danger:true,input:{placeholder:'Reason shown to the member (optional)'}});
+  } else go('');
 }
 
 var _memberApps = [];
@@ -9696,11 +9798,15 @@ function ecFormat(cmd) {
 }
 
 function ecInsertLink() {
-  var url = prompt('Enter URL:');
-  if (!url) return;
-  var text = prompt('Link text (leave blank to use URL):') || url;
-  document.getElementById('ec-body').focus();
-  document.execCommand('insertHTML', false, '<a href="' + url + '" target="_blank">' + text + '</a>');
+  var sel = window.getSelection(), range = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+  showConfirm('Insert a link', function(url) {
+    var body = document.getElementById('ec-body');
+    body.focus();
+    if (range) { sel.removeAllRanges(); sel.addRange(range); }
+    var text = (range && String(range)) || url;
+    document.execCommand('insertHTML', false, '<a href="' + esc(url) + '" target="_blank">' + esc(text) + '</a>');
+  }, { okLabel: 'Insert', input: { placeholder: 'https://…', type: 'url', inputmode: 'url', required: true,
+       validate: function(v) { return /^https?:\/\//i.test(v) ? '' : 'Start the link with https://'; } } });
 }
 
 function sendCustomEmail() {
@@ -10065,7 +10171,7 @@ var _adminToolBodies = {
 
   add: '<div class="stmt-form-stack">'
     +   '<div class="field"><label for="adm-new-name">Name</label><input type="text" id="adm-new-name" placeholder="Full name"/></div>'
-    +   '<div class="field"><label for="adm-new-pin">PIN <span style="font-weight:400;color:var(--muted);">(4–8 digits)</span></label><input type="text" id="adm-new-pin" inputmode="numeric" maxlength="8" placeholder="••••"/></div>'
+    +   '<div class="field"><label for="adm-new-pin">PIN <span style="font-weight:400;color:var(--muted);">(6–8 digits)</span></label><input type="text" id="adm-new-pin" inputmode="numeric" maxlength="8" placeholder="••••"/></div>'
     + '</div>'
     + '<div class="field" style="margin-top:12px;">'
     +   '<label>What can this admin do? <span style="font-weight:400;color:var(--muted);">(every admin can already do routine data entry — recording contributions/repayments/penalties — regardless of these)</span></label>'
@@ -10138,7 +10244,7 @@ function loadAdmins() {
       _adminsListCache = res.admins;
       _adminsSelfName = res.currentAdminName || '';
       wrap.innerHTML = '<div class="table-wrap"><table><thead><tr>'
-        + '<th scope="col">Name</th><th scope="col">Permissions</th><th scope="col">Status</th><th scope="col"></th>'
+        + '<th scope="col">Name</th><th scope="col">Permissions</th><th scope="col">Sign-in code</th><th scope="col">Status</th><th scope="col"></th>'
         + '</tr></thead><tbody>'
         + res.admins.map(function(a) {
             var isSelf = a.name === res.currentAdminName;
@@ -10151,10 +10257,12 @@ function loadAdmins() {
             return '<tr>'
               + '<td>' + esc(a.name) + (isSelf ? ' <span style="color:var(--muted);font-size:11px;">(you)</span>' : '') + '</td>'
               + '<td style="max-width:280px;">' + permsHtml + '</td>'
+              + '<td style="white-space:nowrap;">' + (a.phone ? esc(a.phone) : '<span style="color:var(--risk);">Off</span>') + '</td>'
               + '<td><span class="badge ' + (a.status === 'Active' ? 'badge-active' : 'badge-rejected') + '">' + esc(a.status) + '</span></td>'
               + '<td style="white-space:nowrap;"><div style="display:flex;gap:6px;justify-content:flex-end;">'
                 + '<button class="btn btn-blue btn-sm" onclick="editAdminPermissionsUi(' + a.row + ')">Edit Permissions</button>'
                 + '<button class="btn btn-grey btn-sm" onclick="resetAdminPinUi(' + a.row + ')">Reset PIN</button>'
+                + '<button class="btn btn-grey btn-sm" onclick="setAdminPhoneUi(' + a.row + ')">' + (a.phone ? 'Change phone' : 'Add phone') + '</button>'
                 + '<button class="btn ' + (a.status === 'Active' ? 'btn-grey' : 'btn-green') + ' btn-sm" onclick="toggleAdminStatusUi(' + a.row + ')">' + (a.status === 'Active' ? 'Deactivate' : 'Activate') + '</button>'
                 + '</div></td>'
               + '</tr>';
@@ -10240,16 +10348,33 @@ function resetAdminPinUi(row) {
   var a = _adminByRow(row);
   if (!a) return;
   var name = a.name;
-  var newPin = prompt('New 4–8 digit PIN for ' + name + ':');
-  if (newPin === null) return;
-  if (!/^\d{4,8}$/.test(newPin.trim())) { toast('PIN must be 4–8 digits.', 'error'); return; }
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (!res.success) { toast(res.error || 'Could not reset PIN.', 'error'); return; }
-      toast('PIN reset for ' + name + '.', 'success');
-    })
-    .withFailureHandler(function(err) { toast('Connection error: ' + (err && err.message || ''), 'error'); })
-    .resetAdminPin(currentAdminSessionToken, row, newPin.trim());
+  showConfirm('New PIN for ' + name + ' (6 to 8 digits). Give it to them in person.', function(newPin) {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (!res.success) { toast(res.error || 'Could not reset PIN.', 'error'); return; }
+        toast('PIN reset for ' + name + '.', 'success');
+      })
+      .withFailureHandler(function(err) { toast('Connection error: ' + (err && err.message || ''), 'error'); })
+      .resetAdminPin(currentAdminSessionToken, row, newPin);
+  }, { okLabel: 'Reset PIN', input: { type: 'password', inputmode: 'numeric', placeholder: '6–8 digits', required: true,
+       validate: function(v) { return /^\d{6,8}$/.test(v) ? '' : 'Use 6 to 8 digits.'; } } });
+}
+
+// Phone for the admin's sign-in code. Blank turns the code off for them.
+function setAdminPhoneUi(row) {
+  var a = _adminByRow(row);
+  if (!a) return;
+  showConfirm('Phone for ' + a.name + '\'s sign-in code. After their PIN, they must enter a code sent to this number. Leave blank to turn it off.', function(phone) {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (!res.success) { toast(res.error || 'Could not save.', 'error'); return; }
+        toast(phone ? 'Sign-in code on for ' + a.name + '.' : 'Sign-in code off for ' + a.name + '.', 'success');
+        loadAdmins();
+      })
+      .withFailureHandler(function(err) { toast('Connection error: ' + (err && err.message || ''), 'error'); })
+      .setAdminPhone(currentAdminSessionToken, row, phone);
+  }, { okLabel: 'Save', input: { type: 'tel', inputmode: 'tel', placeholder: '024 123 4567', value: a.phone || '',
+       validate: function(v) { return !v || v.replace(/\D/g, '').length >= 9 ? '' : 'Enter the full number.'; } } });
 }
 
 function addAdminUi() {
@@ -10257,7 +10382,7 @@ function addAdminUi() {
   var perms = _getPermCheckboxValues('adm-new-permissions');
   var btn = document.getElementById('btn-adm-add');
   if (!name || !pin) { showMsg('adm-add-msg', 'Name and PIN are required.', 'error'); return; }
-  if (!/^\d{4,8}$/.test(pin)) { showMsg('adm-add-msg', 'PIN must be 4–8 digits.', 'error'); return; }
+  if (!/^\d{6,8}$/.test(pin)) { showMsg('adm-add-msg', 'PIN must be 6–8 digits.', 'error'); return; }
   btn.disabled = true; btn.textContent = 'Adding…';
   google.script.run
     .withSuccessHandler(function(res) {
@@ -10528,7 +10653,9 @@ function loadDefaultInterest() {
 
 // Runs the daily default-interest job on demand, right now, from the button.
 function applyDefaultInterestNow() {
-  if (!confirm('Apply default interest now? This charges every loan or installment that has gone a full cycle past its due date since it was last checked, texts each affected member, and sends 7-day/3-day advance warnings for anyone approaching their next charge.')) return;
+  showConfirm('Apply default interest now? Every loan or instalment a full cycle past its due date since the last check is charged, and 7-day and 3-day warnings go to anyone near their next charge.', _applyDefaultInterestNow, { okLabel: 'Apply now' });
+}
+function _applyDefaultInterestNow() {
   var msgEl = document.getElementById('di-apply-msg');
   msgEl.textContent = 'Applying…'; msgEl.style.color = 'var(--muted)';
   google.script.run
@@ -10552,20 +10679,23 @@ function applyDefaultInterestNow() {
 // touches a loan's own balance, so settling the interest here is a deliberate,
 // separate step once the member has actually paid it.
 function settleLoanDefaultInterest(loanId) {
-  if (!confirm('Mark all unpaid default interest on loan ' + loanId + ' as settled? Only do this once the member has actually paid it -- this does not touch the loan\'s own balance.')) return;
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res.sessionExpired) { _handleAdminSessionExpired(); return; }
-      if (!res.success) { toast(res.error, 'error'); return; }
-      toast(res.updated + ' charge(s) marked settled.', 'success');
-      loadDefaultInterest();
-    })
-    .withFailureHandler(function() { toast('Connection error.', 'error'); })
-    .markLoanDefaultInterestPaid(currentAdminSessionToken, loanId);
+  showConfirm('Mark all unpaid default interest on loan ' + loanId + ' as paid? Only do this once the member has paid it. The loan balance itself is not changed.', function(method) {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res.sessionExpired) { _handleAdminSessionExpired(); return; }
+        if (!res.success) { toast(res.error, 'error'); return; }
+        toast(res.updated + ' charge(s) marked paid' + (res.amount ? ' (' + _fmt(res.amount) + ')' : '') + '.', 'success');
+        loadDefaultInterest();
+      })
+      .withFailureHandler(function() { toast('Connection error.', 'error'); })
+      .markLoanDefaultInterestPaid(currentAdminSessionToken, loanId, method);
+  }, { okLabel: 'Mark paid', input: { placeholder: 'How was it paid? e.g. Cash, Mobile Money', required: true } });
 }
 
 function markInstallmentPaidUI(scheduleId){
-  if(!confirm('Mark this installment as paid? This will also record a repayment and update the loan balance.'))return;
+  showConfirm('Mark instalment '+scheduleId+' as paid? A repayment is recorded and the loan balance goes down.',function(){_markInstallmentPaidGo(scheduleId);},{okLabel:'Mark paid'});
+}
+function _markInstallmentPaidGo(scheduleId){
   google.script.run
     .withSuccessHandler(function(res){
       if(res.sessionExpired){_handleAdminSessionExpired();return;}
