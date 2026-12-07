@@ -99,7 +99,7 @@ function getLoanAgreements(sessionToken, filter) {
 
 // ── Scheduled Backup (automatic, time-driven) ──────────────────────────────
 // Runs daily via a time-driven trigger (setupBackupTrigger() installs it
-// once). Keeps the most recent KEEP_BACKUPS_COUNT backups, deletes older.
+// once). Prunes automatic backups only; see _pruneOldBackups_ for what is kept.
 // Unpaid auto-applied overdue penalty for one loan, from PENALTIES rows.
 function _unpaidPenaltyFor_(penData, loanId) {
   var t = 0;
@@ -188,18 +188,34 @@ function _restrictFileSharing_(file) {
   return 'UNCHANGED';
 }
 
+// Only automatic backups are ever deleted: manual exports and any other file
+// in the folder are left alone. Of the automatic ones it keeps
+//   - the newest KEEP_BACKUPS_COUNT (daily safety net),
+//   - the newest backup of each of the last 24 months,
+//   - the newest backup of every year, forever (year-end record).
+function _backupsToTrash_(backups, now) {
+  backups = backups.slice().sort(function (a, b) { return b.date - a.date; }); // newest first
+  var keep = {}, seenMonth = {}, seenYear = {};
+  var cutoff = new Date(now.getFullYear(), now.getMonth() - 23, 1);
+  backups.forEach(function (bk, i) {
+    var d = bk.date, ym = d.getFullYear() + '-' + d.getMonth(), y = String(d.getFullYear());
+    if (i < KEEP_BACKUPS_COUNT) keep[i] = true;
+    if (!seenMonth[ym]) { seenMonth[ym] = true; if (d >= cutoff) keep[i] = true; }
+    if (!seenYear[y]) { seenYear[y] = true; keep[i] = true; }
+  });
+  return backups.filter(function (bk, i) { return !keep[i]; });
+}
+
 function _pruneOldBackups_(folder) {
   try {
     var files = folder.getFiles();
     var backups = [];
     while (files.hasNext()) {
       var f = files.next();
+      if (String(f.getName()).indexOf('(Auto)') === -1) continue;
       backups.push({ file: f, date: f.getDateCreated() });
     }
-    backups.sort(function(a, b) { return b.date - a.date; }); // newest first
-    for (var i = KEEP_BACKUPS_COUNT; i < backups.length; i++) {
-      backups[i].file.setTrashed(true);
-    }
+    _backupsToTrash_(backups, new Date()).forEach(function (bk) { bk.file.setTrashed(true); });
   } catch (e) {
     Logger.log('_pruneOldBackups error: ' + e.message);
   }

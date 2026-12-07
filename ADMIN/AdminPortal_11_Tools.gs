@@ -927,3 +927,54 @@ function checkSheetHeaders() {
   Logger.log(msg);
   return { ok: !problems.length, problems: problems };
 }
+
+// ── Reconciliation check (read-only) ─────────────────────────────────────
+// Compares the running totals the dashboard shows against the ledgers they
+// come from, so a drifted figure is found before a member or a cashout does:
+//   1. MEMBERS col G (total contributions) = sum of non-voided CONTRIBUTIONS
+//   2. LOANS col I (amount repaid)        = sum of non-voided REPAYMENTS
+//   3. LOANS col J (balance)              = total repayable - amount repaid
+//   4. MEMBERS col H (loan balance)       = sum of the member's open LOANS balances
+// It never writes. Differences under GHS 0.01 are ignored.
+function getReconciliationReport(sessionToken) {
+  try {
+    var _admin = _requirePermission_(sessionToken, 'REPORTS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('REPORTS') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var ss = _ss_();
+    function rows(name) { var sh = ss.getSheetByName(name); return sh ? sh.getDataRange().getValues().slice(1) : []; }
+    function num(v) { return Math.round((parseFloat(v) || 0) * 100) / 100; }
+    function voided(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
+    var members = rows('MEMBERS'), contribs = rows('CONTRIBUTIONS'), loans = rows('LOANS'), reps = rows('REPAYMENTS');
+    var cSum = {}, rSum = {}, openBal = {}, issues = [];
+    contribs.forEach(function (r) { if (!r[0] || voided(r[8])) return; var m = String(r[2]).trim(); cSum[m] = (cSum[m] || 0) + num(r[4]); });
+    reps.forEach(function (r) { if (!r[0] || voided(r[8])) return; var l = String(r[2]).trim(); rSum[l] = (rSum[l] || 0) + num(r[5]); });
+    loans.forEach(function (r) {
+      if (!r[0]) return;
+      var id = String(r[0]).trim(), st = String(r[11] || ''), total = num(r[7]), repaid = num(r[8]), bal = num(r[9]);
+      if (st === 'Voided') return;
+      var ledger = Math.round((rSum[id] || 0) * 100) / 100;
+      if (Math.abs(repaid - ledger) >= 0.01) issues.push({ kind: 'Loan repaid', ref: id, name: r[3], shown: repaid, ledger: ledger,
+        note: 'Amount repaid on the loan differs from its repayment records' });
+      var expect = Math.max(0, Math.round((total - repaid) * 100) / 100);
+      if (Math.abs(bal - expect) >= 0.01) issues.push({ kind: 'Loan balance', ref: id, name: r[3], shown: bal, ledger: expect,
+        note: 'Balance is not total repayable minus amount repaid' });
+      if (st !== 'Paid') { var m = String(r[2]).trim(); openBal[m] = (openBal[m] || 0) + bal; }
+    });
+    members.forEach(function (r) {
+      if (!r[0]) return;
+      var id = String(r[0]).trim();
+      var g = num(r[6]), c = Math.round((cSum[id] || 0) * 100) / 100;
+      if (Math.abs(g - c) >= 0.01) issues.push({ kind: 'Member savings', ref: id, name: r[1], shown: g, ledger: c,
+        note: 'Total contributions differs from the contribution records' });
+      var h = num(r[7]), o = Math.round((openBal[id] || 0) * 100) / 100;
+      if (Math.abs(h - o) >= 0.01) issues.push({ kind: 'Member loan balance', ref: id, name: r[1], shown: h, ledger: o,
+        note: 'Loan balance on the member differs from their open loans' });
+    });
+    _logAction_('RECONCILIATION_RUN', issues.length + ' difference(s)', _admin.name);
+    return { success: true, checked: { members: members.length, loans: loans.length, contributions: contribs.length, repayments: reps.length },
+             issues: issues.slice(0, 300), total: issues.length };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}

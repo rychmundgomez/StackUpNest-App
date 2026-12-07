@@ -4208,6 +4208,19 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                     </div>
                   </div>
                   <div class="tool-item">
+                    <button class="tool-row" id="tool-row-recon" onclick="toggleAdminTool('recon')" aria-expanded="false" aria-controls="tool-panel-recon">
+                      <span class="tool-row-icon tint-system material-symbols-rounded" aria-hidden="true">fact_check</span>
+                      <span class="tool-row-body">
+                        <span class="tool-row-title">Reconciliation check</span>
+                        <span class="tool-row-desc">Compare balances with the records behind them</span>
+                      </span>
+                      <span class="tool-row-chevron material-symbols-rounded" aria-hidden="true">expand_more</span>
+                    </button>
+                    <div class="tool-panel" id="tool-panel-recon">
+                      <div class="tool-panel-inner"><div class="tool-panel-body" id="tool-panel-body-recon"></div></div>
+                    </div>
+                  </div>
+                  <div class="tool-item">
                     <button class="tool-row" id="tool-row-sms" onclick="toggleAdminTool('sms')" aria-expanded="false" aria-controls="tool-panel-sms">
                       <span class="tool-row-icon tint-system material-symbols-rounded" aria-hidden="true">sms</span>
                       <span class="tool-row-body">
@@ -10268,6 +10281,10 @@ var _adminToolBodies = {
     + '<button class="btn btn-grey btn-sm" id="btn-export-backup" onclick="exportBackup()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">download</span> Export Full Backup</button>'
     + '<div id="export-backup-msg" style="margin-top:10px;font-size:12.5px;"></div>',
 
+  recon: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">Checks each member\'s savings and loan balance, and each loan\'s repaid amount and balance, against the records they are built from. Read-only: nothing is changed.</p>'
+    + '<button class="btn btn-grey btn-sm" id="btn-recon" onclick="runReconciliationUi()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">fact_check</span> Run check</button>'
+    + '<div id="recon-out" style="margin-top:12px;font-size:13px;"></div>',
+
   sms: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">Remaining Arkesel SMS credit. Loan/penalty/application SMS notifications stop silently once this hits zero — worth checking periodically.</p>'
     + '<button class="btn btn-grey btn-sm" id="btn-sms-balance" onclick="checkSmsBalanceUi()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">sms</span> Check SMS Balance</button>'
     + '<div id="sms-balance-msg" style="margin-top:10px;font-size:12.5px;"></div>',
@@ -10285,6 +10302,27 @@ var _adminToolBodies = {
 };
 
 var _adminToolLoaded = {};
+function runReconciliationUi(){
+  var btn=document.getElementById('btn-recon'),out=document.getElementById('recon-out');
+  btn.disabled=true;out.innerHTML='<span style="color:var(--muted)">Checking every member and loan…</span>';
+  google.script.run.withSuccessHandler(function(r){
+    btn.disabled=false;
+    if(!r||!r.success){if(r&&r.sessionExpired){_handleAdminSessionExpired();return;}out.innerHTML='<span style="color:var(--red)">'+esc((r&&r.error)||'Could not run the check.')+'</span>';return;}
+    var c=r.checked;
+    var head='Checked '+c.members+' members, '+c.loans+' loans, '+c.contributions+' contributions and '+c.repayments+' repayments.';
+    if(!r.total){out.innerHTML='<div style="color:var(--pos);font-weight:600">Everything matches.</div><div style="color:var(--muted);margin-top:4px">'+esc(head)+'</div>';return;}
+    var h='<div style="font-weight:600;margin-bottom:4px">'+r.total+' difference'+(r.total>1?'s':'')+' to look at</div><div style="color:var(--muted);margin-bottom:10px">'+esc(head)+'</div>'
+      +'<div class="table-wrap"><table><thead><tr><th scope="col">Check</th><th scope="col">Record</th><th scope="col" style="text-align:right">Shown</th><th scope="col" style="text-align:right">From records</th><th scope="col" style="text-align:right">Difference</th></tr></thead><tbody>';
+    r.issues.forEach(function(i){
+      h+='<tr><td>'+esc(i.kind)+'<div style="font-size:11.5px;color:var(--muted)">'+esc(i.note)+'</div></td><td><span class="mono">'+esc(i.ref)+'</span><div style="font-size:11.5px;color:var(--muted)">'+esc(i.name||'')+'</div></td>'
+        +'<td style="text-align:right">'+_fmt(i.shown)+'</td><td style="text-align:right">'+_fmt(i.ledger)+'</td><td style="text-align:right;font-weight:600">'+_fmt(i.shown-i.ledger)+'</td></tr>';
+    });
+    h+='</tbody></table></div>'+(r.total>r.issues.length?'<div style="color:var(--muted);margin-top:6px">Showing the first '+r.issues.length+'.</div>':'');
+    out.innerHTML=h;
+  }).withFailureHandler(function(e){btn.disabled=false;out.innerHTML='<span style="color:var(--red)">Connection error: '+esc(e&&e.message||'retry')+'</span>';})
+  .getReconciliationReport(currentAdminSessionToken);
+}
+
 function toggleAdminTool(key) {
   var panel = document.getElementById('tool-panel-' + key);
   var row = document.getElementById('tool-row-' + key);

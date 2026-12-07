@@ -68,5 +68,19 @@ t('email rows escape member text but keep trusted html', () => {
   assert.ok(E._infoRow_('Status', E._html_('<b>Paid</b>')).includes('<b>Paid</b>'));
 });
 
+const B = load('ADMIN/AdminPortal_10_Agreements_Backups.gs', ['_backupsToTrash_']);
+B.KEEP_BACKUPS_COUNT = 14;
+t('backup pruning keeps recent dailies, one per month for 2 years, one per year forever', () => {
+  const now = new Date(2026, 11, 7), bks = [];
+  for (let d = 0; d < 1200; d++) { const x = new Date(now); x.setDate(x.getDate() - d); bks.push({ date: x, id: d }); }
+  const gone = new Set(B._backupsToTrash_(bks, now).map(b => b.id));
+  const kept = bks.filter(b => !gone.has(b.id));
+  for (let d = 0; d < 14; d++) assert.ok(!gone.has(d), 'daily ' + d);
+  const months = new Set(kept.filter(b => b.date >= new Date(2025, 0, 1)).map(b => b.date.getFullYear() + '-' + b.date.getMonth()));
+  assert.strictEqual(months.size, 24);
+  [2023, 2024, 2025, 2026].forEach(y => assert.ok(kept.some(b => b.date.getFullYear() === y), 'year ' + y));
+  assert.ok(kept.length < 50);
+});
+
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
