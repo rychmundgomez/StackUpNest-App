@@ -12,15 +12,15 @@ var LOGO_URL          = _SP.getProperty('LOGO_URL')          || '';
 
 var ROOT_FOLDER_ID = _SP.getProperty('ROOT_FOLDER_ID') || '';
 
-function _getRootFolder() {
+function _getRootFolder_() {
   if (!ROOT_FOLDER_ID) {
     throw new Error('ROOT_FOLDER_ID is not set. Add it under Project Settings Script Properties, pointing at a Drive folder ID.');
   }
   return DriveApp.getFolderById(ROOT_FOLDER_ID);
 }
 
-function _getOrCreateSubfolder(name) {
-  var root = _getRootFolder();
+function _getOrCreateSubfolder_(name) {
+  var root = _getRootFolder_();
   var it = root.getFoldersByName(name);
   return it.hasNext() ? it.next() : root.createFolder(name);
 }
@@ -50,7 +50,7 @@ function doGet(e) {
 
 // ── Shared sheet access ──────────────────────────────────────────────────────
 
-function _ss() {
+function _ss_() {
   if (!SPREADSHEET_ID || SPREADSHEET_ID === 'YOUR_NEW_SPREADSHEET_ID') {
     throw new Error('SPREADSHEET_ID is not set. Run setupScriptProperties() once, or add it under Project Settings Script Properties.');
   }
@@ -59,8 +59,8 @@ function _ss() {
   return ss;
 }
 
-function _getSheet(name) {
-  var sheet = _ss().getSheetByName(name);
+function _getSheet_(name) {
+  var sheet = _ss_().getSheetByName(name);
   if (!sheet) {
     // Internal detail goes to the log; the client gets a neutral message. The
     // old text told any end user to "Run addNewFeatureSheets()".
@@ -72,10 +72,10 @@ function _getSheet(name) {
 
 // Memoized per execution - this was re-reading the whole SETTINGS sheet on
 // every call, and the loan/penalty paths call it repeatedly.
-function _getSetting(key) {
+function _getSetting_(key) {
   if (!_SETTINGS_CACHE) {
     _SETTINGS_CACHE = {};
-    var data = _getSheet('SETTINGS').getDataRange().getValues();
+    var data = _getSheet_('SETTINGS').getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] !== '' && data[i][0] !== null) _SETTINGS_CACHE[String(data[i][0])] = data[i][1];
     }
@@ -86,8 +86,8 @@ function _getSetting(key) {
 // Reads ONLY the ID column instead of getDataRange() (which pulled every
 // column of every row). This is the hottest read in the app - _logAction calls
 // it on every single admin action.
-function _autoId(sheetName, prefix, col) {
-  var sheet = _ss().getSheetByName(sheetName);
+function _autoId_(sheetName, prefix, col) {
+  var sheet = _ss_().getSheetByName(sheetName);
   if (!sheet) return prefix + '001';
   var lastRow = sheet.getLastRow();
   if (lastRow < 2) return prefix + '001';
@@ -105,8 +105,8 @@ function _autoId(sheetName, prefix, col) {
 
 // Random (not sequential) so a member ID can't be guessed/enumerated —
 // it's one of two login factors along with phone number.
-function _generateRandomMemberId() {
-  var sheet = _getSheet('MEMBERS');
+function _generateRandomMemberId_() {
+  var sheet = _getSheet_('MEMBERS');
   var data  = sheet.getDataRange().getValues();
   var existing = {};
   for (var i = 1; i < data.length; i++) {
@@ -128,7 +128,7 @@ function _generateRandomMemberId() {
   return id;
 }
 
-function _fmtDate(value) {
+function _fmtDate_(value) {
   if (!value) return '';
   if (value instanceof Date) {
     if (isNaN(value.getTime())) return '';
@@ -142,14 +142,14 @@ function _fmtDate(value) {
   catch(e) { return String(value); }
 }
 
-function _normalizePhone(phone) {
+function _normalizePhone_(phone) {
   var p = String(phone).replace(/\D/g, '');
   if (p.startsWith('233')) p = p.slice(3);
   if (p.startsWith('0'))   p = p.slice(1);
   return p;
 }
 
-function _safeDate(value) {
+function _safeDate_(value) {
   if (!value) return null;
   var d = (value instanceof Date) ? value : new Date(value);
   if (isNaN(d.getTime())) return null;
@@ -158,7 +158,7 @@ function _safeDate(value) {
 
 // Safe column accessor — returns fallback when a column doesn't exist yet
 // (e.g. rows written before addApplicationV2Columns() was run).
-function _safeCol(row, i, fallback) {
+function _safeCol_(row, i, fallback) {
   if (fallback === undefined) fallback = '';
   var v = row[i];
   return (v === undefined || v === null || v === '') ? fallback : v;
@@ -170,7 +170,7 @@ function _safeCol(row, i, fallback) {
 // "GHS NaN" SMS messages). _money() throws a user-readable error instead.
 var _MAX_TXN_AMOUNT = 10000000; // GHS 10,000,000 sanity ceiling per transaction
 
-function _money(value, label, opts) {
+function _money_(value, label, opts) {
   opts = opts || {};
   if (value === '' || value === null || value === undefined) {
     throw new Error(label + ' is required.');
@@ -185,9 +185,9 @@ function _money(value, label, opts) {
 }
 
 // Rejects dates that are unparseable or implausible (used for ledger dates).
-function _ledgerDate(value, label, opts) {
+function _ledgerDate_(value, label, opts) {
   opts = opts || {};
-  var d = _safeDate(value);
+  var d = _safeDate_(value);
   if (!d) throw new Error(label + ' is not a valid date.');
   var today = new Date(); today.setHours(23, 59, 59, 999);
   if (!opts.allowFuture && d > today) throw new Error(label + ' cannot be in the future.');
@@ -203,11 +203,11 @@ function _ledgerDate(value, label, opts) {
 var _MEMBER_INDEX_CACHE = null;
 var _SETTINGS_CACHE = null;
 
-function _memberIndex() {
+function _memberIndex_() {
   if (_MEMBER_INDEX_CACHE) return _MEMBER_INDEX_CACHE;
   var idx = {};
   try {
-    var data = _getSheet('MEMBERS').getDataRange().getValues();
+    var data = _getSheet_('MEMBERS').getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       var id = String(data[i][0] || '').trim();
       if (id) idx[id] = data[i];
@@ -217,15 +217,15 @@ function _memberIndex() {
   return idx;
 }
 
-function _invalidateMemberIndex() { _MEMBER_INDEX_CACHE = null; }
+function _invalidateMemberIndex_() { _MEMBER_INDEX_CACHE = null; }
 
 // Single source of truth for adjusting a member's balance columns.
 // field: 'totalContributions' (col G) or 'loanBalance' (col H)
 // delta: signed amount (negative to subtract)
 // floor: clamp result to 0 if true
 // Returns the new balance, or null if the member wasn't found.
-function _adjustMemberBalance(memberId, field, delta, floorAtZero) {
-  var sheet = _getSheet('MEMBERS');
+function _adjustMemberBalance_(memberId, field, delta, floorAtZero) {
+  var sheet = _getSheet_('MEMBERS');
   var data  = sheet.getDataRange().getValues();
   for (var i = 1; i < data.length; i++) {
     if (data[i][0] === memberId) {
@@ -241,7 +241,7 @@ function _adjustMemberBalance(memberId, field, delta, floorAtZero) {
         // silently overwrites the first's addition. Recomputing from the
         // CONTRIBUTIONS sheet itself sidesteps that: appendRow() has no
         // such race, so the total is always correct regardless of timing.
-        newValue = _sumMemberContributions(memberId);
+        newValue = _sumMemberContributions_(memberId);
       } else {
         var col = 8; // loanBalance
         var current = parseFloat(data[i][col - 1]) || 0;
@@ -260,8 +260,8 @@ function _adjustMemberBalance(memberId, field, delta, floorAtZero) {
 // Live total of a member's non-voided contributions — the source of truth
 // for MEMBERS col G, recomputed rather than incrementally tracked (see
 // _adjustMemberBalance above).
-function _sumMemberContributions(memberId) {
-  var data = _getSheet('CONTRIBUTIONS').getDataRange().getValues();
+function _sumMemberContributions_(memberId) {
+  var data = _getSheet_('CONTRIBUTIONS').getDataRange().getValues();
   var sum = 0;
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][2]).trim() === memberId && data[i][8] !== true && data[i][8] !== 'TRUE') {
@@ -288,25 +288,32 @@ function _sumMemberContributions(memberId) {
 // Session.getActiveUser() returns '' even for a legitimate editor run, which
 // would otherwise lock the owner out of the setup helpers. A valid
 // ADMIN_MANAGEMENT session is an equally strong authorisation.
-function _assertPrivilegedContext(label, sessionToken) {
+function _assertPrivilegedContext_(label, sessionToken) {
   var active = '', effective = '';
   try { active    = Session.getActiveUser().getEmail()    || ''; } catch (e) {}
   try { effective = Session.getEffectiveUser().getEmail() || ''; } catch (e) {}
   if (active && effective && active === effective) return;
 
   if (sessionToken) {
-    var session = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
+    var session = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
     if (session && session !== 'FORBIDDEN') return;
   }
   Logger.log('BLOCKED unauthorised call to ' + label + ' (active="' + active + '").');
   throw new Error('Not authorised: ' + label + ' must be run from the Apps Script editor, or called with an Admin Management session.');
 }
 
-// Time-driven triggers receive an event object carrying a triggerUid; a
-// google.script.run call cannot forge one.
-function _assertTriggerContext(e, label) {
-  if (e && e.triggerUid) return; // genuine time-driven trigger invocation
-  _assertPrivilegedContext(label);
+// A browser can pass any object as `e`, so a triggerUid alone proves nothing.
+// It is accepted only when it matches one of this project's installed triggers.
+function _assertTriggerContext_(e, label) {
+  // A real trigger's authMode is a ScriptApp enum object; JSON sent from a
+  // browser can only carry the string "FULL", which fails this strict check.
+  if (e && e.authMode && e.authMode === ScriptApp.AuthMode.FULL) return;
+  if (e && e.triggerUid) {
+    var uid = String(e.triggerUid), ok = false;
+    try { ok = ScriptApp.getProjectTriggers().some(function(t) { return String(t.getUniqueId()) === uid; }); } catch (err) {}
+    if (ok) return;
+  }
+  _assertPrivilegedContext_(label);
 }
 
 // One script lock for every money write. Re-entrant: a locked function that
@@ -315,7 +322,7 @@ function _assertTriggerContext(e, label) {
 // other; MoMo writes (PORTAL) and admin writes (ADMIN) are each serialised
 // within their own project only.
 var _lockHeld = false;
-function _withLock(fn, waitMs) {
+function _withLock_(fn, waitMs) {
   if (_lockHeld) return fn();
   var lock = LockService.getScriptLock();
   var gotLock = lock.tryLock(waitMs || 10000);
@@ -333,9 +340,9 @@ function _withLock(fn, waitMs) {
 
 // Public entry points that write data run through here. A busy lock comes back
 // as a normal {success:false} reply instead of an uncaught error.
-function _locked(fn, args) {
+function _locked_(fn, args) {
   try {
-    return _withLock(function() { return fn.apply(null, args); });
+    return _withLock_(function() { return fn.apply(null, args); });
   } catch (e) {
     if (String(e.message).indexOf('system is busy') !== -1) return { success: false, error: e.message };
     throw e;
@@ -346,8 +353,8 @@ function _locked(fn, args) {
 
 function uploadMemberPhoto(sessionToken, memberId, base64Data, mimeType) {
   try {
-    var _admin = _requirePermission(sessionToken, 'MEMBERS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    var _admin = _requirePermission_(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('MEMBERS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
     if (!memberId || !base64Data) {
@@ -364,7 +371,7 @@ function uploadMemberPhoto(sessionToken, memberId, base64Data, mimeType) {
     if (approxBytes > 5 * 1024 * 1024) {
       return { success: false, error: 'That image is larger than 5 MB. Please upload a smaller photo.' };
     }
-    if (!_memberIndex()[String(memberId).trim()]) {
+    if (!_memberIndex_()[String(memberId).trim()]) {
       return { success: false, error: 'Member ' + memberId + ' was not found.' };
     }
 
@@ -374,13 +381,13 @@ function uploadMemberPhoto(sessionToken, memberId, base64Data, mimeType) {
       memberId + '_photo'
     );
 
-    var folder = _getOrCreateSubfolder('Member Photos');
+    var folder = _getOrCreateSubfolder_('Member Photos');
 
     // Create the replacement BEFORE trashing the old one. The previous order
     // trashed first, so a failed upload left the member with no photo at all.
     var file = folder.createFile(blob);
     file.setName(memberId + '_photo');
-    _shareMemberImage(file);
+    _shareMemberImage_(file);
 
     var newFileId = file.getId();
     var existing = folder.getFilesByName(memberId + '_photo');
@@ -391,7 +398,7 @@ function uploadMemberPhoto(sessionToken, memberId, base64Data, mimeType) {
 
     var photoUrl = 'https://drive.google.com/thumbnail?id=' + newFileId + '&sz=w300';
 
-    var sheet = _getSheet('MEMBERS');
+    var sheet = _getSheet_('MEMBERS');
     var data  = sheet.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] === memberId) {
@@ -400,8 +407,8 @@ function uploadMemberPhoto(sessionToken, memberId, base64Data, mimeType) {
       }
     }
 
-    _logAction('MEMBER_PHOTO_UPLOADED', memberId + ' — photo updated', adminName);
-    _invalidateDashboardCache();
+    _logAction_('MEMBER_PHOTO_UPLOADED', memberId + ' — photo updated', adminName);
+    _invalidateDashboardCache_();
     return { success: true, photoUrl: photoUrl };
   } catch (err) {
     return { success: false, error: err.message };
@@ -412,13 +419,13 @@ function uploadMemberPhoto(sessionToken, memberId, base64Data, mimeType) {
 
 // adminNameOverride: name from _requireAdminSession() for a specific admin
 // action. Omit only for automated/system triggers.
-function _logAction(action, details, adminNameOverride) {
+function _logAction_(action, details, adminNameOverride) {
   try {
-    var sheet = _ss().getSheetByName('LOGS');
+    var sheet = _ss_().getSheetByName('LOGS');
     if (!sheet) return;
-    var logId     = _autoId('LOGS', 'LOG-', 1);
+    var logId     = _autoId_('LOGS', 'LOG-', 1);
     var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
-    var admin     = adminNameOverride || _getCurrentAdminName();
+    var admin     = adminNameOverride || _getCurrentAdminName_();
     sheet.appendRow([logId, timestamp, admin, action, details]);
   } catch(e) {
     Logger.log('_logAction error: ' + e.message);
@@ -426,10 +433,10 @@ function _logAction(action, details, adminNameOverride) {
 }
 
 function getRecentLogs(sessionToken) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var sheet = _ss().getSheetByName('LOGS');
+    var sheet = _ss_().getSheetByName('LOGS');
     if (!sheet) {
       return { success: true, logs: [], notice: 'LOGS sheet not found. Run Migration.gs addNewFeatureSheets() first.' };
     }
@@ -465,10 +472,10 @@ function getRecentLogs(sessionToken) {
 // Logs tab's existing table/filter/search code needs no branching to
 // handle either source.
 function getMemberLogs(sessionToken) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var sheet = _ss().getSheetByName('MEMBER_LOGS');
+    var sheet = _ss_().getSheetByName('MEMBER_LOGS');
     if (!sheet) {
       return { success: true, logs: [], notice: 'MEMBER_LOGS sheet not found. Run the Member Portal\'s Migration.gs addNewFeatureSheets() first.' };
     }
@@ -500,7 +507,7 @@ function getMemberLogs(sessionToken) {
 // Delivery tracking lives in three extra columns on COMMUNICATIONS_LOG:
 // J Provider Ref, K Delivery Status, L Checked At. Added in place the first
 // time they are needed, so existing sheets keep working with no migration.
-function _commLogEnsureDeliveryCols(sheet) {
+function _commLogEnsureDeliveryCols_(sheet) {
   try {
     if (sheet.getLastColumn() >= 12 && String(sheet.getRange(1, 11).getValue()) === 'Delivery Status') return;
     sheet.getRange(1, 10, 1, 3).setValues([['Provider Ref', 'Delivery Status', 'Checked At']]);
@@ -509,7 +516,7 @@ function _commLogEnsureDeliveryCols(sheet) {
 }
 
 // Maps whatever status word the provider returns onto four buckets.
-function _normaliseDelivery(raw) {
+function _normaliseDelivery_(raw) {
   var t = String(raw || '').toLowerCase();
   if (!t) return '';
   if (/deliver/.test(t) && !/undeliver|not/.test(t)) return 'Delivered';
@@ -523,14 +530,14 @@ function _normaliseDelivery(raw) {
 // Apps Script time limit; call again to continue.
 function refreshSmsDelivery(sessionToken) {
   try {
-    var _admin = _requirePermission(sessionToken, 'COMMUNICATIONS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('COMMUNICATIONS') };
+    var _admin = _requirePermission_(sessionToken, 'COMMUNICATIONS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('COMMUNICATIONS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var apiKey = PropertiesService.getScriptProperties().getProperty('ARKESEL_API_KEY');
     if (!apiKey) return { success: false, error: 'SMS is not configured (missing API key).' };
-    var sheet = _ss().getSheetByName('COMMUNICATIONS_LOG');
+    var sheet = _ss_().getSheetByName('COMMUNICATIONS_LOG');
     if (!sheet) return { success: true, checked: 0, remaining: 0 };
-    _commLogEnsureDeliveryCols(sheet);
+    _commLogEnsureDeliveryCols_(sheet);
     var data = sheet.getDataRange().getValues();
     var cutoff = Date.now() - 14 * 86400000;
     var todo = [];
@@ -557,7 +564,7 @@ function refreshSmsDelivery(sessionToken) {
           var raw = (d && (d.status || d.delivery_status || d.deliveryStatus)) || (j && (j.delivery_status || j.status));
           // 'success' alone only means the lookup worked, not that the phone got it.
           if (String(raw).toLowerCase() === 'success' && !(d && (d.status || d.delivery_status))) raw = '';
-          status = _normaliseDelivery(raw) || 'Unknown';
+          status = _normaliseDelivery_(raw) || 'Unknown';
         } else { unavailable++; }
       } catch (e) { unavailable++; }
       sheet.getRange(i + 1, 11, 1, 2).setValues([[status, now]]);
@@ -571,14 +578,14 @@ function refreshSmsDelivery(sessionToken) {
 // be judged at a glance: how many went out, how many reached the phone.
 function getSmsDeliveryReport(sessionToken, days) {
   try {
-    var _admin = _requirePermission(sessionToken, 'COMMUNICATIONS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('COMMUNICATIONS') };
+    var _admin = _requirePermission_(sessionToken, 'COMMUNICATIONS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('COMMUNICATIONS') };
     if (!_admin) return { success: false, sessionExpired: true };
     days = Math.max(1, Math.min(365, parseInt(days, 10) || 30));
     var cutoff = Date.now() - days * 86400000;
     var by = {}, tot = { sent: 0, delivered: 0, failed: 0, pending: 0, unknown: 0, noRef: 0, providerFailed: 0 };
     function bucket(k) { return by[k] || (by[k] = { reason: k, sent: 0, delivered: 0, failed: 0, pending: 0, unknown: 0, noRef: 0, providerFailed: 0, last: 0 }); }
-    var sheet = _ss().getSheetByName('COMMUNICATIONS_LOG');
+    var sheet = _ss_().getSheetByName('COMMUNICATIONS_LOG');
     if (sheet) {
       sheet.getDataRange().getValues().forEach(function(r, i) {
         if (!i || r[1] !== 'SMS' || !r[0]) return;
@@ -594,7 +601,7 @@ function getSmsDeliveryReport(sessionToken, days) {
         else { b.pending++; tot.pending++; }
       });
     }
-    var fs = _ss().getSheetByName('EMAIL_FAILURES');
+    var fs = _ss_().getSheetByName('EMAIL_FAILURES');
     var failures = [];
     if (fs) {
       fs.getDataRange().getValues().forEach(function(r, i) {
@@ -623,11 +630,11 @@ function getSmsDeliveryReport(sessionToken, days) {
 // All/Email/SMS tabs doesn't need another round-trip.
 function getRecentCommunications(sessionToken) {
   try {
-    var _admin = _requirePermission(sessionToken, 'COMMUNICATIONS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('COMMUNICATIONS') };
+    var _admin = _requirePermission_(sessionToken, 'COMMUNICATIONS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('COMMUNICATIONS') };
     if (!_admin) return { success: false, sessionExpired: true };
 
-    var sheet = _ss().getSheetByName('COMMUNICATIONS_LOG');
+    var sheet = _ss_().getSheetByName('COMMUNICATIONS_LOG');
     if (!sheet) return { success: true, items: [] };
     var data = sheet.getDataRange().getValues();
     var items = [];
@@ -638,7 +645,7 @@ function getRecentCommunications(sessionToken) {
         timestamp:         Utilities.formatDate(new Date(row[0]), Session.getScriptTimeZone(), 'dd MMM yyyy, HH:mm'),
         _sortKey:          new Date(row[0]).getTime(),
         channel:           row[1],
-        recipientName:     (/^[\d\s+()-]{7,}$/.test(String(row[2] || '')) ? ((_recipientByPhone(row[4] || row[2]) || {}).name || row[2]) : row[2]),
+        recipientName:     (/^[\d\s+()-]{7,}$/.test(String(row[2] || '')) ? ((_recipientByPhone_(row[4] || row[2]) || {}).name || row[2]) : row[2]),
         recipientType:     row[3],
         recipientContact:  row[4],
         subject:           row[5],
@@ -662,12 +669,12 @@ function getRecentCommunications(sessionToken) {
 // Records every successfully sent email/SMS — admin-triggered or automated —
 // so the Email & SMS tab's Recent Sends section has a real history instead
 // of nothing behind it. Failures stay in EMAIL_FAILURES; this is sends only.
-function _logCommunication(channel, recipientName, recipientType, recipientContact, subject, content, context, sentBy, providerRef) {
+function _logCommunication_(channel, recipientName, recipientType, recipientContact, subject, content, context, sentBy, providerRef) {
   try {
-    var sheet = _ss().getSheetByName('COMMUNICATIONS_LOG');
+    var sheet = _ss_().getSheetByName('COMMUNICATIONS_LOG');
     if (!sheet) return;
     var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
-    _commLogEnsureDeliveryCols(sheet);
+    _commLogEnsureDeliveryCols_(sheet);
     sheet.appendRow([
       timestamp, channel, recipientName || 'Unknown', recipientType || 'Unknown',
       recipientContact || '', subject || '', String(content || ''), context || '', sentBy || 'System',
@@ -681,15 +688,15 @@ function _logCommunication(channel, recipientName, recipientType, recipientConta
 // Resolves a name/type for the communications log from whatever the call site
 // has: a member / non-member ID when given, otherwise the contact itself.
 // Called by _sendSms() in AdminEmailService.gs - do not remove.
-function _resolveRecipientForLog(memberId, fallbackContact, nameOverride) {
+function _resolveRecipientForLog_(memberId, fallbackContact, nameOverride) {
   if (memberId) {
-    var info = _getLoanContactInfo(memberId);
+    var info = _getLoanContactInfo_(memberId);
     if (info && info.name) {
       return { name: info.name, type: String(memberId).indexOf('NM-') === 0 ? 'Non-Member' : 'Member' };
     }
   }
   if (nameOverride) return { name: nameOverride, type: 'Unknown' };
-  var hit = _recipientByPhone(fallbackContact);
+  var hit = _recipientByPhone_(fallbackContact);
   if (hit) return hit;
   return { name: fallbackContact || 'Unknown', type: 'Unknown' };
 }
@@ -697,14 +704,14 @@ function _resolveRecipientForLog(memberId, fallbackContact, nameOverride) {
 // Finds a member / non-member by phone (matches on the last 9 digits, so
 // 024..., 24..., +23324... all hit). Used when a send has no usable ID.
 var _PHONE_NAME_CACHE = null;
-function _recipientByPhone(phone) {
+function _recipientByPhone_(phone) {
   var key = String(phone || '').replace(/\D/g, '').slice(-9);
   if (key.length < 9) return null;
   if (!_PHONE_NAME_CACHE) {
     var map = {};
     function add(sheetName, type, cols) {
       try {
-        var sh = _ss().getSheetByName(sheetName);
+        var sh = _ss_().getSheetByName(sheetName);
         if (!sh) return;
         var d = sh.getDataRange().getValues();
         for (var i = 1; i < d.length; i++) {
@@ -726,9 +733,9 @@ function _recipientByPhone(phone) {
 
 // ── Email failure tracking ───────────────────────────────────────────────────
 
-function _logEmailFailure(emailType, recipient, memberId, errorMessage) {
+function _logEmailFailure_(emailType, recipient, memberId, errorMessage) {
   try {
-    var sheet = _ss().getSheetByName('EMAIL_FAILURES');
+    var sheet = _ss_().getSheetByName('EMAIL_FAILURES');
     if (!sheet) return;
     var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
     sheet.appendRow([timestamp, emailType, recipient || '', memberId || '', String(errorMessage || '')]);
@@ -737,15 +744,15 @@ function _logEmailFailure(emailType, recipient, memberId, errorMessage) {
   }
 }
 
-function _getEmailFailureStatusData() {
+function _getEmailFailureStatusData_() {
   try {
-    var sheet = _ss().getSheetByName('EMAIL_FAILURES');
+    var sheet = _ss_().getSheetByName('EMAIL_FAILURES');
     if (!sheet) return { success: true, count: 0, recent: [] };
     var data = sheet.getDataRange().getValues();
     if (data.length <= 1) return { success: true, count: 0, recent: [] };
     var sevenDaysAgo = new Date(Date.now() - 7 * 86400000);
     var recent = data.slice(1).filter(function(r) {
-      var d = _safeDate(r[0]);
+      var d = _safeDate_(r[0]);
       return d && d >= sevenDaysAgo;
     });
     return {
@@ -770,13 +777,13 @@ function _getEmailFailureStatusData() {
 // usually quota exhaustion, not a per-email problem.
 function getEmailFailures(sessionToken) {
   try {
-    var _admin = _requireAdminSession(sessionToken);
+    var _admin = _requireAdminSession_(sessionToken);
     if (!_admin) return { success: false, sessionExpired: true };
 
     var quotaRemaining = null;
     try { quotaRemaining = MailApp.getRemainingDailyQuota(); } catch (e) {}
 
-    var sheet = _ss().getSheetByName('EMAIL_FAILURES');
+    var sheet = _ss_().getSheetByName('EMAIL_FAILURES');
     if (!sheet) return { success: true, failures: [], quotaRemaining: quotaRemaining };
     var data = sheet.getDataRange().getValues();
     if (data.length <= 1) return { success: true, failures: [], quotaRemaining: quotaRemaining };
@@ -802,16 +809,16 @@ var _PIN_LOCKOUT_MAX_ATTEMPTS     = 5;
 var _PIN_LOCKOUT_WINDOW_SECONDS   = 15 * 60;
 var _PIN_LOCKOUT_DURATION_SECONDS = 15 * 60;
 
-function _pinCacheKey(pin) {
+function _pinCacheKey_(pin) {
   var sum = 0;
   var s = String(pin);
   for (var i = 0; i < s.length; i++) sum = (sum * 31 + s.charCodeAt(i)) >>> 0;
   return 'PIN_ATTEMPTS_' + sum;
 }
 
-function _checkPinLockout(pin) {
+function _checkPinLockout_(pin) {
   var cache = CacheService.getScriptCache();
-  var key = _pinCacheKey(pin);
+  var key = _pinCacheKey_(pin);
   var raw = cache.get(key);
   if (!raw) return { locked: false };
   var state;
@@ -823,9 +830,9 @@ function _checkPinLockout(pin) {
   return { locked: false, attempts: state.attempts || 0 };
 }
 
-function _recordPinFailure(pin) {
+function _recordPinFailure_(pin) {
   var cache = CacheService.getScriptCache();
-  var key = _pinCacheKey(pin);
+  var key = _pinCacheKey_(pin);
   var raw = cache.get(key);
   var state = { attempts: 0, lockedUntil: 0 };
   if (raw) {
@@ -838,8 +845,8 @@ function _recordPinFailure(pin) {
   cache.put(key, JSON.stringify(state), _PIN_LOCKOUT_WINDOW_SECONDS);
 }
 
-function _clearPinFailures(pin) {
-  CacheService.getScriptCache().remove(_pinCacheKey(pin));
+function _clearPinFailures_(pin) {
+  CacheService.getScriptCache().remove(_pinCacheKey_(pin));
 }
 
 // ── Admin permissions ─────────────────────────────────────────────────────
@@ -870,16 +877,16 @@ var ADMIN_PERMISSION_LABELS = {
 };
 var ADMIN_PERMISSIONS_COL_START = 5; // column E
 
-function _allPermissionsTrue() {
+function _allPermissionsTrue_() {
   var p = {}; ADMIN_PERMISSIONS.forEach(function(k){ p[k] = true; }); return p;
 }
-function _allPermissionsFalse() {
+function _allPermissionsFalse_() {
   var p = {}; ADMIN_PERMISSIONS.forEach(function(k){ p[k] = false; }); return p;
 }
 // Normalizes any permissions-ish input (object, array of checked keys, or
 // nothing) into a clean {KEY: true/false, ...} object covering all 8 keys.
-function _normalizePermissions(input) {
-  var p = _allPermissionsFalse();
+function _normalizePermissions_(input) {
+  var p = _allPermissionsFalse_();
   if (!input) return p;
   if (Array.isArray(input)) {
     input.forEach(function(k){ if (ADMIN_PERMISSIONS.indexOf(k) !== -1) p[k] = true; });
@@ -898,83 +905,83 @@ function verifyAdminPin(pin) {
     if (!pinTrimmed) return { success: false };
 
     if (!/^\d{4,8}$/.test(pinTrimmed)) {
-      _recordGlobalPinFailure();
+      _recordGlobalPinFailure_();
       return { success: false };
     }
 
-    var globalLock = _checkGlobalPinLockout();
+    var globalLock = _checkGlobalPinLockout_();
     if (globalLock.locked) {
       var gMins = Math.ceil(globalLock.remainingSeconds / 60);
       return { success: false, lockedOut: true,
         error: 'Too many failed login attempts across the dashboard. Login is frozen for about ' + gMins + ' minute' + (gMins > 1 ? 's' : '') + '. If this wasn\'t you, tell an admin - someone may be guessing PINs.' };
     }
 
-    var lockState = _checkPinLockout(pinTrimmed);
+    var lockState = _checkPinLockout_(pinTrimmed);
     if (lockState.locked) {
       var mins = Math.ceil(lockState.remainingSeconds / 60);
       return { success: false, error: 'Too many failed attempts for this PIN. Try again in about ' + mins + ' minute' + (mins > 1 ? 's' : '') + '.', lockedOut: true };
     }
 
-    var match = _findAdminByPin(pinTrimmed);
+    var match = _findAdminByPin_(pinTrimmed);
     if (match) {
       if (match.status && String(match.status).trim().toLowerCase() === 'inactive') {
         return { success: false, error: 'This admin account has been deactivated. Contact another admin.' };
       }
-      _clearPinFailures(pinTrimmed);
-      _clearGlobalPinFailures();
-      var token1 = _createAdminSession(match.name, match.permissions);
+      _clearPinFailures_(pinTrimmed);
+      _clearGlobalPinFailures_();
+      var token1 = _createAdminSession_(match.name, match.permissions);
       return { success: true, adminName: match.name, adminPermissions: match.permissions, sessionToken: token1 };
     }
 
-    if (!_ss().getSheetByName('ADMINS')) {
-      var storedPin = _getSetting('Admin PIN');
+    if (!_ss_().getSheetByName('ADMINS')) {
+      var storedPin = _getSetting_('Admin PIN');
       if (storedPin === null || storedPin === undefined || storedPin === '') {
         return { success: false, error: 'Admin PIN not found in SETTINGS sheet.' };
       }
-      var ok = _pinMatches(pinTrimmed, storedPin).ok;
+      var ok = _pinMatches_(pinTrimmed, storedPin).ok;
       if (ok) {
-        _clearPinFailures(pinTrimmed);
-        _clearGlobalPinFailures();
-        var token2 = _createAdminSession('Admin', _allPermissionsTrue());
-        return { success: true, adminName: 'Admin', adminPermissions: _allPermissionsTrue(), sessionToken: token2 };
+        _clearPinFailures_(pinTrimmed);
+        _clearGlobalPinFailures_();
+        var token2 = _createAdminSession_('Admin', _allPermissionsTrue_());
+        return { success: true, adminName: 'Admin', adminPermissions: _allPermissionsTrue_(), sessionToken: token2 };
       }
-      _recordPinFailure(pinTrimmed);
-      _recordGlobalPinFailure();
+      _recordPinFailure_(pinTrimmed);
+      _recordGlobalPinFailure_();
       return { success: false };
     }
 
-    _recordPinFailure(pinTrimmed);
-    _recordGlobalPinFailure();
+    _recordPinFailure_(pinTrimmed);
+    _recordGlobalPinFailure_();
     return { success: false };
   } catch (err) {
     return { success: false, error: 'Login failed: ' + err.message };
   }
 }
 
-function _findAdminByPin(pin) {
-  var sheet = _ss().getSheetByName('ADMINS');
+function _findAdminByPin_(pin) {
+  var sheet = _ss_().getSheetByName('ADMINS');
   if (!sheet) return null;
   var data = sheet.getDataRange().getValues();
-  var cand = _pinCandidates(pin); // hash once, compare many
+  var cand = _pinCandidates_(pin); // hash once, compare many
   for (var i = 1; i < data.length; i++) {
     var rowPin = String(data[i][1]).trim();
     if (!rowPin) continue;
-    var m = _pinMatches(pin, rowPin, cand);
+    var m = _pinMatches_(pin, rowPin, cand);
     if (!m.ok) continue;
     if (m.needsUpgrade) {
       // Transparently re-hash the legacy bare-SHA256 value into the peppered
       // format now that we know the plaintext is correct.
-      try { sheet.getRange(i + 1, 2).setValue(_hashPinV2(pin)); }
+      try { sheet.getRange(i + 1, 2).setValue(_hashPinV2_(pin)); }
       catch (e) { Logger.log('PIN hash upgrade failed for row ' + (i + 1) + ': ' + e.message); }
     }
-    return { name: String(data[i][0]).trim() || 'Admin', status: data[i][2], permissions: _readAdminPermissionsFromRow(data[i]) };
+    return { name: String(data[i][0]).trim() || 'Admin', status: data[i][2], permissions: _readAdminPermissionsFromRow_(data[i]) };
   }
   return null;
 }
 
 // Reads permission columns E–L; falls back to the legacy Role column (D)
 // for unmigrated rows ('Full'/blank → all on, 'Restricted' → all off).
-function _readAdminPermissionsFromRow(row) {
+function _readAdminPermissionsFromRow_(row) {
   var hasAnyPermValue = false;
   for (var i = 0; i < ADMIN_PERMISSIONS.length; i++) {
     var v = row[ADMIN_PERMISSIONS_COL_START - 1 + i];
@@ -986,11 +993,11 @@ function _readAdminPermissionsFromRow(row) {
     // hand-added straight into the sheet) gets NOTHING. Previously a blank
     // row silently received all 8 permissions.
     var legacyRole = String(row[3] || '').trim();
-    if (legacyRole === 'Full') return _allPermissionsTrue();
+    if (legacyRole === 'Full') return _allPermissionsTrue_();
     if (legacyRole !== 'Restricted') {
       Logger.log('_readAdminPermissionsFromRow: row has no permission checkboxes and no legacy role - defaulting to no permissions.');
     }
-    return _allPermissionsFalse();
+    return _allPermissionsFalse_();
   }
   var p = {};
   ADMIN_PERMISSIONS.forEach(function(key, i) {
@@ -1004,7 +1011,7 @@ function _readAdminPermissionsFromRow(row) {
 }
 
 // The ADMINS sheet may only have columns up to L; make room for newer permissions.
-function _ensureAdminColumns(sheet) {
+function _ensureAdminColumns_(sheet) {
   var need = ADMIN_PERMISSIONS_COL_START + ADMIN_PERMISSIONS.length - 1;
   if (sheet.getMaxColumns() < need) sheet.insertColumnsAfter(sheet.getMaxColumns(), need - sheet.getMaxColumns());
   try {
@@ -1028,16 +1035,16 @@ function _ensureAdminColumns(sheet) {
 // tracked manually via an `exp` timestamp on each stored session.
 var _ADMIN_SESSION_TTL_SECONDS = 21600; // 6 hours, unchanged
 
-function _adminSessionProps() {
+function _adminSessionProps_() {
   return _SP; // reuse the script's existing PropertiesService handle
 }
 
-function _createAdminSession(adminName, permissions) {
+function _createAdminSession_(adminName, permissions) {
   var name  = String(adminName || '').trim() || 'Admin (unspecified)';
-  var perms = _normalizePermissions(permissions);
+  var perms = _normalizePermissions_(permissions);
   var token = Utilities.getUuid();
   var key = 'ADMIN_SESSION_' + token;
-  var props = _adminSessionProps();
+  var props = _adminSessionProps_();
   var payload = JSON.stringify({ name: name, permissions: perms, exp: Date.now() + (_ADMIN_SESSION_TTL_SECONDS * 1000) });
   props.setProperty(key, payload);
   // Read-back guard, same reasoning as before — cheap insurance against any
@@ -1045,7 +1052,7 @@ function _createAdminSession(adminName, permissions) {
   if (props.getProperty(key) !== payload) {
     throw new Error('Could not start a session (storage unavailable). Please try again in a moment.');
   }
-  _cleanupExpiredAdminSessions(props);
+  _cleanupExpiredAdminSessions_(props);
   return token;
 }
 
@@ -1053,7 +1060,7 @@ function _createAdminSession(adminName, permissions) {
 // otherwise accumulate forever. Runs opportunistically on every new login
 // rather than on a timer — logins are infrequent enough that this is cheap,
 // and it means no separate trigger to maintain.
-function _cleanupExpiredAdminSessions(props) {
+function _cleanupExpiredAdminSessions_(props) {
   try {
     var all = props.getProperties();
     var now = Date.now();
@@ -1073,11 +1080,11 @@ function _cleanupExpiredAdminSessions(props) {
 
 // Returns { name, permissions } for a valid session, or null — callers
 // should return { success:false, sessionExpired:true } on null.
-function _requireAdminSession(sessionToken) {
+function _requireAdminSession_(sessionToken) {
   if (!sessionToken) return null;
   try {
     var key = 'ADMIN_SESSION_' + sessionToken;
-    var props = _adminSessionProps();
+    var props = _adminSessionProps_();
     var raw = props.getProperty(key);
     if (!raw) return null;
     var session;
@@ -1096,7 +1103,7 @@ function _requireAdminSession(sessionToken) {
     if (!session.permissions) {
       // Old-format entries mid-deploy: honour an explicit legacy role,
       // otherwise grant nothing.
-      session.permissions = (session.role === 'Full') ? _allPermissionsTrue() : _allPermissionsFalse();
+      session.permissions = (session.role === 'Full') ? _allPermissionsTrue_() : _allPermissionsFalse_();
     }
     // Sliding expiry — an active admin's session stays alive.
     session.exp = Date.now() + (_ADMIN_SESSION_TTL_SECONDS * 1000);
@@ -1109,8 +1116,8 @@ function _requireAdminSession(sessionToken) {
 
 // Like _requireAdminSession() but also requires one permission. Returns
 // 'FORBIDDEN' if logged in but lacking it, null if not logged in at all.
-function _requirePermission(sessionToken, permKey) {
-  var session = _requireAdminSession(sessionToken);
+function _requirePermission_(sessionToken, permKey) {
+  var session = _requireAdminSession_(sessionToken);
   if (!session) return null;
   var has = session.permissions ? session.permissions[permKey] : false;
   if (has === undefined && session.permissions && _PERM_PARENT[permKey]) has = session.permissions[_PERM_PARENT[permKey]];
@@ -1118,20 +1125,20 @@ function _requirePermission(sessionToken, permKey) {
   if (session.permissions && session.permissions[permKey] === undefined) session.permissions[permKey] = true;
   return session;
 }
-function _forbiddenMsg(permKey) {
+function _forbiddenMsg_(permKey) {
   return 'You don\'t have permission to do this — it needs the "' + (ADMIN_PERMISSION_LABELS[permKey] || permKey) + '" permission. Ask an admin with Admin Management access to grant it.';
 }
 
 function endAdminSession(sessionToken) {
   try {
-    if (sessionToken) _adminSessionProps().deleteProperty('ADMIN_SESSION_' + sessionToken);
+    if (sessionToken) _adminSessionProps_().deleteProperty('ADMIN_SESSION_' + sessionToken);
   } catch (e) {}
   return { success: true };
 }
 
 // Fallback identity for scheduled/automated code with no admin session.
 // Interactive functions should use _requireAdminSession() instead.
-function _getCurrentAdminName() {
+function _getCurrentAdminName_() {
   try {
     var email = Session.getActiveUser().getEmail();
     if (email) return email;
@@ -1153,11 +1160,11 @@ var DASHBOARD_CACHE_SECONDS = 45;
 var DASHBOARD_ROW_CAP = 400;
 
 function getAdminData(sessionToken) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
 
   try {
-    var cached = _bigCacheGet(DASHBOARD_CACHE_KEY);
+    var cached = _bigCacheGet_(DASHBOARD_CACHE_KEY);
     if (cached) {
       var parsed = JSON.parse(cached);
       parsed._cached = true; // harmless debug marker, not used by the frontend
@@ -1167,7 +1174,7 @@ function getAdminData(sessionToken) {
     Logger.log('Dashboard cache read failed, falling back to live data: ' + e.message);
   }
 
-  var data = _buildDashboardData(null, null);
+  var data = _buildDashboardData_(null, null);
 
   try {
     if (data.success) {
@@ -1175,7 +1182,7 @@ function getAdminData(sessionToken) {
       // that the old code silently stopped caching, so every dashboard load
       // re-read all six sheets. The payload is now gzipped and split across
       // several keys, so caching keeps working as the data grows.
-      _bigCachePut(DASHBOARD_CACHE_KEY, JSON.stringify(data), DASHBOARD_CACHE_SECONDS);
+      _bigCachePut_(DASHBOARD_CACHE_KEY, JSON.stringify(data), DASHBOARD_CACHE_SECONDS);
     }
   } catch (e) {
     Logger.log('Dashboard cache write failed (non-fatal): ' + e.message);
@@ -1184,13 +1191,13 @@ function getAdminData(sessionToken) {
   return data;
 }
 
-function _invalidateDashboardCache() {
-  try { _bigCacheRemove(DASHBOARD_CACHE_KEY); } catch (e) {}
+function _invalidateDashboardCache_() {
+  try { _bigCacheRemove_(DASHBOARD_CACHE_KEY); } catch (e) {}
 }
 
 // ── Large-value cache: gzip + base64, split into <=90KB chunks ────────────────
 var _BIG_CACHE_CHUNK = 90000;
-function _bigCachePut(key, str, seconds) {
+function _bigCachePut_(key, str, seconds) {
   var cache = CacheService.getScriptCache();
   var b64 = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(str, 'application/json', 'd.json')).getBytes());
   var n = Math.ceil(b64.length / _BIG_CACHE_CHUNK);
@@ -1200,7 +1207,7 @@ function _bigCachePut(key, str, seconds) {
   obj[key + '_n'] = String(n);
   cache.putAll(obj, seconds);
 }
-function _bigCacheGet(key) {
+function _bigCacheGet_(key) {
   var cache = CacheService.getScriptCache();
   var n = parseInt(cache.get(key + '_n'), 10);
   if (!(n > 0)) return null;
@@ -1214,7 +1221,7 @@ function _bigCacheGet(key) {
   }
   return Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(b64), 'application/x-gzip', 'd.gz')).getDataAsString();
 }
-function _bigCacheRemove(key) {
+function _bigCacheRemove_(key) {
   var cache = CacheService.getScriptCache();
   var n = parseInt(cache.get(key + '_n'), 10) || 40;
   var keys = [key + '_n'];
@@ -1222,18 +1229,18 @@ function _bigCacheRemove(key) {
   cache.removeAll(keys);
 }
 
-function _buildDashboardData(fromDate, toDate) {
+function _buildDashboardData_(fromDate, toDate) {
   try {
     var now   = new Date();
     var year  = now.getFullYear();
     var month = now.getMonth();
 
-    var members      = _getSheet('MEMBERS').getDataRange().getValues().slice(1);
-    var contributions= _getSheet('CONTRIBUTIONS').getDataRange().getValues().slice(1);
-    var loans        = _getSheet('LOANS').getDataRange().getValues().slice(1);
-    var repayments   = _getSheet('REPAYMENTS').getDataRange().getValues().slice(1);
-    var penalties    = _getSheet('PENALTIES').getDataRange().getValues().slice(1);
-    var applications = _getSheet('LOAN APPLICATIONS').getDataRange().getValues().slice(1);
+    var members      = _getSheet_('MEMBERS').getDataRange().getValues().slice(1);
+    var contributions= _getSheet_('CONTRIBUTIONS').getDataRange().getValues().slice(1);
+    var loans        = _getSheet_('LOANS').getDataRange().getValues().slice(1);
+    var repayments   = _getSheet_('REPAYMENTS').getDataRange().getValues().slice(1);
+    var penalties    = _getSheet_('PENALTIES').getDataRange().getValues().slice(1);
+    var applications = _getSheet_('LOAN APPLICATIONS').getDataRange().getValues().slice(1);
 
     var activeContributions = contributions.filter(function(r){ return r[8] !== true && r[8] !== 'TRUE'; });
     var activeRepayments    = repayments.filter(function(r){ return r[8] !== true && r[8] !== 'TRUE'; });
@@ -1242,7 +1249,7 @@ function _buildDashboardData(fromDate, toDate) {
 
     function inRange(dateVal) {
       if (!fromDate && !toDate) return true;
-      var d = _safeDate(dateVal);
+      var d = _safeDate_(dateVal);
       if (!d) return false;
       if (fromDate && d < fromDate) return false;
       if (toDate) {
@@ -1263,8 +1270,8 @@ function _buildDashboardData(fromDate, toDate) {
     var activeMembers   = members.filter(function(r){ return r[8]==='Active'; }).length;
     var inactiveMembers = members.filter(function(r){ return r[8]!=='Active'; }).length;
 
-    var yearContribs  = activeContributions.filter(function(r){ var d=_safeDate(r[1]); return d && d.getFullYear()===year; });
-    var monthContribs = activeContributions.filter(function(r){ var d=_safeDate(r[1]); return d && d.getFullYear()===year&&d.getMonth()===month; });
+    var yearContribs  = activeContributions.filter(function(r){ var d=_safeDate_(r[1]); return d && d.getFullYear()===year; });
+    var monthContribs = activeContributions.filter(function(r){ var d=_safeDate_(r[1]); return d && d.getFullYear()===year&&d.getMonth()===month; });
 
     function sum(arr, col) { return arr.reduce(function(s,r){ return s+(parseFloat(r[col])||0); },0); }
 
@@ -1308,7 +1315,7 @@ function _buildDashboardData(fromDate, toDate) {
 
     var monthlyChart = [];
     for (var m = 0; m < 12; m++) {
-      var mo = activeContributions.filter(function(r){ var d=_safeDate(r[1]); return d && d.getFullYear()===year&&d.getMonth()===m; });
+      var mo = activeContributions.filter(function(r){ var d=_safeDate_(r[1]); return d && d.getFullYear()===year&&d.getMonth()===m; });
       monthlyChart.push(sum(mo, 4));
     }
 
@@ -1320,13 +1327,13 @@ function _buildDashboardData(fromDate, toDate) {
     var prevMonth      = prevMonthDate.getMonth();
     var prevMonthYear  = prevMonthDate.getFullYear();
     var prevMonthContribs = activeContributions.filter(function(r) {
-      var d = _safeDate(r[1]);
+      var d = _safeDate_(r[1]);
       return d && d.getFullYear() === prevMonthYear && d.getMonth() === prevMonth;
     });
     var thisMonthLastPeriod = sum(prevMonthContribs, 4);
 
     var prevYearContribs = activeContributions.filter(function(r) {
-      var d = _safeDate(r[1]);
+      var d = _safeDate_(r[1]);
       return d && d.getFullYear() === (year - 1);
     });
     var totalSavingsYearLastPeriod = sum(prevYearContribs, 4);
@@ -1337,7 +1344,7 @@ function _buildDashboardData(fromDate, toDate) {
     var repaidByLoanAsOf30 = {};
     activeRepayments.forEach(function(r) {
       var loanId = r[2];
-      var repayDate = _safeDate(r[1]);
+      var repayDate = _safeDate_(r[1]);
       if (repayDate && repayDate <= thirtyDaysAgo) {
         repaidByLoanAsOf30[loanId] = (repaidByLoanAsOf30[loanId] || 0) + (parseFloat(r[5]) || 0);
       }
@@ -1346,7 +1353,7 @@ function _buildDashboardData(fromDate, toDate) {
     var loansOutstanding30dAgo = 0;
     activeLoansAll.forEach(function(l) {
       var loanId         = l[0];
-      var dateIssued      = _safeDate(l[1]);
+      var dateIssued      = _safeDate_(l[1]);
       var totalRepayable = parseFloat(l[7]) || 0;
       if (!dateIssued || dateIssued > thirtyDaysAgo) return;
       var repaidAsOf30 = repaidByLoanAsOf30[loanId] || 0;
@@ -1363,7 +1370,7 @@ function _buildDashboardData(fromDate, toDate) {
       var dayDate = new Date(now.getTime() - d2 * 86400000);
       dayDate.setHours(23,59,59,999);
       var cumulative = activeContributions
-        .filter(function(r){ var d=_safeDate(r[1]); return d && d.getFullYear() === dayDate.getFullYear() && d <= dayDate; })
+        .filter(function(r){ var d=_safeDate_(r[1]); return d && d.getFullYear() === dayDate.getFullYear() && d <= dayDate; })
         .reduce(function(s,r){ return s + (parseFloat(r[4])||0); }, 0);
       savingsSparkline.push(Math.round(cumulative));
     }
@@ -1375,7 +1382,7 @@ function _buildDashboardData(fromDate, toDate) {
       }
     });
 
-    var emailStatus = _getEmailFailureStatusData();
+    var emailStatus = _getEmailFailureStatusData_();
 
     var totalCollected = interestCollected + penaltiesPaid;
     // Matches the formula shown on the card: savings + revenue - principal out.
@@ -1412,11 +1419,11 @@ function _buildDashboardData(fromDate, toDate) {
       emailFailureCount:    emailStatus.count || 0,
       netPosition:          netPosition,
       totalCollected:       totalCollected,
-      members:              members.map(_mapMember),
-      contributions:        _contribSet.slice(-DASHBOARD_ROW_CAP).reverse().map(_mapContribution),
-      loans:                _loanSet.map(_mapLoan),
-      repayments:           _repaySet.slice(-DASHBOARD_ROW_CAP).reverse().map(_mapRepayment),
-      penalties:            _penaltySet.slice(-DASHBOARD_ROW_CAP).reverse().map(_mapPenalty),
+      members:              members.map(_mapMember_),
+      contributions:        _contribSet.slice(-DASHBOARD_ROW_CAP).reverse().map(_mapContribution_),
+      loans:                _loanSet.map(_mapLoan_),
+      repayments:           _repaySet.slice(-DASHBOARD_ROW_CAP).reverse().map(_mapRepayment_),
+      penalties:            _penaltySet.slice(-DASHBOARD_ROW_CAP).reverse().map(_mapPenalty_),
       // The client paginates and searches only what it has been sent. The cap was
       // 20 rows while the client page size was 50, so the pager never rendered and
       // "no matches for your search" was reported for records that plainly exist.
@@ -1433,7 +1440,7 @@ function _buildDashboardData(fromDate, toDate) {
         loansTotal:         activeLoansAll.length,
         loansExcludePaid:   true
       },
-      applications:         applications.map(function(r){ return _mapApplication(r, paidLoanKeys); }).reverse()
+      applications:         applications.map(function(r){ return _mapApplication_(r, paidLoanKeys); }).reverse()
     };
   } catch (err) {
     return { success: false, error: err.message };
@@ -1446,14 +1453,14 @@ function _buildDashboardData(fromDate, toDate) {
 // J Monthly Target, K Photo URL, L Ghana Card, M Ghana Card Doc URL,
 // N Contribution Type (Weekly / Monthly - drives who gets which reminder SMS)
 
-function _mapMember(r) {
+function _mapMember_(r) {
   return {
     memberId:           r[0],
     name:               r[1],
     phone:              r[2],
     whatsapp:           r[3],
     email:              r[4],
-    joinDate:           _fmtDate(r[5]),
+    joinDate:           _fmtDate_(r[5]),
     totalContributions: parseFloat(r[6]) || 0,
     loanBalance:        parseFloat(r[7]) || 0,
     status:             r[8],
@@ -1470,47 +1477,47 @@ function _mapMember(r) {
 
 // Permission-gated, single-member accessor for identity data.
 function getMemberIdentityDocs(sessionToken, memberId) {
-  var _admin = _requirePermission(sessionToken, 'MEMBERS');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+  var _admin = _requirePermission_(sessionToken, 'MEMBERS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('MEMBERS') };
   if (!_admin) return { success: false, sessionExpired: true };
-  var row = _memberIndex()[String(memberId || '').trim()];
+  var row = _memberIndex_()[String(memberId || '').trim()];
   if (!row) return { success: false, error: 'Member not found.' };
-  _logAction('MEMBER_ID_DOCS_VIEWED', memberId + ' — identity details opened', _admin.name);
+  _logAction_('MEMBER_ID_DOCS_VIEWED', memberId + ' — identity details opened', _admin.name);
   return { success: true, ghanaCard: row[11] || '', ghanaCardDocUrl: row[12] || '' };
 }
 
-function _mapContribution(r) {
-  return { contributionId:r[0], date:_fmtDate(r[1]), memberId:r[2], memberName:r[3],
+function _mapContribution_(r) {
+  return { contributionId:r[0], date:_fmtDate_(r[1]), memberId:r[2], memberName:r[3],
     amount:parseFloat(r[4])||0, paymentMethod:r[5], notes:r[6], recordedBy:r[7],
     voided: r[8]===true || r[8]==='TRUE', voidReason: r[9]||'' };
 }
 
-function _mapLoan(r) {
+function _mapLoan_(r) {
   // A loan is guaranteed once its notes name an actual guarantor — not just
   // the "Not yet added" placeholder that's set when a non-member loan is
   // issued without one.
   var _notesStr = String(r[12]||'');
   var isGuaranteed = /Guarantor(?:\s*\(not a group member\))?:\s/.test(_notesStr)
     && _notesStr.indexOf('Not yet added') === -1;
-  return { loanId:r[0], dateIssued:_fmtDate(r[1]), memberId:r[2], memberName:r[3],
+  return { loanId:r[0], dateIssued:_fmtDate_(r[1]), memberId:r[2], memberName:r[3],
     principal:parseFloat(r[4])||0, interestRate:r[5], interestAmount:parseFloat(r[6])||0,
     totalRepayable:parseFloat(r[7])||0, amountRepaid:parseFloat(r[8])||0,
-    balance:parseFloat(r[9])||0, dueDate:_fmtDate(r[10]), status:r[11],
+    balance:parseFloat(r[9])||0, dueDate:_fmtDate_(r[10]), status:r[11],
     notes:r[12] || '', hasGuarantor: isGuaranteed, voidReason: r[13]||'', method: r[17]||'' };
 }
 
-function _mapRepayment(r) {
-  return { repaymentId:r[0], date:_fmtDate(r[1]), loanId:r[2], memberId:r[3],
+function _mapRepayment_(r) {
+  return { repaymentId:r[0], date:_fmtDate_(r[1]), loanId:r[2], memberId:r[3],
     memberName:r[4], amountPaid:parseFloat(r[5])||0, paymentMethod:r[6], notes:r[7],
     voided: r[8]===true || r[8]==='TRUE', voidReason: r[9]||'' };
 }
 
-function _mapPenalty(r) {
-  return { penaltyId:r[0], date:_fmtDate(r[1]), memberId:r[2], memberName:r[3],
+function _mapPenalty_(r) {
+  return { penaltyId:r[0], date:_fmtDate_(r[1]), memberId:r[2], memberName:r[3],
     penaltyType:r[4], amount:parseFloat(r[5])||0, status:r[6], notes:r[7], voidReason: r[8]||'' };
 }
 
-function _mapApplication(r, paidLoanKeys) {
+function _mapApplication_(r, paidLoanKeys) {
   var status = r[7];
   if (status === 'Approved' && paidLoanKeys) {
     var key = String(r[2]) + '_' + parseFloat(r[4]).toFixed(2);
@@ -1520,10 +1527,10 @@ function _mapApplication(r, paidLoanKeys) {
   if (r[10]) {
     try { disbursement = JSON.parse(r[10]); } catch(e) { disbursement = r[10]; }
   }
-  return { appId:r[0], dateApplied:_fmtDate(r[1]), memberId:r[2], memberName:r[3],
-    email:_getMemberEmail(r[2]), // now an O(1) hit against the cached member index
-    amount:parseFloat(r[4])||0, repaymentDate:_fmtDate(r[5]),
-    reason:r[6], status:status, reviewedBy:r[8], reviewDate:_fmtDate(r[9]),
+  return { appId:r[0], dateApplied:_fmtDate_(r[1]), memberId:r[2], memberName:r[3],
+    email:_getMemberEmail_(r[2]), // now an O(1) hit against the cached member index
+    amount:parseFloat(r[4])||0, repaymentDate:_fmtDate_(r[5]),
+    reason:r[6], status:status, reviewedBy:r[8], reviewDate:_fmtDate_(r[9]),
     disbursement:disbursement, repaymentMethod:r[11]||'One-Time', tenureMonths:r[12]?parseInt(r[12],10):0 };
 }
 
@@ -1535,8 +1542,8 @@ function _mapApplication(r, paidLoanKeys) {
 // fromDate/toDate: 'yyyy-MM-dd', or omit for all-time.
 function exportData(sessionToken, dataType, fromDate, toDate, memberId) {
   try {
-    var _admin = _requirePermission(sessionToken, 'DATA_EXPORT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('DATA_EXPORT') };
+    var _admin = _requirePermission_(sessionToken, 'DATA_EXPORT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('DATA_EXPORT') };
     if (!_admin) return { success: false, sessionExpired: true };
 
     var from = fromDate ? new Date(fromDate) : null;
@@ -1546,7 +1553,7 @@ function exportData(sessionToken, dataType, fromDate, toDate, memberId) {
 
     function inRange(dateVal) {
       if (!from && !to) return true;
-      var d = _safeDate(dateVal);
+      var d = _safeDate_(dateVal);
       if (!d) return false;
       if (from && d < from) return false;
       if (to   && d > to)   return false;
@@ -1555,30 +1562,30 @@ function exportData(sessionToken, dataType, fromDate, toDate, memberId) {
 
     var rows;
     if (dataType === 'contributions') {
-      rows = _getSheet('CONTRIBUTIONS').getDataRange().getValues().slice(1)
-        .filter(function(r){ return inRange(r[1]) && (!mid || r[2] === mid); }).map(_mapContribution);
+      rows = _getSheet_('CONTRIBUTIONS').getDataRange().getValues().slice(1)
+        .filter(function(r){ return inRange(r[1]) && (!mid || r[2] === mid); }).map(_mapContribution_);
     } else if (dataType === 'loans') {
-      rows = _getSheet('LOANS').getDataRange().getValues().slice(1)
-        .filter(function(r){ return inRange(r[1]) && (!mid || r[2] === mid); }).map(_mapLoan);
+      rows = _getSheet_('LOANS').getDataRange().getValues().slice(1)
+        .filter(function(r){ return inRange(r[1]) && (!mid || r[2] === mid); }).map(_mapLoan_);
     } else if (dataType === 'repayments') {
-      rows = _getSheet('REPAYMENTS').getDataRange().getValues().slice(1)
-        .filter(function(r){ return inRange(r[1]) && (!mid || r[3] === mid); }).map(_mapRepayment);
+      rows = _getSheet_('REPAYMENTS').getDataRange().getValues().slice(1)
+        .filter(function(r){ return inRange(r[1]) && (!mid || r[3] === mid); }).map(_mapRepayment_);
     } else if (dataType === 'penalties') {
-      rows = _getSheet('PENALTIES').getDataRange().getValues().slice(1)
-        .filter(function(r){ return inRange(r[1]) && (!mid || r[2] === mid); }).map(_mapPenalty);
+      rows = _getSheet_('PENALTIES').getDataRange().getValues().slice(1)
+        .filter(function(r){ return inRange(r[1]) && (!mid || r[2] === mid); }).map(_mapPenalty_);
     } else if (dataType === 'members') {
-      rows = _getSheet('MEMBERS').getDataRange().getValues().slice(1)
-        .filter(function(r){ return inRange(r[5]) && (!mid || r[0] === mid); }).map(_mapMember);
+      rows = _getSheet_('MEMBERS').getDataRange().getValues().slice(1)
+        .filter(function(r){ return inRange(r[5]) && (!mid || r[0] === mid); }).map(_mapMember_);
     } else if (dataType === 'requests') {
       var paidLoanKeys = {};
-      _getSheet('LOANS').getDataRange().getValues().slice(1).forEach(function(l){
+      _getSheet_('LOANS').getDataRange().getValues().slice(1).forEach(function(l){
         if (l[11] === 'Paid') paidLoanKeys[String(l[2]) + '_' + parseFloat(l[4]).toFixed(2)] = true;
       });
-      rows = _getSheet('LOAN APPLICATIONS').getDataRange().getValues().slice(1)
+      rows = _getSheet_('LOAN APPLICATIONS').getDataRange().getValues().slice(1)
         .filter(function(r){ return inRange(r[1]) && (!mid || r[2] === mid); })
-        .map(function(r){ return _mapApplication(r, paidLoanKeys); });
+        .map(function(r){ return _mapApplication_(r, paidLoanKeys); });
     } else if (dataType === 'logs') {
-      var logSheet = _ss().getSheetByName('LOGS');
+      var logSheet = _ss_().getSheetByName('LOGS');
       // LOGS has no memberId column — a member filter on this type is a no-op.
       rows = logSheet ? logSheet.getDataRange().getValues().slice(1)
         .filter(function(r){ return inRange(r[1]); })
@@ -1587,43 +1594,43 @@ function exportData(sessionToken, dataType, fromDate, toDate, memberId) {
       return { success: false, error: 'Unknown export type: ' + dataType };
     }
 
-    _logAction('DATA_EXPORTED', dataType + (mid ? ' — member ' + mid : ' — all members') + ' — ' + rows.length + ' rows' + (from||to ? ' (' + (fromDate||'…') + ' to ' + (toDate||'…') + ')' : ' (all time)'), _admin.name);
+    _logAction_('DATA_EXPORTED', dataType + (mid ? ' — member ' + mid : ' — all members') + ' — ' + rows.length + ' rows' + (from||to ? ' (' + (fromDate||'…') + ' to ' + (toDate||'…') + ')' : ' (all time)'), _admin.name);
     return { success: true, rows: rows };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function _getMemberEmail(memberId) {
-  var row = _memberIndex()[String(memberId || '').trim()];
+function _getMemberEmail_(memberId) {
+  var row = _memberIndex_()[String(memberId || '').trim()];
   return row ? row[4] : '';
 }
 
-function _getMemberPhone(memberId) {
-  var row = _memberIndex()[String(memberId || '').trim()];
+function _getMemberPhone_(memberId) {
+  var row = _memberIndex_()[String(memberId || '').trim()];
   return row ? row[2] : '';
 }
 
 // Loan contact info for a member or non-member ID. Non-members have no
 // email, so email is always '' for them.
-function _getLoanContactInfo(memberId) {
+function _getLoanContactInfo_(memberId) {
   if (String(memberId).indexOf('NM-') === 0) {
     try {
-      var data = _getSheet('NON_MEMBERS').getDataRange().getValues();
+      var data = _getSheet_('NON_MEMBERS').getDataRange().getValues();
       for (var i = 1; i < data.length; i++) {
         if (data[i][0] === memberId) return { name: data[i][1], phone: data[i][2], email: '' };
       }
     } catch (e) { /* NON_MEMBERS sheet not present yet — fall through to null */ }
     return null;
   }
-  return _getMemberRowById(memberId);
+  return _getMemberRowById_(memberId);
 }
 
-function _getMemberRowById(memberId) {
-  var row = _memberIndex()[String(memberId || '').trim()];
+function _getMemberRowById_(memberId) {
+  var row = _memberIndex_()[String(memberId || '').trim()];
   return row ? { name: row[1], email: row[4], phone: row[2] } : null;
 }
 
-function _getMemberNameById(memberId) {
-  var row = _memberIndex()[String(memberId || '').trim()];
+function _getMemberNameById_(memberId) {
+  var row = _memberIndex_()[String(memberId || '').trim()];
   return row ? row[1] : memberId;
 }
 
@@ -1632,13 +1639,13 @@ function _getMemberNameById(memberId) {
 // monthlyTarget, ghanaCard, ghanaCardDocUrl, contribType, contribAmount,
 // cashoutMethod — used when called from reviewMemberApplication() on approval.
 
-function addMember() { return _locked(_addMember_unlocked, arguments); }
-function _addMember_unlocked(sessionToken, formData) {
-  var _admin = _requirePermission(sessionToken, 'MEMBERS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+function addMember() { return _locked_(_addMember_unlocked_, arguments); }
+function _addMember_unlocked_(sessionToken, formData) {
+  var _admin = _requirePermission_(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('MEMBERS') };
     if (!_admin) return { success: false, sessionExpired: true };
   var adminName = _admin.name;
-  return _addMemberCore(formData, adminName);
+  return _addMemberCore_(formData, adminName);
 }
 
 // Core logic, reused by reviewMemberApplication() (already session-checked)
@@ -1652,8 +1659,8 @@ function _addMember_unlocked(sessionToken, formData) {
 // Awarded (counts toward the balance) or Void (blocked or revoked; see Note).
 // Cols J-M were added later; _referralSheet() backfills the headers.
 var REFERRAL_HEADERS = ['Referral ID', 'Date', 'Code', 'Referrer ID', 'Referrer Name', 'Application ID', 'Applicant Name', 'Status', 'Points', 'Applicant Phone', 'New Member ID', 'Awarded On', 'Note'];
-function _referralSheet() {
-  var sh = _ensureSheet('REFERRALS', REFERRAL_HEADERS);
+function _referralSheet_() {
+  var sh = _ensureSheet_('REFERRALS', REFERRAL_HEADERS);
   if (sh.getLastColumn() < REFERRAL_HEADERS.length) {
     sh.getRange(1, 1, 1, REFERRAL_HEADERS.length).setValues([REFERRAL_HEADERS]).setFontWeight('bold');
   }
@@ -1663,11 +1670,11 @@ var REFERRAL_POINTS_PER_MEMBER = 10;
 var _REF_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 // Column O on the live sheet carries a leftover Weekly/Monthly dropdown rule that
 // rejects referral codes; clear it before writing.
-function _prepReferralColumn(sh) {
+function _prepReferralColumn_(sh) {
   try { sh.getRange(2, 15, Math.max(sh.getMaxRows() - 1, 1), 1).clearDataValidations(); } catch (e) {}
 }
-function _takenReferralCodes() {
-  var sh = _getSheet('MEMBERS'), taken = {};
+function _takenReferralCodes_() {
+  var sh = _getSheet_('MEMBERS'), taken = {};
   if (sh.getLastRow() > 1 && sh.getLastColumn() >= 15) {
     sh.getRange(2, 15, sh.getLastRow() - 1, 1).getValues().forEach(function(r) {
       var c = String(r[0] || '').trim().toUpperCase(); if (c) taken[c] = true;
@@ -1675,7 +1682,7 @@ function _takenReferralCodes() {
   }
   return taken;
 }
-function _newReferralCode(taken) {
+function _newReferralCode_(taken) {
   for (var n = 0; n < 50; n++) {
     var c = '';
     for (var i = 0; i < 5; i++) c += _REF_ALPHABET.charAt(Math.floor(Math.random() * _REF_ALPHABET.length));
@@ -1688,7 +1695,8 @@ function _newReferralCode(taken) {
 // (members also get one lazily the first time they open their portal).
 // One-off: raises points already awarded (at the old 1 point) to the current value.
 function backfillReferralPoints() {
-  var sh = _getSheet('REFERRALS');
+  _assertPrivilegedContext_('backfillReferralPoints');
+  var sh = _getSheet_('REFERRALS');
   if (!sh || sh.getLastRow() < 2) return 0;
   var rows = sh.getRange(2, 8, sh.getLastRow() - 1, 2).getValues(), n = 0;
   rows.forEach(function(r) { if (r[0] === 'Awarded' && Number(r[1]) !== REFERRAL_POINTS_PER_MEMBER) { r[1] = REFERRAL_POINTS_PER_MEMBER; n++; } });
@@ -1697,15 +1705,16 @@ function backfillReferralPoints() {
   return n;
 }
 function backfillReferralCodes() {
-  return _withLock(function() {
-    var sh = _getSheet('MEMBERS'), last = sh.getLastRow();
+  _assertPrivilegedContext_('backfillReferralCodes');
+  return _withLock_(function() {
+    var sh = _getSheet_('MEMBERS'), last = sh.getLastRow();
     if (last < 2) return 0;
-    _prepReferralColumn(sh);
-    var taken = _takenReferralCodes(), made = 0;
+    _prepReferralColumn_(sh);
+    var taken = _takenReferralCodes_(), made = 0;
     var cur = sh.getRange(2, 15, last - 1, 1).getValues();
     var out = cur.map(function(r) {
       if (String(r[0] || '').trim()) return [r[0]];
-      made++; return [_newReferralCode(taken)];
+      made++; return [_newReferralCode_(taken)];
     });
     sh.getRange(2, 15, out.length, 1).setValues(out);
     if (!String(sh.getRange(1, 15).getValue() || '')) sh.getRange(1, 15).setValue('Referral Code');
@@ -1713,10 +1722,10 @@ function backfillReferralCodes() {
     return made;
   });
 }
-function _memberByReferralCode(code) {
+function _memberByReferralCode_(code) {
   code = String(code || '').trim().toUpperCase();
   if (!code) return null;
-  var sh = _getSheet('MEMBERS');
+  var sh = _getSheet_('MEMBERS');
   if (sh.getLastRow() < 2 || sh.getLastColumn() < 15) return null;
   var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 15).getValues();
   for (var i = 0; i < rows.length; i++) {
@@ -1728,58 +1737,58 @@ function _memberByReferralCode(code) {
 // points are awarded by _settleReferrals() once the new member's first
 // contribution is recorded. Blocked cases are filed as Void with the reason.
 // phones = every number the applicant gave (phone, WhatsApp, next of kin).
-function _awardReferralPoint(appId, applicantName, code, adminName, applicantPhone, newMemberId, phones) {
-  var referrer = _memberByReferralCode(code);
+function _awardReferralPoint_(appId, applicantName, code, adminName, applicantPhone, newMemberId, phones) {
+  var referrer = _memberByReferralCode_(code);
   if (!referrer) return null;
-  var sh = _referralSheet();
+  var sh = _referralSheet_();
   var rows = sh.getDataRange().getValues();
-  var normApplicant = _normalizePhone(applicantPhone);
+  var normApplicant = _normalizePhone_(applicantPhone);
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][5]) === appId) return referrer; // already filed for this application
   }
   var status = 'Pending', note = '';
-  var refPhone = _normalizePhone(_memberPhoneById(referrer.id));
-  var mine = (phones || []).concat([applicantPhone]).map(_normalizePhone);
+  var refPhone = _normalizePhone_(_memberPhoneById_(referrer.id));
+  var mine = (phones || []).concat([applicantPhone]).map(_normalizePhone_);
   if (refPhone && mine.indexOf(refPhone) !== -1) {
     status = 'Void'; note = 'Blocked: applicant shares a phone number with the referrer';
   }
   if (status === 'Pending' && normApplicant) {
     for (var j = 1; j < rows.length; j++) {
-      if (rows[j][7] !== 'Void' && _normalizePhone(rows[j][9]) === normApplicant) {
+      if (rows[j][7] !== 'Void' && _normalizePhone_(rows[j][9]) === normApplicant) {
         status = 'Void'; note = 'Blocked: this person was already referred (' + rows[j][0] + ')'; break;
       }
     }
   }
   var date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  sh.appendRow([_autoId('REFERRALS', 'REF-', 1), date, String(code).toUpperCase(), referrer.id, referrer.name, appId, applicantName,
+  sh.appendRow([_autoId_('REFERRALS', 'REF-', 1), date, String(code).toUpperCase(), referrer.id, referrer.name, appId, applicantName,
     status, REFERRAL_POINTS_PER_MEMBER, normApplicant, newMemberId || '', '', note]);
-  _logAction(status === 'Void' ? 'REFERRAL_BLOCKED' : 'REFERRAL_PENDING',
+  _logAction_(status === 'Void' ? 'REFERRAL_BLOCKED' : 'REFERRAL_PENDING',
     referrer.id + ' ' + referrer.name + ' / ' + applicantName + ' (' + appId + ')' + (note ? ' - ' + note : ''), adminName);
   return referrer;
 }
-function _memberPhoneById(id) {
-  var rows = _optSheetData('MEMBERS');
+function _memberPhoneById_(id) {
+  var rows = _optSheetData_('MEMBERS');
   for (var i = 1; i < rows.length; i++) if (String(rows[i][0]).trim() === String(id).trim()) return rows[i][2];
   return '';
 }
 // Awards Pending referrals whose new member has made a first (non-voided)
 // contribution and whose referrer is still Active. Call inside _withLock or
 // before returning from one; it takes no lock itself. Returns how many.
-function _settleReferrals() {
-  var sh = _ss().getSheetByName('REFERRALS');
+function _settleReferrals_() {
+  var sh = _ss_().getSheetByName('REFERRALS');
   if (!sh || sh.getLastRow() < 2) return 0;
   var width = Math.max(sh.getLastColumn(), REFERRAL_HEADERS.length);
   var rows = sh.getRange(2, 1, sh.getLastRow() - 1, width).getValues();
   var need = {};
   rows.forEach(function(r) { if (r[7] === 'Pending' && r[10]) need[String(r[10]).trim()] = false; });
   if (!Object.keys(need).length) return 0;
-  _optSheetData('CONTRIBUTIONS').forEach(function(c, i) {
+  _optSheetData_('CONTRIBUTIONS').forEach(function(c, i) {
     if (!i) return;
     var id = String(c[2]).trim();
-    if (id in need && !_isVoidFlag(c[8]) && (parseFloat(c[4]) || 0) > 0) need[id] = true;
+    if (id in need && !_isVoidFlag_(c[8]) && (parseFloat(c[4]) || 0) > 0) need[id] = true;
   });
   var active = {};
-  _optSheetData('MEMBERS').forEach(function(m, i) { if (i) active[String(m[0]).trim()] = String(m[8]) === 'Active'; });
+  _optSheetData_('MEMBERS').forEach(function(m, i) { if (i) active[String(m[0]).trim()] = String(m[8]) === 'Active'; });
   var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), n = 0;
   rows.forEach(function(r, i) {
     if (r[7] !== 'Pending') return;
@@ -1787,7 +1796,7 @@ function _settleReferrals() {
     sh.getRange(i + 2, 8).setValue('Awarded');
     sh.getRange(i + 2, 12).setValue(today);
     n++;
-    _logAction('REFERRAL_AWARDED', r[3] + ' ' + r[4] + ' +' + r[8] + ' points for ' + r[6] + ' (first contribution)', 'System');
+    _logAction_('REFERRAL_AWARDED', r[3] + ' ' + r[4] + ' +' + r[8] + ' points for ' + r[6] + ' (first contribution)', 'System');
   });
   return n;
 }
@@ -1795,11 +1804,11 @@ function _settleReferrals() {
 // ── Admin: referral overview and corrections ────────────────────────────────
 function getReferralOverview(sessionToken) {
   try {
-    var _admin = _requirePermission(sessionToken, 'MEMBERS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    var _admin = _requirePermission_(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('MEMBERS') };
     if (!_admin) return { success: false, sessionExpired: true };
-    _withLock(function() { _settleReferrals(); });
-    var refs = _optSheetData('REFERRALS'), apps = _optSheetData('APPLICATIONS');
+    _withLock_(function() { _settleReferrals_(); });
+    var refs = _optSheetData_('REFERRALS'), apps = _optSheetData_('APPLICATIONS');
     var byApp = {}, items = [], top = {}, t = { applications: 0, applied: 0, waiting: 0, earned: 0, declined: 0, blocked: 0, issued: 0, pending: 0 };
     var nameOf = {};
     refs.forEach(function(r, i) {
@@ -1812,7 +1821,7 @@ function getReferralOverview(sessionToken) {
     });
     apps.forEach(function(a, i) {
       if (!i || !String(a[25] || '').trim()) return;
-      var code = String(a[25]).trim().toUpperCase(), ref = byApp[String(a[0])] || null, m = _memberByReferralCode(code);
+      var code = String(a[25]).trim().toUpperCase(), ref = byApp[String(a[0])] || null, m = _memberByReferralCode_(code);
       var st = String(a[7]), status;
       if (st === 'Pending') status = 'Applied';
       else if (st === 'Rejected') status = 'Declined';
@@ -1840,11 +1849,11 @@ function getReferralOverview(sessionToken) {
 // Void a filed referral (removes its points) or restore a voided one to Pending.
 function setReferralVoid(sessionToken, refId, makeVoid, reason) {
   try {
-    var _admin = _requirePermission(sessionToken, 'MEMBERS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    var _admin = _requirePermission_(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('MEMBERS') };
     if (!_admin) return { success: false, sessionExpired: true };
-    return _withLock(function() {
-      var sh = _referralSheet(), rows = sh.getDataRange().getValues();
+    return _withLock_(function() {
+      var sh = _referralSheet_(), rows = sh.getDataRange().getValues();
       for (var i = 1; i < rows.length; i++) {
         if (String(rows[i][0]) !== String(refId)) continue;
         if (makeVoid) {
@@ -1853,9 +1862,9 @@ function setReferralVoid(sessionToken, refId, makeVoid, reason) {
         } else {
           sh.getRange(i + 1, 8).setValue(rows[i][5] ? 'Pending' : 'Awarded');
           sh.getRange(i + 1, 13).setValue('Restored by ' + _admin.name);
-          _settleReferrals();
+          _settleReferrals_();
         }
-        _logAction(makeVoid ? 'REFERRAL_VOIDED' : 'REFERRAL_RESTORED', refId + ' ' + rows[i][3] + ' / ' + rows[i][6], _admin.name);
+        _logAction_(makeVoid ? 'REFERRAL_VOIDED' : 'REFERRAL_RESTORED', refId + ' ' + rows[i][3] + ' / ' + rows[i][6], _admin.name);
         return { success: true };
       }
       return { success: false, error: 'Referral not found.' };
@@ -1865,29 +1874,29 @@ function setReferralVoid(sessionToken, refId, makeVoid, reason) {
 // Manual +/- points for a member, kept as its own row so the history shows why.
 function adjustReferralPoints(sessionToken, memberId, points, note) {
   try {
-    var _admin = _requirePermission(sessionToken, 'MEMBERS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    var _admin = _requirePermission_(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('MEMBERS') };
     if (!_admin) return { success: false, sessionExpired: true };
     points = parseInt(points, 10);
     if (!points || Math.abs(points) > 1000) return { success: false, error: 'Enter points between -1000 and 1000 (not 0).' };
     note = String(note || '').trim().slice(0, 120);
     if (!note) return { success: false, error: 'Add a short reason.' };
-    return _withLock(function() {
-      var rows = _optSheetData('MEMBERS'), m = null;
+    return _withLock_(function() {
+      var rows = _optSheetData_('MEMBERS'), m = null;
       for (var i = 1; i < rows.length; i++) if (String(rows[i][0]).trim() === String(memberId).trim()) m = rows[i];
       if (!m) return { success: false, error: 'Member not found.' };
       var date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-      _referralSheet().appendRow([_autoId('REFERRALS', 'REF-', 1), date, String(m[14] || ''), String(m[0]).trim(), String(m[1]), '', 'Adjustment', 'Awarded', points, '', '', date, note + ' (by ' + _admin.name + ')']);
-      _logAction('REFERRAL_ADJUSTED', m[0] + ' ' + m[1] + ' ' + (points > 0 ? '+' : '') + points + ': ' + note, _admin.name);
+      _referralSheet_().appendRow([_autoId_('REFERRALS', 'REF-', 1), date, String(m[14] || ''), String(m[0]).trim(), String(m[1]), '', 'Adjustment', 'Awarded', points, '', '', date, note + ' (by ' + _admin.name + ')']);
+      _logAction_('REFERRAL_ADJUSTED', m[0] + ' ' + m[1] + ' ' + (points > 0 ? '+' : '') + points + ': ' + note, _admin.name);
       return { success: true };
     });
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function _addMemberCore(formData, adminName) {
+function _addMemberCore_(formData, adminName) {
   try {
-    var sheet    = _getSheet('MEMBERS');
-    var memberId = _generateRandomMemberId();
+    var sheet    = _getSheet_('MEMBERS');
+    var memberId = _generateRandomMemberId_();
     var joinDate = formData.joinDate
       || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
@@ -1901,10 +1910,10 @@ function _addMemberCore(formData, adminName) {
           formData.photoMime,
           memberId + '_photo'
         );
-        var folder = _getOrCreateSubfolder('Member Photos');
+        var folder = _getOrCreateSubfolder_('Member Photos');
         var photoFile  = folder.createFile(photoBlob);
         photoFile.setName(memberId + '_photo');
-        _shareMemberImage(photoFile);
+        _shareMemberImage_(photoFile);
         photoUrl = 'https://drive.google.com/thumbnail?id=' + photoFile.getId() + '&sz=w300';
       } catch(photoErr) {
         Logger.log('addMember — photo upload error: ' + photoErr.message);
@@ -1912,11 +1921,11 @@ function _addMemberCore(formData, adminName) {
       }
     }
 
-    _prepReferralColumn(sheet);
+    _prepReferralColumn_(sheet);
     sheet.appendRow([
       memberId,                                       // A - Member ID
       formData.name,                                  // B - Name
-      _normalizePhone(formData.phone),                // C - Phone
+      _normalizePhone_(formData.phone),                // C - Phone
       formData.whatsapp || '',                        // D - WhatsApp
       formData.email    || '',                        // E - Email
       joinDate,                                       // F - Join Date
@@ -1928,12 +1937,12 @@ function _addMemberCore(formData, adminName) {
       formData.ghanaCard    || '',                    // L - Ghana Card number
       formData.ghanaCardDocUrl || '',                 // M - Ghana Card Doc URL
       formData.contribType  || '',                    // N - Contribution Type (Weekly / Monthly)
-      _newReferralCode(_takenReferralCodes())         // O - Referral Code
+      _newReferralCode_(_takenReferralCodes_())         // O - Referral Code
     ]);
 
     if (formData.status === 'Active' && formData.email) {
       try {
-        sendOnboardingEmail({
+        sendOnboardingEmail_({
           name:          formData.name,
           memberId:      memberId,
           phone:         formData.phone,
@@ -1943,33 +1952,33 @@ function _addMemberCore(formData, adminName) {
           contribAmount: formData.contribAmount  || 0,
           cashoutMethod: formData.cashoutMethod  || ''
         });
-      } catch(e) { _logEmailFailure('Onboarding', formData.email, memberId, e.message); }
+      } catch(e) { _logEmailFailure_('Onboarding', formData.email, memberId, e.message); }
     }
     if (formData.status === 'Active' && formData.phone) {
-      _sendSms(formData.phone, sms_welcome({formData: formData, memberId: memberId}), 'Welcome SMS', memberId);
+      _sendSms_(formData.phone, sms_welcome_({formData: formData, memberId: memberId}), 'Welcome SMS', memberId);
     }
 
-    _logAction('MEMBER_ADDED', memberId + ' — ' + formData.name + ' (' + formData.status + ')', adminName);
-    _invalidateDashboardCache();
+    _logAction_('MEMBER_ADDED', memberId + ' — ' + formData.name + ' (' + formData.status + ')', adminName);
+    _invalidateDashboardCache_();
     return { success: true, memberId: memberId };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function updateMember() { return _locked(_updateMember_unlocked, arguments); }
-function _updateMember_unlocked(sessionToken, memberId, formData) {
+function updateMember() { return _locked_(_updateMember_unlocked_, arguments); }
+function _updateMember_unlocked_(sessionToken, memberId, formData) {
   try {
-    var _admin = _requirePermission(sessionToken, 'MEMBERS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    var _admin = _requirePermission_(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('MEMBERS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    var sheet = _getSheet('MEMBERS');
+    var sheet = _getSheet_('MEMBERS');
     var data  = sheet.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] === memberId) {
         var row = i + 1;
         var wasActive = data[i][8] === 'Active';
         sheet.getRange(row, 2).setValue(formData.name);
-        sheet.getRange(row, 3).setValue(_normalizePhone(formData.phone));
+        sheet.getRange(row, 3).setValue(_normalizePhone_(formData.phone));
         sheet.getRange(row, 4).setValue(formData.whatsapp);
         sheet.getRange(row, 5).setValue(formData.email);
         sheet.getRange(row, 9).setValue(formData.status);
@@ -1978,12 +1987,12 @@ function _updateMember_unlocked(sessionToken, memberId, formData) {
         }
         if (!wasActive && formData.status === 'Active' && formData.email) {
           try {
-            sendOnboardingEmail({ name:formData.name, memberId:memberId,
+            sendOnboardingEmail_({ name:formData.name, memberId:memberId,
               phone:formData.phone, email:formData.email, portalUrl:MEMBER_PORTAL_URL });
-          } catch(e) { _logEmailFailure('Onboarding', formData.email, memberId, e.message); }
+          } catch(e) { _logEmailFailure_('Onboarding', formData.email, memberId, e.message); }
         }
-        _logAction('MEMBER_UPDATED', memberId + ' — ' + formData.name + ' status: ' + formData.status, adminName);
-        _invalidateDashboardCache();
+        _logAction_('MEMBER_UPDATED', memberId + ' — ' + formData.name + ' status: ' + formData.status, adminName);
+        _invalidateDashboardCache_();
         return { success: true };
       }
     }
@@ -1993,8 +2002,8 @@ function _updateMember_unlocked(sessionToken, memberId, formData) {
 
 function correctMemberBalance(sessionToken, memberId, field, newValue, reason) {
   try {
-    var _admin = _requirePermission(sessionToken, 'MEMBERS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    var _admin = _requirePermission_(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('MEMBERS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
     // This is the most destructive routine operation in the app - it overwrites a
@@ -2011,19 +2020,19 @@ function correctMemberBalance(sessionToken, memberId, field, newValue, reason) {
     if (field === 'totalContributions') {
       return { success: false, error: 'Total Contributions is calculated from the CONTRIBUTIONS ledger, so editing it directly would be overwritten automatically. To change it, void the incorrect contribution and record the correct one - that keeps the audit trail intact.' };
     }
-    var corrected = _money(newValue, 'Corrected balance', { allowZero: true, allowNegative: false });
+    var corrected = _money_(newValue, 'Corrected balance', { allowZero: true, allowNegative: false });
 
-    return _withLock(function() {
-      var sheet = _getSheet('MEMBERS');
+    return _withLock_(function() {
+      var sheet = _getSheet_('MEMBERS');
       var data  = sheet.getDataRange().getValues();
       for (var i = 1; i < data.length; i++) {
         if (data[i][0] === memberId) {
           var col      = 8; // loanBalance
           var oldValue = parseFloat(data[i][col - 1]) || 0;
           sheet.getRange(i + 1, col).setValue(corrected);
-          _invalidateMemberIndex();
-          _invalidateDashboardCache();
-          _logAction('BALANCE_CORRECTED',
+          _invalidateMemberIndex_();
+          _invalidateDashboardCache_();
+          _logAction_('BALANCE_CORRECTED',
             memberId + ' (' + data[i][1] + ') ' + field + ': GHS ' + oldValue.toFixed(2) +
             ' -> GHS ' + corrected.toFixed(2) + ' | Reason: ' + String(reason).trim(), adminName);
           return { success: true };
@@ -2062,13 +2071,13 @@ var _GS_KINDS = {
   cashout:      { label: 'Year-end cashout', order: 8, dir: 'out' }
 };
 
-function _gsR2(n) { return Math.round((parseFloat(n) || 0) * 100) / 100; }
+function _gsR2_(n) { return Math.round((parseFloat(n) || 0) * 100) / 100; }
 
-function _gsBuild() {
+function _gsBuild_() {
   var ev = [], seq = 0;
   function add(kind, date, id, memberId, name, desc, method, amount, status, cash, extra) {
     var e = { kind: kind, date: date || '', id: String(id || ''), memberId: String(memberId || ''), name: String(name || ''),
-              desc: String(desc || ''), method: String(method || ''), amount: _gsR2(amount), status: String(status || ''),
+              desc: String(desc || ''), method: String(method || ''), amount: _gsR2_(amount), status: String(status || ''),
               cash: !!cash, seq: seq++, prin: 0, intr: 0, before: null, after: null };
     if (extra) { for (var k in extra) e[k] = extra[k]; }
     ev.push(e);
@@ -2077,58 +2086,58 @@ function _gsBuild() {
 
   // Settlement dates that the ledgers themselves don't keep.
   var penPaidOn = {}, topups = {}, cashoutOn = {};
-  _optSheetData('LOGS').forEach(function(r, i) {
+  _optSheetData_('LOGS').forEach(function(r, i) {
     if (!i) return;
-    var action = String(r[3] || ''), det = String(r[4] || ''), day = _isoDay(r[1]);
+    var action = String(r[3] || ''), det = String(r[4] || ''), day = _isoDayValue_(r[1]);
     if (action === 'PENALTY_PAID') {
       var pid = det.split(/\s/)[0]; if (pid) penPaidOn[pid] = day;
     } else if (action === 'LOAN_TOPUP') {
       var m = det.match(/^(\S+)\s+\S+\s+\+GHS\s+([\d,.]+)/);
-      if (m) { (topups[m[1]] = topups[m[1]] || []).push({ date: day, amount: _gsR2(String(m[2]).replace(/,/g, '')) }); }
+      if (m) { (topups[m[1]] = topups[m[1]] || []).push({ date: day, amount: _gsR2_(String(m[2]).replace(/,/g, '')) }); }
     } else if (action === 'CASHOUT_DISTRIBUTED') {
       var ym = det.match(/^(\d{4})/); if (ym) cashoutOn[ym[1]] = day;
     }
   });
 
   // Contributions
-  _getSheet('CONTRIBUTIONS').getDataRange().getValues().forEach(function(r, i) {
+  _getSheet_('CONTRIBUTIONS').getDataRange().getValues().forEach(function(r, i) {
     if (!i || !r[0]) return;
-    var v = _isVoidFlag(r[8]);
-    add('contribution', _isoDay(r[1]), r[0], r[2], r[3], r[6], r[5], r[4], v ? 'Voided' : 'Paid', !v);
+    var v = _isVoidFlag_(r[8]);
+    add('contribution', _isoDayValue_(r[1]), r[0], r[2], r[3], r[6], r[5], r[4], v ? 'Voided' : 'Paid', !v);
   });
 
   // Loans (the opening principal excludes any later top-ups, which are their own rows)
   var loanPrincipal = {};
-  _getSheet('LOANS').getDataRange().getValues().forEach(function(r, i) {
+  _getSheet_('LOANS').getDataRange().getValues().forEach(function(r, i) {
     if (!i || !r[0]) return;
     var id = String(r[0]).trim(), status = String(r[11] || ''), v = status === 'Voided';
     var tu = topups[id] || [], tuSum = 0;
     tu.forEach(function(t) { tuSum += t.amount; });
-    var principal = _gsR2(r[4]);
-    var base = Math.max(0, _gsR2(principal - tuSum));
-    var desc = 'Interest ' + (parseFloat(r[5]) || 0) + '% (GHS ' + _gsR2(r[6]).toFixed(2) + ') · repayable GHS ' +
-      _gsR2(r[7]).toFixed(2) + ' · due ' + _fmtDate(r[10]);
-    add('loan', _isoDay(r[1]), id, r[2], r[3], desc, r[17] || '', base, status, !v);
+    var principal = _gsR2_(r[4]);
+    var base = Math.max(0, _gsR2_(principal - tuSum));
+    var desc = 'Interest ' + (parseFloat(r[5]) || 0) + '% (GHS ' + _gsR2_(r[6]).toFixed(2) + ') · repayable GHS ' +
+      _gsR2_(r[7]).toFixed(2) + ' · due ' + _fmtDate_(r[10]);
+    add('loan', _isoDayValue_(r[1]), id, r[2], r[3], desc, r[17] || '', base, status, !v);
     tu.forEach(function(t) { add('topup', t.date, id, r[2], r[3], 'Added to loan ' + id, '', t.amount, status, !v); });
     loanPrincipal[id] = v ? null : principal;
-    if (status === 'Active' || status === 'Partial' || status === 'Overdue') pos.loansOutstanding += _gsR2(r[9]);
+    if (status === 'Active' || status === 'Partial' || status === 'Overdue') pos.loansOutstanding += _gsR2_(r[9]);
   });
 
   // Repayments. Each payment is split principal-first (the same rule the
   // dashboard uses), so the statement can show how much was interest earned.
   var repList = [];
-  _getSheet('REPAYMENTS').getDataRange().getValues().forEach(function(r, i) {
+  _getSheet_('REPAYMENTS').getDataRange().getValues().forEach(function(r, i) {
     if (!i || !r[0]) return;
-    repList.push({ i: i, r: r, date: _isoDay(r[1]), voided: _isVoidFlag(r[8]), prin: 0, intr: 0 });
+    repList.push({ i: i, r: r, date: _isoDayValue_(r[1]), voided: _isVoidFlag_(r[8]), prin: 0, intr: 0 });
   });
   var remain = {};
   repList.filter(function(x) { return !x.voided; })
     .sort(function(a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.i - b.i; })
     .forEach(function(x) {
-      var lid = String(x.r[2]).trim(), amt = _gsR2(x.r[5]);
+      var lid = String(x.r[2]).trim(), amt = _gsR2_(x.r[5]);
       if (remain[lid] === undefined) remain[lid] = (loanPrincipal[lid] === undefined || loanPrincipal[lid] === null) ? Infinity : loanPrincipal[lid];
       var p = Math.min(amt, remain[lid]);
-      x.prin = _gsR2(p); x.intr = _gsR2(amt - p);
+      x.prin = _gsR2_(p); x.intr = _gsR2_(amt - p);
       if (remain[lid] !== Infinity) remain[lid] = Math.max(0, remain[lid] - p);
     });
   repList.forEach(function(x) {
@@ -2138,51 +2147,51 @@ function _gsBuild() {
   });
 
   // Penalties: cash only once marked Paid.
-  _getSheet('PENALTIES').getDataRange().getValues().forEach(function(r, i) {
+  _getSheet_('PENALTIES').getDataRange().getValues().forEach(function(r, i) {
     if (!i || !r[0]) return;
     var s = String(r[6] || 'Unpaid'), note = String(r[7] || '').trim();
     var desc = String(r[4] || 'Penalty') + (note ? ' · ' + note : '');
     if (s === 'Paid') {
-      var day = penPaidOn[r[0]] || _isoDay(r[1]);
-      if (day !== _isoDay(r[1])) desc += ' (charged ' + _fmtDate(r[1]) + ')';
+      var day = penPaidOn[r[0]] || _isoDayValue_(r[1]);
+      if (day !== _isoDayValue_(r[1])) desc += ' (charged ' + _fmtDate_(r[1]) + ')';
       add('penalty', day, r[0], r[2], r[3], desc, '', r[5], 'Paid', true);
     } else {
-      if (s === 'Unpaid') pos.unpaidPenalties += _gsR2(r[5]);
-      add('penalty', _isoDay(r[1]), r[0], r[2], r[3], desc, '', r[5], s, false);
+      if (s === 'Unpaid') pos.unpaidPenalties += _gsR2_(r[5]);
+      add('penalty', _isoDayValue_(r[1]), r[0], r[2], r[3], desc, '', r[5], s, false);
     }
   });
 
   // Default interest: cash only once marked Paid.
-  _optSheetData('LOAN_DEFAULT_INTEREST').forEach(function(r, i) {
+  _optSheetData_('LOAN_DEFAULT_INTEREST').forEach(function(r, i) {
     if (!i || !r[0]) return;
     var desc = 'Cycle ' + r[6] + ' on loan ' + r[2] + (r[5] ? ' (installment ' + r[5] + ')' : '');
     if (String(r[10]) === 'Paid') {
       var sm = String(r[11] || '').match(/settled by .* on (\d{4}-\d{2}-\d{2})/);
-      add('defint', sm ? sm[1] : _isoDay(r[1]), r[0], r[3], r[4], desc, '', r[9], 'Paid', true);
+      add('defint', sm ? sm[1] : _isoDayValue_(r[1]), r[0], r[3], r[4], desc, '', r[9], 'Paid', true);
     } else {
-      pos.unpaidDefaultInterest += _gsR2(r[9]);
-      add('defint', _isoDay(r[1]), r[0], r[3], r[4], desc, '', r[9], String(r[10] || 'Unpaid'), false);
+      pos.unpaidDefaultInterest += _gsR2_(r[9]);
+      add('defint', _isoDayValue_(r[1]), r[0], r[3], r[4], desc, '', r[9], String(r[10] || 'Unpaid'), false);
     }
   });
 
   // Dividends
-  _optSheetData('DIVIDENDS').forEach(function(r, i) {
+  _optSheetData_('DIVIDENDS').forEach(function(r, i) {
     if (!i || !r[0]) return;
-    var v = _isVoidFlag(r[9]), note = String(r[7] || '').trim();
-    add('dividend', _isoDay(r[1]), r[0], r[2], r[3], 'Dividend ' + (r[5] || '') + (note ? ' · ' + note : ''), r[6], r[4], v ? 'Voided' : 'Paid', !v);
+    var v = _isVoidFlag_(r[9]), note = String(r[7] || '').trim();
+    add('dividend', _isoDayValue_(r[1]), r[0], r[2], r[3], 'Dividend ' + (r[5] || '') + (note ? ' · ' + note : ''), r[6], r[4], v ? 'Voided' : 'Paid', !v);
   });
 
   // Year-end cashouts: cash only once distributed.
-  _optSheetData('CASHOUTS').forEach(function(r, i) {
+  _optSheetData_('CASHOUTS').forEach(function(r, i) {
     if (!i || !r[0]) return;
     var s = String(r[9] || 'Pending');
-    var desc = r[2] + ' payout (savings GHS ' + _gsR2(r[5]).toFixed(2) + ', loan GHS ' + _gsR2(r[6]).toFixed(2) +
-      ', penalties GHS ' + _gsR2(r[7]).toFixed(2) + ', earnings GHS ' + _gsR2(r[11]).toFixed(2) + ')';
+    var desc = r[2] + ' payout (savings GHS ' + _gsR2_(r[5]).toFixed(2) + ', loan GHS ' + _gsR2_(r[6]).toFixed(2) +
+      ', penalties GHS ' + _gsR2_(r[7]).toFixed(2) + ', earnings GHS ' + _gsR2_(r[11]).toFixed(2) + ')';
     if (s === 'Distributed') {
-      add('cashout', cashoutOn[String(r[2])] || _isoDay(r[1]), r[0], r[3], r[4], desc, '', r[8], 'Distributed', true);
+      add('cashout', cashoutOn[String(r[2])] || _isoDayValue_(r[1]), r[0], r[3], r[4], desc, '', r[8], 'Distributed', true);
     } else {
-      if (s === 'Pending') pos.pendingCashouts += _gsR2(r[8]);
-      add('cashout', _isoDay(r[1]), r[0], r[3], r[4], desc, '', r[8], s, false);
+      if (s === 'Pending') pos.pendingCashouts += _gsR2_(r[8]);
+      add('cashout', _isoDayValue_(r[1]), r[0], r[3], r[4], desc, '', r[8], s, false);
     }
   });
 
@@ -2195,21 +2204,21 @@ function _gsBuild() {
   var bal = 0;
   ev.forEach(function(e) {
     if (!e.cash) return;
-    e.before = _gsR2(bal);
-    bal = _gsR2(bal + (_GS_KINDS[e.kind].dir === 'in' ? e.amount : -e.amount));
+    e.before = _gsR2_(bal);
+    bal = _gsR2_(bal + (_GS_KINDS[e.kind].dir === 'in' ? e.amount : -e.amount));
     e.after = bal;
   });
   pos.cashBalance = bal;
-  pos.loansOutstanding = _gsR2(pos.loansOutstanding);
-  pos.unpaidPenalties = _gsR2(pos.unpaidPenalties);
-  pos.unpaidDefaultInterest = _gsR2(pos.unpaidDefaultInterest);
-  pos.pendingCashouts = _gsR2(pos.pendingCashouts);
+  pos.loansOutstanding = _gsR2_(pos.loansOutstanding);
+  pos.unpaidPenalties = _gsR2_(pos.unpaidPenalties);
+  pos.unpaidDefaultInterest = _gsR2_(pos.unpaidDefaultInterest);
+  pos.pendingCashouts = _gsR2_(pos.pendingCashouts);
   return { events: ev, position: pos };
 }
 
 // from/to are 'yyyy-MM-dd' (either may be blank = open ended).
-function _gsCompute(from, to) {
-  var b = _gsBuild(), all = b.events;
+function _gsCompute_(from, to) {
+  var b = _gsBuild_(), all = b.events;
   var opening = 0, closing = 0, seenCash = false;
   var rows = [];
   var by = {};
@@ -2238,25 +2247,25 @@ function _gsCompute(from, to) {
   });
   var cats = Object.keys(by).map(function(k) {
     var s = by[k];
-    return { kind: k, label: s.label, dir: s.dir, count: s.count, members: Object.keys(s._m).length, amount: _gsR2(s.amount) };
+    return { kind: k, label: s.label, dir: s.dir, count: s.count, members: Object.keys(s._m).length, amount: _gsR2_(s.amount) };
   });
-  ['unpaidPenalties', 'unpaidDefaultInterest', 'pendingCashouts'].forEach(function(k) { memo[k].amount = _gsR2(memo[k].amount); });
+  ['unpaidPenalties', 'unpaidDefaultInterest', 'pendingCashouts'].forEach(function(k) { memo[k].amount = _gsR2_(memo[k].amount); });
   return {
     rows: rows, position: b.position, categories: cats, memo: memo,
-    opening: _gsR2(opening), closing: _gsR2(closing),
-    totalIn: _gsR2(totIn), totalOut: _gsR2(totOut), net: _gsR2(totIn - totOut),
-    principalRecovered: _gsR2(prin), interestEarned: _gsR2(intr)
+    opening: _gsR2_(opening), closing: _gsR2_(closing),
+    totalIn: _gsR2_(totIn), totalOut: _gsR2_(totOut), net: _gsR2_(totIn - totOut),
+    principalRecovered: _gsR2_(prin), interestEarned: _gsR2_(intr)
   };
 }
 
 function getGeneralStatement(sessionToken, fromDate, toDate) {
-  var _admin = _requirePermission(sessionToken, 'DATA_EXPORT');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('DATA_EXPORT') };
+  var _admin = _requirePermission_(sessionToken, 'DATA_EXPORT');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('DATA_EXPORT') };
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var from = fromDate ? _isoDay(fromDate) : '', to = toDate ? _isoDay(toDate) : '';
+    var from = fromDate ? _isoDayValue_(fromDate) : '', to = toDate ? _isoDayValue_(toDate) : '';
     if (from && to && from > to) return { success: false, error: 'The "From" date is after the "To" date.' };
-    var c = _gsCompute(from, to);
+    var c = _gsCompute_(from, to);
     var MAX_ROWS = 15000, rows = c.rows, truncated = false;
     if (rows.length > MAX_ROWS) { rows = rows.slice(rows.length - MAX_ROWS); truncated = true; }
     return {
@@ -2276,20 +2285,20 @@ function getGeneralStatement(sessionToken, fromDate, toDate) {
 // PDF copy of the statement (cash movements only). Document tables are slow, so
 // this is capped; use the CSV for anything bigger.
 function generateGeneralStatementPDF(sessionToken, fromDate, toDate) {
-  var _admin = _requirePermission(sessionToken, 'DATA_EXPORT');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('DATA_EXPORT') };
+  var _admin = _requirePermission_(sessionToken, 'DATA_EXPORT');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('DATA_EXPORT') };
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var from = fromDate ? _isoDay(fromDate) : '', to = toDate ? _isoDay(toDate) : '';
+    var from = fromDate ? _isoDayValue_(fromDate) : '', to = toDate ? _isoDayValue_(toDate) : '';
     if (from && to && from > to) return { success: false, error: 'The "From" date is after the "To" date.' };
-    var c = _gsCompute(from, to);
+    var c = _gsCompute_(from, to);
     var cashRows = c.rows.filter(function(e) { return e.cash; });
     var PDF_MAX = 800;
     if (cashRows.length > PDF_MAX) {
       return { success: false, error: 'That period has ' + cashRows.length + ' entries, which is too many for a PDF (limit ' + PDF_MAX + '). Pick a shorter period, or download the CSV.' };
     }
-    function g(n) { var v = _gsR2(n), neg = v < 0; var p = Math.abs(v).toFixed(2).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (neg ? '-' : '') + 'GHS ' + p.join('.'); }
-    function d(iso) { return iso ? _fmtDate(iso) : ''; }
+    function g(n) { var v = _gsR2_(n), neg = v < 0; var p = Math.abs(v).toFixed(2).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (neg ? '-' : '') + 'GHS ' + p.join('.'); }
+    function d(iso) { return iso ? _fmtDate_(iso) : ''; }
     var period = (from ? d(from) : 'the start') + ' to ' + (to ? d(to) : 'today');
     var title = 'StackUp Nest General Statement ' + (from || 'start') + ' to ' + (to || 'today');
     var cat = [];
@@ -2299,7 +2308,7 @@ function generateGeneralStatementPDF(sessionToken, fromDate, toDate) {
       return [d(e.date), _GS_KINDS[e.kind].label, e.id, (e.name || '') + (e.memberId ? ' (' + e.memberId + ')' : ''),
         isIn ? g(e.amount) : '', isIn ? '' : g(e.amount), g(e.before), g(e.after)];
     });
-    var blob = _docPdf({
+    var blob = _docPdf_({
       kind: 'OFFICIAL STATEMENT', title: 'General Statement', small: true, ref: 'GS-' + (from || 'start') + '-' + (to || 'today'),
       meta: [['Period', period], ['Prepared by', _admin.name]],
       stats: [['Opening balance', g(c.opening)], ['Money in', g(c.totalIn)], ['Money out', g(c.totalOut), c.totalOut > 0], ['Closing balance', g(c.closing)]],
@@ -2310,7 +2319,7 @@ function generateGeneralStatementPDF(sessionToken, fromDate, toDate) {
           empty: 'No money moved in this period.', note: 'Built from the recorded ledgers. Voided entries and items not yet paid carry no cash and are left out of this PDF.' }
       ]
     }).setName(title + '.pdf');
-    _logAction('GENERAL_STATEMENT_PDF', period + ' — ' + cashRows.length + ' entries', _admin.name);
+    _logAction_('GENERAL_STATEMENT_PDF', period + ' — ' + cashRows.length + ' entries', _admin.name);
     return { success: true, base64: Utilities.base64Encode(blob.getBytes()), filename: 'StackUpNest_General_Statement_' + (from || 'start') + '_to_' + (to || 'today') + '.pdf' };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -2319,87 +2328,87 @@ function generateMemberStatementAdmin(sessionToken, memberId, fromDate, toDate) 
   // This exports a member's complete financial history as a PDF, so it needs the
   // same DATA_EXPORT permission exportData() requires - otherwise it was a
   // straight bypass of the export gate.
-  var _admin = _requirePermission(sessionToken, 'DATA_EXPORT');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('DATA_EXPORT') };
+  var _admin = _requirePermission_(sessionToken, 'DATA_EXPORT');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('DATA_EXPORT') };
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var membersData = _getSheet('MEMBERS').getDataRange().getValues();
+    var membersData = _getSheet_('MEMBERS').getDataRange().getValues();
     var memberRow   = null;
     for (var m = 1; m < membersData.length; m++) {
       if (membersData[m][0] === memberId) { memberRow = membersData[m]; break; }
     }
     if (!memberRow) return { success: false, error: 'Member not found.' };
     var from = new Date(fromDate); var to = new Date(toDate); to.setHours(23,59,59);
-    function inRange(v) { var d = _safeDate(v); return d && d >= from && d <= to; }
+    function inRange(v) { var d = _safeDate_(v); return d && d >= from && d <= to; }
     function filter(name, mCol, dCol) {
-      var d = _getSheet(name).getDataRange().getValues();
+      var d = _getSheet_(name).getDataRange().getValues();
       return d.slice(1).filter(function(r){ return String(r[mCol-1])===memberId && inRange(r[dCol-1]); });
     }
-    var pdfBlob = generateMemberStatementPDF(
+    var pdfBlob = generateMemberStatementPDF_(
       { name:memberRow[1], memberId:memberRow[0], phone:memberRow[2], status:memberRow[8] },
       filter('CONTRIBUTIONS',3,2), filter('LOANS',3,2),
       filter('REPAYMENTS',4,2),   filter('PENALTIES',3,2),
-      _fmtDate(fromDate), _fmtDate(toDate)
+      _fmtDate_(fromDate), _fmtDate_(toDate)
     );
     return { success:true, base64:Utilities.base64Encode(pdfBlob.getBytes()),
-             filename:'StackUp_Statement_' + _refTag(memberId) + '.pdf' };
+             filename:'StackUp_Statement_' + _refTag_(memberId) + '.pdf' };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
 // ── Contributions ────────────────────────────────────────────────────────────
 
 function recordContribution(sessionToken, formData) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   var adminName = _admin.name;
   if (!formData.confirmDuplicate) {
-    var dup = _findDuplicate('contribution', formData);
+    var dup = _findDuplicate_('contribution', formData);
     if (dup) return { success: false, duplicate: true, error: dup.text };
   }
-  var r = _recordContributionCore(formData, adminName);
-  if (r.success) _pushUndo(adminName, 'contribution', [r.contributionId],
+  var r = _recordContributionCore_(formData, adminName);
+  if (r.success) _pushUndo_(adminName, 'contribution', [r.contributionId],
     'Contribution of GHS ' + (parseFloat(formData.amount) || 0).toFixed(2) + ' for ' + (formData.memberName || formData.memberId));
   return r;
 }
 
 // Core logic, reused by recordContributionList() per member without
 // re-checking the session token each time.
-function _recordContributionCore(formData, adminName) {
+function _recordContributionCore_(formData, adminName) {
   try {
     // Validate BEFORE writing anything. Previously parseFloat() ran unchecked,
     // so a blank or non-numeric amount wrote NaN into the ledger and into the
     // member's savings balance, and texted the member "GHS NaN".
-    var amount   = _money(formData.amount, 'Contribution amount');
+    var amount   = _money_(formData.amount, 'Contribution amount');
     var memberId = String(formData.memberId || '').trim();
     if (!memberId) return { success: false, error: 'Select a member.' };
-    if (!_memberIndex()[memberId]) return { success: false, error: 'Member ' + memberId + ' was not found.' };
-    _ledgerDate(formData.date, 'Contribution date');
-    var memberName = _getMemberNameById(memberId) || formData.memberName || memberId;
+    if (!_memberIndex_()[memberId]) return { success: false, error: 'Member ' + memberId + ' was not found.' };
+    _ledgerDate_(formData.date, 'Contribution date');
+    var memberName = _getMemberNameById_(memberId) || formData.memberName || memberId;
 
-    return _withLock(function() {
-      var contribId = _autoId('CONTRIBUTIONS', 'CON-', 1);
-      _getSheet('CONTRIBUTIONS').appendRow([
+    return _withLock_(function() {
+      var contribId = _autoId_('CONTRIBUTIONS', 'CON-', 1);
+      _getSheet_('CONTRIBUTIONS').appendRow([
         contribId, formData.date, memberId, memberName,
         amount, formData.paymentMethod, formData.notes || '',
         adminName, false, ''
       ]);
-      _invalidateMemberIndex();
-      _adjustMemberBalance(memberId, 'totalContributions', amount, false);
-      var email = _getMemberEmail(memberId);
+      _invalidateMemberIndex_();
+      _adjustMemberBalance_(memberId, 'totalContributions', amount, false);
+      var email = _getMemberEmail_(memberId);
       if (email) {
         try {
-          sendContributionReceiptEmail({ email:email, name:memberName,
-            memberId:memberId, contributionId:contribId, date:_fmtDate(formData.date),
+          sendContributionReceiptEmail_({ email:email, name:memberName,
+            memberId:memberId, contributionId:contribId, date:_fmtDate_(formData.date),
             amount:amount, paymentMethod:formData.paymentMethod, notes:formData.notes });
-        } catch(e) { _logEmailFailure('Contribution Receipt', email, memberId, e.message); }
+        } catch(e) { _logEmailFailure_('Contribution Receipt', email, memberId, e.message); }
       }
-      var contribPhone = _getMemberPhone(memberId);
+      var contribPhone = _getMemberPhone_(memberId);
       if (contribPhone) {
-        _sendSms(contribPhone, sms_contributionReceipt({amount: amount, contribId: contribId, formData: formData}), 'Contribution Receipt', memberId, adminName);
+        _sendSms_(contribPhone, sms_contributionReceipt_({amount: amount, contribId: contribId, formData: formData}), 'Contribution Receipt', memberId, adminName);
       }
-      _logAction('CONTRIBUTION', contribId + ' — ' + memberName + ' GHS ' + amount.toFixed(2), adminName);
-      try { _settleReferrals(); } catch (re) { Logger.log('Referral settle error: ' + re.message); }
-      _invalidateDashboardCache();
+      _logAction_('CONTRIBUTION', contribId + ' — ' + memberName + ' GHS ' + amount.toFixed(2), adminName);
+      try { _settleReferrals_(); } catch (re) { Logger.log('Referral settle error: ' + re.message); }
+      _invalidateDashboardCache_();
       return { success: true, contributionId: contribId };
     });
   } catch (err) { return { success: false, error: err.message }; }
@@ -2407,15 +2416,15 @@ function _recordContributionCore(formData, adminName) {
 
 function voidContribution(sessionToken, contributionId, reason) {
   try {
-    var _admin = _requirePermission(sessionToken, 'CONTRIBUTIONS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('CONTRIBUTIONS') };
+    var _admin = _requirePermission_(sessionToken, 'CONTRIBUTIONS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('CONTRIBUTIONS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
     if (!reason || !String(reason).trim()) {
       return { success: false, error: 'A reason is required to void a contribution.' };
     }
-    return _withLock(function() {
-      var sheet = _getSheet('CONTRIBUTIONS');
+    return _withLock_(function() {
+      var sheet = _getSheet_('CONTRIBUTIONS');
       var data  = sheet.getDataRange().getValues();
       for (var i = 1; i < data.length; i++) {
         if (data[i][0] === contributionId) {
@@ -2428,11 +2437,11 @@ function voidContribution(sessionToken, contributionId, reason) {
           sheet.getRange(i + 1, 9).setValue(true);
           sheet.getRange(i + 1, 10).setValue(reason);
 
-          _adjustMemberBalance(memberId, 'totalContributions', -amount, true);
+          _adjustMemberBalance_(memberId, 'totalContributions', -amount, true);
 
-          _logAction('CONTRIBUTION_VOIDED', contributionId + ' — ' + data[i][3] +
+          _logAction_('CONTRIBUTION_VOIDED', contributionId + ' — ' + data[i][3] +
             ' GHS ' + amount.toFixed(2) + ' | Reason: ' + reason, adminName);
-          _invalidateDashboardCache();
+          _invalidateDashboardCache_();
           return { success: true };
         }
       }
@@ -2443,8 +2452,8 @@ function voidContribution(sessionToken, contributionId, reason) {
 
 function sendCustomEmail(sessionToken, payload) {
   try {
-    var _admin = _requirePermission(sessionToken, 'COMMUNICATIONS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('COMMUNICATIONS') };
+    var _admin = _requirePermission_(sessionToken, 'COMMUNICATIONS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('COMMUNICATIONS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
     var subject    = payload.subject || '';
@@ -2455,7 +2464,7 @@ function sendCustomEmail(sessionToken, payload) {
       return { success: false, error: 'Missing subject, body or recipients.' };
     }
 
-    var groupName = _getSetting('Group Name') || 'StackUp Nest';
+    var groupName = _getSetting_('Group Name') || 'StackUp Nest';
     var sent = 0, failed = 0;
 
     // Rate limit: max 50 per call (Gmail quota protection)
@@ -2465,13 +2474,13 @@ function sendCustomEmail(sessionToken, payload) {
       if (!r.email) { failed++; return; }
       try {
         var firstName = String(r.name || '').split(' ')[0] || 'Member';
-        var htmlBody = _wrapEmail(
+        var htmlBody = _wrapEmail_(
           '<p style="font-family:Arial,sans-serif;font-size:14px;color:#444;">Hi ' +
           firstName + ',</p>' +
           '<div style="font-family:Arial,sans-serif;font-size:14px;color:#444;line-height:1.6;">' +
           body +
           '</div>' +
-          _emailDivider()
+          _emailDivider_()
         );
 
         GmailApp.sendEmail(r.email, subject, '', {
@@ -2480,15 +2489,15 @@ function sendCustomEmail(sessionToken, payload) {
           from:     'stackupnest@gmail.com'
         });
         sent++;
-        _logCommunication('Email', r.name || r.email, String(r.id||'').indexOf('NM-') === 0 ? 'Non-Member' : 'Member',
+        _logCommunication_('Email', r.name || r.email, String(r.id||'').indexOf('NM-') === 0 ? 'Non-Member' : 'Member',
           r.email, subject, body, 'Custom Email', adminName);
       } catch(e) {
         failed++;
-        _logEmailFailure('Custom Email', r.email, r.id, e.message);
+        _logEmailFailure_('Custom Email', r.email, r.id, e.message);
       }
     });
 
-    _logAction('CUSTOM_EMAIL_SENT',
+    _logAction_('CUSTOM_EMAIL_SENT',
       'Subject: "' + subject + '" · ' + sent + ' sent, ' + failed + ' failed · Recipients: ' +
       batch.map(function(r){ return r.name + ' (' + r.id + ')'; }).join(', '), adminName);
 
@@ -2502,12 +2511,12 @@ function sendCustomEmail(sessionToken, payload) {
 // Equal principal installments, interest on the declining balance each
 // period, last installment absorbs rounding. Mirrored in the Member Portal
 // project's MemberPortal.gs (separate projects — keep both in sync).
-function _buildRepaymentSchedule(principal, tenureMonths, startDate) {
-  principal    = _money(principal, 'Loan principal');
+function _buildRepaymentSchedule_(principal, tenureMonths, startDate) {
+  principal    = _money_(principal, 'Loan principal');
   tenureMonths = parseInt(tenureMonths, 10);
   if (!tenureMonths || tenureMonths < 1) throw new Error('Tenure must be at least 1 month.'); // guards a divide-by-zero below
-  if (!_safeDate(startDate)) throw new Error('The loan start date is not valid.');
-  var rateSetting = parseFloat(_getSetting('Interest Rate Default %'));
+  if (!_safeDate_(startDate)) throw new Error('The loan start date is not valid.');
+  var rateSetting = parseFloat(_getSetting_('Interest Rate Default %'));
   var monthlyRate = (isNaN(rateSetting) ? 10 : rateSetting) / 100;
   var balance = principal;
   var principalPerInstallment = Math.round((principal / tenureMonths) * 100) / 100;
@@ -2554,35 +2563,35 @@ function _buildRepaymentSchedule(principal, tenureMonths, startDate) {
 
 // Client-facing "Generate Payment Schedule" for the Issue Loan form.
 function calculateRepaymentScheduleAdmin(sessionToken, principal, tenureMonths, startDate) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   var p = parseFloat(principal) || 0;
   var t = parseInt(tenureMonths, 10) || 0;
   if (p <= 0) return { success: false, error: 'Enter a loan amount first.' };
   if (t < 1 || t > 5) return { success: false, error: 'Tenure must be between 1 and 5 months.' };
-  return { success: true, data: _buildRepaymentSchedule(p, t, _safeDate(startDate) || new Date()) };
+  return { success: true, data: _buildRepaymentSchedule_(p, t, _safeDate_(startDate) || new Date()) };
 }
 
 function issueLoan(sessionToken, formData) {
-  var _a = _requireAdminSession(sessionToken);
-  var r = _issueLoanImpl(sessionToken, formData);
-  if (_a && r && r.success && r.loanId) _pushUndo(_a.name, 'loan', [r.loanId],
+  var _a = _requireAdminSession_(sessionToken);
+  var r = _issueLoanImpl_(sessionToken, formData);
+  if (_a && r && r.success && r.loanId) _pushUndo_(_a.name, 'loan', [r.loanId],
     'Loan ' + r.loanId + ' of GHS ' + (parseFloat(formData.principal || formData.amount) || 0).toFixed(2));
   return r;
 }
 
-function _issueLoanImpl(sessionToken, formData) {
+function _issueLoanImpl_(sessionToken, formData) {
   try {
-    var _admin = _requirePermission(sessionToken, 'LOANS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    var _admin = _requirePermission_(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    return _withLock(function() {
-      var loanId         = _autoId('LOANS', 'LN-', 1);
+    return _withLock_(function() {
+      var loanId         = _autoId_('LOANS', 'LN-', 1);
       // Unvalidated parseFloat() here used to let NaN reach the LOANS row, the
       // member's loanBalance and the disbursement SMS ("loan for GHS NaN").
-      var principal      = _money(formData.principal, 'Loan principal');
-      var interestRate   = _money(formData.interestRate, 'Interest rate', { allowZero: true, max: 100 });
+      var principal      = _money_(formData.principal, 'Loan principal');
+      var interestRate   = _money_(formData.interestRate, 'Interest rate', { allowZero: true, max: 100 });
       var repaymentMethod= (formData.repaymentMethod === 'Monthly Split') ? 'Monthly Split' : 'One-Time';
       var tenureMonths   = repaymentMethod === 'Monthly Split' ? (parseInt(formData.tenureMonths,10)||0) : 0;
       var schedule       = null;
@@ -2590,7 +2599,7 @@ function _issueLoanImpl(sessionToken, formData) {
         if (tenureMonths < 1 || tenureMonths > 5) {
           return { success: false, error: 'Monthly Split tenure must be between 1 and 5 months.' };
         }
-        schedule = _buildRepaymentSchedule(principal, tenureMonths, _safeDate(formData.dateIssued) || new Date());
+        schedule = _buildRepaymentSchedule_(principal, tenureMonths, _safeDate_(formData.dateIssued) || new Date());
       }
       var interestAmt    = schedule ? schedule.totalInterest  : principal * (interestRate / 100);
       var totalRepayable = schedule ? schedule.totalRepayment : principal + interestAmt;
@@ -2601,19 +2610,19 @@ function _issueLoanImpl(sessionToken, formData) {
       // regenerating the schedule later can't drift from the signed agreement.
       if (schedule) interestRate = schedule.monthlyRate;
       if (!schedule) {
-        var dueCheck = _safeDate(formData.dueDate);
+        var dueCheck = _safeDate_(formData.dueDate);
         if (!dueCheck) return { success: false, error: 'A valid due date is required for a One-Time loan.' };
-        var issuedCheck = _safeDate(formData.dateIssued) || new Date();
+        var issuedCheck = _safeDate_(formData.dateIssued) || new Date();
         if (dueCheck < issuedCheck) return { success: false, error: 'The due date cannot be before the date issued.' };
       }
       var isNonMember    = formData.isNonMember === true || formData.isNonMember === 'true';
-      var memberId       = isNonMember ? _upsertNonMemberContact(formData, adminName) : formData.memberId;
+      var memberId       = isNonMember ? _upsertNonMemberContact_(formData, adminName) : formData.memberId;
       var memberName     = isNonMember ? formData.nonMemberName : formData.memberName;
       var notes;
       if (isNonMember) {
         var guarantorNote;
         if (formData.guarantorType === 'member' && formData.guarantorId) {
-          guarantorNote = 'Guarantor: ' + _getMemberNameById(formData.guarantorId) + ' (' + formData.guarantorId + ').';
+          guarantorNote = 'Guarantor: ' + _getMemberNameById_(formData.guarantorId) + ' (' + formData.guarantorId + ').';
         } else if (formData.guarantorType === 'custom' && formData.guarantorName) {
           guarantorNote = 'Guarantor (not a group member): ' + formData.guarantorName + ', Phone: ' + (formData.guarantorPhone || 'N/A') + '.';
         } else {
@@ -2630,7 +2639,7 @@ function _issueLoanImpl(sessionToken, formData) {
       {
         // Runs for members AND non-members now - previously non-member loans
         // skipped this entirely, so one contact could stack unlimited loans.
-        var loansData = _getSheet('LOANS').getDataRange().getValues();
+        var loansData = _getSheet_('LOANS').getDataRange().getValues();
         for (var li = 1; li < loansData.length; li++) {
           if (String(loansData[li][2]).trim() === String(memberId).trim()) {
             var loanStatus = String(loansData[li][11] || '');
@@ -2645,10 +2654,10 @@ function _issueLoanImpl(sessionToken, formData) {
       }
 
       if (!isNonMember) {
-        var _mRow = _memberIndex()[String(formData.memberId || '').trim()];
+        var _mRow = _memberIndex_()[String(formData.memberId || '').trim()];
         if (!_mRow) return { success: false, error: 'Member ' + formData.memberId + ' was not found.' };
         var memberContrib = parseFloat(_mRow[6]) || 0;
-        var _rawLimitPct = parseFloat(_getSetting('Loan Limit %'));
+        var _rawLimitPct = parseFloat(_getSetting_('Loan Limit %'));
         var limitPct     = isNaN(_rawLimitPct) ? 0.8 : _rawLimitPct / 100;
         var loanLimit  = memberContrib * limitPct;
         // Was `if (loanLimit > 0 && ...)`, which SKIPPED the check entirely for
@@ -2663,18 +2672,18 @@ function _issueLoanImpl(sessionToken, formData) {
         }
       }
 
-      _getSheet('LOANS').appendRow([
+      _getSheet_('LOANS').appendRow([
         loanId, formData.dateIssued, memberId, memberName,
         principal, interestRate, interestAmt, totalRepayable, 0, totalRepayable,
         dueDate, 'Active', notes, '', '', '', '', repaymentMethod, tenureMonths || ''
       ]);
-      if (formData.agreementRef) _linkAgreementToLoan(formData.agreementRef, loanId, memberId, memberName);
+      if (formData.agreementRef) _linkAgreementToLoan_(formData.agreementRef, loanId, memberId, memberName);
 
       if (schedule) {
         // One ID scan + one batched write, instead of _autoId() (a sheet read)
         // and appendRow() (a round-trip) per installment.
-        var mspSheet = _getSheet('MONTHLY_SPLIT_PAYMENTS');
-        var schedBase = parseInt(String(_autoId('MONTHLY_SPLIT_PAYMENTS', 'SCH-', 1)).substring(4), 10) || 1;
+        var mspSheet = _getSheet_('MONTHLY_SPLIT_PAYMENTS');
+        var schedBase = parseInt(String(_autoId_('MONTHLY_SPLIT_PAYMENTS', 'SCH-', 1)).substring(4), 10) || 1;
         var mspRows = schedule.schedule.map(function(inst, k) {
           return [
             'SCH-' + String(schedBase + k).padStart(3, '0'), loanId, memberId, inst.installment,
@@ -2693,7 +2702,7 @@ function _issueLoanImpl(sessionToken, formData) {
       // most recent Approved application with a matching principal.
       if (!isNonMember) {
         try {
-          var laSheet = _getSheet('LOAN APPLICATIONS');
+          var laSheet = _getSheet_('LOAN APPLICATIONS');
           var laData  = laSheet.getDataRange().getValues();
           var matchedRow = -1;
           var appIdWasGiven = !!formData.appId;
@@ -2720,7 +2729,7 @@ function _issueLoanImpl(sessionToken, formData) {
               if (rowMemberId !== formData.memberId) continue;
               if (rowStatus !== 'Approved') continue;
               if (Math.abs(rowAmount - principal) > 0.01) continue;
-              var rowDate = _safeDate(laData[aj][1]);
+              var rowDate = _safeDate_(laData[aj][1]);
               if (!bestDate || (rowDate && rowDate > bestDate)) {
                 bestDate = rowDate;
                 matchedRow = aj;
@@ -2735,27 +2744,27 @@ function _issueLoanImpl(sessionToken, formData) {
       }
 
       if (!isNonMember) {
-        _invalidateMemberIndex();
-        _adjustMemberBalance(formData.memberId, 'loanBalance', totalRepayable, false);
-        var email2 = _getMemberEmail(formData.memberId);
+        _invalidateMemberIndex_();
+        _adjustMemberBalance_(formData.memberId, 'loanBalance', totalRepayable, false);
+        var email2 = _getMemberEmail_(formData.memberId);
         if (email2) {
           try {
-            sendLoanDisbursementEmail({ email:email2, name:formData.memberName,
+            sendLoanDisbursementEmail_({ email:email2, name:formData.memberName,
               memberId:formData.memberId, loanId:loanId, principal:principal,
               interestRate:interestRate, interestAmount:interestAmt,
-              totalRepayable:totalRepayable, dueDate:_fmtDate(formData.dueDate) });
-          } catch(e) { _logEmailFailure('Loan Disbursement', email2, formData.memberId, e.message); }
+              totalRepayable:totalRepayable, dueDate:_fmtDate_(formData.dueDate) });
+          } catch(e) { _logEmailFailure_('Loan Disbursement', email2, formData.memberId, e.message); }
         }
       }
       // SMS goes out for both members and non-members — it's the only
       // channel a non-member has on file.
-      var loanContact = _getLoanContactInfo(memberId);
+      var loanContact = _getLoanContactInfo_(memberId);
       if (loanContact && loanContact.phone) {
-        _sendSms(loanContact.phone, sms_loanIssued({formData: formData, loanId: loanId, memberName: memberName, principal: principal, totalRepayable: totalRepayable}), 'Loan Disbursement', memberId, adminName);
+        _sendSms_(loanContact.phone, sms_loanIssued_({formData: formData, loanId: loanId, memberName: memberName, principal: principal, totalRepayable: totalRepayable}), 'Loan Disbursement', memberId, adminName);
       }
-      _logAction('LOAN_ISSUED', loanId + ' — ' + memberName + ' GHS ' + principal.toFixed(2) +
+      _logAction_('LOAN_ISSUED', loanId + ' — ' + memberName + ' GHS ' + principal.toFixed(2) +
         (isNonMember ? ' (Non-Member)' : ''), adminName);
-      _invalidateDashboardCache();
+      _invalidateDashboardCache_();
       return { success: true, loanId: loanId, memberId: memberId };
     });
   } catch (err) { return { success: false, error: err.message }; }
@@ -2784,19 +2793,19 @@ function _isoDay_(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(
 function _noteAppend_(old, line) { return (old ? String(old) + ' ' : '') + line; }
 
 function rescheduleLoan(sessionToken, loanId, newDueDate, reason) {
-  var _admin = _requirePermission(sessionToken, 'LOANS');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  var _admin = _requirePermission_(sessionToken, 'LOANS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    return _withLock(function() {
-      var sheet = _getSheet('LOANS'), data = sheet.getDataRange().getValues();
+    return _withLock_(function() {
+      var sheet = _getSheet_('LOANS'), data = sheet.getDataRange().getValues();
       var i = _loanForChange_(data, loanId);
       if (i === -1) return { success: false, error: 'Loan ' + loanId + ' was not found.' };
       var row = data[i], bad = _loanChangeCheck_(row);
       if (bad) return { success: false, error: bad };
-      var nd = _safeDate(newDueDate);
+      var nd = _safeDate_(newDueDate);
       if (!nd) return { success: false, error: 'Pick a valid new due date.' };
-      var issued = _safeDate(row[1]), oldDue = _safeDate(row[10]);
+      var issued = _safeDate_(row[1]), oldDue = _safeDate_(row[10]);
       if (issued && nd < issued) return { success: false, error: 'The new due date cannot be before the date the loan was issued.' };
       if (oldDue && _isoDay_(nd) === _isoDay_(oldDue)) return { success: false, error: 'That is already the due date.' };
       var why = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 140);
@@ -2806,19 +2815,19 @@ function rescheduleLoan(sessionToken, loanId, newDueDate, reason) {
       var oldStatus = String(row[11]);
       var newStatus = oldStatus;
       if (oldStatus === 'Overdue' && nd >= today) newStatus = paid > 0 ? 'Partial' : 'Active';
-      var oldTxt = _fmtDate(row[10]), newTxt = _fmtDate(nd);
+      var oldTxt = _fmtDate_(row[10]), newTxt = _fmtDate_(nd);
       sheet.getRange(i + 1, 11).setValue(_isoDay_(nd));
       if (newStatus !== oldStatus) sheet.getRange(i + 1, 12).setValue(newStatus);
       // Restart the overdue-notice schedule from the new due date.
       if (nd >= today) sheet.getRange(i + 1, 17).setValue('');
-      sheet.getRange(i + 1, 13).setValue(_noteAppend_(row[12], 'Rescheduled ' + _fmtDate(new Date()) + ': due ' + oldTxt + ' to ' + newTxt + ' (' + why + ') by ' + _admin.name + '.'));
-      var contact = _getLoanContactInfo(String(row[2]).trim());
+      sheet.getRange(i + 1, 13).setValue(_noteAppend_(row[12], 'Rescheduled ' + _fmtDate_(new Date()) + ': due ' + oldTxt + ' to ' + newTxt + ' (' + why + ') by ' + _admin.name + '.'));
+      var contact = _getLoanContactInfo_(String(row[2]).trim());
       if (contact && contact.phone) {
         var rsBal = (parseFloat(row[9]) || 0).toFixed(2), rsName = row[3] || '';
-        _sendSms(contact.phone, sms_loanRescheduled({loanId: loanId, newTxt: newTxt, oldTxt: oldTxt, rsBal: rsBal, rsName: rsName}), 'Loan Rescheduled', row[2], _admin.name);
+        _sendSms_(contact.phone, sms_loanRescheduled_({loanId: loanId, newTxt: newTxt, oldTxt: oldTxt, rsBal: rsBal, rsName: rsName}), 'Loan Rescheduled', row[2], _admin.name);
       }
-      _logAction('LOAN_RESCHEDULED', loanId + ' — due ' + oldTxt + ' to ' + newTxt + ' (' + why + ')', _admin.name);
-      _invalidateDashboardCache();
+      _logAction_('LOAN_RESCHEDULED', loanId + ' — due ' + oldTxt + ' to ' + newTxt + ' (' + why + ')', _admin.name);
+      _invalidateDashboardCache_();
       return { success: true, loanId: loanId, dueDate: newTxt, status: newStatus,
         note: (parseFloat(row[9]) > 0 && oldStatus === 'Overdue') ? 'Penalties and default interest already charged are kept; use Penalties to waive them if needed.' : '' };
     });
@@ -2826,25 +2835,25 @@ function rescheduleLoan(sessionToken, loanId, newDueDate, reason) {
 }
 
 function topUpLoan(sessionToken, loanId, amount, interestRate, newDueDate, reason) {
-  var _admin = _requirePermission(sessionToken, 'LOANS');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  var _admin = _requirePermission_(sessionToken, 'LOANS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    return _withLock(function() {
-      var sheet = _getSheet('LOANS'), data = sheet.getDataRange().getValues();
+    return _withLock_(function() {
+      var sheet = _getSheet_('LOANS'), data = sheet.getDataRange().getValues();
       var i = _loanForChange_(data, loanId);
       if (i === -1) return { success: false, error: 'Loan ' + loanId + ' was not found.' };
       var row = data[i], bad = _loanChangeCheck_(row);
       if (bad) return { success: false, error: bad };
-      var add = _money(amount, 'Top-up amount');
+      var add = _money_(amount, 'Top-up amount');
       var rate = (interestRate === '' || interestRate === null || interestRate === undefined)
-        ? (parseFloat(row[5]) || 0) : _money(interestRate, 'Interest rate', { allowZero: true, max: 100 });
+        ? (parseFloat(row[5]) || 0) : _money_(interestRate, 'Interest rate', { allowZero: true, max: 100 });
       var why = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 140);
       if (!why) return { success: false, error: 'Give a short reason for the top-up.' };
       var today = new Date(); today.setHours(0, 0, 0, 0);
       var nd = null;
       if (newDueDate) {
-        nd = _safeDate(newDueDate);
+        nd = _safeDate_(newDueDate);
         if (!nd) return { success: false, error: 'The new due date is not valid.' };
         if (nd < today) return { success: false, error: 'The new due date cannot be in the past.' };
       }
@@ -2863,10 +2872,10 @@ function topUpLoan(sessionToken, loanId, amount, interestRate, newDueDate, reaso
 
       var memberId = String(row[2]).trim(), isNM = memberId.indexOf('NM-') === 0;
       if (!isNM) {
-        var m = _memberIndex()[memberId];
+        var m = _memberIndex_()[memberId];
         if (!m) return { success: false, error: 'Member ' + memberId + ' was not found.' };
         var contrib = parseFloat(m[6]) || 0;
-        var rawPct = parseFloat(_getSetting('Loan Limit %'));
+        var rawPct = parseFloat(_getSetting_('Loan Limit %'));
         var limitPct = isNaN(rawPct) ? 0.8 : rawPct / 100;
         var limit = contrib * limitPct;
         if (limitPct > 0 && nTotal > limit) {
@@ -2883,38 +2892,38 @@ function topUpLoan(sessionToken, loanId, amount, interestRate, newDueDate, reaso
         if (oldStatus === 'Overdue') newStatus = paid > 0 ? 'Partial' : 'Active';
       }
       if (newStatus !== oldStatus) sheet.getRange(i + 1, 12).setValue(newStatus);
-      sheet.getRange(i + 1, 13).setValue(_noteAppend_(row[12], 'Top-up ' + _fmtDate(new Date()) + ': +GHS ' + add.toFixed(2) + ' principal at ' + rate + '% (+GHS ' + addTotal.toFixed(2) + ' repayable)' + (nd ? ', new due date ' + _fmtDate(nd) : '') + ' (' + why + ') by ' + _admin.name + '.'));
+      sheet.getRange(i + 1, 13).setValue(_noteAppend_(row[12], 'Top-up ' + _fmtDate_(new Date()) + ': +GHS ' + add.toFixed(2) + ' principal at ' + rate + '% (+GHS ' + addTotal.toFixed(2) + ' repayable)' + (nd ? ', new due date ' + _fmtDate_(nd) : '') + ' (' + why + ') by ' + _admin.name + '.'));
       if (!isNM) {
-        _invalidateMemberIndex();
-        _adjustMemberBalance(memberId, 'loanBalance', addTotal, false);
+        _invalidateMemberIndex_();
+        _adjustMemberBalance_(memberId, 'loanBalance', addTotal, false);
       }
-      var contact = _getLoanContactInfo(memberId);
+      var contact = _getLoanContactInfo_(memberId);
       if (contact && contact.phone) {
-        var tuName = row[3] || '', tuDue = nd ? _fmtDate(nd) : _fmtDate(row[10]);
-        _sendSms(contact.phone, sms_loanTopUp({add: add, loanId: loanId, nBal: nBal, tuDue: tuDue, tuName: tuName}), 'Loan Top-up', memberId, _admin.name);
+        var tuName = row[3] || '', tuDue = nd ? _fmtDate_(nd) : _fmtDate_(row[10]);
+        _sendSms_(contact.phone, sms_loanTopUp_({add: add, loanId: loanId, nBal: nBal, tuDue: tuDue, tuName: tuName}), 'Loan Top-up', memberId, _admin.name);
       }
-      _logAction('LOAN_TOPUP', loanId + ' — +GHS ' + add.toFixed(2) + ' at ' + rate + '% (' + why + ')', _admin.name);
-      _invalidateDashboardCache();
+      _logAction_('LOAN_TOPUP', loanId + ' — +GHS ' + add.toFixed(2) + ' at ' + rate + '% (' + why + ')', _admin.name);
+      _invalidateDashboardCache_();
       return { success: true, loanId: loanId, added: add, addedRepayable: addTotal, newBalance: nBal, newTotal: nTotal, status: newStatus };
     });
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function setLoanGuarantor() { return _locked(_setLoanGuarantor_unlocked, arguments); }
-function _setLoanGuarantor_unlocked(sessionToken, loanId, guarantorType, guarantorIdOrName, guarantorPhone) {
+function setLoanGuarantor() { return _locked_(_setLoanGuarantor_unlocked_, arguments); }
+function _setLoanGuarantor_unlocked_(sessionToken, loanId, guarantorType, guarantorIdOrName, guarantorPhone) {
   // Changes the recorded guarantor on a loan - a lending decision, not data entry.
-  var _admin = _requirePermission(sessionToken, 'LOANS');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  var _admin = _requirePermission_(sessionToken, 'LOANS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var sheet = _getSheet('LOANS');
+    var sheet = _getSheet_('LOANS');
     var data  = sheet.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] === loanId) {
         var guarantorNote;
         if (guarantorType === 'member') {
           if (!guarantorIdOrName) return { success: false, error: 'Please select a guarantor.' };
-          guarantorNote = 'Guarantor: ' + _getMemberNameById(guarantorIdOrName) + ' (' + guarantorIdOrName + ').';
+          guarantorNote = 'Guarantor: ' + _getMemberNameById_(guarantorIdOrName) + ' (' + guarantorIdOrName + ').';
         } else if (guarantorType === 'custom') {
           if (!guarantorIdOrName || !guarantorPhone) return { success: false, error: 'Guarantor name and phone are required.' };
           guarantorNote = 'Guarantor (not a group member): ' + guarantorIdOrName + ', Phone: ' + guarantorPhone + '.';
@@ -2932,11 +2941,11 @@ function _setLoanGuarantor_unlocked(sessionToken, loanId, guarantorType, guarant
         var memberId = data[i][2];
         if (String(memberId).indexOf('NM-') === 0) {
           try {
-            var nmSheet = _getSheet('NON_MEMBERS');
+            var nmSheet = _getSheet_('NON_MEMBERS');
             var nmData  = nmSheet.getDataRange().getValues();
             for (var j = 1; j < nmData.length; j++) {
               if (nmData[j][0] === memberId) {
-                var gName = guarantorType === 'member' ? _getMemberNameById(guarantorIdOrName) : guarantorIdOrName + ' (custom)';
+                var gName = guarantorType === 'member' ? _getMemberNameById_(guarantorIdOrName) : guarantorIdOrName + ' (custom)';
                 nmSheet.getRange(j + 1, 4).setValue(gName);
                 break;
               }
@@ -2944,7 +2953,7 @@ function _setLoanGuarantor_unlocked(sessionToken, loanId, guarantorType, guarant
           } catch (e) { /* NON_MEMBERS sheet not present — non-fatal */ }
         }
 
-        _logAction('GUARANTOR_SET', 'Loan ' + loanId + ': ' + guarantorNote, _admin.name);
+        _logAction_('GUARANTOR_SET', 'Loan ' + loanId + ': ' + guarantorNote, _admin.name);
         return { success: true };
       }
     }
@@ -2954,15 +2963,15 @@ function _setLoanGuarantor_unlocked(sessionToken, loanId, guarantorType, guarant
 
 function voidLoan(sessionToken, loanId, reason) {
   try {
-    var _admin = _requirePermission(sessionToken, 'LOANS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    var _admin = _requirePermission_(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
     if (!reason || !String(reason).trim()) {
       return { success: false, error: 'A reason is required to void a loan.' };
     }
-    return _withLock(function() {
-      var sheet = _getSheet('LOANS');
+    return _withLock_(function() {
+      var sheet = _getSheet_('LOANS');
       var data  = sheet.getDataRange().getValues();
       for (var i = 1; i < data.length; i++) {
         if (data[i][0] === loanId) {
@@ -2986,7 +2995,7 @@ function voidLoan(sessionToken, loanId, reason) {
           // rows on 'Pending', so the installments kept showing in the tab and
           // resendInstallmentReminder() kept chasing a cancelled loan.
           try {
-            var mspS = _ss().getSheetByName('MONTHLY_SPLIT_PAYMENTS');
+            var mspS = _ss_().getSheetByName('MONTHLY_SPLIT_PAYMENTS');
             if (mspS && mspS.getLastRow() > 1) {
               var mspD = mspS.getDataRange().getValues();
               for (var mi2 = 1; mi2 < mspD.length; mi2++) {
@@ -2998,16 +3007,16 @@ function voidLoan(sessionToken, loanId, reason) {
           } catch (e) { Logger.log('Could not void installment rows for ' + loanId + ': ' + e.message); }
 
           if (isNonMember) {
-            _syncNonMemberContactStatus(memberId, 'Voided');
+            _syncNonMemberContactStatus_(memberId, 'Voided');
           }
 
           if (!isNonMember) {
-            _adjustMemberBalance(memberId, 'loanBalance', -totalRepayable, true);
+            _adjustMemberBalance_(memberId, 'loanBalance', -totalRepayable, true);
 
             // Revert the source application back to Approved so it isn't
             // stuck at "Issued" for a voided loan. Same match logic as issueLoan().
             try {
-              var laSheet = _getSheet('LOAN APPLICATIONS');
+              var laSheet = _getSheet_('LOAN APPLICATIONS');
               var laData  = laSheet.getDataRange().getValues();
               var principalAtVoid = parseFloat(data[i][4]) || 0;
               var matchedRow = -1;
@@ -3016,7 +3025,7 @@ function voidLoan(sessionToken, loanId, reason) {
                 if (String(laData[ak][2]) !== memberId) continue;
                 if (laData[ak][7] !== 'Issued') continue;
                 if (Math.abs((parseFloat(laData[ak][4]) || 0) - principalAtVoid) > 0.01) continue;
-                var rowDate = _safeDate(laData[ak][1]);
+                var rowDate = _safeDate_(laData[ak][1]);
                 if (!bestDate || (rowDate && rowDate > bestDate)) {
                   bestDate = rowDate;
                   matchedRow = ak;
@@ -3032,9 +3041,9 @@ function voidLoan(sessionToken, loanId, reason) {
             } catch (e) { Logger.log('Could not revert application status on void: ' + e.message); }
           }
 
-          _logAction('LOAN_VOIDED', loanId + ' — ' + data[i][3] +
+          _logAction_('LOAN_VOIDED', loanId + ' — ' + data[i][3] +
             ' GHS ' + totalRepayable.toFixed(2) + ' | Reason: ' + reason, adminName);
-          _invalidateDashboardCache();
+          _invalidateDashboardCache_();
           return { success: true };
         }
       }
@@ -3043,10 +3052,10 @@ function voidLoan(sessionToken, loanId, reason) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function _autoNonMemberId() {
+function _autoNonMemberId_() {
   var max = 0;
   function scan(sheetName, col) {
-    var sheet = _ss().getSheetByName(sheetName);
+    var sheet = _ss_().getSheetByName(sheetName);
     if (!sheet) return;
     var data = sheet.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
@@ -3068,10 +3077,10 @@ function _autoNonMemberId() {
 // Syncs NON_MEMBERS.Status with their loan's status — called from every
 // place a loan's status changes. No-op (never throws) if there's no
 // matching non-member row.
-function _syncNonMemberContactStatus(memberId, status) {
+function _syncNonMemberContactStatus_(memberId, status) {
   try {
     if (String(memberId).indexOf('NM-') !== 0) return;
-    var sheet = _getSheet('NON_MEMBERS');
+    var sheet = _getSheet_('NON_MEMBERS');
     var data  = sheet.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] === memberId) {
@@ -3084,14 +3093,14 @@ function _syncNonMemberContactStatus(memberId, status) {
   }
 }
 
-function _upsertNonMemberContact(formData, adminName) {
-  var sheet = _getSheet('NON_MEMBERS');
+function _upsertNonMemberContact_(formData, adminName) {
+  var sheet = _getSheet_('NON_MEMBERS');
   var data  = sheet.getDataRange().getValues();
-  var phone = _normalizePhone(formData.nonMemberPhone || '');
+  var phone = _normalizePhone_(formData.nonMemberPhone || '');
   var name  = formData.nonMemberName || '';
   var guarantorName = '';
   if (formData.guarantorType === 'member' && formData.guarantorId) {
-    guarantorName = _getMemberNameById(formData.guarantorId);
+    guarantorName = _getMemberNameById_(formData.guarantorId);
   } else if (formData.guarantorType === 'custom' && formData.guarantorName) {
     guarantorName = formData.guarantorName + ' (custom)';
   }
@@ -3099,7 +3108,7 @@ function _upsertNonMemberContact(formData, adminName) {
 
   if (phone) {
     for (var i = 1; i < data.length; i++) {
-      if (_normalizePhone(String(data[i][2])) === phone) {
+      if (_normalizePhone_(String(data[i][2])) === phone) {
         var rowNum = i + 1;
         // Refresh name/guarantor on each new loan — a changed detail is
         // more likely a correction than a different person.
@@ -3111,7 +3120,7 @@ function _upsertNonMemberContact(formData, adminName) {
     }
   }
 
-  var nonMemberId = _autoNonMemberId();
+  var nonMemberId = _autoNonMemberId_();
   sheet.appendRow([
     nonMemberId, name, formData.nonMemberPhone || '', guarantorName, today, adminName, 'Active', ''
   ]);
@@ -3122,11 +3131,11 @@ function _upsertNonMemberContact(formData, adminName) {
 // non-members are SMS-only.
 function getNonMemberContacts(sessionToken) {
   // Full name + phone list of non-member borrowers.
-  var _admin = _requirePermission(sessionToken, 'LOANS');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  var _admin = _requirePermission_(sessionToken, 'LOANS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var data = _getSheet('NON_MEMBERS').getDataRange().getValues();
+    var data = _getSheet_('NON_MEMBERS').getDataRange().getValues();
     var out = [];
     for (var i = 1; i < data.length; i++) {
       out.push({
@@ -3143,8 +3152,8 @@ function getNonMemberContacts(sessionToken) {
 // Bulk SMS to non-member contacts, mirroring sendCustomEmail()'s shape.
 function sendCustomSms(sessionToken, payload) {
   try {
-    var _admin = _requirePermission(sessionToken, 'COMMUNICATIONS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('COMMUNICATIONS') };
+    var _admin = _requirePermission_(sessionToken, 'COMMUNICATIONS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('COMMUNICATIONS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
 
@@ -3161,11 +3170,11 @@ function sendCustomSms(sessionToken, payload) {
     var sent = 0, failed = 0;
     batch.forEach(function(r) {
       if (!r.phone) { failed++; return; }
-      var res = _sendSms(r.phone, message, 'Bulk SMS', r.id, adminName);
+      var res = _sendSms_(r.phone, message, 'Bulk SMS', r.id, adminName);
       if (res.success) sent++; else failed++;
     });
 
-    _logAction('CUSTOM_SMS_SENT',
+    _logAction_('CUSTOM_SMS_SENT',
       sent + ' sent, ' + failed + ' failed. "' + message.substring(0, 60) + (message.length > 60 ? '…' : '') + '"', adminName);
 
     return { success: true, sent: sent, failed: failed };
@@ -3173,20 +3182,20 @@ function sendCustomSms(sessionToken, payload) {
 }
 
 function getDefaultInterestRate(sessionToken) {
-  if (!_requireAdminSession(sessionToken)) return { success: false, sessionExpired: true };
-  return _getDefaultInterestRateCore();
+  if (!_requireAdminSession_(sessionToken)) return { success: false, sessionExpired: true };
+  return _getDefaultInterestRateCore_();
 }
-function _getDefaultInterestRateCore() {
-  var raw = parseFloat(_getSetting('Interest Rate Default %'));
+function _getDefaultInterestRateCore_() {
+  var raw = parseFloat(_getSetting_('Interest Rate Default %'));
   return { rate: isNaN(raw) ? 10 : raw };
 }
 
 function getDefaultPenaltyRate(sessionToken) {
-  if (!_requireAdminSession(sessionToken)) return { success: false, sessionExpired: true };
-  return _getDefaultPenaltyRateCore();
+  if (!_requireAdminSession_(sessionToken)) return { success: false, sessionExpired: true };
+  return _getDefaultPenaltyRateCore_();
 }
-function _getDefaultPenaltyRateCore() {
-  var raw = parseFloat(_getSetting('Penalty Rate %'));
+function _getDefaultPenaltyRateCore_() {
+  var raw = parseFloat(_getSetting_('Penalty Rate %'));
   return { rate: isNaN(raw) ? 15 : raw };
 }
 
@@ -3197,8 +3206,8 @@ function _getDefaultPenaltyRateCore() {
 // AUTO cycle logic below is duplicated there (_peVisibleNow) since the two
 // are separate Apps Script projects with no shared library. Keep both in
 // sync if this ever changes.
-function _projectedEarningsAutoVisibleNow() {
-  var anchorRaw = _getSetting('Projected Earnings Auto Anchor Date');
+function _projectedEarningsAutoVisibleNow_() {
+  var anchorRaw = _getSetting_('Projected Earnings Auto Anchor Date');
   var anchor = anchorRaw ? new Date(anchorRaw) : new Date();
   anchor.setHours(0, 0, 0, 0);
   var today = new Date(); today.setHours(0, 0, 0, 0);
@@ -3206,23 +3215,23 @@ function _projectedEarningsAutoVisibleNow() {
   if (daysSinceAnchor < 0) return true;
   return (Math.floor(daysSinceAnchor / 3) % 2) === 0; // 3 days on, 3 days off, repeating
 }
-function _projectedEarningsVisibleNow() {
-  var mode = String(_getSetting('Projected Earnings Visibility Mode') || 'AUTO').toUpperCase();
+function _projectedEarningsVisibleNow_() {
+  var mode = String(_getSetting_('Projected Earnings Visibility Mode') || 'AUTO').toUpperCase();
   if (mode === 'ON') return true;
   if (mode === 'OFF') return false;
-  return _projectedEarningsAutoVisibleNow();
+  return _projectedEarningsAutoVisibleNow_();
 }
 
 function getProjectedEarningsSettings(sessionToken) {
-  var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+  var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
   if (!_admin) return { success: false, sessionExpired: true };
-  var raw = parseFloat(_getSetting('Projected Earnings Rate %'));
+  var raw = parseFloat(_getSetting_('Projected Earnings Rate %'));
   return {
     success:    true,
-    mode:       String(_getSetting('Projected Earnings Visibility Mode') || 'AUTO').toUpperCase(),
+    mode:       String(_getSetting_('Projected Earnings Visibility Mode') || 'AUTO').toUpperCase(),
     rate:       isNaN(raw) ? 10 : raw,
-    visibleNow: _projectedEarningsVisibleNow()
+    visibleNow: _projectedEarningsVisibleNow_()
   };
 }
 
@@ -3239,7 +3248,7 @@ function getProjectedEarningsSettings(sessionToken) {
 //   member earnings = (member savings / total savings of all members) x shared half
 var PE_SHARE_OF_REVENUE = 0.5;
 
-function _peModelAdmin(ss) {
+function _peModelAdmin_(ss) {
   var interest = 0, penalties = 0;
   var loanSheet = ss.getSheetByName('LOANS');
   var loans = loanSheet ? loanSheet.getDataRange().getValues() : [];
@@ -3267,7 +3276,7 @@ function _peModelAdmin(ss) {
   return { revenue: revenue, sharedPool: revenue * PE_SHARE_OF_REVENUE, byMember: byMember, totalSavings: totalSavings };
 }
 
-function _peEarningFor(model, memberId) {
+function _peEarningFor_(model, memberId) {
   var mine = model.byMember[memberId] || 0;
   if (model.totalSavings <= 0) return 0;
   return Math.round(model.sharedPool * (mine / model.totalSavings) * 100) / 100;
@@ -3277,11 +3286,11 @@ function _peEarningFor(model, memberId) {
 // Same visibility gate as the Overview tab — any logged-in admin, no extra
 // permission — since this is informational and non-destructive.
 function getProjectedEarningsLiabilityReport(sessionToken) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var ss = _ss();
-    var model = _peModelAdmin(ss);
+    var ss = _ss_();
+    var model = _peModelAdmin_(ss);
 
     var membersSheet = ss.getSheetByName('MEMBERS');
     var mData = membersSheet ? membersSheet.getDataRange().getValues() : [];
@@ -3291,7 +3300,7 @@ function getProjectedEarningsLiabilityReport(sessionToken) {
     var rows = [];
     var totalLiability = 0;
     Object.keys(model.byMember).forEach(function(mid) {
-      var earnings = _peEarningFor(model, mid);
+      var earnings = _peEarningFor_(model, mid);
       totalLiability += earnings;
       rows.push({
         memberId: mid,
@@ -3324,27 +3333,27 @@ function getProjectedEarningsLiabilityReport(sessionToken) {
 // a mode override is in effect. Switching back to AUTO just re-reads
 // wherever that cycle currently sits rather than restarting it.
 function updateProjectedEarningsMode(sessionToken, mode) {
-  var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+  var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
   if (!_admin) return { success: false, sessionExpired: true };
   mode = String(mode || '').toUpperCase();
   if (['ON', 'OFF', 'AUTO'].indexOf(mode) === -1) return { success: false, error: 'Invalid mode.' };
 
-  var sheet = _getSheet('SETTINGS');
+  var sheet = _getSheet_('SETTINGS');
   var data  = sheet.getDataRange().getValues();
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][0]).trim() === 'Projected Earnings Visibility Mode') {
       sheet.getRange(i + 1, 2).setValue(mode);
       _SETTINGS_CACHE = null; // this execution's cache only; each request gets a fresh one anyway
-      _logAction('Set Projected Earnings visibility', mode, _admin.name);
-      return { success: true, mode: mode, visibleNow: _projectedEarningsVisibleNow() };
+      _logAction_('Set Projected Earnings visibility', mode, _admin.name);
+      return { success: true, mode: mode, visibleNow: _projectedEarningsVisibleNow_() };
     }
   }
   return { success: false, error: '"Projected Earnings Visibility Mode" not found in SETTINGS — run addNewFeatureSheets() once.' };
 }
 
 function getPortalUrl(sessionToken) {
-  if (!_requireAdminSession(sessionToken)) return { success: false, sessionExpired: true };
+  if (!_requireAdminSession_(sessionToken)) return { success: false, sessionExpired: true };
   return { url: MEMBER_PORTAL_URL };
 }
 
@@ -3353,11 +3362,11 @@ function getPortalUrl(sessionToken) {
 // Manual entry point (the Admin Dashboard's "Apply Overdue Penalties"
 // button) — requires a valid admin session.
 function applyOverdueLoanPenalties(sessionToken) {
-  var _admin = _requirePermission(sessionToken, 'LOANS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  var _admin = _requirePermission_(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
     if (!_admin) return { success: false, sessionExpired: true };
   var adminName = _admin.name;
-  return _applyOverdueLoanPenaltiesCore(adminName);
+  return _applyOverdueLoanPenaltiesCore_(adminName);
 }
 
 // Automated entry point for the daily trigger (no admin session to check).
@@ -3366,21 +3375,21 @@ function applyOverdueLoanPenalties(sessionToken) {
 // Day 5 = grace over — one-time "Loan Default" penalty applied plus the
 // first escalation SMS. Every 3 days after = another escalation SMS.
 // Column Q (Last Overdue Notice Date) makes every stage idempotent.
-function _applyOverdueLoanPenaltiesCore(adminNameForLog) {
+function _applyOverdueLoanPenaltiesCore_(adminNameForLog) {
   // Wrapped in the script lock: the daily trigger and the manual "Apply Overdue
   // Penalties" button could previously run concurrently, and because the
   // duplicate check reads a snapshot of PENALTIES taken before the loop, both
   // runs could apply the same penalty twice.
-  return _withLock(function() { return _applyOverdueLoanPenaltiesUnlocked(adminNameForLog); });
+  return _withLock_(function() { return _applyOverdueLoanPenaltiesUnlocked_(adminNameForLog); });
 }
 
-function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
+function _applyOverdueLoanPenaltiesUnlocked_(adminNameForLog) {
   try {
-    var loansSheet = _getSheet('LOANS');
-    var penSheet   = _getSheet('PENALTIES');
+    var loansSheet = _getSheet_('LOANS');
+    var penSheet   = _getSheet_('PENALTIES');
     var today      = new Date(); today.setHours(0,0,0,0);
     var todayStr   = Utilities.formatDate(today, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-    var _rawPenRate= parseFloat(_getSetting('Penalty Rate %'));
+    var _rawPenRate= parseFloat(_getSetting_('Penalty Rate %'));
     var penRate    = isNaN(_rawPenRate) ? 0.15 : _rawPenRate / 100;
     var GRACE_DAYS = 4;
     var loansData  = loansSheet.getDataRange().getValues();
@@ -3396,11 +3405,11 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
     // If the default-interest sheets aren't set up, the SMS simply omits them.
     var escDiData = null, escTargets = [];
     try {
-      var _escDiSheet = _getSheet('LOAN_DEFAULT_INTEREST');
-      var _escMspSheet = _getSheet('MONTHLY_SPLIT_PAYMENTS');
+      var _escDiSheet = _getSheet_('LOAN_DEFAULT_INTEREST');
+      var _escMspSheet = _getSheet_('MONTHLY_SPLIT_PAYMENTS');
       if (_escDiSheet && _escMspSheet) {
         escDiData = _escDiSheet.getDataRange().getValues();
-        escTargets = _collectDefaultInterestTargets(loansData, _escMspSheet.getDataRange().getValues(), escDiData, today);
+        escTargets = _collectDefaultInterestTargets_(loansData, _escMspSheet.getDataRange().getValues(), escDiData, today);
       }
     } catch (escErr) { escDiData = null; escTargets = []; }
 
@@ -3426,7 +3435,7 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
     for (var i = 1; i < loansData.length; i++) {
       var row = loansData[i];
       if (row[11] === 'Paid' || row[11] === 'Voided') continue;
-      var due = _safeDate(row[10]);
+      var due = _safeDate_(row[10]);
       if (!due) continue;
       due.setHours(0,0,0,0);
       if (due >= today) continue;
@@ -3442,7 +3451,7 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
       var lastNoticeDate = row[16] ? String(row[16]) : '';
       if (lastNoticeDate === todayStr) continue; // already handled today
 
-      var mi = _getLoanContactInfo(row[2]);
+      var mi = _getLoanContactInfo_(row[2]);
 
       // ── Days 1-4: grace-period warnings, no penalty yet ──
       // These were gated on an EXACT day match (=== 1 or === GRACE_DAYS), so a
@@ -3452,8 +3461,8 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
       // appropriate warning, so a missed day self-heals.
       if (daysOverdue >= 1 && daysOverdue <= GRACE_DAYS) {
         if (mi && mi.phone) {
-          var graceMsg = sms_graceWarning({graceDays: GRACE_DAYS, mi: mi, loanId: loanId, balance: balance, row: row, daysOverdue: daysOverdue, due: due});
-          _sendSms(mi.phone, graceMsg, 'Grace Period Warning', row[2]);
+          var graceMsg = sms_graceWarning_({graceDays: GRACE_DAYS, mi: mi, loanId: loanId, balance: balance, row: row, daysOverdue: daysOverdue, due: due});
+          _sendSms_(mi.phone, graceMsg, 'Grace Period Warning', row[2]);
         }
         loansSheet.getRange(i + 1, 17).setValue(todayStr);
         continue;
@@ -3471,21 +3480,21 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
       if (!already) {
         // First day past the grace period: apply the one-time penalty.
         var penAmt = Math.round(balance * penRate * 100) / 100;
-        var penId  = _autoId('PENALTIES','PEN-',1);
+        var penId  = _autoId_('PENALTIES','PEN-',1);
         penSheet.appendRow([penId, todayStr, row[2], mi?mi.name:row[3],
           'Loan Default', penAmt, 'Unpaid', 'Auto-applied: Loan '+loanId+' overdue', '']);
         penData.push([penId, todayStr, row[2], mi?mi.name:row[3], 'Loan Default', penAmt, 'Unpaid', 'Auto-applied: Loan '+loanId+' overdue', '']);
         loansSheet.getRange(i+1,12).setValue('Overdue');
-        if (String(row[2]).indexOf('NM-') === 0) _syncNonMemberContactStatus(row[2], 'Overdue');
+        if (String(row[2]).indexOf('NM-') === 0) _syncNonMemberContactStatus_(row[2], 'Overdue');
         if (mi && mi.email) {
           try {
-            sendPenaltyNotificationEmail({ email:mi.email, name:mi.name, memberId:row[2],
+            sendPenaltyNotificationEmail_({ email:mi.email, name:mi.name, memberId:row[2],
               penaltyId:penId, date:todayStr, penaltyType:'Loan Default', amount:penAmt,
               notes:'Loan '+loanId+' is overdue' });
-          } catch(e) { _logEmailFailure('Penalty Notification', mi.email, row[2], e.message); }
+          } catch(e) { _logEmailFailure_('Penalty Notification', mi.email, row[2], e.message); }
         }
         if (mi && mi.phone) {
-          _sendSms(mi.phone, sms_autoPenalty({graceDays: GRACE_DAYS, balance: balance, loanId: loanId, penAmt: penAmt, row: row}), 'Auto Penalty Applied', row[2]);
+          _sendSms_(mi.phone, sms_autoPenalty_({graceDays: GRACE_DAYS, balance: balance, loanId: loanId, penAmt: penAmt, row: row}), 'Auto Penalty Applied', row[2]);
         }
         loansSheet.getRange(i + 1, 17).setValue(todayStr);
         applied++;
@@ -3500,7 +3509,7 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
       // owe and why.
       // Escalation was also exact-day (`% 3 === 0`), so a missed run skipped that
       // reminder entirely. Now driven by days since the LAST notice actually sent.
-      var daysSinceNotice = lastNoticeDate ? Math.round((today.getTime() - (_safeDate(lastNoticeDate) || today).getTime()) / 86400000) : 99;
+      var daysSinceNotice = lastNoticeDate ? Math.round((today.getTime() - (_safeDate_(lastNoticeDate) || today).getTime()) / 86400000) : 99;
       if (daysOverdue > GRACE_DAYS + 1 && daysSinceNotice >= 3) {
         if (mi && mi.phone) {
           var escPen = _findAutoPenaltyForLoan(loanId);
@@ -3510,7 +3519,7 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
           // Paid) plus any cycle that has fallen due but isn't posted yet.
           var escInt = 0, escNextDate = null, escNextAmt = 0, escRate = 0, escPrincipal = 0;
           if (escDiData) {
-            escInt = _sumLoanDefaultInterest(escDiData, loanId, null);
+            escInt = _sumLoanDefaultInterest_(escDiData, loanId, null);
             for (var et = 0; et < escTargets.length; et++) {
               var etg = escTargets[et];
               if (String(etg.loanId) !== String(loanId)) continue;
@@ -3527,15 +3536,15 @@ function _applyOverdueLoanPenaltiesUnlocked(adminNameForLog) {
           }
           var escTotal = Math.round((balance + escPenAmt + escInt) * 100) / 100;
 
-          var escMsg = sms_overdueEscalation({loanId: loanId, daysOverdue: daysOverdue, balance: balance, escPenAmt: escPenAmt, escInt: escInt, escTotal: escTotal, escRate: escRate, escNextAmt: escNextAmt, escPrincipal: escPrincipal, escNextDate: escNextDate});
-          _sendSms(mi.phone, escMsg, 'Overdue Escalation Reminder', row[2]);
+          var escMsg = sms_overdueEscalation_({loanId: loanId, daysOverdue: daysOverdue, balance: balance, escPenAmt: escPenAmt, escInt: escInt, escTotal: escTotal, escRate: escRate, escNextAmt: escNextAmt, escPrincipal: escPrincipal, escNextDate: escNextDate});
+          _sendSms_(mi.phone, escMsg, 'Overdue Escalation Reminder', row[2]);
         }
         loansSheet.getRange(i + 1, 17).setValue(todayStr);
       }
     }
-    _logAction('OVERDUE_PENALTIES_APPLIED', applied + ' penalties applied' +
+    _logAction_('OVERDUE_PENALTIES_APPLIED', applied + ' penalties applied' +
       (penaltyRunTruncated ? ' (run stopped early at the time limit - re-run to continue)' : ''), adminNameForLog);
-    _invalidateDashboardCache();
+    _invalidateDashboardCache_();
     return { success: true, applied: applied, truncated: penaltyRunTruncated };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -3583,7 +3592,7 @@ var LOAN_DEFAULT_INTEREST_TIME_BUDGET_MS = 240000;
 // Sums LOAN_DEFAULT_INTEREST rows for one loan. Pass installment to total
 // just that installment's own charges (Monthly Split); omit it for every
 // charge on the loan, across all its installments.
-function _sumLoanDefaultInterest(diData, loanId, installment) {
+function _sumLoanDefaultInterest_(diData, loanId, installment) {
   var total = 0;
   for (var i = 1; i < diData.length; i++) {
     if (String(diData[i][2]) !== String(loanId)) continue;
@@ -3598,20 +3607,20 @@ function _sumLoanDefaultInterest(diData, loanId, installment) {
 // logged against it so far — what a member actually needs to pay to clear
 // an overdue loan, not just its LOANS-sheet balance.
 function getLoanDefaultInterestTotal(sessionToken, loanId) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
-  var diSheet = _getSheet('LOAN_DEFAULT_INTEREST');
+  var diSheet = _getSheet_('LOAN_DEFAULT_INTEREST');
   if (!diSheet) return 0;
-  return _sumLoanDefaultInterest(diSheet.getDataRange().getValues(), loanId, null);
+  return _sumLoanDefaultInterest_(diSheet.getDataRange().getValues(), loanId, null);
 }
 
 // Manual entry point (an "Apply Default Interest" button, mirroring "Apply
 // Overdue Penalties").
 function applyLoanDefaultInterest(sessionToken) {
-  var _admin = _requirePermission(sessionToken, 'LOANS');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  var _admin = _requirePermission_(sessionToken, 'LOANS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
   if (!_admin) return { success: false, sessionExpired: true };
-  return _applyLoanDefaultInterestCore(_admin.name, false, false); // manual run: charges only, never SMS
+  return _applyLoanDefaultInterestCore_(_admin.name, false, false); // manual run: charges only, never SMS
 }
 
 // Dry run — reports what would be charged without writing anything or
@@ -3620,14 +3629,14 @@ function applyLoanDefaultInterest(sessionToken) {
 // To test from the script editor instead, call
 // _applyLoanDefaultInterestCore('Preview', true) directly.
 function previewLoanDefaultInterest(sessionToken) {
-  var _admin = _requirePermission(sessionToken, 'LOANS');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  var _admin = _requirePermission_(sessionToken, 'LOANS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
   if (!_admin) return { success: false, sessionExpired: true };
-  return _applyLoanDefaultInterestCore('Preview', true);
+  return _applyLoanDefaultInterestCore_('Preview', true);
 }
 
-function _applyLoanDefaultInterestCore(adminNameForLog, dryRun, sendSms) {
-  return _withLock(function() { return _applyLoanDefaultInterestUnlocked(adminNameForLog, dryRun, sendSms); });
+function _applyLoanDefaultInterestCore_(adminNameForLog, dryRun, sendSms) {
+  return _withLock_(function() { return _applyLoanDefaultInterestUnlocked_(adminNameForLog, dryRun, sendSms); });
 }
 
 // ── Shared: everyone currently overdue, one entry per loan (or, for Monthly
@@ -3636,7 +3645,7 @@ function _applyLoanDefaultInterestCore(adminNameForLog, dryRun, sendSms) {
 // charging engine, the live "Current Defaulters" list, and the advance-
 // reminder check -- so their cycle math can never drift apart from each
 // other again (that drift is exactly what caused the last two bugs).
-function _lastChargedDefaultInterestCycles(diData) {
+function _lastChargedDefaultInterestCycles_(diData) {
   var lastCycle = {};
   for (var d = 1; d < diData.length; d++) {
     var key = String(diData[d][2]) + '|' + String(diData[d][5] || '');
@@ -3646,8 +3655,8 @@ function _lastChargedDefaultInterestCycles(diData) {
   return lastCycle;
 }
 
-function _collectDefaultInterestTargets(loansData, mspData, diData, today) {
-  var lastCycle = _lastChargedDefaultInterestCycles(diData);
+function _collectDefaultInterestTargets_(loansData, mspData, diData, today) {
+  var lastCycle = _lastChargedDefaultInterestCycles_(diData);
   var out = [];
 
   function add(loanId, memberId, memberName, installment, cycleDays, dueDate, principal, rate, baseInterest) {
@@ -3663,7 +3672,7 @@ function _collectDefaultInterestTargets(loansData, mspData, diData, today) {
       cyclesElapsed: cyclesElapsed, cyclesCharged: cyclesCharged,
       chargePending: cyclesElapsed > cyclesCharged,
       nextChargeDate: nextChargeDate, firstDefaultDate: firstDefaultDate,
-      totalAccrued: _sumLoanDefaultInterest(diData, loanId, installment || null),
+      totalAccrued: _sumLoanDefaultInterest_(diData, loanId, installment || null),
       baseInterest: Math.round((parseFloat(baseInterest) || 0) * 100) / 100
     });
   }
@@ -3673,8 +3682,8 @@ function _collectDefaultInterestTargets(loansData, mspData, diData, today) {
     var row = loansData[i];
     if (row[11] === 'Paid' || row[11] === 'Voided') continue;
     if (row[17] === 'Monthly Split') continue; // handled per-installment below
-    var due = _safeDate(row[10]);
-    var issued = _safeDate(row[1]);
+    var due = _safeDate_(row[10]);
+    var issued = _safeDate_(row[1]);
     if (!due || !issued || due >= today) continue;
     var cycleDays = Math.round((due.getTime() - issued.getTime()) / 86400000);
     var rate = parseFloat(row[5]) || 0;
@@ -3684,7 +3693,7 @@ function _collectDefaultInterestTargets(loansData, mspData, diData, today) {
     // Pro-rata: repayments here aren't split into principal vs interest, so
     // principal outstanding shrinks in the same proportion as balance.
     var principalNow = totalRepayable > 0 ? principal0 * (balance / totalRepayable) : 0;
-    var mi = _getLoanContactInfo(row[2]);
+    var mi = _getLoanContactInfo_(row[2]);
     add(row[0], row[2], mi ? mi.name : row[3], null, cycleDays, due, principalNow, rate, parseFloat(row[6]) || 0);
   }
 
@@ -3703,14 +3712,14 @@ function _collectDefaultInterestTargets(loansData, mspData, diData, today) {
   for (var loanKey in byLoan) {
     var loanRow = loanById[loanKey];
     if (!loanRow || loanRow[11] === 'Voided') continue;
-    var issuedDate = _safeDate(loanRow[1]);
+    var issuedDate = _safeDate_(loanRow[1]);
     var rate2 = parseFloat(loanRow[5]) || 0;
-    var mi2 = _getLoanContactInfo(loanRow[2]);
+    var mi2 = _getLoanContactInfo_(loanRow[2]);
     var installments = byLoan[loanKey].slice().sort(function(a, b) { return (parseInt(a[3], 10) || 0) - (parseInt(b[3], 10) || 0); });
     var prevDue = issuedDate;
     for (var k = 0; k < installments.length; k++) {
       var inst = installments[k];
-      var instDue = _safeDate(inst[6]);
+      var instDue = _safeDate_(inst[6]);
       if (!instDue) continue;
       var cycleDays2 = prevDue ? Math.round((instDue.getTime() - prevDue.getTime()) / 86400000) : 0;
       prevDue = instDue; // next installment's "previous due date", regardless of this one's status
@@ -3722,16 +3731,16 @@ function _collectDefaultInterestTargets(loansData, mspData, diData, today) {
   return out;
 }
 
-function _applyLoanDefaultInterestUnlocked(adminNameForLog, dryRun, sendSms) {
+function _applyLoanDefaultInterestUnlocked_(adminNameForLog, dryRun, sendSms) {
   try {
-    var diSheet = _getSheet('LOAN_DEFAULT_INTEREST');
-    var loansSheet = _getSheet('LOANS');
-    var mspSheet = _getSheet('MONTHLY_SPLIT_PAYMENTS');
+    var diSheet = _getSheet_('LOAN_DEFAULT_INTEREST');
+    var loansSheet = _getSheet_('LOANS');
+    var mspSheet = _getSheet_('MONTHLY_SPLIT_PAYMENTS');
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var loansData = loansSheet.getDataRange().getValues();
     var mspData = mspSheet.getDataRange().getValues();
     var diData = diSheet.getDataRange().getValues();
-    var targets = _collectDefaultInterestTargets(loansData, mspData, diData, today);
+    var targets = _collectDefaultInterestTargets_(loansData, mspData, diData, today);
 
     var newRows = [];              // rows to append to LOAN_DEFAULT_INTEREST
     var perLoanNewTotal = {};      // loanId -> sum of new charges this run
@@ -3774,7 +3783,7 @@ function _applyLoanDefaultInterestUnlocked(adminNameForLog, dryRun, sendSms) {
     if (!dryRun && newRows.length) {
       // Charge IDs assigned right before writing, so a truncated run never
       // burns IDs it didn't use.
-      var startNum = _autoId('LOAN_DEFAULT_INTEREST', 'DI-', 1);
+      var startNum = _autoId_('LOAN_DEFAULT_INTEREST', 'DI-', 1);
       var startSeq = parseInt(String(startNum).replace(/\D/g, ''), 10) || 1;
       for (var r = 0; r < newRows.length; r++) {
         newRows[r][0] = 'DI-' + String(startSeq + r).padStart(4, '0');
@@ -3787,11 +3796,11 @@ function _applyLoanDefaultInterestUnlocked(adminNameForLog, dryRun, sendSms) {
     var noticesSent = 0;
     if (!dryRun) {
       if (newRows.length) {
-        _logAction('LOAN_DEFAULT_INTEREST_APPLIED', newRows.length + ' charge(s) applied across ' + Object.keys(perLoanNewTotal).length + ' loan(s)' +
+        _logAction_('LOAN_DEFAULT_INTEREST_APPLIED', newRows.length + ' charge(s) applied across ' + Object.keys(perLoanNewTotal).length + ' loan(s)' +
           (truncated ? ' (run stopped early at the time limit — re-run to continue)' : ''), adminNameForLog);
-        _invalidateDashboardCache();
+        _invalidateDashboardCache_();
         if (sendSms) {
-          try { noticesSent = _sendDefaultInterestChargeNotices(perLoanNewTotal, perLoanInfo, targets, adminNameForLog); }
+          try { noticesSent = _sendDefaultInterestChargeNotices_(perLoanNewTotal, perLoanInfo, targets, adminNameForLog); }
           catch (eN) { Logger.log('Default interest charge notices failed: ' + eN.message); }
         }
       }
@@ -3803,7 +3812,7 @@ function _applyLoanDefaultInterestUnlocked(adminNameForLog, dryRun, sendSms) {
     // installment's next default-interest cycle instead of its due date.
     var reminderResult = { sent: 0 };
     if (!dryRun && sendSms) {
-      reminderResult = _sendDefaultInterestAdvanceReminders(targets, today, adminNameForLog);
+      reminderResult = _sendDefaultInterestAdvanceReminders_(targets, today, adminNameForLog);
     }
 
     return {
@@ -3820,24 +3829,24 @@ function _applyLoanDefaultInterestUnlocked(adminNameForLog, dryRun, sendSms) {
 // members and non-members (non-members are looked up in NON_MEMBERS). A loan
 // with no usable phone number shows up in the Failed list instead of being
 // skipped silently.
-function _sendDefaultInterestChargeNotices(perLoanNew, perLoanInfo, targets, adminNameForLog) {
+function _sendDefaultInterestChargeNotices_(perLoanNew, perLoanInfo, targets, adminNameForLog) {
   var tz = Session.getScriptTimeZone();
   var loanById = {};
-  _getSheet('LOANS').getDataRange().getValues().forEach(function(r, ix) { if (ix) loanById[r[0]] = r; });
-  var penData = _getSheet('PENALTIES').getDataRange().getValues();
-  var diAll = _getSheet('LOAN_DEFAULT_INTEREST').getDataRange().getValues();
+  _getSheet_('LOANS').getDataRange().getValues().forEach(function(r, ix) { if (ix) loanById[r[0]] = r; });
+  var penData = _getSheet_('PENALTIES').getDataRange().getValues();
+  var diAll = _getSheet_('LOAN_DEFAULT_INTEREST').getDataRange().getValues();
   var sent = 0;
   Object.keys(perLoanNew).forEach(function(loanId) {
     var info = perLoanInfo[loanId] || {};
-    var mi = _getLoanContactInfo(info.memberId);
+    var mi = _getLoanContactInfo_(info.memberId);
     if (!mi || !mi.phone) {
-      _recordSmsFailure('Default Interest Notice', mi ? mi.phone : '', info.memberId, 'No phone number on file for ' + (info.memberName || info.memberId));
+      _recordSmsFailure_('Default Interest Notice', mi ? mi.phone : '', info.memberId, 'No phone number on file for ' + (info.memberName || info.memberId));
       return;
     }
     var lr = loanById[loanId] || [];
     var balance = parseFloat(lr[9]) || 0;
-    var penalty = _unpaidPenaltyFor(penData, loanId);
-    var accrued = _sumLoanDefaultInterest(diAll, loanId, null);
+    var penalty = _unpaidPenaltyFor_(penData, loanId);
+    var accrued = _sumLoanDefaultInterest_(diAll, loanId, null);
     var totalDue = Math.round((balance + penalty + accrued) * 100) / 100;
     var next = null, rate = 0;
     targets.forEach(function(tg) {
@@ -3846,9 +3855,9 @@ function _sendDefaultInterestChargeNotices(perLoanNew, perLoanInfo, targets, adm
       if (!next || tg.nextChargeDate < next) next = tg.nextChargeDate;
     });
     var first = String(mi.name || '').split(' ')[0] || 'there';
-    var msg = sms_defaultInterestNotice({first: first, loanId: loanId, added: perLoanNew[loanId], rate: rate, accrued: accrued, totalDue: totalDue, balance: balance, penalty: penalty, next: next, tz: tz});
+    var msg = sms_defaultInterestNotice_({first: first, loanId: loanId, added: perLoanNew[loanId], rate: rate, accrued: accrued, totalDue: totalDue, balance: balance, penalty: penalty, next: next, tz: tz});
     try {
-      var res = _sendSms(mi.phone, msg, 'Default Interest Notice', info.memberId, adminNameForLog);
+      var res = _sendSms_(mi.phone, msg, 'Default Interest Notice', info.memberId, adminNameForLog);
       if (res && res.success) sent++;
     } catch (e) { Logger.log('Default interest notice failed for ' + info.memberId + ': ' + e.message); }
   });
@@ -3863,8 +3872,8 @@ function _sendDefaultInterestChargeNotices(perLoanNew, perLoanInfo, targets, adm
 // warned about, so once that cycle posts (or the member repays and it's no
 // longer a target), the next cycle gets its own fresh pair of warnings.
 // addDefaultInterestReminderLogSheet() in Migration.gs must be run once first.
-function _sendDefaultInterestAdvanceReminders(targets, today, adminNameForLog) {
-  var logSheet = _getSheet('DEFAULT_INTEREST_REMINDER_LOG');
+function _sendDefaultInterestAdvanceReminders_(targets, today, adminNameForLog) {
+  var logSheet = _getSheet_('DEFAULT_INTEREST_REMINDER_LOG');
   var logData = logSheet.getDataRange().getValues();
   var sent = {}; // "loanId|installment|targetCycle|kind" -> true
   for (var i = 1; i < logData.length; i++) {
@@ -3878,18 +3887,18 @@ function _sendDefaultInterestAdvanceReminders(targets, today, adminNameForLog) {
 
   // Loan balance/repaid come from LOANS; the one-time overdue penalty from PENALTIES.
   var loanById = {};
-  _getSheet('LOANS').getDataRange().getValues().forEach(function(r, ix) { if (ix) loanById[r[0]] = r; });
-  var penData = _getSheet('PENALTIES').getDataRange().getValues();
-  var diAll = _getSheet('LOAN_DEFAULT_INTEREST').getDataRange().getValues();
-  function unpaidPenalty(loanId) { return _unpaidPenaltyFor(penData, loanId); }
+  _getSheet_('LOANS').getDataRange().getValues().forEach(function(r, ix) { if (ix) loanById[r[0]] = r; });
+  var penData = _getSheet_('PENALTIES').getDataRange().getValues();
+  var diAll = _getSheet_('LOAN_DEFAULT_INTEREST').getDataRange().getValues();
+  function unpaidPenalty(loanId) { return _unpaidPenaltyFor_(penData, loanId); }
 
   targets.forEach(function(tg) {
-    var mi = _getLoanContactInfo(tg.memberId);
+    var mi = _getLoanContactInfo_(tg.memberId);
     if (!mi || !mi.phone) return;
     var lr = loanById[tg.loanId] || [];
     var balance = parseFloat(lr[9]) || 0;
     var penalty = unpaidPenalty(tg.loanId);
-    var accrued = _sumLoanDefaultInterest(diAll, tg.loanId, null); // whole loan, not just this installment
+    var accrued = _sumLoanDefaultInterest_(diAll, tg.loanId, null); // whole loan, not just this installment
     var totalDue = Math.round((balance + penalty + accrued) * 100) / 100;
     var figures = ' Default interest accrued so far: GHS ' + accrued.toFixed(2) + '. Total outstanding: GHS ' + totalDue.toFixed(2) +
       ' (loan balance GHS ' + balance.toFixed(2) + ' + penalty GHS ' + penalty.toFixed(2) + ' + default interest GHS ' + accrued.toFixed(2) + ').';
@@ -3904,17 +3913,17 @@ function _sendDefaultInterestAdvanceReminders(targets, today, adminNameForLog) {
     // >= rather than === , same as the loan-issuance reminders: a skipped
     // day self-heals on the next run instead of silently losing the warning.
     if (!sent[key + '|seven'] && today.getTime() >= sevenDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) {
-      var msg7 = sms_defaultInterestReminder7({first: first, who: who, tg: tg, nextChargeStr: nextChargeStr, figures: figures});
+      var msg7 = sms_defaultInterestReminder7_({first: first, who: who, tg: tg, nextChargeStr: nextChargeStr, figures: figures});
       try {
-        var r7 = _sendSms(mi.phone, msg7, 'Default Interest Reminder (7-day)', tg.memberId, adminNameForLog);
+        var r7 = _sendSms_(mi.phone, msg7, 'Default Interest Reminder (7-day)', tg.memberId, adminNameForLog);
         // Only log it as sent when it really went; a failed text is retried on the next run.
         if (r7 && r7.success) { toAppend.push([tg.loanId, tg.installment || '', targetCycle, 'seven', nowStr]); count++; }
       } catch (e) { Logger.log('Default interest 7-day reminder failed for ' + tg.memberId + ': ' + e.message); }
     }
     if (!sent[key + '|three'] && today.getTime() >= threeDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) {
-      var msg3 = sms_defaultInterestReminder3({first: first, who: who, tg: tg, nextChargeStr: nextChargeStr, figures: figures});
+      var msg3 = sms_defaultInterestReminder3_({first: first, who: who, tg: tg, nextChargeStr: nextChargeStr, figures: figures});
       try {
-        var r3 = _sendSms(mi.phone, msg3, 'Default Interest Reminder (3-day)', tg.memberId, adminNameForLog);
+        var r3 = _sendSms_(mi.phone, msg3, 'Default Interest Reminder (3-day)', tg.memberId, adminNameForLog);
         if (r3 && r3.success) { toAppend.push([tg.loanId, tg.installment || '', targetCycle, 'three', nowStr]); count++; }
       } catch (e) { Logger.log('Default interest 3-day reminder failed for ' + tg.memberId + ': ' + e.message); }
     }
@@ -3929,12 +3938,13 @@ function _sendDefaultInterestAdvanceReminders(targets, today, adminNameForLog) {
 // Dry run for the advance reminders alone -- logs who would be warned
 // without sending anything or writing to the log.
 function previewDefaultInterestReminders() {
-  var loansSheet = _getSheet('LOANS');
-  var mspSheet = _getSheet('MONTHLY_SPLIT_PAYMENTS');
-  var diSheet = _getSheet('LOAN_DEFAULT_INTEREST');
-  var logSheet = _getSheet('DEFAULT_INTEREST_REMINDER_LOG');
+  _assertPrivilegedContext_('previewDefaultInterestReminders');
+  var loansSheet = _getSheet_('LOANS');
+  var mspSheet = _getSheet_('MONTHLY_SPLIT_PAYMENTS');
+  var diSheet = _getSheet_('LOAN_DEFAULT_INTEREST');
+  var logSheet = _getSheet_('DEFAULT_INTEREST_REMINDER_LOG');
   var today = new Date(); today.setHours(0, 0, 0, 0);
-  var targets = _collectDefaultInterestTargets(loansSheet.getDataRange().getValues(), mspSheet.getDataRange().getValues(), diSheet.getDataRange().getValues(), today);
+  var targets = _collectDefaultInterestTargets_(loansSheet.getDataRange().getValues(), mspSheet.getDataRange().getValues(), diSheet.getDataRange().getValues(), today);
   var logData = logSheet.getDataRange().getValues();
   var sent = {};
   for (var i = 1; i < logData.length; i++) {
@@ -3946,8 +3956,8 @@ function previewDefaultInterestReminders() {
     var key = tg.loanId + '|' + String(tg.installment || '') + '|' + targetCycle;
     var sevenDate = new Date(tg.nextChargeDate.getTime() - 7 * 86400000);
     var threeDate = new Date(tg.nextChargeDate.getTime() - 3 * 86400000);
-    if (!sent[key + '|seven'] && today.getTime() >= sevenDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) would.push(tg.loanId + ' (installment ' + (tg.installment || '-') + ') — 7-day warning, next charge ' + _fmtDate(tg.nextChargeDate));
-    if (!sent[key + '|three'] && today.getTime() >= threeDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) would.push(tg.loanId + ' (installment ' + (tg.installment || '-') + ') — 3-day warning, next charge ' + _fmtDate(tg.nextChargeDate));
+    if (!sent[key + '|seven'] && today.getTime() >= sevenDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) would.push(tg.loanId + ' (installment ' + (tg.installment || '-') + ') — 7-day warning, next charge ' + _fmtDate_(tg.nextChargeDate));
+    if (!sent[key + '|three'] && today.getTime() >= threeDate.getTime() && today.getTime() < tg.nextChargeDate.getTime()) would.push(tg.loanId + ' (installment ' + (tg.installment || '-') + ') — 3-day warning, next charge ' + _fmtDate_(tg.nextChargeDate));
   });
   Logger.log(would.length ? would.join('\n') : 'No advance reminders due today.');
   return would;
@@ -3961,21 +3971,21 @@ function previewDefaultInterestReminders() {
 //   - inactive: active members with no contribution for 60+ days.
 //   - profiles: how many active members have completed their profile.
 function getAttentionReport(sessionToken) {
-  var _admin = _requirePermission(sessionToken, 'LOANS');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  var _admin = _requirePermission_(sessionToken, 'LOANS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
   if (!_admin) return { success: false, sessionExpired: true };
   try {
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var tz = Session.getScriptTimeZone();
-    var loansData = _getSheet('LOANS').getDataRange().getValues();
-    var penData = _getSheet('PENALTIES').getDataRange().getValues();
-    function optSheet(n) { try { return _getSheet(n); } catch (e) { return null; } } // optional sheets: missing = treat as empty
+    var loansData = _getSheet_('LOANS').getDataRange().getValues();
+    var penData = _getSheet_('PENALTIES').getDataRange().getValues();
+    function optSheet(n) { try { return _getSheet_(n); } catch (e) { return null; } } // optional sheets: missing = treat as empty
     var diSheet = optSheet('LOAN_DEFAULT_INTEREST');
     var mspSheet = optSheet('MONTHLY_SPLIT_PAYMENTS');
     var diData = diSheet ? diSheet.getDataRange().getValues() : [['h']];
     var targets = [];
     var mspData = mspSheet ? mspSheet.getDataRange().getValues() : [['h']];
-    try { if (diSheet && mspSheet) targets = _collectDefaultInterestTargets(loansData, mspData, diData, today); } catch (e0) { targets = []; }
+    try { if (diSheet && mspSheet) targets = _collectDefaultInterestTargets_(loansData, mspData, diData, today); } catch (e0) { targets = []; }
 
     // Monthly Split loans: the LOANS due date is the LAST installment, so a
     // missed installment never made the loan look overdue. Collect every
@@ -3984,7 +3994,7 @@ function getAttentionReport(sessionToken) {
     for (var mi0 = 1; mi0 < mspData.length; mi0++) {
       var mr0 = mspData[mi0];
       if (!mr0[1] || mr0[11] === 'Paid' || mr0[11] === 'Voided') continue;
-      var idue = _safeDate(mr0[6]); if (!idue) continue;
+      var idue = _safeDate_(mr0[6]); if (!idue) continue;
       idue.setHours(0, 0, 0, 0);
       if (idue >= today) continue;
       (splitOverdue[mr0[1]] = splitOverdue[mr0[1]] || []).push({ n: parseInt(mr0[3], 10) || 0, due: idue, amount: parseFloat(mr0[9]) || 0 });
@@ -3999,7 +4009,7 @@ function getAttentionReport(sessionToken) {
       return t;
     }
 
-    function unpaidPenalty(loanId) { return _unpaidPenaltyFor(penData, loanId); }
+    function unpaidPenalty(loanId) { return _unpaidPenaltyFor_(penData, loanId); }
 
     var overdue = [];
     for (var i = 1; i < loansData.length; i++) {
@@ -4015,14 +4025,14 @@ function getAttentionReport(sessionToken) {
         od.forEach(function(x) { dueNow += x.amount; });
         instList = od;
       } else {
-        due = _safeDate(row[10]);
+        due = _safeDate_(row[10]);
         if (!due) continue;
         due.setHours(0, 0, 0, 0);
         if (due >= today) continue;
       }
       var balance = parseFloat(row[9]) || 0;
       if (balance <= 0) continue;
-      var interest = _sumLoanDefaultInterest(diData, loanId, null);
+      var interest = _sumLoanDefaultInterest_(diData, loanId, null);
       var pendingInterest = 0;
       var nextDate = null, nextAmt = 0, byInst = {};
       for (var t = 0; t < targets.length; t++) {
@@ -4039,7 +4049,7 @@ function getAttentionReport(sessionToken) {
       interest = Math.round(interest * 100) / 100;
       var incurred = Math.round((incurredAll(loanId) + pendingInterest) * 100) / 100;
       var pen = unpaidPenalty(loanId);
-      var mi = _getLoanContactInfo(row[2]);
+      var mi = _getLoanContactInfo_(row[2]);
       var owedBase = isSplit ? dueNow : balance;
       overdue.push({
         loanId: loanId, memberId: row[2], memberName: mi ? mi.name : row[3], phone: mi ? mi.phone : '',
@@ -4059,12 +4069,12 @@ function getAttentionReport(sessionToken) {
     overdue.sort(function(a, b) { return b.total - a.total; });
 
     // Members + last contribution
-    var memData = _getSheet('MEMBERS').getDataRange().getValues();
-    var conData = _getSheet('CONTRIBUTIONS').getDataRange().getValues();
+    var memData = _getSheet_('MEMBERS').getDataRange().getValues();
+    var conData = _getSheet_('CONTRIBUTIONS').getDataRange().getValues();
     var lastContribution = {};
     for (var c = 1; c < conData.length; c++) {
       if (conData[c][8] === true || conData[c][8] === 'TRUE') continue;
-      var cd = _safeDate(conData[c][1]);
+      var cd = _safeDate_(conData[c][1]);
       if (!cd) continue;
       var mid = String(conData[c][2]).trim();
       if (!lastContribution[mid] || cd > lastContribution[mid]) lastContribution[mid] = cd;
@@ -4076,7 +4086,7 @@ function getAttentionReport(sessionToken) {
       if (mr[8] !== 'Active') continue;
       var id = String(mr[0]).trim();
       activeMembers.push({ id: id, name: mr[1], email: mr[4] });
-      var joined = _safeDate(mr[5]);
+      var joined = _safeDate_(mr[5]);
       var last = lastContribution[id] || null;
       var ref = last || joined;
       if (!ref) continue;
@@ -4118,10 +4128,10 @@ function getAttentionReport(sessionToken) {
 
 // Automated entry point for the daily trigger — no admin session to check.
 function scheduledLoanDefaultInterestCheck(e) {
-  _assertTriggerContext(e, 'scheduledLoanDefaultInterestCheck');
+  _assertTriggerContext_(e, 'scheduledLoanDefaultInterestCheck');
   try {
-    try { var dr = _runDueReminders(false, 'System (Scheduled)'); Logger.log('Due-soon reminders sent: ' + dr.sent); } catch (eDr) { Logger.log('Due reminders failed: ' + eDr.message); }
-    var result = _applyLoanDefaultInterestCore('System (Scheduled)', false, true); // only the scheduled run sends SMS reminders
+    try { var dr = _runDueReminders_(false, 'System (Scheduled)'); Logger.log('Due-soon reminders sent: ' + dr.sent); } catch (eDr) { Logger.log('Due reminders failed: ' + eDr.message); }
+    var result = _applyLoanDefaultInterestCore_('System (Scheduled)', false, true); // only the scheduled run sends SMS reminders
     if (result.success) {
       Logger.log('scheduledLoanDefaultInterestCheck: ' + result.charged + ' charge(s) applied across ' + result.loans + ' loan(s), ' + result.noticesSent + ' charge notice(s) and ' + result.remindersSent + ' advance reminder(s) sent.');
     } else {
@@ -4147,7 +4157,7 @@ function scheduledLoanDefaultInterestCheck(e) {
 // Run once from the editor. Installs a daily trigger for
 // scheduledLoanDefaultInterestCheck(). Safe to re-run — clears existing first.
 function setupLoanDefaultInterestTrigger(sessionToken) {
-  _assertPrivilegedContext('setupLoanDefaultInterestTrigger', sessionToken);
+  _assertPrivilegedContext_('setupLoanDefaultInterestTrigger', sessionToken);
   var triggers = ScriptApp.getProjectTriggers();
   triggers.forEach(function(t) {
     if (t.getHandlerFunction() === 'scheduledLoanDefaultInterestCheck') {
@@ -4170,12 +4180,12 @@ function setupLoanDefaultInterestTrigger(sessionToken) {
 // step -- mark every currently-unpaid charge on this loan as Paid once the
 // member has actually settled it (in person, by MoMo, however).
 function markLoanDefaultInterestPaid(sessionToken, loanId) {
-  var _admin = _requirePermission(sessionToken, 'LOANS');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+  var _admin = _requirePermission_(sessionToken, 'LOANS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
   if (!_admin) return { success: false, sessionExpired: true };
-  return _withLock(function() {
+  return _withLock_(function() {
     try {
-      var sheet = _getSheet('LOAN_DEFAULT_INTEREST');
+      var sheet = _getSheet_('LOAN_DEFAULT_INTEREST');
       var data = sheet.getDataRange().getValues();
       var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
       var count = 0;
@@ -4185,7 +4195,7 @@ function markLoanDefaultInterestPaid(sessionToken, loanId) {
         sheet.getRange(i + 1, 12).setValue((data[i][11] || '') + ' -- settled by ' + _admin.name + ' on ' + today);
         count++;
       }
-      if (count) { _logAction('LOAN_DEFAULT_INTEREST_SETTLED', count + ' charge(s) on loan ' + loanId + ' marked settled', _admin.name); _invalidateDashboardCache(); }
+      if (count) { _logAction_('LOAN_DEFAULT_INTEREST_SETTLED', count + ' charge(s) on loan ' + loanId + ' marked settled', _admin.name); _invalidateDashboardCache_(); }
       return { success: true, updated: count };
     } catch (err) { return { success: false, error: err.message }; }
   });
@@ -4202,16 +4212,16 @@ function markLoanDefaultInterestPaid(sessionToken, loanId) {
 // Replaces the old separate getLoanDefaulters + getLoanDefaultInterestCharges
 // split, which showed the same underlying data as two disconnected tables.
 function getLoanDefaultInterestLedger(sessionToken, filters) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   try {
     filters = filters || {};
-    var loansSheet = _getSheet('LOANS');
-    var mspSheet = _getSheet('MONTHLY_SPLIT_PAYMENTS');
-    var diSheet = _getSheet('LOAN_DEFAULT_INTEREST');
+    var loansSheet = _getSheet_('LOANS');
+    var mspSheet = _getSheet_('MONTHLY_SPLIT_PAYMENTS');
+    var diSheet = _getSheet_('LOAN_DEFAULT_INTEREST');
     var diData = diSheet.getDataRange().getValues();
     var today = new Date(); today.setHours(0, 0, 0, 0);
-    var targets = _collectDefaultInterestTargets(loansSheet.getDataRange().getValues(), mspSheet.getDataRange().getValues(), diData, today);
+    var targets = _collectDefaultInterestTargets_(loansSheet.getDataRange().getValues(), mspSheet.getDataRange().getValues(), diData, today);
 
     function passesFilters(row) {
       if (filters.memberId && String(row.memberId) !== String(filters.memberId)) return false;
@@ -4225,14 +4235,14 @@ function getLoanDefaultInterestLedger(sessionToken, filters) {
     for (var i = 1; i < diData.length; i++) {
       var r = diData[i];
       if (!r[0]) continue;
-      var d = _safeDate(r[1]);
+      var d = _safeDate_(r[1]);
       var row = {
         chargeId: r[0], date: d ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : '',
         loanId: r[2], memberId: r[3], memberName: r[4], installment: r[5] || '', cycle: parseInt(r[6], 10) || 0,
         principalBase: parseFloat(r[7]) || 0, rate: parseFloat(r[8]) || 0,
         amount: parseFloat(r[9]) || 0, status: r[10] || 'Unpaid', notes: r[11] || ''
       };
-      if (passesFilters(row)) { row.date = _fmtDate(d); out.push(row); }
+      if (passesFilters(row)) { row.date = _fmtDate_(d); out.push(row); }
     }
 
     targets.forEach(function(tg) {
@@ -4245,7 +4255,7 @@ function getLoanDefaultInterestLedger(sessionToken, filters) {
           cycle: 0, principalBase: Math.round(tg.principal * 100) / 100, rate: tg.rate,
           amount: tg.baseInterest, status: 'Unpaid', notes: 'Original loan interest', base: true
         };
-        if (passesFilters(baseRow)) { baseRow.date = _fmtDate(tg.dueDate); out.push(baseRow); }
+        if (passesFilters(baseRow)) { baseRow.date = _fmtDate_(tg.dueDate); out.push(baseRow); }
       }
       var projected = {
         chargeId: '', date: Utilities.formatDate(tg.nextChargeDate, Session.getScriptTimeZone(), 'yyyy-MM-dd'),
@@ -4254,7 +4264,7 @@ function getLoanDefaultInterestLedger(sessionToken, filters) {
         amount: Math.round(tg.principal * (tg.rate / 100) * 100) / 100,
         status: tg.chargePending ? 'Pending' : 'Upcoming', notes: '', projected: true
       };
-      if (passesFilters(projected)) { projected.date = _fmtDate(tg.nextChargeDate); out.push(projected); }
+      if (passesFilters(projected)) { projected.date = _fmtDate_(tg.nextChargeDate); out.push(projected); }
     });
 
     out.sort(function(a, b) {
@@ -4271,16 +4281,16 @@ function getLoanDefaultInterestLedger(sessionToken, filters) {
 // ── Repayments ───────────────────────────────────────────────────────────────
 
 function getMemberActiveLoans(sessionToken, memberId) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var data = _getSheet('LOANS').getDataRange().getValues();
+    var data = _getSheet_('LOANS').getDataRange().getValues();
     var result = [];
     for (var i = 1; i < data.length; i++) {
       if (data[i][2]===memberId &&
           (data[i][11]==='Active'||data[i][11]==='Partial'||data[i][11]==='Overdue')) {
         result.push({ loanId:data[i][0], balance:parseFloat(data[i][9])||0,
-          dueDate:_fmtDate(data[i][10]), status:data[i][11] });
+          dueDate:_fmtDate_(data[i][10]), status:data[i][11] });
       }
     }
     return { success: true, loans: result };
@@ -4290,7 +4300,7 @@ function getMemberActiveLoans(sessionToken, memberId) {
 // ── Non-member borrower history ──────────────────────────────────────────────
 // One place per borrower: every loan they have taken (any status), how they
 // repaid, default interest, penalties, agreements and texts sent.
-function _nmBorrowerStats(nmId, loans, repays, dis) {
+function _nmBorrowerStats_(nmId, loans, repays, dis) {
   var st = { loans: 0, borrowed: 0, repaid: 0, outstanding: 0, active: 0, paid: 0, paidOnTime: 0, paidLate: 0, overdueNow: 0, defaultInterest: 0 };
   var lastRepay = {};
   repays.forEach(function(r) {
@@ -4317,21 +4327,21 @@ function _nmBorrowerStats(nmId, loans, repays, dis) {
   return st;
 }
 
-function _nmReadSheetSafe(name) { try { return _getSheet(name).getDataRange().getValues(); } catch (e) { return [[]]; } }
+function _nmReadSheetSafe_(name) { try { return _getSheet_(name).getDataRange().getValues(); } catch (e) { return [[]]; } }
 
 // List of every non-member with headline numbers.
 function getNonMemberBorrowers(sessionToken) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var nm = _nmReadSheetSafe('NON_MEMBERS');
-    var loans = _nmReadSheetSafe('LOANS'), repays = _nmReadSheetSafe('REPAYMENTS'), dis = _nmReadSheetSafe('LOAN_DEFAULT_INTEREST');
+    var nm = _nmReadSheetSafe_('NON_MEMBERS');
+    var loans = _nmReadSheetSafe_('LOANS'), repays = _nmReadSheetSafe_('REPAYMENTS'), dis = _nmReadSheetSafe_('LOAN_DEFAULT_INTEREST');
     var out = [];
     for (var i = 1; i < nm.length; i++) {
       var id = String(nm[i][0] || ''); if (!id) continue;
       var myLoans = loans.filter(function(r, k) { return k && String(r[2]) === id; });
       var ids = {}; myLoans.forEach(function(r) { ids[r[0]] = true; });
-      var st = _nmBorrowerStats(id,
+      var st = _nmBorrowerStats_(id,
         myLoans,
         repays.filter(function(r, k) { return k && ids[r[2]]; }),
         dis.filter(function(r, k) { return k && String(r[3]) === id; }));
@@ -4343,46 +4353,46 @@ function getNonMemberBorrowers(sessionToken) {
 }
 
 function getNonMemberHistory(sessionToken, nmId) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   try {
     nmId = String(nmId || '').trim();
     if (nmId.indexOf('NM-') !== 0) return { success: false, error: 'Not a non-member ID.' };
-    var nm = _nmReadSheetSafe('NON_MEMBERS'), contact = null;
+    var nm = _nmReadSheetSafe_('NON_MEMBERS'), contact = null;
     for (var i = 1; i < nm.length; i++) {
-      if (String(nm[i][0]) === nmId) { contact = { id: nmId, name: nm[i][1], phone: nm[i][2], guarantor: nm[i][3], added: _fmtDate(nm[i][4]), status: nm[i][6] || '', notes: nm[i][7] || '' }; break; }
+      if (String(nm[i][0]) === nmId) { contact = { id: nmId, name: nm[i][1], phone: nm[i][2], guarantor: nm[i][3], added: _fmtDate_(nm[i][4]), status: nm[i][6] || '', notes: nm[i][7] || '' }; break; }
     }
     if (!contact) return { success: false, error: 'Non-member not found.' };
-    var loansAll = _nmReadSheetSafe('LOANS'), repAll = _nmReadSheetSafe('REPAYMENTS'), disAll = _nmReadSheetSafe('LOAN_DEFAULT_INTEREST'), penAll = _nmReadSheetSafe('PENALTIES');
+    var loansAll = _nmReadSheetSafe_('LOANS'), repAll = _nmReadSheetSafe_('REPAYMENTS'), disAll = _nmReadSheetSafe_('LOAN_DEFAULT_INTEREST'), penAll = _nmReadSheetSafe_('PENALTIES');
     var myLoans = loansAll.filter(function(r, k) { return k && String(r[2]) === nmId; });
     var ids = {}; myLoans.forEach(function(r) { ids[r[0]] = true; });
     var myRep = repAll.filter(function(r, k) { return k && ids[r[2]]; });
     var myDis = disAll.filter(function(r, k) { return k && String(r[3]) === nmId; });
-    var stats = _nmBorrowerStats(nmId, myLoans, myRep, myDis);
+    var stats = _nmBorrowerStats_(nmId, myLoans, myRep, myDis);
 
     var diByLoan = {};
     myDis.forEach(function(d) { if (String(d[10]) !== 'Voided') diByLoan[d[2]] = (diByLoan[d[2]] || 0) + (parseFloat(d[9]) || 0); });
     var loans = myLoans.map(function(l) {
-      return { loanId: l[0], dateIssued: _fmtDate(l[1]), principal: parseFloat(l[4]) || 0, rate: l[5], interest: parseFloat(l[6]) || 0,
+      return { loanId: l[0], dateIssued: _fmtDate_(l[1]), principal: parseFloat(l[4]) || 0, rate: l[5], interest: parseFloat(l[6]) || 0,
                totalRepayable: parseFloat(l[7]) || 0, repaid: parseFloat(l[8]) || 0, balance: parseFloat(l[9]) || 0,
-               dueDate: _fmtDate(l[10]), status: l[11], defaultInterest: Math.round((diByLoan[l[0]] || 0) * 100) / 100 };
+               dueDate: _fmtDate_(l[10]), status: l[11], defaultInterest: Math.round((diByLoan[l[0]] || 0) * 100) / 100 };
     }).reverse();
     var repayments = myRep.filter(function(r) { return !(r[8] === true || r[8] === 'TRUE'); }).map(function(r) {
-      return { date: _fmtDate(r[1]), loanId: r[2], amount: parseFloat(r[5]) || 0, method: r[6] || '', _t: new Date(r[1]).getTime() || 0 };
+      return { date: _fmtDate_(r[1]), loanId: r[2], amount: parseFloat(r[5]) || 0, method: r[6] || '', _t: new Date(r[1]).getTime() || 0 };
     }).sort(function(a, b) { return b._t - a._t; }).slice(0, 100);
     repayments.forEach(function(r) { delete r._t; });
     var charges = myDis.map(function(d) {
-      return { date: _fmtDate(d[1]), loanId: d[2], cycle: d[6], amount: parseFloat(d[9]) || 0, status: d[10] };
+      return { date: _fmtDate_(d[1]), loanId: d[2], cycle: d[6], amount: parseFloat(d[9]) || 0, status: d[10] };
     }).reverse();
     var penalties = penAll.filter(function(r, k) { return k && String(r[2]) === nmId; }).map(function(r) {
-      return { date: _fmtDate(r[1]), type: r[4], amount: parseFloat(r[5]) || 0, status: r[6] };
+      return { date: _fmtDate_(r[1]), type: r[4], amount: parseFloat(r[5]) || 0, status: r[6] };
     }).reverse();
 
     // Texts sent to this borrower's number (latest 60; the page shows a few at a time).
     var texts = [];
     try {
       var digits = String(contact.phone || '').replace(/\D/g, '').slice(-9);
-      var cl = _nmReadSheetSafe('COMMUNICATIONS_LOG');
+      var cl = _nmReadSheetSafe_('COMMUNICATIONS_LOG');
       for (var c = cl.length - 1; c >= 1 && texts.length < 60; c--) {
         if (cl[c][1] !== 'SMS' || !digits) continue;
         if (String(cl[c][4]).replace(/\D/g, '').slice(-9) !== digits) continue;
@@ -4395,17 +4405,17 @@ function getNonMemberHistory(sessionToken, nmId) {
 }
 
 function getNonMemberLoans(sessionToken) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var data = _getSheet('LOANS').getDataRange().getValues();
+    var data = _getSheet_('LOANS').getDataRange().getValues();
     var result = [];
     for (var i = 1; i < data.length; i++) {
       var mid = String(data[i][2]);
       if (mid.indexOf('NM-')===0 &&
           (data[i][11]==='Active'||data[i][11]==='Partial'||data[i][11]==='Overdue')) {
         result.push({ loanId:data[i][0], memberId:mid, memberName:data[i][3],
-          balance:parseFloat(data[i][9])||0, dueDate:_fmtDate(data[i][10]),
+          balance:parseFloat(data[i][9])||0, dueDate:_fmtDate_(data[i][10]),
           status:data[i][11], notes:data[i][12]||'' });
       }
     }
@@ -4414,34 +4424,34 @@ function getNonMemberLoans(sessionToken) {
 }
 
 function recordRepayment(sessionToken, formData) {
-  var _a = _requireAdminSession(sessionToken);
+  var _a = _requireAdminSession_(sessionToken);
   if (!_a) return { success: false, sessionExpired: true };
   if (!formData.confirmDuplicate) {
-    var dup = _findDuplicate('repayment', formData);
+    var dup = _findDuplicate_('repayment', formData);
     if (dup) return { success: false, duplicate: true, error: dup.text };
   }
-  var r = _recordRepaymentImpl(sessionToken, formData);
-  if (r && r.success) _pushUndo(_a.name, 'repayment', [r.repaymentId],
+  var r = _recordRepaymentImpl_(sessionToken, formData);
+  if (r && r.success) _pushUndo_(_a.name, 'repayment', [r.repaymentId],
     'Repayment of GHS ' + (parseFloat(formData.amountPaid) || 0).toFixed(2) + ' on ' + formData.loanId);
   return r;
 }
 
-function _recordRepaymentImpl(sessionToken, formData) {
+function _recordRepaymentImpl_(sessionToken, formData) {
   try {
-    var _admin = _requireAdminSession(sessionToken);
+    var _admin = _requireAdminSession_(sessionToken);
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    var amountPaid = _money(formData.amountPaid, 'Repayment amount');
-    _ledgerDate(formData.date, 'Repayment date');
+    var amountPaid = _money_(formData.amountPaid, 'Repayment amount');
+    _ledgerDate_(formData.date, 'Repayment date');
     var loanIdIn = String(formData.loanId || '').trim();
     if (!loanIdIn) return { success: false, error: 'Select a loan.' };
 
-    return _withLock(function() {
+    return _withLock_(function() {
       // Find and validate the loan FIRST. Previously, if the loan ID matched
       // nothing the loop just fell through: an orphan REPAYMENTS row was
       // written, the member's balance was still debited, and the member was
       // texted "This loan is now fully paid off" because newBal defaulted to 0.
-      var lSheet = _getSheet('LOANS');
+      var lSheet = _getSheet_('LOANS');
       var lData  = lSheet.getDataRange().getValues();
       var li = -1;
       for (var i = 1; i < lData.length; i++) {
@@ -4469,16 +4479,16 @@ function _recordRepaymentImpl(sessionToken, formData) {
         return { success: false, error: 'Loan ' + loanIdIn + ' is a Monthly Split loan. Record this payment against the specific installment in the Monthly Split Payments tab so both ledgers stay in sync.' };
       }
 
-      var repayId = _autoId('REPAYMENTS','REP-',1);
+      var repayId = _autoId_('REPAYMENTS','REP-',1);
       var repayMemberId   = String(lData[li][2] || '').trim();
       var repayMemberName = lData[li][3] || formData.memberName || repayMemberId;
-      _getSheet('REPAYMENTS').appendRow([repayId, formData.date, loanIdIn, repayMemberId,
+      _getSheet_('REPAYMENTS').appendRow([repayId, formData.date, loanIdIn, repayMemberId,
         repayMemberName, amountPaid, formData.paymentMethod, formData.notes||'',
         false, '']);
 
       var amtR    = Math.round((alreadyRepaid + amountPaid) * 100) / 100;
       var newBal  = Math.max(0, Math.round((totalRepayable - amtR) * 100) / 100);
-      var dueDate = _fmtDate(lData[li][10]);
+      var dueDate = _fmtDate_(lData[li][10]);
       // One batched write instead of three separate setValue round-trips.
       lSheet.getRange(li + 1, 9, 1, 2).setValues([[amtR, newBal]]);
       lSheet.getRange(li + 1, 12).setValue(newBal <= 0 ? 'Paid' : 'Partial');
@@ -4486,29 +4496,29 @@ function _recordRepaymentImpl(sessionToken, formData) {
       formData.memberName = repayMemberName;
       var isNM = String(formData.memberId).indexOf('NM-')===0;
       if (isNM) {
-        _syncNonMemberContactStatus(formData.memberId, newBal<=0?'Paid':'Partial');
+        _syncNonMemberContactStatus_(formData.memberId, newBal<=0?'Paid':'Partial');
       } else {
-        _invalidateMemberIndex();
-        _adjustMemberBalance(formData.memberId, 'loanBalance', -amountPaid, true);
-        var em = _getMemberEmail(formData.memberId);
+        _invalidateMemberIndex_();
+        _adjustMemberBalance_(formData.memberId, 'loanBalance', -amountPaid, true);
+        var em = _getMemberEmail_(formData.memberId);
         if (em) {
           try {
-            sendRepaymentConfirmationEmail({ email:em, name:formData.memberName,
+            sendRepaymentConfirmationEmail_({ email:em, name:formData.memberName,
               memberId:formData.memberId, repaymentId:repayId, loanId:formData.loanId,
               amountPaid:amountPaid, remainingBalance:newBal, dueDate:dueDate, paymentMethod:formData.paymentMethod });
-          } catch(e) { _logEmailFailure('Repayment Confirmation', em, formData.memberId, e.message); }
+          } catch(e) { _logEmailFailure_('Repayment Confirmation', em, formData.memberId, e.message); }
         }
       }
       // SMS goes out for both members and non-members — it's the only
       // channel a non-member has on file.
-      var repayContact = _getLoanContactInfo(formData.memberId);
+      var repayContact = _getLoanContactInfo_(formData.memberId);
       if (repayContact && repayContact.phone) {
         var amtPaidNum = amountPaid;
-        _sendSms(repayContact.phone, sms_repaymentRecorded({amtPaidNum: amtPaidNum, formData: formData, newBal: newBal, repayId: repayId}), 'Repayment Confirmation (Ref: ' + repayId + ')', formData.memberId, adminName);
+        _sendSms_(repayContact.phone, sms_repaymentRecorded_({amtPaidNum: amtPaidNum, formData: formData, newBal: newBal, repayId: repayId}), 'Repayment Confirmation (Ref: ' + repayId + ')', formData.memberId, adminName);
       }
-      _logAction('REPAYMENT', repayId + ' — ' + formData.memberName + ' GHS ' +
+      _logAction_('REPAYMENT', repayId + ' — ' + formData.memberName + ' GHS ' +
         amountPaid.toFixed(2) + ' on ' + loanIdIn, adminName);
-      _invalidateDashboardCache();
+      _invalidateDashboardCache_();
       return { success: true, repaymentId: repayId };
     });
   } catch (err) { return { success: false, error: err.message }; }
@@ -4521,12 +4531,12 @@ function _recordRepaymentImpl(sessionToken, formData) {
 // landed in between).
 function resendRepaymentSms(sessionToken, repaymentId) {
   try {
-    var _admin = _requirePermission(sessionToken, 'LOANS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    var _admin = _requirePermission_(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
 
-    var rData = _getSheet('REPAYMENTS').getDataRange().getValues();
+    var rData = _getSheet_('REPAYMENTS').getDataRange().getValues();
     var row = null;
     for (var i = 1; i < rData.length; i++) {
       if (String(rData[i][0]).trim() === String(repaymentId).trim()) { row = rData[i]; break; }
@@ -4540,20 +4550,20 @@ function resendRepaymentSms(sessionToken, repaymentId) {
     var memberName = row[4] || memberId;
     var amountPaid = parseFloat(row[5]) || 0;
 
-    var lData = _getSheet('LOANS').getDataRange().getValues();
+    var lData = _getSheet_('LOANS').getDataRange().getValues();
     var newBal = null;
     for (var j = 1; j < lData.length; j++) {
       if (String(lData[j][0]).trim() === loanId) { newBal = parseFloat(lData[j][9]) || 0; break; }
     }
     if (newBal === null) return { success: false, error: 'Loan ' + loanId + ' was not found — cannot confirm the current balance.' };
 
-    var contact = _getLoanContactInfo(memberId);
+    var contact = _getLoanContactInfo_(memberId);
     if (!contact || !contact.phone) return { success: false, error: 'No phone number on file for ' + memberName + '.' };
 
-    var result = _sendSms(contact.phone, sms_repaymentApplied({amountPaid: amountPaid, loanId: loanId, newBal: newBal, repaymentId: repaymentId}), 'Repayment Confirmation (Ref: ' + repaymentId + ')', memberId, adminName);
+    var result = _sendSms_(contact.phone, sms_repaymentApplied_({amountPaid: amountPaid, loanId: loanId, newBal: newBal, repaymentId: repaymentId}), 'Repayment Confirmation (Ref: ' + repaymentId + ')', memberId, adminName);
 
     if (result.success) {
-      _logAction('REPAYMENT_SMS_RESENT', repaymentId + ' — ' + memberName, adminName);
+      _logAction_('REPAYMENT_SMS_RESENT', repaymentId + ' — ' + memberName, adminName);
       return { success: true };
     }
     return { success: false, error: result.error || 'SMS send failed.' };
@@ -4567,10 +4577,10 @@ function resendRepaymentSms(sessionToken, repaymentId) {
 
 function getMonthlySplitPayments(sessionToken, filters) {
   try {
-    var _admin = _requireAdminSession(sessionToken);
+    var _admin = _requireAdminSession_(sessionToken);
     if (!_admin) return { success: false, sessionExpired: true };
     filters = filters || {};
-    var data = _getSheet('MONTHLY_SPLIT_PAYMENTS').getDataRange().getValues();
+    var data = _getSheet_('MONTHLY_SPLIT_PAYMENTS').getDataRange().getValues();
     var out = [];
     for (var i = 1; i < data.length; i++) {
       var r = data[i];
@@ -4578,16 +4588,16 @@ function getMonthlySplitPayments(sessionToken, filters) {
       if (filters.loanId && String(r[1]) !== String(filters.loanId)) continue;
       if (filters.status && String(r[11]) !== String(filters.status)) continue;
       if (filters.dueDate) {
-        var d = _safeDate(r[6]);
+        var d = _safeDate_(r[6]);
         if (!d || Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') !== filters.dueDate) continue;
       }
-      var mi = _getLoanContactInfo(r[2]);
+      var mi = _getLoanContactInfo_(r[2]);
       out.push({
         scheduleId: r[0], loanId: r[1], memberId: r[2], memberName: mi?mi.name:r[2],
-        installment: r[3], periodStart:_fmtDate(r[4]), periodEnd:_fmtDate(r[5]), dueDate:_fmtDate(r[6]),
+        installment: r[3], periodStart:_fmtDate_(r[4]), periodEnd:_fmtDate_(r[5]), dueDate:_fmtDate_(r[6]),
         interest: parseFloat(r[7])||0, principal: parseFloat(r[8])||0, totalPayable: parseFloat(r[9])||0,
-        remainingBalance: parseFloat(r[10])||0, status: r[11], datePaid: r[12]?_fmtDate(r[12]):'',
-        reminderSent: r[13]===true||r[13]==='TRUE', reminderDate: r[14]?_fmtDate(r[14]):''
+        remainingBalance: parseFloat(r[10])||0, status: r[11], datePaid: r[12]?_fmtDate_(r[12]):'',
+        reminderSent: r[13]===true||r[13]==='TRUE', reminderDate: r[14]?_fmtDate_(r[14]):''
       });
     }
     out.sort(function(a,b){ return new Date(a.dueDate) - new Date(b.dueDate); });
@@ -4597,12 +4607,12 @@ function getMonthlySplitPayments(sessionToken, filters) {
 
 function markInstallmentPaid(sessionToken, scheduleId, formData) {
   try {
-    var _admin = _requireAdminSession(sessionToken);
+    var _admin = _requireAdminSession_(sessionToken);
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
     formData = formData || {};
-    return _withLock(function() {
-      var mspSheet = _getSheet('MONTHLY_SPLIT_PAYMENTS');
+    return _withLock_(function() {
+      var mspSheet = _getSheet_('MONTHLY_SPLIT_PAYMENTS');
       var mspData  = mspSheet.getDataRange().getValues();
       var found = -1;
       for (var i = 1; i < mspData.length; i++) { if (mspData[i][0] === scheduleId) { found = i; break; } }
@@ -4613,19 +4623,19 @@ function markInstallmentPaid(sessionToken, scheduleId, formData) {
       if (row[11] === 'Voided') return { success: false, error: 'This installment belongs to a voided loan.' };
       var loanId = row[1], memberId = row[2], amountPaid = parseFloat(row[9]) || 0;
       if (!(amountPaid > 0)) return { success: false, error: 'This installment has no valid amount recorded (GHS ' + row[9] + '). Fix the schedule before marking it paid.' };
-      var mi = _getLoanContactInfo(memberId);
+      var mi = _getLoanContactInfo_(memberId);
       var memberName = mi ? mi.name : memberId;
       var payDate = formData.date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
       mspSheet.getRange(found+1,12).setValue('Paid');
       mspSheet.getRange(found+1,13).setValue(payDate);
 
-      var repayId = _autoId('REPAYMENTS','REP-',1);
-      _getSheet('REPAYMENTS').appendRow([repayId, payDate, loanId, memberId, memberName,
+      var repayId = _autoId_('REPAYMENTS','REP-',1);
+      _getSheet_('REPAYMENTS').appendRow([repayId, payDate, loanId, memberId, memberName,
         amountPaid, formData.paymentMethod||'Installment', 'Installment ' + row[3] + ' of loan ' + loanId + (formData.notes?(' — '+formData.notes):''),
         false, '']);
 
-      var lSheet = _getSheet('LOANS'); var lData = lSheet.getDataRange().getValues();
+      var lSheet = _getSheet_('LOANS'); var lData = lSheet.getDataRange().getValues();
       var newBal = 0, dueDate = '', foundLoan = false;
       for (var j = 1; j < lData.length; j++) {
         if (String(lData[j][0]).trim() === String(loanId).trim()) {
@@ -4633,31 +4643,31 @@ function markInstallmentPaid(sessionToken, scheduleId, formData) {
           var amtR  = Math.round(((parseFloat(lData[j][8])||0) + amountPaid) * 100) / 100;
           var total = parseFloat(lData[j][7])||0;
           newBal    = Math.max(0, Math.round((total - amtR) * 100) / 100);
-          dueDate   = _fmtDate(lData[j][10]);
+          dueDate   = _fmtDate_(lData[j][10]);
           lSheet.getRange(j+1, 9, 1, 2).setValues([[amtR, newBal]]); // batched
           lSheet.getRange(j+1,12).setValue(newBal<=0?'Paid':'Partial');
           break;
         }
       }
       if (!foundLoan) return { success: false, error: 'Parent loan ' + loanId + ' was not found. Nothing has been recorded.' };
-      _invalidateMemberIndex();
+      _invalidateMemberIndex_();
       var isNM = String(memberId).indexOf('NM-')===0;
       if (isNM) {
-        _syncNonMemberContactStatus(memberId, newBal<=0?'Paid':'Partial');
+        _syncNonMemberContactStatus_(memberId, newBal<=0?'Paid':'Partial');
       } else {
-        _adjustMemberBalance(memberId, 'loanBalance', -amountPaid, true);
+        _adjustMemberBalance_(memberId, 'loanBalance', -amountPaid, true);
         if (mi && mi.email) {
           try {
-            sendRepaymentConfirmationEmail({ email:mi.email, name:memberName, memberId:memberId,
+            sendRepaymentConfirmationEmail_({ email:mi.email, name:memberName, memberId:memberId,
               repaymentId:repayId, loanId:loanId, amountPaid:amountPaid, remainingBalance:newBal, dueDate:dueDate, paymentMethod:formData.paymentMethod||'Installment' });
-          } catch(e) { _logEmailFailure('Repayment Confirmation', mi.email, memberId, e.message); }
+          } catch(e) { _logEmailFailure_('Repayment Confirmation', mi.email, memberId, e.message); }
         }
       }
       if (mi && mi.phone) {
-        _sendSms(mi.phone, sms_installmentConfirmation({amountPaid: amountPaid, loanId: loanId, newBal: newBal, row: row}), 'Installment Confirmation', memberId, adminName);
+        _sendSms_(mi.phone, sms_installmentConfirmation_({amountPaid: amountPaid, loanId: loanId, newBal: newBal, row: row}), 'Installment Confirmation', memberId, adminName);
       }
-      _logAction('INSTALLMENT_PAID', scheduleId + ' — ' + memberName + ' GHS ' + amountPaid.toFixed(2) + ' on ' + loanId, adminName);
-      _invalidateDashboardCache();
+      _logAction_('INSTALLMENT_PAID', scheduleId + ' — ' + memberName + ' GHS ' + amountPaid.toFixed(2) + ' on ' + loanId, adminName);
+      _invalidateDashboardCache_();
       return { success: true, repaymentId: repayId, remainingBalance: newBal };
     });
   } catch (err) { return { success: false, error: err.message }; }
@@ -4665,23 +4675,23 @@ function markInstallmentPaid(sessionToken, scheduleId, formData) {
 
 function resendInstallmentReminder(sessionToken, scheduleId) {
   try {
-    var _admin = _requireAdminSession(sessionToken);
+    var _admin = _requireAdminSession_(sessionToken);
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    var mspSheet = _getSheet('MONTHLY_SPLIT_PAYMENTS');
+    var mspSheet = _getSheet_('MONTHLY_SPLIT_PAYMENTS');
     var mspData  = mspSheet.getDataRange().getValues();
     for (var i = 1; i < mspData.length; i++) {
       if (mspData[i][0] === scheduleId) {
         var row = mspData[i];
         if (row[11] === 'Paid') return { success: false, error: 'This installment is already paid.' };
-        var mi = _getLoanContactInfo(row[2]);
+        var mi = _getLoanContactInfo_(row[2]);
         if (!mi || !mi.phone) return { success: false, error: 'No phone number on file for this borrower.' };
-        var ir = { n: row[3], loan: row[1], amt: (parseFloat(row[9])||0).toFixed(2), due: _fmtDate(row[6]) };
-        _sendSms(mi.phone, sms_installmentReminder({ir: ir}), 'Installment Reminder (resent)', row[2], adminName);
+        var ir = { n: row[3], loan: row[1], amt: (parseFloat(row[9])||0).toFixed(2), due: _fmtDate_(row[6]) };
+        _sendSms_(mi.phone, sms_installmentReminder_({ir: ir}), 'Installment Reminder (resent)', row[2], adminName);
         var todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
         mspSheet.getRange(i+1,14).setValue(true);
         mspSheet.getRange(i+1,15).setValue(todayStr);
-        _logAction('INSTALLMENT_REMINDER_RESENT', scheduleId + ' — ' + row[1], adminName);
+        _logAction_('INSTALLMENT_REMINDER_RESENT', scheduleId + ' — ' + row[1], adminName);
         return { success: true };
       }
     }
@@ -4691,15 +4701,15 @@ function resendInstallmentReminder(sessionToken, scheduleId) {
 
 function voidRepayment(sessionToken, repaymentId, reason) {
   try {
-    var _admin = _requirePermission(sessionToken, 'LOANS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    var _admin = _requirePermission_(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
     if (!reason || !String(reason).trim()) {
       return { success: false, error: 'A reason is required to void a repayment.' };
     }
-    return _withLock(function() {
-      var repaySheet = _getSheet('REPAYMENTS');
+    return _withLock_(function() {
+      var repaySheet = _getSheet_('REPAYMENTS');
       var repayData  = repaySheet.getDataRange().getValues();
       var targetRow = -1, loanId, memberId, amountPaid;
       for (var i = 1; i < repayData.length; i++) {
@@ -4716,7 +4726,7 @@ function voidRepayment(sessionToken, repaymentId, reason) {
       }
       if (targetRow === -1) return { success: false, error: 'Repayment not found.' };
 
-      var lSheet = _getSheet('LOANS');
+      var lSheet = _getSheet_('LOANS');
       var lData  = lSheet.getDataRange().getValues();
       var newLoanBalance = null;
       for (var j = 1; j < lData.length; j++) {
@@ -4735,17 +4745,17 @@ function voidRepayment(sessionToken, repaymentId, reason) {
 
       var isNM = String(memberId).indexOf('NM-') === 0;
       if (isNM) {
-        _syncNonMemberContactStatus(memberId, newStatus);
+        _syncNonMemberContactStatus_(memberId, newStatus);
       } else {
-        _adjustMemberBalance(memberId, 'loanBalance', amountPaid, false);
+        _adjustMemberBalance_(memberId, 'loanBalance', amountPaid, false);
       }
 
       repaySheet.getRange(targetRow + 1, 9).setValue(true);
       repaySheet.getRange(targetRow + 1, 10).setValue(reason);
 
-      _logAction('REPAYMENT_VOIDED', repaymentId + ' — ' + repayData[targetRow][4] +
+      _logAction_('REPAYMENT_VOIDED', repaymentId + ' — ' + repayData[targetRow][4] +
         ' GHS ' + amountPaid.toFixed(2) + ' on ' + loanId + ' | Reason: ' + reason, adminName);
-      _invalidateDashboardCache();
+      _invalidateDashboardCache_();
       return { success: true };
     });
   } catch (err) { return { success: false, error: err.message }; }
@@ -4753,71 +4763,71 @@ function voidRepayment(sessionToken, repaymentId, reason) {
 
 // ── Penalties ────────────────────────────────────────────────────────────────
 
-function recordPenalty() { return _locked(_recordPenalty_unlocked, arguments); }
-function _recordPenalty_unlocked(sessionToken, formData) {
-  var _a = _requireAdminSession(sessionToken);
+function recordPenalty() { return _locked_(_recordPenalty_unlocked_, arguments); }
+function _recordPenalty_unlocked_(sessionToken, formData) {
+  var _a = _requireAdminSession_(sessionToken);
   if (!_a) return { success: false, sessionExpired: true };
   if (!formData.confirmDuplicate) {
-    var dup = _findDuplicate('penalty', formData);
+    var dup = _findDuplicate_('penalty', formData);
     if (dup) return { success: false, duplicate: true, error: dup.text };
   }
-  var r = _recordPenaltyImpl(sessionToken, formData);
-  if (r && r.success) _pushUndo(_a.name, 'penalty', [r.penaltyId],
+  var r = _recordPenaltyImpl_(sessionToken, formData);
+  if (r && r.success) _pushUndo_(_a.name, 'penalty', [r.penaltyId],
     (formData.penaltyType || 'Penalty') + ' of GHS ' + (parseFloat(formData.amount) || 0).toFixed(2) + ' for ' + (formData.memberName || formData.memberId));
   return r;
 }
 
-function _recordPenaltyImpl(sessionToken, formData) {
+function _recordPenaltyImpl_(sessionToken, formData) {
   try {
     // Charging a member money is not "routine data entry" - it now needs the
     // PENALTIES permission, matching waive/void.
-    var _admin = _requirePermission(sessionToken, 'PENALTIES');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('PENALTIES') };
+    var _admin = _requirePermission_(sessionToken, 'PENALTIES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('PENALTIES') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    var penAmount = _money(formData.amount, 'Penalty amount');
+    var penAmount = _money_(formData.amount, 'Penalty amount');
     if (!String(formData.penaltyType || '').trim()) return { success: false, error: 'Penalty type is required.' };
-    _ledgerDate(formData.date, 'Penalty date');
+    _ledgerDate_(formData.date, 'Penalty date');
     var penMemberId = String(formData.memberId || '').trim();
     if (!penMemberId) return { success: false, error: 'Select a member.' };
-    var penMemberName = _getMemberNameById(penMemberId) || formData.memberName || penMemberId;
-    var penId = _autoId('PENALTIES','PEN-',1);
-    _getSheet('PENALTIES').appendRow([penId, formData.date, penMemberId, penMemberName,
+    var penMemberName = _getMemberNameById_(penMemberId) || formData.memberName || penMemberId;
+    var penId = _autoId_('PENALTIES','PEN-',1);
+    _getSheet_('PENALTIES').appendRow([penId, formData.date, penMemberId, penMemberName,
       formData.penaltyType, penAmount, 'Unpaid', formData.notes||'', '']);
-    var em = _getMemberEmail(penMemberId);
+    var em = _getMemberEmail_(penMemberId);
     if (em) {
       try {
-        sendPenaltyNotificationEmail({ email:em, name:penMemberName,
-          memberId:penMemberId, penaltyId:penId, date:_fmtDate(formData.date),
+        sendPenaltyNotificationEmail_({ email:em, name:penMemberName,
+          memberId:penMemberId, penaltyId:penId, date:_fmtDate_(formData.date),
           penaltyType:formData.penaltyType, amount:penAmount, notes:formData.notes });
-      } catch(e) { _logEmailFailure('Penalty Notification', em, penMemberId, e.message); }
+      } catch(e) { _logEmailFailure_('Penalty Notification', em, penMemberId, e.message); }
     }
-    var penPhone = _getMemberPhone(penMemberId);
+    var penPhone = _getMemberPhone_(penMemberId);
     if (penPhone) {
       var penReason = formData.notes ? ('Reason: ' + formData.notes + '. ') : '';
-      _sendSms(penPhone, sms_penaltyNotice({formData: formData, penAmount: penAmount, penId: penId, penReason: penReason}), 'Penalty Notification (Ref: ' + penId + ')', penMemberId, adminName);
+      _sendSms_(penPhone, sms_penaltyNotice_({formData: formData, penAmount: penAmount, penId: penId, penReason: penReason}), 'Penalty Notification (Ref: ' + penId + ')', penMemberId, adminName);
     }
-    _logAction('PENALTY_RECORDED', penId + ' — ' + penMemberName + ' ' +
+    _logAction_('PENALTY_RECORDED', penId + ' — ' + penMemberName + ' ' +
       formData.penaltyType + ' GHS ' + penAmount.toFixed(2), adminName);
-    _invalidateDashboardCache();
+    _invalidateDashboardCache_();
     return { success: true, penaltyId: penId };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function markPenaltyPaid() { return _locked(_markPenaltyPaid_unlocked, arguments); }
-function _markPenaltyPaid_unlocked(sessionToken, penaltyId) {
+function markPenaltyPaid() { return _locked_(_markPenaltyPaid_unlocked_, arguments); }
+function _markPenaltyPaid_unlocked_(sessionToken, penaltyId) {
   try {
-    var _admin = _requirePermission(sessionToken, 'PENALTIES');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('PENALTIES') };
+    var _admin = _requirePermission_(sessionToken, 'PENALTIES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('PENALTIES') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    var sheet = _getSheet('PENALTIES'); var data = sheet.getDataRange().getValues();
+    var sheet = _getSheet_('PENALTIES'); var data = sheet.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0]===penaltyId) {
         if (data[i][6] === 'Voided') return { success: false, error: 'This penalty has been voided and cannot be marked paid.' };
         sheet.getRange(i+1,7).setValue('Paid');
-        _logAction('PENALTY_PAID', penaltyId + ' — ' + data[i][3], adminName);
-        _invalidateDashboardCache();
+        _logAction_('PENALTY_PAID', penaltyId + ' — ' + data[i][3], adminName);
+        _invalidateDashboardCache_();
         return { success: true };
       }
     }
@@ -4825,22 +4835,22 @@ function _markPenaltyPaid_unlocked(sessionToken, penaltyId) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function waivePenalty() { return _locked(_waivePenalty_unlocked, arguments); }
-function _waivePenalty_unlocked(sessionToken, penaltyId, reason) {
+function waivePenalty() { return _locked_(_waivePenalty_unlocked_, arguments); }
+function _waivePenalty_unlocked_(sessionToken, penaltyId, reason) {
   try {
-    var _admin = _requirePermission(sessionToken, 'PENALTIES');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('PENALTIES') };
+    var _admin = _requirePermission_(sessionToken, 'PENALTIES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('PENALTIES') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    var sheet = _getSheet('PENALTIES'); var data = sheet.getDataRange().getValues();
+    var sheet = _getSheet_('PENALTIES'); var data = sheet.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0]===penaltyId) {
         if (data[i][6] === 'Voided') return { success: false, error: 'This penalty has been voided and cannot be waived.' };
         sheet.getRange(i+1,7).setValue('Waived');
         var existingNotes = data[i][7] || '';
         sheet.getRange(i+1,8).setValue(existingNotes + (existingNotes?' | ':'') + 'Waived: ' + reason);
-        _logAction('PENALTY_WAIVED', penaltyId + ' — ' + data[i][3] + ' | Reason: ' + reason, adminName);
-        _invalidateDashboardCache();
+        _logAction_('PENALTY_WAIVED', penaltyId + ' — ' + data[i][3] + ' | Reason: ' + reason, adminName);
+        _invalidateDashboardCache_();
         return { success: true };
       }
     }
@@ -4848,25 +4858,25 @@ function _waivePenalty_unlocked(sessionToken, penaltyId, reason) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function voidPenalty() { return _locked(_voidPenalty_unlocked, arguments); }
-function _voidPenalty_unlocked(sessionToken, penaltyId, reason) {
+function voidPenalty() { return _locked_(_voidPenalty_unlocked_, arguments); }
+function _voidPenalty_unlocked_(sessionToken, penaltyId, reason) {
   try {
-    var _admin = _requirePermission(sessionToken, 'PENALTIES');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('PENALTIES') };
+    var _admin = _requirePermission_(sessionToken, 'PENALTIES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('PENALTIES') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
     if (!reason || !String(reason).trim()) {
       return { success: false, error: 'A reason is required to void a penalty.' };
     }
-    var sheet = _getSheet('PENALTIES'); var data = sheet.getDataRange().getValues();
+    var sheet = _getSheet_('PENALTIES'); var data = sheet.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] === penaltyId) {
         if (data[i][6] === 'Voided') return { success: false, error: 'This penalty has already been voided.' };
         sheet.getRange(i + 1, 7).setValue('Voided');
         sheet.getRange(i + 1, 9).setValue(reason);
-        _logAction('PENALTY_VOIDED', penaltyId + ' — ' + data[i][3] +
+        _logAction_('PENALTY_VOIDED', penaltyId + ' — ' + data[i][3] +
           ' GHS ' + (parseFloat(data[i][5])||0).toFixed(2) + ' | Reason: ' + reason, adminName);
-        _invalidateDashboardCache();
+        _invalidateDashboardCache_();
         return { success: true };
       }
     }
@@ -4876,14 +4886,14 @@ function _voidPenalty_unlocked(sessionToken, penaltyId, reason) {
 
 // ── Loan Applications ────────────────────────────────────────────────────────
 
-function reviewLoanApplication() { return _locked(_reviewLoanApplication_unlocked, arguments); }
-function _reviewLoanApplication_unlocked(sessionToken, appId, decision, reviewNote) {
+function reviewLoanApplication() { return _locked_(_reviewLoanApplication_unlocked_, arguments); }
+function _reviewLoanApplication_unlocked_(sessionToken, appId, decision, reviewNote) {
   try {
-    var _admin = _requirePermission(sessionToken, 'LOANS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    var _admin = _requirePermission_(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminEmail = _admin.name;
-    var sheet = _getSheet('LOAN APPLICATIONS'); var data = sheet.getDataRange().getValues();
+    var sheet = _getSheet_('LOAN APPLICATIONS'); var data = sheet.getDataRange().getValues();
     var reviewDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
     reviewNote = (reviewNote || '').trim();
     for (var i = 1; i < data.length; i++) {
@@ -4896,25 +4906,25 @@ function _reviewLoanApplication_unlocked(sessionToken, appId, decision, reviewNo
         sheet.getRange(i+1,9).setValue(adminEmail);
         sheet.getRange(i+1,10).setValue(reviewDate);
         if (decision === 'Rejected' && reviewNote) sheet.getRange(i+1,15).setValue(reviewNote);
-        var em = _getMemberEmail(data[i][2]);
+        var em = _getMemberEmail_(data[i][2]);
         if (em) {
           try {
-            sendLoanDecisionEmail({ email:em, name:data[i][3], memberId:data[i][2],
-              appId:appId, amount:data[i][4], repaymentDate:_fmtDate(data[i][5]),
-              status:decision, reviewDate:_fmtDate(reviewDate), reviewNote:reviewNote });
-          } catch(e) { _logEmailFailure('Loan Decision', em, data[i][2], e.message); }
+            sendLoanDecisionEmail_({ email:em, name:data[i][3], memberId:data[i][2],
+              appId:appId, amount:data[i][4], repaymentDate:_fmtDate_(data[i][5]),
+              status:decision, reviewDate:_fmtDate_(reviewDate), reviewNote:reviewNote });
+          } catch(e) { _logEmailFailure_('Loan Decision', em, data[i][2], e.message); }
         }
-        var loanDecPhone = _getMemberPhone(data[i][2]);
+        var loanDecPhone = _getMemberPhone_(data[i][2]);
         if (loanDecPhone) {
           var loanAmtStr = (parseFloat(data[i][4])||0).toFixed(2);
-          var loanDecMsg = sms_loanDecision({decision: decision, loanAmtStr: loanAmtStr, repayDate: _fmtDate(data[i][5]), reviewNote: reviewNote});
-          _sendSms(loanDecPhone, loanDecMsg, 'Loan Decision: ' + decision, data[i][2], adminEmail);
+          var loanDecMsg = sms_loanDecision_({decision: decision, loanAmtStr: loanAmtStr, repayDate: _fmtDate_(data[i][5]), reviewNote: reviewNote});
+          _sendSms_(loanDecPhone, loanDecMsg, 'Loan Decision: ' + decision, data[i][2], adminEmail);
         }
-        _logAction('LOAN_APP_' + decision.toUpperCase(),
+        _logAction_('LOAN_APP_' + decision.toUpperCase(),
           appId + ' — ' + data[i][3] + ' GHS ' + (parseFloat(data[i][4])||0).toFixed(2), adminEmail);
-        _invalidateDashboardCache();
+        _invalidateDashboardCache_();
         return { success:true, application:{ appId:appId, memberId:data[i][2],
-          memberName:data[i][3], amount:data[i][4], repaymentDate:_fmtDate(data[i][5]),
+          memberName:data[i][3], amount:data[i][4], repaymentDate:_fmtDate_(data[i][5]),
           reason:data[i][6] } };
       }
     }
@@ -4931,7 +4941,7 @@ function _reviewLoanApplication_unlocked(sessionToken, appId, decision, reviewNo
 // V Loan Interest, W Profile Photo URL, X Ghana Card Doc URL
 
 function getMemberApplications(sessionToken) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   try {
 
@@ -4992,7 +5002,7 @@ function getMemberApplications(sessionToken) {
       });
     }
     apps.forEach(function(a) {
-      var rf = a.referralCode ? _memberByReferralCode(a.referralCode) : null;
+      var rf = a.referralCode ? _memberByReferralCode_(a.referralCode) : null;
       a.referredBy = rf ? rf.name + ' (' + rf.id + ')' : '';
     });
 
@@ -5006,14 +5016,14 @@ function getMemberApplications(sessionToken) {
   }
 }
 
-function reviewMemberApplication() { return _locked(_reviewMemberApplication_unlocked, arguments); }
-function _reviewMemberApplication_unlocked(sessionToken, appId, decision) {
+function reviewMemberApplication() { return _locked_(_reviewMemberApplication_unlocked_, arguments); }
+function _reviewMemberApplication_unlocked_(sessionToken, appId, decision) {
   try {
-    var _admin = _requirePermission(sessionToken, 'MEMBERS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    var _admin = _requirePermission_(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('MEMBERS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    var sheet = _ss().getSheetByName('APPLICATIONS');
+    var sheet = _ss_().getSheetByName('APPLICATIONS');
     if (!sheet) return {
       success: false,
       error: 'APPLICATIONS sheet not found. Run Migration.gs addNewFeatureSheets() first.'
@@ -5033,12 +5043,12 @@ function _reviewMemberApplication_unlocked(sessionToken, appId, decision) {
       var whatsapp     = data[i][4];
       var email        = data[i][5];
       var ghanaCard    = data[i][6]  || '';
-      var contribType  = _safeCol(data[i], 18);
-      var contribAmount= parseFloat(_safeCol(data[i], 19, 0)) || 0;
-      var cashoutMethod= _safeCol(data[i], 20);
-      var profilePhoto = _safeCol(data[i], 22);
-      var ghanaCardDoc = _safeCol(data[i], 23);
-      var referralCode = String(_safeCol(data[i], 25) || '').trim();
+      var contribType  = _safeCol_(data[i], 18);
+      var contribAmount= parseFloat(_safeCol_(data[i], 19, 0)) || 0;
+      var cashoutMethod= _safeCol_(data[i], 20);
+      var profilePhoto = _safeCol_(data[i], 22);
+      var ghanaCardDoc = _safeCol_(data[i], 23);
+      var referralCode = String(_safeCol_(data[i], 25) || '').trim();
 
       if (decision === 'Approved') {
         // Monthly target: derive from contribution type and amount.
@@ -5049,7 +5059,7 @@ function _reviewMemberApplication_unlocked(sessionToken, appId, decision) {
 
         // _addMemberCore(), not addMember() — already inside a verified
         // session, so it skips a second token check.
-        var addResult = _addMemberCore({
+        var addResult = _addMemberCore_({
           name:            name,
           phone:           phone,
           whatsapp:        whatsapp,
@@ -5072,10 +5082,10 @@ function _reviewMemberApplication_unlocked(sessionToken, appId, decision) {
         sheet.getRange(i + 1, 9).setValue(adminName);
         sheet.getRange(i + 1, 10).setValue(reviewDate);
         sheet.getRange(i + 1, 11).setValue('Created as ' + addResult.memberId);
-        _logAction('MEMBER_APP_APPROVED', appId + ' — ' + name + ' ' + addResult.memberId, adminName);
+        _logAction_('MEMBER_APP_APPROVED', appId + ' — ' + name + ' ' + addResult.memberId, adminName);
         var referredBy = '';
         if (referralCode) {
-          try { var rf = _awardReferralPoint(appId, name, referralCode, adminName, phone, addResult.memberId, [whatsapp, _safeCol(data[i], 16)]); if (rf) referredBy = rf.name; }
+          try { var rf = _awardReferralPoint_(appId, name, referralCode, adminName, phone, addResult.memberId, [whatsapp, _safeCol_(data[i], 16)]); if (rf) referredBy = rf.name; }
           catch (re) { Logger.log('Referral award error: ' + re.message); }
         }
         return { success: true, memberId: addResult.memberId, referredBy: referredBy };
@@ -5087,17 +5097,17 @@ function _reviewMemberApplication_unlocked(sessionToken, appId, decision) {
       sheet.getRange(i + 1, 10).setValue(reviewDate);
       if (email) {
         try {
-          sendMemberApplicationDecisionEmail({
+          sendMemberApplicationDecisionEmail_({
             email: email, name: name, appId: appId,
-            status: 'Rejected', reviewDate: _fmtDate(reviewDate)
+            status: 'Rejected', reviewDate: _fmtDate_(reviewDate)
           });
-        } catch (e) { _logEmailFailure('Member Application Decision', email, appId, e.message); }
+        } catch (e) { _logEmailFailure_('Member Application Decision', email, appId, e.message); }
       }
       if (phone) {
-        _sendSms(phone, sms_applicationRejected({appId: appId, name: name, reviewDate: reviewDate}), 'Membership Application: Rejected', null, adminName, name);
+        _sendSms_(phone, sms_applicationRejected_({appId: appId, name: name, reviewDate: reviewDate}), 'Membership Application: Rejected', null, adminName, name);
       }
-      _logAction('MEMBER_APP_REJECTED', appId + ' — ' + name, adminName);
-      _invalidateDashboardCache();
+      _logAction_('MEMBER_APP_REJECTED', appId + ' — ' + name, adminName);
+      _invalidateDashboardCache_();
       return { success: true };
     }
     return { success: false, error: 'Application not found.' };
@@ -5108,26 +5118,26 @@ function _reviewMemberApplication_unlocked(sessionToken, appId, decision) {
 
 function previewYearEndCashout(sessionToken, year) {
   // Exposes every member's full financial position and payout figure.
-  var _admin = _requirePermission(sessionToken, 'CASHOUTS');
-  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('CASHOUTS') };
+  var _admin = _requirePermission_(sessionToken, 'CASHOUTS');
+  if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('CASHOUTS') };
   if (!_admin) return { success: false, sessionExpired: true };
-  return _previewYearEndCashoutData(year);
+  return _previewYearEndCashoutData_(year);
 }
 
-function _previewYearEndCashoutData(year) {
+function _previewYearEndCashoutData_(year) {
   try {
     year = parseInt(year) || new Date().getFullYear();
-    var members   = _getSheet('MEMBERS').getDataRange().getValues().slice(1);
-    var contribs  = _getSheet('CONTRIBUTIONS').getDataRange().getValues().slice(1)
+    var members   = _getSheet_('MEMBERS').getDataRange().getValues().slice(1);
+    var contribs  = _getSheet_('CONTRIBUTIONS').getDataRange().getValues().slice(1)
       .filter(function(r){ return r[8] !== true && r[8] !== 'TRUE'; });
-    var penalties = _getSheet('PENALTIES').getDataRange().getValues().slice(1)
+    var penalties = _getSheet_('PENALTIES').getDataRange().getValues().slice(1)
       .filter(function(r){ return r[6] !== 'Voided'; });
 
     // Was a nested filter per member (O(members x contributions)); now two
     // single passes build lookup maps first.
     var contribByMember = {};
     contribs.forEach(function(c) {
-      var d = _safeDate(c[1]);
+      var d = _safeDate_(c[1]);
       if (!d || d.getFullYear() !== year) return;
       var k = String(c[2]).trim();
       contribByMember[k] = (contribByMember[k] || 0) + (parseFloat(c[4]) || 0);
@@ -5143,7 +5153,7 @@ function _previewYearEndCashoutData(year) {
     // at cashout, so it's folded into netPayout below - same model as the
     // Projected Earnings Liability report (_peModelAdmin): half of total
     // revenue, shared by each member's savings relative to everyone's.
-    var peModel = _peModelAdmin(_ss());
+    var peModel = _peModelAdmin_(_ss_());
 
     var preview = members
       .filter(function(m){ return m[8]==='Active'; })
@@ -5153,7 +5163,7 @@ function _previewYearEndCashoutData(year) {
         var yearContrib     = Math.round((contribByMember[mKey] || 0) * 100) / 100;
         var loanBalance     = parseFloat(m[7]) || 0;
         var unpaidPenalties = Math.round((penaltyByMember[mKey] || 0) * 100) / 100;
-        var projectedEarnings = _peEarningFor(peModel, mKey);
+        var projectedEarnings = _peEarningFor_(peModel, mKey);
         var netPayout = yearContrib - loanBalance - unpaidPenalties + projectedEarnings;
         return { memberId:memberId, name:m[1], yearContrib:yearContrib,
           loanBalance:loanBalance, unpaidPenalties:unpaidPenalties,
@@ -5180,8 +5190,8 @@ function _previewYearEndCashoutData(year) {
 
 function executeYearEndCashout(sessionToken, year, notes) {
   try {
-    var _admin = _requirePermission(sessionToken, 'CASHOUTS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('CASHOUTS') };
+    var _admin = _requirePermission_(sessionToken, 'CASHOUTS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('CASHOUTS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
     year = parseInt(year) || new Date().getFullYear();
@@ -5200,8 +5210,8 @@ function executeYearEndCashout(sessionToken, year, notes) {
     var CASHOUT_TIME_BUDGET_MS = 240000; // stop cleanly at 4 min, well inside the 6 min limit
     var startedAt = Date.now();
 
-    return _withLock(function() {
-      var cashoutSheet = _getSheet('CASHOUTS');
+    return _withLock_(function() {
+      var cashoutSheet = _getSheet_('CASHOUTS');
       var existing     = cashoutSheet.getDataRange().getValues();
 
       // Which members already have a row for this year (resume support).
@@ -5214,7 +5224,7 @@ function executeYearEndCashout(sessionToken, year, notes) {
         }
       }
 
-      var preview = _previewYearEndCashoutData(year);
+      var preview = _previewYearEndCashoutData_(year);
       if (!preview.success) return preview;
 
       var pending = preview.preview.filter(function(p) {
@@ -5227,7 +5237,7 @@ function executeYearEndCashout(sessionToken, year, notes) {
       }
 
       var date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(),'yyyy-MM-dd');
-      var idBase = parseInt(String(_autoId('CASHOUTS','CO-',1)).substring(3), 10) || 1;
+      var idBase = parseInt(String(_autoId_('CASHOUTS','CO-',1)).substring(3), 10) || 1;
 
       // 1. Commit every ledger row in ONE batched write first, so a later
       //    notification failure or timeout can never leave the ledger partial.
@@ -5245,17 +5255,17 @@ function executeYearEndCashout(sessionToken, year, notes) {
         if (Date.now() - startedAt > CASHOUT_TIME_BUDGET_MS) { timedOut = true; break; }
         var p = pending[i];
         try {
-          var cEmail = _getMemberEmail(p.memberId); // O(1) against the cached member index
+          var cEmail = _getMemberEmail_(p.memberId); // O(1) against the cached member index
           if (cEmail) {
             try {
-              sendCashoutNotificationEmail({ email:cEmail, name:p.name, memberId:p.memberId, year:year,
+              sendCashoutNotificationEmail_({ email:cEmail, name:p.name, memberId:p.memberId, year:year,
                 yearContrib:p.yearContrib, loanBalance:p.loanBalance, unpaidPenalties:p.unpaidPenalties,
                 projectedEarnings:p.projectedEarnings, netPayout:p.netPayout, distributed:false });
-            } catch(e) { notifyFailed++; _logEmailFailure('Cashout Notification', cEmail, p.memberId, e.message); }
+            } catch(e) { notifyFailed++; _logEmailFailure_('Cashout Notification', cEmail, p.memberId, e.message); }
           }
-          var cPhone = _getMemberPhone(p.memberId);
+          var cPhone = _getMemberPhone_(p.memberId);
           if (cPhone) {
-            _sendSms(cPhone, sms_cashoutCalculated({p: p, year: year}), year + ' Cashout Calculated', p.memberId, adminName);
+            _sendSms_(cPhone, sms_cashoutCalculated_({p: p, year: year}), year + ' Cashout Calculated', p.memberId, adminName);
           }
           notified++;
         } catch (e) {
@@ -5264,13 +5274,13 @@ function executeYearEndCashout(sessionToken, year, notes) {
         }
       }
 
-      _logAction('YEAR_END_CASHOUT',
+      _logAction_('YEAR_END_CASHOUT',
         year+' — '+pending.length+' members recorded'+
         (anyForYear ? ' (resumed run)' : '')+
         ', pool: GHS '+preview.totalPool.toFixed(2)+
         ', notified: '+notified+(notifyFailed?(', notify failures: '+notifyFailed):'')+
         (timedOut?' | NOTIFICATIONS INCOMPLETE (time budget reached)':''), adminName);
-      _invalidateDashboardCache();
+      _invalidateDashboardCache_();
 
       return { success:true, count:pending.length, resumed: anyForYear,
         notified: notified, notifyFailed: notifyFailed, timedOut: timedOut,
@@ -5284,14 +5294,14 @@ function executeYearEndCashout(sessionToken, year, notes) {
 }
 
 function getCashoutHistory(sessionToken) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var data = _getSheet('CASHOUTS').getDataRange().getValues();
+    var data = _getSheet_('CASHOUTS').getDataRange().getValues();
     return {
       success: true,
       records: data.slice(1).map(function(r){
-        return { cashoutId:r[0], date:_fmtDate(r[1]), year:r[2], memberId:r[3],
+        return { cashoutId:r[0], date:_fmtDate_(r[1]), year:r[2], memberId:r[3],
           memberName:r[4], yearContrib:parseFloat(r[5])||0, loanBalance:parseFloat(r[6])||0,
           penalties:parseFloat(r[7])||0, netPayout:parseFloat(r[8])||0,
           status:r[9], notes:r[10], projectedEarnings:parseFloat(r[11])||0 };
@@ -5300,14 +5310,14 @@ function getCashoutHistory(sessionToken) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function markCashoutDistributed() { return _locked(_markCashoutDistributed_unlocked, arguments); }
-function _markCashoutDistributed_unlocked(sessionToken, year) {
+function markCashoutDistributed() { return _locked_(_markCashoutDistributed_unlocked_, arguments); }
+function _markCashoutDistributed_unlocked_(sessionToken, year) {
   try {
-    var _admin = _requirePermission(sessionToken, 'CASHOUTS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('CASHOUTS') };
+    var _admin = _requirePermission_(sessionToken, 'CASHOUTS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('CASHOUTS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    var sheet = _getSheet('CASHOUTS'); var data = sheet.getDataRange().getValues();
+    var sheet = _getSheet_('CASHOUTS'); var data = sheet.getDataRange().getValues();
     var count = 0;
     for (var i = 1; i < data.length; i++) {
       if (parseInt(data[i][2])===parseInt(year) && data[i][9]==='Pending') {
@@ -5315,23 +5325,23 @@ function _markCashoutDistributed_unlocked(sessionToken, year) {
         count++;
 
         var cMemberId = data[i][3], cName = data[i][4];
-        var cEmail = _getMemberEmail(cMemberId);
+        var cEmail = _getMemberEmail_(cMemberId);
         if (cEmail) {
           try {
-            sendCashoutNotificationEmail({ email:cEmail, name:cName, memberId:cMemberId, year:year,
+            sendCashoutNotificationEmail_({ email:cEmail, name:cName, memberId:cMemberId, year:year,
               yearContrib:parseFloat(data[i][5])||0, loanBalance:parseFloat(data[i][6])||0,
               unpaidPenalties:parseFloat(data[i][7])||0, projectedEarnings:parseFloat(data[i][11])||0,
               netPayout:parseFloat(data[i][8])||0, distributed:true });
-          } catch(e) { _logEmailFailure('Cashout Notification', cEmail, cMemberId, e.message); }
+          } catch(e) { _logEmailFailure_('Cashout Notification', cEmail, cMemberId, e.message); }
         }
-        var cPhone = _getMemberPhone(cMemberId);
+        var cPhone = _getMemberPhone_(cMemberId);
         if (cPhone) {
           var payout = parseFloat(data[i][8]) || 0;
-          _sendSms(cPhone, sms_cashoutDistributed({cName: cName, payout: payout, year: year}), year + ' Cashout Distributed', cMemberId, adminName);
+          _sendSms_(cPhone, sms_cashoutDistributed_({cName: cName, payout: payout, year: year}), year + ' Cashout Distributed', cMemberId, adminName);
         }
       }
     }
-    _logAction('CASHOUT_DISTRIBUTED', year+' — '+count+' records marked distributed', adminName);
+    _logAction_('CASHOUT_DISTRIBUTED', year+' — '+count+' records marked distributed', adminName);
     return { success: true, count: count };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -5339,16 +5349,16 @@ function _markCashoutDistributed_unlocked(sessionToken, year) {
 // ── Member login lockout management ──────────────────────────────────────────
 
 function getMemberLockoutStatus(sessionToken, memberId) {
-  var _admin = _requireAdminSession(sessionToken);
+  var _admin = _requireAdminSession_(sessionToken);
   if (!_admin) return { success: false, sessionExpired: true };
   try {
-    var sheet = _ss().getSheetByName('LOGIN_LOCKOUTS');
+    var sheet = _ss_().getSheetByName('LOGIN_LOCKOUTS');
     if (!sheet) return { success: true, locked: false, attempts: 0 };
     var id = String(memberId).trim().toUpperCase();
     var data = sheet.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (String(data[i][0]).trim().toUpperCase() === id) {
-        var lockedUntil = data[i][2] ? _safeDate(data[i][2]) : null;
+        var lockedUntil = data[i][2] ? _safeDate_(data[i][2]) : null;
         var isLocked = lockedUntil && Date.now() < lockedUntil.getTime();
         return {
           success: true,
@@ -5364,11 +5374,11 @@ function getMemberLockoutStatus(sessionToken, memberId) {
 
 function adminClearMemberLockout(sessionToken, memberId) {
   try {
-    var _admin = _requirePermission(sessionToken, 'MEMBERS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    var _admin = _requirePermission_(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('MEMBERS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    var sheet = _ss().getSheetByName('LOGIN_LOCKOUTS');
+    var sheet = _ss_().getSheetByName('LOGIN_LOCKOUTS');
     if (!sheet) return { success: false, error: 'LOGIN_LOCKOUTS sheet not found. Run Migration.gs addNewFeatureSheets() first.' };
     var id = String(memberId).trim().toUpperCase();
     var data = sheet.getDataRange().getValues();
@@ -5376,7 +5386,7 @@ function adminClearMemberLockout(sessionToken, memberId) {
       if (String(data[i][0]).trim().toUpperCase() === id) {
         sheet.getRange(i + 1, 2).setValue(0);
         sheet.getRange(i + 1, 3).setValue('');
-        _logAction('MEMBER_LOCKOUT_CLEARED', memberId, adminName);
+        _logAction_('MEMBER_LOCKOUT_CLEARED', memberId, adminName);
         return { success: true };
       }
     }
@@ -5388,14 +5398,14 @@ function adminClearMemberLockout(sessionToken, memberId) {
 
 function adminClearPinLockout(sessionToken, pin) {
   try {
-    var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
     if (!pin || !String(pin).trim()) return { success: false, error: 'Enter the PIN that is locked out.' };
-    _clearPinFailures(String(pin).trim());
-    _clearGlobalPinFailures();
-    _logAction('PIN_LOCKOUT_CLEARED', 'A PIN lockout was manually cleared by an admin.', adminName);
+    _clearPinFailures_(String(pin).trim());
+    _clearGlobalPinFailures_();
+    _logAction_('PIN_LOCKOUT_CLEARED', 'A PIN lockout was manually cleared by an admin.', adminName);
     return { success: true };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -5411,11 +5421,11 @@ function adminClearPinLockout(sessionToken, pin) {
 // transparently upgraded on the owner's next successful login.
 var _PIN_HASH_ITERATIONS = 1200;
 
-function _hexDigest(bytes) {
+function _hexDigest_(bytes) {
   return bytes.map(function(b) { return (b < 0 ? b + 256 : b).toString(16).padStart(2, '0'); }).join('');
 }
 
-function _pinPepper() {
+function _pinPepper_() {
   var props = PropertiesService.getScriptProperties();
   var pepper = props.getProperty('PIN_PEPPER');
   if (!pepper) {
@@ -5426,26 +5436,26 @@ function _pinPepper() {
   return pepper;
 }
 
-function _hashPinLegacy(pin) {
-  return _hexDigest(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(pin).trim()));
+function _hashPinLegacy_(pin) {
+  return _hexDigest_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(pin).trim()));
 }
 
-function _hashPinV2(pin) {
-  var pepper = _pinPepper();
+function _hashPinV2_(pin) {
+  var pepper = _pinPepper_();
   var acc = String(pin).trim() + '|' + pepper;
   for (var i = 0; i < _PIN_HASH_ITERATIONS; i++) {
-    acc = _hexDigest(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, acc + '|' + i));
+    acc = _hexDigest_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, acc + '|' + i));
   }
   return 'v2$' + acc;
 }
 
 // Hash used for all NEW writes.
-function _hashPin(pin) {
-  return _hashPinV2(pin);
+function _hashPin_(pin) {
+  return _hashPinV2_(pin);
 }
 
 // Constant-ish time compare (avoids early-exit on first differing char).
-function _safeEquals(a, b) {
+function _safeEquals_(a, b) {
   a = String(a); b = String(b);
   if (a.length !== b.length) return false;
   var diff = 0;
@@ -5456,21 +5466,21 @@ function _safeEquals(a, b) {
 // Both candidate hashes for a PIN, computed once. The v2 hash costs
 // _PIN_HASH_ITERATIONS digests, so deriving it per ADMINS row would make login
 // cost scale with the number of admins.
-function _pinCandidates(pin) {
-  return { v2: _hashPinV2(pin), legacy: _hashPinLegacy(pin) };
+function _pinCandidates_(pin) {
+  return { v2: _hashPinV2_(pin), legacy: _hashPinLegacy_(pin) };
 }
 
 // Verifies a PIN against a stored value of either format.
 // Pass `cand` from _pinCandidates() when checking many rows.
 // Returns { ok: bool, needsUpgrade: bool }.
-function _pinMatches(pin, stored, cand) {
+function _pinMatches_(pin, stored, cand) {
   stored = String(stored || '').trim();
   if (!stored) return { ok: false, needsUpgrade: false };
-  cand = cand || _pinCandidates(pin);
+  cand = cand || _pinCandidates_(pin);
   if (stored.indexOf('v2$') === 0) {
-    return { ok: _safeEquals(cand.v2, stored), needsUpgrade: false };
+    return { ok: _safeEquals_(cand.v2, stored), needsUpgrade: false };
   }
-  var legacyOk = _safeEquals(cand.legacy, stored);
+  var legacyOk = _safeEquals_(cand.legacy, stored);
   return { ok: legacyOk, needsUpgrade: legacyOk };
 }
 
@@ -5483,7 +5493,7 @@ var _PIN_GLOBAL_MAX_FAILURES  = 25;
 var _PIN_GLOBAL_WINDOW_SECONDS = 15 * 60;
 var _PIN_GLOBAL_KEY = 'PIN_GLOBAL_FAILURES';
 
-function _checkGlobalPinLockout() {
+function _checkGlobalPinLockout_() {
   var raw = CacheService.getScriptCache().get(_PIN_GLOBAL_KEY);
   if (!raw) return { locked: false };
   var state;
@@ -5494,7 +5504,7 @@ function _checkGlobalPinLockout() {
   return { locked: false };
 }
 
-function _recordGlobalPinFailure() {
+function _recordGlobalPinFailure_() {
   var cache = CacheService.getScriptCache();
   var raw = cache.get(_PIN_GLOBAL_KEY);
   var state = { count: 0, lockedUntil: 0 };
@@ -5502,12 +5512,12 @@ function _recordGlobalPinFailure() {
   state.count = (state.count || 0) + 1;
   if (state.count >= _PIN_GLOBAL_MAX_FAILURES) {
     state.lockedUntil = Date.now() + (_PIN_GLOBAL_WINDOW_SECONDS * 1000);
-    _logAction('PIN_BRUTE_FORCE_BRAKE', state.count + ' failed admin logins in the last 15 minutes - login temporarily frozen.', 'System');
+    _logAction_('PIN_BRUTE_FORCE_BRAKE', state.count + ' failed admin logins in the last 15 minutes - login temporarily frozen.', 'System');
   }
   cache.put(_PIN_GLOBAL_KEY, JSON.stringify(state), _PIN_GLOBAL_WINDOW_SECONDS);
 }
 
-function _clearGlobalPinFailures() {
+function _clearGlobalPinFailures_() {
   try { CacheService.getScriptCache().remove(_PIN_GLOBAL_KEY); } catch (e) {}
 }
 
@@ -5517,10 +5527,10 @@ function _clearGlobalPinFailures() {
 
 function getAdminsList(sessionToken) {
   try {
-    var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
     if (!_admin) return { success: false, sessionExpired: true };
-    var sheet = _ss().getSheetByName('ADMINS');
+    var sheet = _ss_().getSheetByName('ADMINS');
     if (!sheet) return { success: true, admins: [] };
     var data = sheet.getDataRange().getValues();
     var admins = [];
@@ -5530,7 +5540,7 @@ function getAdminsList(sessionToken) {
         row:         i + 1,
         name:        data[i][0],
         status:      String(data[i][2] || 'Active').trim() || 'Active',
-        permissions: _readAdminPermissionsFromRow(data[i])
+        permissions: _readAdminPermissionsFromRow_(data[i])
       });
     }
     return { success: true, admins: admins, currentAdminName: _admin.name, permissionKeys: ADMIN_PERMISSIONS, permissionLabels: ADMIN_PERMISSION_LABELS };
@@ -5539,8 +5549,8 @@ function getAdminsList(sessionToken) {
 
 // Counts Active admins with ADMIN_MANAGEMENT permission, optionally
 // excluding one row.
-function _countOtherActiveAdminManagers(excludeRow) {
-  var sheet = _ss().getSheetByName('ADMINS');
+function _countOtherActiveAdminManagers_(excludeRow) {
+  var sheet = _ss_().getSheetByName('ADMINS');
   if (!sheet) return 0;
   var data = sheet.getDataRange().getValues();
   var count = 0;
@@ -5548,51 +5558,51 @@ function _countOtherActiveAdminManagers(excludeRow) {
     if (excludeRow && (i + 1) === excludeRow) continue;
     var status = String(data[i][2] || 'Active').trim() || 'Active';
     if (status.toLowerCase() !== 'active') continue;
-    if (_readAdminPermissionsFromRow(data[i]).ADMIN_MANAGEMENT) count++;
+    if (_readAdminPermissionsFromRow_(data[i]).ADMIN_MANAGEMENT) count++;
   }
   return count;
 }
 
 function addAdmin(sessionToken, name, pin, permissions) {
   try {
-    var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
     if (!_admin) return { success: false, sessionExpired: true };
 
     name = String(name || '').trim();
     var pinTrimmed = String(pin || '').trim();
-    var perms = _normalizePermissions(permissions);
+    var perms = _normalizePermissions_(permissions);
     if (!name) return { success: false, error: 'Name is required.' };
     if (!/^\d{4,8}$/.test(pinTrimmed)) return { success: false, error: 'PIN must be 4–8 digits.' };
 
-    var sheet = _ss().getSheetByName('ADMINS');
+    var sheet = _ss_().getSheetByName('ADMINS');
     if (!sheet) {
       Logger.log('ADMINS sheet not found. Run Migration.gs addNewFeatureSheets() first.');
       return { success: false, error: 'Admin records are unavailable. Please contact your administrator.' };
     }
     var data = sheet.getDataRange().getValues();
-    var addCand = _pinCandidates(pinTrimmed);
+    var addCand = _pinCandidates_(pinTrimmed);
     for (var i = 1; i < data.length; i++) {
       // Compare via _pinMatches so legacy bare-hash rows are still detected.
-      if (_pinMatches(pinTrimmed, data[i][1], addCand).ok) {
+      if (_pinMatches_(pinTrimmed, data[i][1], addCand).ok) {
         return { success: false, error: 'That PIN is already in use by another admin. Choose a different one.' };
       }
     }
-    var hashed = _hashPin(pinTrimmed);
-    _ensureAdminColumns(sheet);
+    var hashed = _hashPin_(pinTrimmed);
+    _ensureAdminColumns_(sheet);
 
     var row = [name, hashed, 'Active', '']; // col D (legacy Role) left blank for new admins
     ADMIN_PERMISSIONS.forEach(function(key){ row.push(!!perms[key]); });
     sheet.appendRow(row);
     var newRowNum = sheet.getLastRow();
     sheet.getRange(newRowNum, ADMIN_PERMISSIONS_COL_START, 1, ADMIN_PERMISSIONS.length).insertCheckboxes();
-    _logAction('ADMIN_ADDED', name + ' (' + _permissionsSummary(perms) + ')', _admin.name);
+    _logAction_('ADMIN_ADDED', name + ' (' + _permissionsSummary_(perms) + ')', _admin.name);
     return { success: true };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
 // Short human-readable summary of a permissions object, for audit-log text.
-function _permissionsSummary(perms) {
+function _permissionsSummary_(perms) {
   var on = ADMIN_PERMISSIONS.filter(function(k){ return perms[k]; });
   if (on.length === ADMIN_PERMISSIONS.length) return 'all permissions';
   if (on.length === 0) return 'no special permissions';
@@ -5601,8 +5611,8 @@ function _permissionsSummary(perms) {
 
 function updateAdminPermissions(sessionToken, row, permissions) {
   try {
-    var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
     if (!_admin) return { success: false, sessionExpired: true };
 
     // A partial list would silently switch every missing permission OFF.
@@ -5610,18 +5620,18 @@ function updateAdminPermissions(sessionToken, row, permissions) {
         ADMIN_PERMISSIONS.some(function(k) { return typeof permissions[k] !== 'boolean'; })) {
       return { success: false, error: 'The permission list was incomplete, so nothing was changed. Reload the page and try again.' };
     }
-    var newPerms = _normalizePermissions(permissions);
-    var sheet = _ss().getSheetByName('ADMINS');
+    var newPerms = _normalizePermissions_(permissions);
+    var sheet = _ss_().getSheetByName('ADMINS');
     if (!sheet) return { success: false, error: 'ADMINS sheet not found.' };
     row = parseInt(row);
-    _ensureAdminColumns(sheet);
+    _ensureAdminColumns_(sheet);
     var rowVals = sheet.getRange(row, 1, 1, ADMIN_PERMISSIONS_COL_START + ADMIN_PERMISSIONS.length - 1).getValues()[0];
     if (!rowVals[0]) return { success: false, error: 'Admin not found.' };
-    var _before = _readAdminPermissionsFromRow(rowVals);
+    var _before = _readAdminPermissionsFromRow_(rowVals);
     var _turnedOff = ADMIN_PERMISSIONS.filter(function(k) { return _before[k] && !newPerms[k]; });
     var _turnedOn  = ADMIN_PERMISSIONS.filter(function(k) { return !_before[k] && newPerms[k]; });
 
-    if (!newPerms.ADMIN_MANAGEMENT && _readAdminPermissionsFromRow(rowVals).ADMIN_MANAGEMENT && _countOtherActiveAdminManagers(row) === 0) {
+    if (!newPerms.ADMIN_MANAGEMENT && _readAdminPermissionsFromRow_(rowVals).ADMIN_MANAGEMENT && _countOtherActiveAdminManagers_(row) === 0) {
       return { success: false, error: 'Can\'t remove Admin Management from ' + rowVals[0] + ' — they\'re the last active admin who can manage admins. Grant it to someone else first.' };
     }
 
@@ -5629,7 +5639,7 @@ function updateAdminPermissions(sessionToken, row, permissions) {
     var target = sheet.getRange(row, ADMIN_PERMISSIONS_COL_START, 1, ADMIN_PERMISSIONS.length);
     target.insertCheckboxes();
     target.setValues([permsRow]);
-    _logAction('ADMIN_PERMISSIONS_CHANGED', rowVals[0] + ' — ' + _permissionsSummary(newPerms) +
+    _logAction_('ADMIN_PERMISSIONS_CHANGED', rowVals[0] + ' — ' + _permissionsSummary_(newPerms) +
       (_turnedOff.length ? ' | turned OFF: ' + _turnedOff.join(', ') : '') + (_turnedOn.length ? ' | turned ON: ' + _turnedOn.join(', ') : ''), _admin.name);
     return { success: true };
   } catch (err) { return { success: false, error: err.message }; }
@@ -5637,56 +5647,56 @@ function updateAdminPermissions(sessionToken, row, permissions) {
 
 function updateAdminStatus(sessionToken, row, newStatus) {
   try {
-    var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
     if (!_admin) return { success: false, sessionExpired: true };
 
     newStatus = (newStatus === 'Inactive') ? 'Inactive' : 'Active';
-    var sheet = _ss().getSheetByName('ADMINS');
+    var sheet = _ss_().getSheetByName('ADMINS');
     if (!sheet) return { success: false, error: 'ADMINS sheet not found.' };
     row = parseInt(row);
-    _ensureAdminColumns(sheet);
+    _ensureAdminColumns_(sheet);
     var rowVals = sheet.getRange(row, 1, 1, ADMIN_PERMISSIONS_COL_START + ADMIN_PERMISSIONS.length - 1).getValues()[0];
     if (!rowVals[0]) return { success: false, error: 'Admin not found.' };
-    var isAdminManager = _readAdminPermissionsFromRow(rowVals).ADMIN_MANAGEMENT;
+    var isAdminManager = _readAdminPermissionsFromRow_(rowVals).ADMIN_MANAGEMENT;
 
-    if (newStatus === 'Inactive' && isAdminManager && _countOtherActiveAdminManagers(row) === 0) {
+    if (newStatus === 'Inactive' && isAdminManager && _countOtherActiveAdminManagers_(row) === 0) {
       return { success: false, error: 'Can\'t deactivate ' + rowVals[0] + ' — they\'re the last active admin who can manage admins. Grant Admin Management to someone else first.' };
     }
 
     sheet.getRange(row, 3).setValue(newStatus);
-    _logAction('ADMIN_STATUS_CHANGED', rowVals[0] + ' ' + newStatus, _admin.name);
+    _logAction_('ADMIN_STATUS_CHANGED', rowVals[0] + ' ' + newStatus, _admin.name);
     return { success: true };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
 function resetAdminPin(sessionToken, row, newPin) {
   try {
-    var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
     if (!_admin) return { success: false, sessionExpired: true };
 
     var pinTrimmed = String(newPin || '').trim();
     if (!/^\d{4,8}$/.test(pinTrimmed)) return { success: false, error: 'PIN must be 4–8 digits.' };
 
-    var sheet = _ss().getSheetByName('ADMINS');
+    var sheet = _ss_().getSheetByName('ADMINS');
     if (!sheet) return { success: false, error: 'ADMINS sheet not found.' };
     row = parseInt(row);
     var rowVals = sheet.getRange(row, 1, 1, 4).getValues()[0];
     if (!rowVals[0]) return { success: false, error: 'Admin not found.' };
 
     var data = sheet.getDataRange().getValues();
-    var resetCand = _pinCandidates(pinTrimmed);
+    var resetCand = _pinCandidates_(pinTrimmed);
     for (var i = 1; i < data.length; i++) {
       // Via _pinMatches so legacy bare-hash rows are still detected as duplicates.
-      if ((i + 1) !== row && _pinMatches(pinTrimmed, data[i][1], resetCand).ok) {
+      if ((i + 1) !== row && _pinMatches_(pinTrimmed, data[i][1], resetCand).ok) {
         return { success: false, error: 'That PIN is already in use by another admin. Choose a different one.' };
       }
     }
-    var hashed = _hashPin(pinTrimmed);
+    var hashed = _hashPin_(pinTrimmed);
 
     sheet.getRange(row, 2).setValue(hashed);
-    _logAction('ADMIN_PIN_RESET', rowVals[0], _admin.name);
+    _logAction_('ADMIN_PIN_RESET', rowVals[0], _admin.name);
     return { success: true };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -5695,18 +5705,18 @@ function resetAdminPin(sessionToken, row, newPin) {
 
 function exportFullBackup(sessionToken) {
   try {
-    var _admin = _requirePermission(sessionToken, 'DATA_EXPORT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('DATA_EXPORT') };
+    var _admin = _requirePermission_(sessionToken, 'DATA_EXPORT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('DATA_EXPORT') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    var ss = _ss();
+    var ss = _ss_();
     var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HH-mm');
     var backupName = 'StackUp Nest Backup — ' + timestamp;
 
-    var _bk = _makeBackupCopy(backupName);
+    var _bk = _makeBackupCopy_(backupName);
     var folder = _bk.folder, copiedFile = _bk.file;
 
-    _logAction('BACKUP_EXPORTED', backupName, adminName);
+    _logAction_('BACKUP_EXPORTED', backupName, adminName);
     return { success: true, url: copiedFile.getUrl(), name: backupName };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -5719,20 +5729,20 @@ function exportFullBackup(sessionToken) {
 //   A Agreement ID | B Created At | C Loan ID | D Member/Borrower ID
 //   E Borrower Name | F Principal | G Payload JSON | H Created By | I Agreement No
 var LOAN_AGREEMENT_HEADERS = ['Agreement ID', 'Created At', 'Loan ID', 'Member/Borrower ID', 'Borrower Name', 'Principal', 'Payload JSON', 'Created By', 'Agreement No'];
-function _agreementsSheet() { return _ensureSheet('LOAN_AGREEMENTS', LOAN_AGREEMENT_HEADERS); }
+function _agreementsSheet_() { return _ensureSheet_('LOAN_AGREEMENTS', LOAN_AGREEMENT_HEADERS); }
 
 // Saves (or refreshes, when the same agreement number is generated again).
-function saveLoanAgreement() { return _locked(_saveLoanAgreement_unlocked, arguments); }
-function _saveLoanAgreement_unlocked(sessionToken, agreement) {
+function saveLoanAgreement() { return _locked_(_saveLoanAgreement_unlocked_, arguments); }
+function _saveLoanAgreement_unlocked_(sessionToken, agreement) {
   try {
-    var _admin = _requirePermission(sessionToken, 'LOANS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    var _admin = _requirePermission_(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
     if (!_admin) return { success: false, sessionExpired: true };
     if (!agreement || typeof agreement !== 'object') return { success: false, error: 'No agreement data supplied.' };
     var agNo = String(agreement.agreementNumber || (agreement.data && agreement.data.agreementNumber) || '').trim();
     if (!agNo) return { success: false, error: 'The agreement has no reference number.' };
 
-    var sheet = _agreementsSheet();
+    var sheet = _agreementsSheet_();
     var json = JSON.stringify(agreement.data || agreement);
     if (json.length > 45000) return { success: false, error: 'The agreement is too large to store.' };
     var principal = parseFloat(agreement.principal) || 0;
@@ -5750,7 +5760,7 @@ function _saveLoanAgreement_unlocked(sessionToken, agreement) {
         return { success: true, agreementId: rows[i][0], updated: true };
       }
     }
-    var agId = _autoId('LOAN_AGREEMENTS', 'AG-', 1);
+    var agId = _autoId_('LOAN_AGREEMENTS', 'AG-', 1);
     sheet.appendRow([
       agId,
       Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'),
@@ -5759,17 +5769,17 @@ function _saveLoanAgreement_unlocked(sessionToken, agreement) {
       String(agreement.borrowerName || ''),
       principal, json, _admin.name, agNo
     ]);
-    _logAction('LOAN_AGREEMENT_SAVED', agId + ' (' + agNo + ')', _admin.name);
+    _logAction_('LOAN_AGREEMENT_SAVED', agId + ' (' + agNo + ')', _admin.name);
     return { success: true, agreementId: agId };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
 // Called when a loan is issued with an agreement attached: ties the saved
 // agreement to the loan and borrower so it shows up in their history.
-function _linkAgreementToLoan(agreementNo, loanId, memberId, borrowerName) {
+function _linkAgreementToLoan_(agreementNo, loanId, memberId, borrowerName) {
   try {
     if (!agreementNo) return;
-    var sheet = _ss().getSheetByName('LOAN_AGREEMENTS');
+    var sheet = _ss_().getSheetByName('LOAN_AGREEMENTS');
     if (!sheet) return;
     var rows = sheet.getDataRange().getValues();
     var hit = -1;
@@ -5785,21 +5795,21 @@ function _linkAgreementToLoan(agreementNo, loanId, memberId, borrowerName) {
 // filter: { loanId, memberId } (a bare loan ID string also works). No filter = all.
 function getLoanAgreements(sessionToken, filter) {
   try {
-    var _admin = _requirePermission(sessionToken, 'LOANS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('LOANS') };
+    var _admin = _requirePermission_(sessionToken, 'LOANS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('LOANS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var f = (filter && typeof filter === 'object') ? filter : { loanId: filter };
-    var sheet = _ss().getSheetByName('LOAN_AGREEMENTS');
+    var sheet = _ss_().getSheetByName('LOAN_AGREEMENTS');
     if (!sheet) return { success: true, agreements: [] };
     var data = sheet.getDataRange().getValues();
-    var out = [], sgMap = _sgSummaryMap();
+    var out = [], sgMap = _sgSummaryMap_();
     for (var i = 1; i < data.length; i++) {
       if (!data[i][0]) continue;
       if (f.loanId && String(data[i][2]).trim() !== String(f.loanId).trim()) continue;
       if (f.memberId && String(data[i][3]).trim() !== String(f.memberId).trim()) continue;
       var payload = null;
       try { payload = JSON.parse(data[i][6]); } catch (e) { payload = null; }
-      out.push({ agreementId:data[i][0], createdAt:_fmtDate(data[i][1]), loanId:data[i][2],
+      out.push({ agreementId:data[i][0], createdAt:_fmtDate_(data[i][1]), loanId:data[i][2],
                  memberId:data[i][3], borrowerName:data[i][4], agreementNo:data[i][8] || (payload && payload.agreementNumber) || '',
                  principal:parseFloat(data[i][5])||0, payload:payload, createdBy:data[i][7], signing:sgMap[data[i][0]] || sgMap['no:' + (data[i][8] || (payload && payload.agreementNumber) || '')] || null });
     }
@@ -5811,7 +5821,7 @@ function getLoanAgreements(sessionToken, filter) {
 // Runs daily via a time-driven trigger (setupBackupTrigger() installs it
 // once). Keeps the most recent KEEP_BACKUPS_COUNT backups, deletes older.
 // Unpaid auto-applied overdue penalty for one loan, from PENALTIES rows.
-function _unpaidPenaltyFor(penData, loanId) {
+function _unpaidPenaltyFor_(penData, loanId) {
   var t = 0;
   for (var p = 1; p < penData.length; p++) {
     if (penData[p][4] === 'Loan Default' && penData[p][6] === 'Unpaid' &&
@@ -5822,14 +5832,14 @@ function _unpaidPenaltyFor(penData, loanId) {
 
 // One spreadsheet copy in Drive/Backups, shared only with the owner and admin.
 // Used by both the manual and the scheduled backup.
-function _makeBackupCopy(backupName) {
-  var folder = _getOrCreateSubfolder('Backups');
-  var copiedFile = DriveApp.getFileById(_ss().getId()).makeCopy(backupName, folder);
+function _makeBackupCopy_(backupName) {
+  var folder = _getOrCreateSubfolder_('Backups');
+  var copiedFile = DriveApp.getFileById(_ss_().getId()).makeCopy(backupName, folder);
   // Was ANYONE_WITH_LINK: anyone holding the URL could open a full copy of the
   // member database, including Ghana Card numbers. Now locked to explicit
   // viewers; if Drive refuses PRIVATE (the parent folder is link-shared) we
   // fall back to domain-restricted rather than fully public.
-  _restrictFileSharing(copiedFile);
+  _restrictFileSharing_(copiedFile);
   try {
     var _viewers = (typeof ADMIN_EMAIL !== 'undefined' && ADMIN_EMAIL) ? [ADMIN_EMAIL] : [];
     var _owner = Session.getEffectiveUser().getEmail();
@@ -5842,16 +5852,16 @@ function _makeBackupCopy(backupName) {
 var KEEP_BACKUPS_COUNT = 14; // keep the last 14 daily backups (~2 weeks)
 
 function scheduledBackup(e) {
-  _assertTriggerContext(e, 'scheduledBackup');
+  _assertTriggerContext_(e, 'scheduledBackup');
   try {
-    var ss = _ss();
+    var ss = _ss_();
     var timestamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HH-mm');
     var backupName = 'StackUp Nest Backup (Auto) — ' + timestamp;
-    var _bk = _makeBackupCopy(backupName);
+    var _bk = _makeBackupCopy_(backupName);
     var folder = _bk.folder, copiedFile = _bk.file;
 
-    _logAction('BACKUP_EXPORTED_AUTO', backupName);
-    _pruneOldBackups(folder);
+    _logAction_('BACKUP_EXPORTED_AUTO', backupName);
+    _pruneOldBackups_(folder);
 
     return { success: true, url: copiedFile.getUrl(), name: backupName };
   } catch (err) {
@@ -5879,13 +5889,13 @@ function scheduledBackup(e) {
 // who obtains the link can view the photo indefinitely.
 // Removing it properly requires routing images through an authenticated proxy
 // endpoint rather than linking Drive directly; tracked as a follow-up.
-function _shareMemberImage(file) {
+function _shareMemberImage_(file) {
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return file;
 }
 
 // Locks a Drive file down as tightly as Drive will allow in this folder.
-function _restrictFileSharing(file) {
+function _restrictFileSharing_(file) {
   var attempts = [
     function(){ file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.VIEW); return 'PRIVATE'; },
     function(){ file.setSharing(DriveApp.Access.DOMAIN_WITH_LINK, DriveApp.Permission.VIEW); return 'DOMAIN_WITH_LINK'; }
@@ -5898,7 +5908,7 @@ function _restrictFileSharing(file) {
   return 'UNCHANGED';
 }
 
-function _pruneOldBackups(folder) {
+function _pruneOldBackups_(folder) {
   try {
     var files = folder.getFiles();
     var backups = [];
@@ -5918,7 +5928,7 @@ function _pruneOldBackups(folder) {
 // Run once from the editor. Installs a daily trigger for scheduledBackup().
 // Safe to re-run — clears existing triggers first.
 function setupBackupTrigger(sessionToken) {
-  _assertPrivilegedContext('setupBackupTrigger', sessionToken);
+  _assertPrivilegedContext_('setupBackupTrigger', sessionToken);
   var triggers = ScriptApp.getProjectTriggers();
   triggers.forEach(function(t) {
     if (t.getHandlerFunction() === 'scheduledBackup') {
@@ -5940,9 +5950,9 @@ function setupBackupTrigger(sessionToken) {
 // No session check — a trigger has no session, and the core takes no
 // user input.
 function scheduledOverduePenaltyCheck(e) {
-  _assertTriggerContext(e, 'scheduledOverduePenaltyCheck');
+  _assertTriggerContext_(e, 'scheduledOverduePenaltyCheck');
   try {
-    var result = _applyOverdueLoanPenaltiesCore('System (Scheduled)');
+    var result = _applyOverdueLoanPenaltiesCore_('System (Scheduled)');
     if (result.success) {
       Logger.log('scheduledOverduePenaltyCheck: ' + result.applied + ' penalties applied.');
     } else {
@@ -5968,7 +5978,7 @@ function scheduledOverduePenaltyCheck(e) {
 // Run once from the editor. Installs a daily trigger for
 // scheduledOverduePenaltyCheck(). Safe to re-run — clears existing first.
 function setupOverduePenaltyTrigger(sessionToken) {
-  _assertPrivilegedContext('setupOverduePenaltyTrigger', sessionToken);
+  _assertPrivilegedContext_('setupOverduePenaltyTrigger', sessionToken);
   var triggers = ScriptApp.getProjectTriggers();
   triggers.forEach(function(t) {
     if (t.getHandlerFunction() === 'scheduledOverduePenaltyCheck') {
@@ -5991,8 +6001,8 @@ function setupOverduePenaltyTrigger(sessionToken) {
 
 // Creates a sheet with a header row if it doesn't exist yet, so these
 // features work without running a migration first.
-function _ensureSheet(name, headers) {
-  var ss = _ss();
+function _ensureSheet_(name, headers) {
+  var ss = _ss_();
   var sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
@@ -6001,66 +6011,66 @@ function _ensureSheet(name, headers) {
   }
   return sh;
 }
-function _optSheetData(name) {
-  var sh = _ss().getSheetByName(name);
+function _optSheetData_(name) {
+  var sh = _ss_().getSheetByName(name);
   return sh ? sh.getDataRange().getValues() : [[]];
 }
-function _isoDay(v) {
+function _isoDayValue_(v) {
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.trim())) return v.trim();
-  var d = _safeDate(v);
+  var d = _safeDate_(v);
   return d ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(v || '');
 }
-function _isVoidFlag(v) { return v === true || v === 'TRUE'; }
+function _isVoidFlag_(v) { return v === true || v === 'TRUE'; }
 
 // ── Duplicate payment guard ────────────────────────────────────────────────
-function _findDuplicate(kind, f) {
+function _findDuplicate_(kind, f) {
   try {
     var amt = parseFloat(f.amount !== undefined ? f.amount : f.amountPaid) || 0;
-    var day = _isoDay(f.date);
+    var day = _isoDayValue_(f.date);
     var i, r, data;
     if (kind === 'contribution') {
       var mid = String(f.memberId || '').trim();
-      data = _getSheet('CONTRIBUTIONS').getDataRange().getValues();
+      data = _getSheet_('CONTRIBUTIONS').getDataRange().getValues();
       for (i = data.length - 1; i >= 1; i--) {
         r = data[i];
-        if (_isVoidFlag(r[8])) continue;
-        if (String(r[2]).trim() === mid && Math.abs((parseFloat(r[4]) || 0) - amt) < 0.005 && _isoDay(r[1]) === day) {
+        if (_isVoidFlag_(r[8])) continue;
+        if (String(r[2]).trim() === mid && Math.abs((parseFloat(r[4]) || 0) - amt) < 0.005 && _isoDayValue_(r[1]) === day) {
           return { id: r[0], text: 'This looks like a duplicate: ' + (r[3] || mid) + ' already has a GHS ' + amt.toFixed(2) +
-            ' contribution on ' + _fmtDate(r[1]) + ' (' + r[0] + '). Record it anyway?' };
+            ' contribution on ' + _fmtDate_(r[1]) + ' (' + r[0] + '). Record it anyway?' };
         }
       }
     } else if (kind === 'repayment') {
       var lid = String(f.loanId || '').trim();
-      data = _getSheet('REPAYMENTS').getDataRange().getValues();
+      data = _getSheet_('REPAYMENTS').getDataRange().getValues();
       for (i = data.length - 1; i >= 1; i--) {
         r = data[i];
-        if (_isVoidFlag(r[8])) continue;
-        if (String(r[2]).trim() === lid && Math.abs((parseFloat(r[5]) || 0) - amt) < 0.005 && _isoDay(r[1]) === day) {
+        if (_isVoidFlag_(r[8])) continue;
+        if (String(r[2]).trim() === lid && Math.abs((parseFloat(r[5]) || 0) - amt) < 0.005 && _isoDayValue_(r[1]) === day) {
           return { id: r[0], text: 'This looks like a duplicate: loan ' + lid + ' already has a GHS ' + amt.toFixed(2) +
-            ' repayment on ' + _fmtDate(r[1]) + ' (' + r[0] + '). Record it anyway?' };
+            ' repayment on ' + _fmtDate_(r[1]) + ' (' + r[0] + '). Record it anyway?' };
         }
       }
     } else if (kind === 'penalty') {
       var pm = String(f.memberId || '').trim();
-      data = _getSheet('PENALTIES').getDataRange().getValues();
+      data = _getSheet_('PENALTIES').getDataRange().getValues();
       for (i = data.length - 1; i >= 1; i--) {
         r = data[i];
         if (r[6] === 'Voided' || r[6] === 'Waived') continue;
         if (String(r[2]).trim() === pm && String(r[4]) === String(f.penaltyType) &&
-            Math.abs((parseFloat(r[5]) || 0) - amt) < 0.005 && _isoDay(r[1]) === day) {
+            Math.abs((parseFloat(r[5]) || 0) - amt) < 0.005 && _isoDayValue_(r[1]) === day) {
           return { id: r[0], text: 'This looks like a duplicate: ' + (r[3] || pm) + ' already has a ' + r[4] + ' penalty of GHS ' +
-            amt.toFixed(2) + ' on ' + _fmtDate(r[1]) + ' (' + r[0] + '). Record it anyway?' };
+            amt.toFixed(2) + ' on ' + _fmtDate_(r[1]) + ' (' + r[0] + '). Record it anyway?' };
         }
       }
     } else if (kind === 'dividend') {
       var dm = String(f.memberId || '').trim();
-      data = _optSheetData('DIVIDENDS');
+      data = _optSheetData_('DIVIDENDS');
       for (i = data.length - 1; i >= 1; i--) {
         r = data[i];
-        if (_isVoidFlag(r[9])) continue;
-        if (String(r[2]).trim() === dm && Math.abs((parseFloat(r[4]) || 0) - amt) < 0.005 && _isoDay(r[1]) === day) {
+        if (_isVoidFlag_(r[9])) continue;
+        if (String(r[2]).trim() === dm && Math.abs((parseFloat(r[4]) || 0) - amt) < 0.005 && _isoDayValue_(r[1]) === day) {
           return { id: r[0], text: 'This looks like a duplicate: ' + (r[3] || dm) + ' already has a GHS ' + amt.toFixed(2) +
-            ' dividend payout on ' + _fmtDate(r[1]) + ' (' + r[0] + '). Record it anyway?' };
+            ' dividend payout on ' + _fmtDate_(r[1]) + ' (' + r[0] + '). Record it anyway?' };
         }
       }
     }
@@ -6071,17 +6081,17 @@ function _findDuplicate(kind, f) {
 // ── Undo ───────────────────────────────────────────────────────────────────
 var _UNDO_KEY = 'UNDO_STACK';
 var _UNDO_WINDOW_MS = 60 * 60 * 1000; // 1 hour
-function _undoRead() { try { return JSON.parse(_SP.getProperty(_UNDO_KEY) || '[]'); } catch (e) { return []; } }
-function _pushUndo(adminName, type, ids, summary) {
+function _undoRead_() { try { return JSON.parse(_SP.getProperty(_UNDO_KEY) || '[]'); } catch (e) { return []; } }
+function _pushUndo_(adminName, type, ids, summary) {
   try {
-    var st = _undoRead();
+    var st = _undoRead_();
     st.push({ t: Date.now(), by: adminName, type: type, ids: ids, summary: summary });
     if (st.length > 30) st = st.slice(-30);
     _SP.setProperty(_UNDO_KEY, JSON.stringify(st));
   } catch (e) { Logger.log('_pushUndo failed: ' + e.message); }
 }
-function _latestUndoFor(adminName) {
-  var st = _undoRead();
+function _latestUndoFor_(adminName) {
+  var st = _undoRead_();
   for (var i = st.length - 1; i >= 0; i--) {
     if (st[i].by === adminName && Date.now() - st[i].t <= _UNDO_WINDOW_MS) return { index: i, item: st[i], stack: st };
   }
@@ -6090,20 +6100,20 @@ function _latestUndoFor(adminName) {
 
 function getUndoItem(sessionToken) {
   try {
-    var _admin = _requirePermission(sessionToken, 'UNDO');
+    var _admin = _requirePermission_(sessionToken, 'UNDO');
     if (_admin === 'FORBIDDEN') return { success: true, item: null };
     if (!_admin) return { success: false, sessionExpired: true };
-    var f = _latestUndoFor(_admin.name);
+    var f = _latestUndoFor_(_admin.name);
     return { success: true, item: f ? { summary: f.item.summary, type: f.item.type, minutesAgo: Math.round((Date.now() - f.item.t) / 60000) } : null };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
 function undoLastAction(sessionToken) {
   try {
-    var _admin = _requirePermission(sessionToken, 'UNDO');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('UNDO') };
+    var _admin = _requirePermission_(sessionToken, 'UNDO');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('UNDO') };
     if (!_admin) return { success: false, sessionExpired: true };
-    var f = _latestUndoFor(_admin.name);
+    var f = _latestUndoFor_(_admin.name);
     if (!f) return { success: false, error: 'Nothing to undo. Only your own entries from the last hour can be undone.' };
     var it = f.item, reason = 'Undone by ' + _admin.name, failed = '';
     (it.ids || []).forEach(function(id) {
@@ -6120,8 +6130,8 @@ function undoLastAction(sessionToken) {
     if (failed) return { success: false, error: failed };
     f.stack.splice(f.index, 1);
     _SP.setProperty(_UNDO_KEY, JSON.stringify(f.stack));
-    _logAction('UNDO', it.summary, _admin.name);
-    _invalidateDashboardCache();
+    _logAction_('UNDO', it.summary, _admin.name);
+    _invalidateDashboardCache_();
     return { success: true, summary: it.summary };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -6129,11 +6139,11 @@ function undoLastAction(sessionToken) {
 // ── Bulk entry with a different amount per member ─────────────────────────
 function recordContributionList(sessionToken, payload) {
   try {
-    var _admin = _requirePermission(sessionToken, 'BULK_ENTRY');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('BULK_ENTRY') };
+    var _admin = _requirePermission_(sessionToken, 'BULK_ENTRY');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('BULK_ENTRY') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    try { _ledgerDate(payload.date, 'Contribution date'); } catch (ve) { return { success: false, error: ve.message }; }
+    try { _ledgerDate_(payload.date, 'Contribution date'); } catch (ve) { return { success: false, error: ve.message }; }
     var rows = (payload.rows || []).filter(function(r) { return r && r.memberId && parseFloat(r.amount) > 0; });
     if (!rows.length) return { success: false, error: 'Add at least one member with an amount.' };
     if (rows.length > 150) return { success: false, error: 'Please enter at most 150 members at a time.' };
@@ -6141,19 +6151,19 @@ function recordContributionList(sessionToken, payload) {
     rows.forEach(function(r) {
       try {
         var mid = String(r.memberId).trim();
-        if (!_memberIndex()[mid]) { errors.push(mid + ': member not found'); return; }
-        if (!payload.allowDuplicates && _findDuplicate('contribution', { memberId: mid, amount: r.amount, date: payload.date })) {
+        if (!_memberIndex_()[mid]) { errors.push(mid + ': member not found'); return; }
+        if (!payload.allowDuplicates && _findDuplicate_('contribution', { memberId: mid, amount: r.amount, date: payload.date })) {
           skipped.push(mid); return;
         }
-        var res = _recordContributionCore({ memberId: mid, date: payload.date, amount: r.amount,
+        var res = _recordContributionCore_({ memberId: mid, date: payload.date, amount: r.amount,
           paymentMethod: payload.paymentMethod || 'Cash', notes: payload.notes || 'Bulk contribution' }, adminName);
         if (res.success) { recorded.push(res.contributionId); total += parseFloat(r.amount) || 0; }
         else errors.push(mid + ': ' + res.error);
       } catch (e) { errors.push(String(r.memberId) + ': ' + e.message); }
     });
     if (recorded.length) {
-      _logAction('BULK_CONTRIBUTION', 'Bulk contribution: ' + recorded.length + ' members, GHS ' + total.toFixed(2), adminName);
-      _pushUndo(adminName, 'bulk', recorded, 'Bulk contribution of GHS ' + total.toFixed(2) + ' for ' + recorded.length + ' members');
+      _logAction_('BULK_CONTRIBUTION', 'Bulk contribution: ' + recorded.length + ' members, GHS ' + total.toFixed(2), adminName);
+      _pushUndo_(adminName, 'bulk', recorded, 'Bulk contribution of GHS ' + total.toFixed(2) + ' for ' + recorded.length + ' members');
     }
     return { success: true, recorded: recorded.length, total: Math.round(total * 100) / 100, skipped: skipped, errors: errors };
   } catch (err) { return { success: false, error: err.message }; }
@@ -6162,46 +6172,46 @@ function recordContributionList(sessionToken, payload) {
 // ── Member activity trail ──────────────────────────────────────────────────
 function getMemberTrail(sessionToken, memberId) {
   try {
-    var _admin = _requirePermission(sessionToken, 'REPORTS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('REPORTS') };
+    var _admin = _requirePermission_(sessionToken, 'REPORTS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('REPORTS') };
     if (!_admin) return { success: false, sessionExpired: true };
     memberId = String(memberId || '').trim();
-    var mrow = _memberIndex()[memberId];
+    var mrow = _memberIndex_()[memberId];
     if (!mrow) return { success: false, error: 'Member not found.' };
-    var name = String(mrow[1] || ''), phoneN = _normalizePhone(mrow[2]);
+    var name = String(mrow[1] || ''), phoneN = _normalizePhone_(mrow[2]);
     var ev = [];
     function add(d, type, icon, title, detail, amount, tone) {
-      var dt = _safeDate(d);
-      ev.push({ ts: dt ? dt.getTime() : 0, date: dt ? _fmtDate(dt) : '', type: type, icon: icon, title: title, detail: detail || '', amount: amount || 0, tone: tone || '' });
+      var dt = _safeDate_(d);
+      ev.push({ ts: dt ? dt.getTime() : 0, date: dt ? _fmtDate_(dt) : '', type: type, icon: icon, title: title, detail: detail || '', amount: amount || 0, tone: tone || '' });
     }
-    _getSheet('CONTRIBUTIONS').getDataRange().getValues().forEach(function(r, i) {
-      if (i && String(r[2]).trim() === memberId) add(r[1], 'contribution', 'savings', _isVoidFlag(r[8]) ? 'Contribution (voided)' : 'Contribution', r[0] + ' · ' + r[5], parseFloat(r[4]) || 0, _isVoidFlag(r[8]) ? 'muted' : 'in');
+    _getSheet_('CONTRIBUTIONS').getDataRange().getValues().forEach(function(r, i) {
+      if (i && String(r[2]).trim() === memberId) add(r[1], 'contribution', 'savings', _isVoidFlag_(r[8]) ? 'Contribution (voided)' : 'Contribution', r[0] + ' · ' + r[5], parseFloat(r[4]) || 0, _isVoidFlag_(r[8]) ? 'muted' : 'in');
     });
-    _getSheet('REPAYMENTS').getDataRange().getValues().forEach(function(r, i) {
-      if (i && String(r[3]).trim() === memberId) add(r[1], 'repayment', 'payments', _isVoidFlag(r[8]) ? 'Repayment (voided)' : 'Loan repayment', r[0] + ' · ' + r[2], parseFloat(r[5]) || 0, _isVoidFlag(r[8]) ? 'muted' : 'out');
+    _getSheet_('REPAYMENTS').getDataRange().getValues().forEach(function(r, i) {
+      if (i && String(r[3]).trim() === memberId) add(r[1], 'repayment', 'payments', _isVoidFlag_(r[8]) ? 'Repayment (voided)' : 'Loan repayment', r[0] + ' · ' + r[2], parseFloat(r[5]) || 0, _isVoidFlag_(r[8]) ? 'muted' : 'out');
     });
-    _getSheet('LOANS').getDataRange().getValues().forEach(function(r, i) {
-      if (i && String(r[2]).trim() === memberId) add(r[1], 'loan', 'account_balance', 'Loan ' + r[0] + ' (' + r[11] + ')', 'Due ' + _fmtDate(r[10]) + ' · balance GHS ' + (parseFloat(r[9]) || 0).toFixed(2), parseFloat(r[4]) || 0, 'in');
+    _getSheet_('LOANS').getDataRange().getValues().forEach(function(r, i) {
+      if (i && String(r[2]).trim() === memberId) add(r[1], 'loan', 'account_balance', 'Loan ' + r[0] + ' (' + r[11] + ')', 'Due ' + _fmtDate_(r[10]) + ' · balance GHS ' + (parseFloat(r[9]) || 0).toFixed(2), parseFloat(r[4]) || 0, 'in');
     });
-    _getSheet('PENALTIES').getDataRange().getValues().forEach(function(r, i) {
+    _getSheet_('PENALTIES').getDataRange().getValues().forEach(function(r, i) {
       if (i && String(r[2]).trim() === memberId) add(r[1], 'penalty', 'warning', r[4] + ' penalty (' + r[6] + ')', r[0] + (r[7] ? ' · ' + r[7] : ''), parseFloat(r[5]) || 0, r[6] === 'Paid' ? 'muted' : 'bad');
     });
-    _optSheetData('DIVIDENDS').forEach(function(r, i) {
-      if (i && String(r[2]).trim() === memberId) add(r[1], 'dividend', 'redeem', _isVoidFlag(r[9]) ? 'Dividend (voided)' : 'Dividend payout', r[0] + ' · ' + r[5], parseFloat(r[4]) || 0, _isVoidFlag(r[9]) ? 'muted' : 'in');
+    _optSheetData_('DIVIDENDS').forEach(function(r, i) {
+      if (i && String(r[2]).trim() === memberId) add(r[1], 'dividend', 'redeem', _isVoidFlag_(r[9]) ? 'Dividend (voided)' : 'Dividend payout', r[0] + ' · ' + r[5], parseFloat(r[4]) || 0, _isVoidFlag_(r[9]) ? 'muted' : 'in');
     });
     var meets = {};
-    _optSheetData('MEETINGS').forEach(function(r, i) { if (i) meets[r[0]] = r; });
-    _optSheetData('ATTENDANCE').forEach(function(r, i) {
+    _optSheetData_('MEETINGS').forEach(function(r, i) { if (i) meets[r[0]] = r; });
+    _optSheetData_('ATTENDANCE').forEach(function(r, i) {
       if (i && String(r[1]).trim() === memberId) { var m = meets[r[0]] || []; add(m[1], 'attendance', 'event_available', (m[2] || 'Meeting') + ': ' + r[3], '', 0, r[3] === 'Absent' ? 'bad' : ''); }
     });
-    _optSheetData('COMMUNICATIONS_LOG').forEach(function(r, i) {
+    _optSheetData_('COMMUNICATIONS_LOG').forEach(function(r, i) {
       if (!i) return;
       var c = String(r[4] || '');
-      if ((phoneN && _normalizePhone(c) === phoneN) || String(r[2]) === name) {
+      if ((phoneN && _normalizePhone_(c) === phoneN) || String(r[2]) === name) {
         add(r[0], 'message', r[1] === 'Email' ? 'mail' : 'sms', (r[1] || 'Message') + ' sent', String(r[5] || r[7] || '').slice(0, 90), 0, 'muted');
       }
     });
-    _optSheetData('LOGS').forEach(function(r, i) {
+    _optSheetData_('LOGS').forEach(function(r, i) {
       if (i && String(r[4] || '').indexOf(memberId) !== -1 && /VOID|CORRECT|UNDO|EDIT|WAIVE|UPDATED|LOCKOUT/i.test(String(r[3]))) {
         add(r[1], 'admin', 'admin_panel_settings', String(r[3]).replace(/_/g, ' ').toLowerCase(), 'by ' + r[2] + ' · ' + String(r[4]).slice(0, 80), 0, 'muted');
       }
@@ -6213,24 +6223,24 @@ function getMemberTrail(sessionToken, memberId) {
 
 // ── Meeting attendance ─────────────────────────────────────────────────────
 var _ATT_STATUSES = ['Present', 'Late', 'Excused', 'Absent'];
-function _meetingsSheet() { return _ensureSheet('MEETINGS', ['Meeting ID', 'Date', 'Title', 'Absence Fine (GHS)', 'Created By', 'Created At']); }
-function _attendanceSheet() { return _ensureSheet('ATTENDANCE', ['Meeting ID', 'Member ID', 'Member Name', 'Status', 'Penalty ID', 'Recorded By', 'Recorded At']); }
+function _meetingsSheet_() { return _ensureSheet_('MEETINGS', ['Meeting ID', 'Date', 'Title', 'Absence Fine (GHS)', 'Created By', 'Created At']); }
+function _attendanceSheet_() { return _ensureSheet_('ATTENDANCE', ['Meeting ID', 'Member ID', 'Member Name', 'Status', 'Penalty ID', 'Recorded By', 'Recorded At']); }
 
 function getMeetings(sessionToken) {
   try {
-    var _admin = _requirePermission(sessionToken, 'ATTENDANCE');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ATTENDANCE') };
+    var _admin = _requirePermission_(sessionToken, 'ATTENDANCE');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ATTENDANCE') };
     if (!_admin) return { success: false, sessionExpired: true };
     var counts = {};
-    _optSheetData('ATTENDANCE').forEach(function(r, i) {
+    _optSheetData_('ATTENDANCE').forEach(function(r, i) {
       if (!i) return;
       var c = counts[r[0]] = counts[r[0]] || { Present: 0, Late: 0, Excused: 0, Absent: 0 };
       if (c[r[3]] !== undefined) c[r[3]]++;
     });
     var out = [];
-    _optSheetData('MEETINGS').forEach(function(r, i) {
+    _optSheetData_('MEETINGS').forEach(function(r, i) {
       if (!i || !r[0]) return;
-      out.push({ meetingId: r[0], date: _isoDay(r[1]), dateLabel: _fmtDate(r[1]), title: r[2], fine: parseFloat(r[3]) || 0, counts: counts[r[0]] || { Present: 0, Late: 0, Excused: 0, Absent: 0 } });
+      out.push({ meetingId: r[0], date: _isoDayValue_(r[1]), dateLabel: _fmtDate_(r[1]), title: r[2], fine: parseFloat(r[3]) || 0, counts: counts[r[0]] || { Present: 0, Late: 0, Excused: 0, Absent: 0 } });
     });
     out.sort(function(a, b) { return a.date < b.date ? 1 : -1; });
     return { success: true, meetings: out.slice(0, 60) };
@@ -6239,13 +6249,13 @@ function getMeetings(sessionToken) {
 
 function getMeetingAttendance(sessionToken, meetingId) {
   try {
-    var _admin = _requirePermission(sessionToken, 'ATTENDANCE');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ATTENDANCE') };
+    var _admin = _requirePermission_(sessionToken, 'ATTENDANCE');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ATTENDANCE') };
     if (!_admin) return { success: false, sessionExpired: true };
     var status = {};
-    _optSheetData('ATTENDANCE').forEach(function(r, i) { if (i && r[0] === meetingId) status[String(r[1]).trim()] = { status: r[3], penaltyId: r[4] || '' }; });
+    _optSheetData_('ATTENDANCE').forEach(function(r, i) { if (i && r[0] === meetingId) status[String(r[1]).trim()] = { status: r[3], penaltyId: r[4] || '' }; });
     var members = [];
-    _getSheet('MEMBERS').getDataRange().getValues().forEach(function(r, i) {
+    _getSheet_('MEMBERS').getDataRange().getValues().forEach(function(r, i) {
       if (!i || !r[0]) return;
       if (String(r[8]).trim().toLowerCase() !== 'active') return;
       var s = status[String(r[0]).trim()];
@@ -6259,25 +6269,25 @@ function getMeetingAttendance(sessionToken, meetingId) {
 // payload: {meetingId?, date, title, fine, applyPenalties, entries:[{memberId,status}]}
 function saveAttendance(sessionToken, payload) {
   try {
-    var _admin = _requirePermission(sessionToken, 'ATTENDANCE');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ATTENDANCE') };
+    var _admin = _requirePermission_(sessionToken, 'ATTENDANCE');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ATTENDANCE') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
     var title = String(payload.title || '').trim() || 'Meeting';
-    try { _ledgerDate(payload.date, 'Meeting date'); } catch (ve) { return { success: false, error: ve.message }; }
+    try { _ledgerDate_(payload.date, 'Meeting date'); } catch (ve) { return { success: false, error: ve.message }; }
     var fine = Math.max(0, parseFloat(payload.fine) || 0);
     var entries = (payload.entries || []).filter(function(e) { return e && e.memberId && _ATT_STATUSES.indexOf(e.status) !== -1; });
     if (!entries.length) return { success: false, error: 'Mark at least one member.' };
-    var mSheet = _meetingsSheet(), aSheet = _attendanceSheet();
+    var mSheet = _meetingsSheet_(), aSheet = _attendanceSheet_();
     var meetingId = String(payload.meetingId || '').trim();
     var tz = Session.getScriptTimeZone();
     var nowStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss');
     var penaltiesApplied = 0, penaltyNote = '';
 
     var existing = {}; // memberId -> row number in ATTENDANCE
-    var result = _withLock(function() {
+    var result = _withLock_(function() {
       if (!meetingId) {
-        meetingId = _autoId('MEETINGS', 'MTG-', 1);
+        meetingId = _autoId_('MEETINGS', 'MTG-', 1);
         mSheet.appendRow([meetingId, payload.date, title, fine, adminName, nowStr]);
       } else {
         var md = mSheet.getDataRange().getValues();
@@ -6287,7 +6297,7 @@ function saveAttendance(sessionToken, payload) {
       for (var i = 1; i < ad.length; i++) if (ad[i][0] === meetingId) existing[String(ad[i][1]).trim()] = i + 1;
       entries.forEach(function(e) {
         var mid = String(e.memberId).trim();
-        var mrow = _memberIndex()[mid]; if (!mrow) return;
+        var mrow = _memberIndex_()[mid]; if (!mrow) return;
         if (existing[mid]) {
           aSheet.getRange(existing[mid], 4).setValue(e.status);
           aSheet.getRange(existing[mid], 6, 1, 2).setValues([[adminName, nowStr]]);
@@ -6314,35 +6324,35 @@ function saveAttendance(sessionToken, payload) {
         } else if (pr && pr.error && !penaltyNote) penaltyNote = pr.error;
       });
     }
-    _logAction('ATTENDANCE', meetingId + ' — ' + title + ': ' + entries.length + ' marked, ' + penaltiesApplied + ' fine(s)', adminName);
+    _logAction_('ATTENDANCE', meetingId + ' — ' + title + ': ' + entries.length + ' marked, ' + penaltiesApplied + ' fine(s)', adminName);
     return { success: true, meetingId: meetingId, penaltiesApplied: penaltiesApplied, penaltyNote: penaltyNote };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
 // ── Dividends ──────────────────────────────────────────────────────────────
-function _dividendsSheet() {
-  return _ensureSheet('DIVIDENDS', ['Dividend ID', 'Date', 'Member ID', 'Member Name', 'Amount', 'Year', 'Method', 'Notes', 'Recorded By', 'Voided', 'Void Reason']);
+function _dividendsSheet_() {
+  return _ensureSheet_('DIVIDENDS', ['Dividend ID', 'Date', 'Member ID', 'Member Name', 'Amount', 'Year', 'Method', 'Notes', 'Recorded By', 'Voided', 'Void Reason']);
 }
 
 function getDividendOverview(sessionToken, year) {
   try {
-    var _admin = _requirePermission(sessionToken, 'DIVIDENDS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('DIVIDENDS') };
+    var _admin = _requirePermission_(sessionToken, 'DIVIDENDS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('DIVIDENDS') };
     if (!_admin) return { success: false, sessionExpired: true };
     year = parseInt(year, 10) || new Date().getFullYear();
-    var model = _peModelAdmin(_ss());
+    var model = _peModelAdmin_(_ss_());
     var paid = {}, history = [];
-    _optSheetData('DIVIDENDS').forEach(function(r, i) {
+    _optSheetData_('DIVIDENDS').forEach(function(r, i) {
       if (!i || !r[0]) return;
-      var voided = _isVoidFlag(r[9]);
+      var voided = _isVoidFlag_(r[9]);
       if (!voided && parseInt(r[5], 10) === year) paid[String(r[2]).trim()] = (paid[String(r[2]).trim()] || 0) + (parseFloat(r[4]) || 0);
-      history.push({ dividendId: r[0], date: _fmtDate(r[1]), ts: (_safeDate(r[1]) || new Date(0)).getTime(), memberId: r[2], memberName: r[3], amount: parseFloat(r[4]) || 0, year: r[5], method: r[6], notes: r[7], voided: voided });
+      history.push({ dividendId: r[0], date: _fmtDate_(r[1]), ts: (_safeDate_(r[1]) || new Date(0)).getTime(), memberId: r[2], memberName: r[3], amount: parseFloat(r[4]) || 0, year: r[5], method: r[6], notes: r[7], voided: voided });
     });
     var members = [], totEarn = 0, totPaid = 0;
-    _getSheet('MEMBERS').getDataRange().getValues().forEach(function(r, i) {
+    _getSheet_('MEMBERS').getDataRange().getValues().forEach(function(r, i) {
       if (!i || !r[0]) return;
       var mid = String(r[0]).trim();
-      var earn = _peEarningFor(model, mid), p = Math.round((paid[mid] || 0) * 100) / 100;
+      var earn = _peEarningFor_(model, mid), p = Math.round((paid[mid] || 0) * 100) / 100;
       if (String(r[8]).trim().toLowerCase() !== 'active' && !earn && !p) return;
       members.push({ memberId: mid, name: r[1], savings: model.byMember[mid] || 0, earning: earn, paid: p, remaining: Math.max(0, Math.round((earn - p) * 100) / 100) });
       totEarn += earn; totPaid += p;
@@ -6357,54 +6367,54 @@ function getDividendOverview(sessionToken, year) {
 // payload: {date, method, year, notes, rows:[{memberId, amount}], allowDuplicates}
 function recordDividendPayouts(sessionToken, payload) {
   try {
-    var _admin = _requirePermission(sessionToken, 'DIVIDENDS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('DIVIDENDS') };
+    var _admin = _requirePermission_(sessionToken, 'DIVIDENDS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('DIVIDENDS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    try { _ledgerDate(payload.date, 'Payout date'); } catch (ve) { return { success: false, error: ve.message }; }
+    try { _ledgerDate_(payload.date, 'Payout date'); } catch (ve) { return { success: false, error: ve.message }; }
     var year = parseInt(payload.year, 10) || new Date().getFullYear();
     var rows = (payload.rows || []).filter(function(r) { return r && r.memberId && parseFloat(r.amount) > 0; });
     if (!rows.length) return { success: false, error: 'Enter an amount for at least one member.' };
-    var sh = _dividendsSheet();
+    var sh = _dividendsSheet_();
     var ids = [], skipped = [], errors = [], total = 0;
     rows.forEach(function(r) {
       try {
-        var mid = String(r.memberId).trim(), mrow = _memberIndex()[mid];
+        var mid = String(r.memberId).trim(), mrow = _memberIndex_()[mid];
         if (!mrow) { errors.push(mid + ': member not found'); return; }
-        var amt = _money(r.amount, 'Dividend amount');
-        if (!payload.allowDuplicates && _findDuplicate('dividend', { memberId: mid, amount: amt, date: payload.date })) { skipped.push(mid); return; }
-        _withLock(function() {
-          var id = _autoId('DIVIDENDS', 'DIV-', 1);
+        var amt = _money_(r.amount, 'Dividend amount');
+        if (!payload.allowDuplicates && _findDuplicate_('dividend', { memberId: mid, amount: amt, date: payload.date })) { skipped.push(mid); return; }
+        _withLock_(function() {
+          var id = _autoId_('DIVIDENDS', 'DIV-', 1);
           sh.appendRow([id, payload.date, mid, mrow[1], amt, year, payload.method || 'Cash', payload.notes || '', adminName, false, '']);
           ids.push(id); total += amt;
-          var ph = _getMemberPhone(mid);
+          var ph = _getMemberPhone_(mid);
           if (ph) {
-            try { _sendSms(ph, sms_dividendPayout({mrow: mrow, year: year, amt: amt, id: id}), 'Dividend Payout (Ref: ' + id + ')', mid, adminName); } catch (e2) {}
+            try { _sendSms_(ph, sms_dividendPayout_({mrow: mrow, year: year, amt: amt, id: id}), 'Dividend Payout (Ref: ' + id + ')', mid, adminName); } catch (e2) {}
           }
         });
       } catch (e) { errors.push(String(r.memberId) + ': ' + e.message); }
     });
     if (ids.length) {
-      _logAction('DIVIDEND_PAID', year + ': ' + ids.length + ' payout(s), GHS ' + total.toFixed(2), adminName);
-      _pushUndo(adminName, 'dividend', ids, 'Dividend payouts of GHS ' + total.toFixed(2) + ' (' + ids.length + ')');
+      _logAction_('DIVIDEND_PAID', year + ': ' + ids.length + ' payout(s), GHS ' + total.toFixed(2), adminName);
+      _pushUndo_(adminName, 'dividend', ids, 'Dividend payouts of GHS ' + total.toFixed(2) + ' (' + ids.length + ')');
     }
     return { success: true, recorded: ids.length, total: Math.round(total * 100) / 100, skipped: skipped, errors: errors };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
-function voidDividend() { return _locked(_voidDividend_unlocked, arguments); }
-function _voidDividend_unlocked(sessionToken, dividendId, reason) {
+function voidDividend() { return _locked_(_voidDividend_unlocked_, arguments); }
+function _voidDividend_unlocked_(sessionToken, dividendId, reason) {
   try {
-    var _admin = _requirePermission(sessionToken, 'DIVIDENDS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('DIVIDENDS') };
+    var _admin = _requirePermission_(sessionToken, 'DIVIDENDS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('DIVIDENDS') };
     if (!_admin) return { success: false, sessionExpired: true };
     if (!reason || !String(reason).trim()) return { success: false, error: 'A reason is required to void a payout.' };
-    var sh = _dividendsSheet(), data = sh.getDataRange().getValues();
+    var sh = _dividendsSheet_(), data = sh.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] === dividendId) {
-        if (_isVoidFlag(data[i][9])) return { success: false, error: 'This payout has already been voided.' };
+        if (_isVoidFlag_(data[i][9])) return { success: false, error: 'This payout has already been voided.' };
         sh.getRange(i + 1, 10, 1, 2).setValues([[true, reason]]);
-        _logAction('DIVIDEND_VOIDED', dividendId + ' — ' + data[i][3] + ' GHS ' + (parseFloat(data[i][4]) || 0).toFixed(2) + ' | Reason: ' + reason, _admin.name);
+        _logAction_('DIVIDEND_VOIDED', dividendId + ' — ' + data[i][3] + ' GHS ' + (parseFloat(data[i][4]) || 0).toFixed(2) + ' | Reason: ' + reason, _admin.name);
         return { success: true };
       }
     }
@@ -6421,28 +6431,28 @@ var EXPENSE_CATEGORIES = ['Airtime & SMS', 'Internet & data', 'Software & subscr
   'Meetings & refreshments', 'Legal & registration', 'Bank & MoMo charges', 'Marketing', 'Equipment', 'Repairs', 'Other'];
 var EXPENSE_METHODS = ['Mobile Money', 'Cash', 'Bank Transfer', 'Card'];
 
-function _expErr(err) {
+function _expErr_(err) {
   var m = String((err && err.message) || err);
   return /timed out|timeout/i.test(m) ? 'Google Sheets was slow to respond. Refresh the Expenses tab to see whether it saved before you try again.' : m;
 }
 
-function _expensesSheet() {
-  return _ensureSheet('EXPENSES', ['Expense ID', 'Date', 'Category', 'Description', 'Amount', 'Paid To', 'Method', 'Reference', 'Recorded By', 'Recorded At', 'Voided', 'Void Reason']);
+function _expensesSheet_() {
+  return _ensureSheet_('EXPENSES', ['Expense ID', 'Date', 'Category', 'Description', 'Amount', 'Paid To', 'Method', 'Reference', 'Recorded By', 'Recorded At', 'Voided', 'Void Reason']);
 }
 
 function getExpenseOverview(sessionToken, year) {
   try {
-    var _admin = _requirePermission(sessionToken, 'EXPENSES');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('EXPENSES') };
+    var _admin = _requirePermission_(sessionToken, 'EXPENSES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('EXPENSES') };
     if (!_admin) return { success: false, sessionExpired: true };
     var now = new Date(), curYear = now.getFullYear(), curMonth = now.getMonth();
     year = parseInt(year, 10) || curYear;
-    _expensesSheet(); // create it on first open so the first save isn't also creating a sheet
+    _expensesSheet_(); // create it on first open so the first save isn't also creating a sheet
     var items = [], byCat = {}, byMonth = [0,0,0,0,0,0,0,0,0,0,0,0], yearTotal = 0, monthTotal = 0, allTime = 0, years = {};
     years[curYear] = true;
-    _optSheetData('EXPENSES').forEach(function(r, i) {
+    _optSheetData_('EXPENSES').forEach(function(r, i) {
       if (!i || !r[0]) return;
-      var d = _safeDate(r[1]), amt = parseFloat(r[4]) || 0, voided = _isVoidFlag(r[10]);
+      var d = _safeDate_(r[1]), amt = parseFloat(r[4]) || 0, voided = _isVoidFlag_(r[10]);
       var y = d ? d.getFullYear() : 0;
       if (y) years[y] = true;
       if (!voided) {
@@ -6454,7 +6464,7 @@ function getExpenseOverview(sessionToken, year) {
         yearTotal += amt; byMonth[d.getMonth()] += amt;
         byCat[r[2]] = (byCat[r[2]] || 0) + amt;
       }
-      items.push({ id: r[0], date: _isoDay(r[1]), ts: d ? d.getTime() : 0, category: r[2], description: r[3], amount: amt, paidTo: r[5] || '',
+      items.push({ id: r[0], date: _isoDayValue_(r[1]), ts: d ? d.getTime() : 0, category: r[2], description: r[3], amount: amt, paidTo: r[5] || '',
         method: r[6] || '', reference: r[7] || '', by: r[8] || '', voided: voided, voidReason: r[11] || '' });
     });
     items.sort(function(a, b) { return b.ts - a.ts; });
@@ -6470,84 +6480,84 @@ function getExpenseOverview(sessionToken, year) {
 
 
 // payload: {date, category, amount, description, paidTo, method, reference, confirmDuplicate}
-function recordExpense() { return _locked(_recordExpense_unlocked, arguments); }
-function _recordExpense_unlocked(sessionToken, payload) {
+function recordExpense() { return _locked_(_recordExpense_unlocked_, arguments); }
+function _recordExpense_unlocked_(sessionToken, payload) {
   try {
-    var _admin = _requirePermission(sessionToken, 'EXPENSES');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('EXPENSES') };
+    var _admin = _requirePermission_(sessionToken, 'EXPENSES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('EXPENSES') };
     if (!_admin) return { success: false, sessionExpired: true };
     payload = payload || {};
-    var d; try { d = _ledgerDate(payload.date, 'Expense date'); } catch (ve) { return { success: false, error: ve.message }; }
-    var amt; try { amt = _money(payload.amount, 'Amount'); } catch (me) { return { success: false, error: me.message }; }
+    var d; try { d = _ledgerDate_(payload.date, 'Expense date'); } catch (ve) { return { success: false, error: ve.message }; }
+    var amt; try { amt = _money_(payload.amount, 'Amount'); } catch (me) { return { success: false, error: me.message }; }
     var desc = String(payload.description || '').trim();
     if (!desc) return { success: false, error: 'Describe what the money was spent on.' };
     if (desc.length > 200) return { success: false, error: 'Keep the description under 200 characters.' };
     var cat = EXPENSE_CATEGORIES.indexOf(payload.category) >= 0 ? payload.category : 'Other';
     var method = EXPENSE_METHODS.indexOf(payload.method) >= 0 ? payload.method : 'Mobile Money';
-    var day = _isoDay(payload.date);
+    var day = _isoDayValue_(payload.date);
     if (!payload.confirmDuplicate) {
       var dup = false;
-      _optSheetData('EXPENSES').forEach(function(r, i) {
-        if (i && r[0] && !_isVoidFlag(r[10]) && _isoDay(r[1]) === day && Math.abs((parseFloat(r[4]) || 0) - amt) < 0.005 &&
+      _optSheetData_('EXPENSES').forEach(function(r, i) {
+        if (i && r[0] && !_isVoidFlag_(r[10]) && _isoDayValue_(r[1]) === day && Math.abs((parseFloat(r[4]) || 0) - amt) < 0.005 &&
             String(r[3]).trim().toLowerCase() === desc.toLowerCase()) dup = true;
       });
       if (dup) return { success: false, duplicate: true, error: 'An expense with the same date, amount and description is already recorded. Record it again only if it is a separate payment.' };
     }
-    var sh = _expensesSheet();
-    var id = _autoId('EXPENSES', 'EXP-', 1);
+    var sh = _expensesSheet_();
+    var id = _autoId_('EXPENSES', 'EXP-', 1);
     var nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
     sh.appendRow([id, day, cat, desc, amt, String(payload.paidTo || '').trim().slice(0, 80), method, String(payload.reference || '').trim().slice(0, 60), _admin.name, nowStr, false, '']);
-    _logAction('EXPENSE_RECORDED', id + ' — ' + cat + ': ' + desc + ' GHS ' + amt.toFixed(2), _admin.name);
-    _pushUndo(_admin.name, 'expense', [id], 'Expense of GHS ' + amt.toFixed(2) + ' — ' + desc);
+    _logAction_('EXPENSE_RECORDED', id + ' — ' + cat + ': ' + desc + ' GHS ' + amt.toFixed(2), _admin.name);
+    _pushUndo_(_admin.name, 'expense', [id], 'Expense of GHS ' + amt.toFixed(2) + ' — ' + desc);
     return { success: true, expenseId: id };
-  } catch (err) { return { success: false, error: _expErr(err) }; }
+  } catch (err) { return { success: false, error: _expErr_(err) }; }
 }
 
 // Edit an existing (not voided) expense. The before/after goes to the log so the
 // history stays auditable even though the row itself is overwritten.
 // payload: {date, category, amount, description, paidTo, method, reference}
-function editExpense() { return _locked(_editExpense_unlocked, arguments); }
-function _editExpense_unlocked(sessionToken, expenseId, payload) {
+function editExpense() { return _locked_(_editExpense_unlocked_, arguments); }
+function _editExpense_unlocked_(sessionToken, expenseId, payload) {
   try {
-    var _admin = _requirePermission(sessionToken, 'EXPENSES');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('EXPENSES') };
+    var _admin = _requirePermission_(sessionToken, 'EXPENSES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('EXPENSES') };
     if (!_admin) return { success: false, sessionExpired: true };
     payload = payload || {};
-    try { _ledgerDate(payload.date, 'Expense date'); } catch (ve) { return { success: false, error: ve.message }; }
-    var amt; try { amt = _money(payload.amount, 'Amount'); } catch (me) { return { success: false, error: me.message }; }
+    try { _ledgerDate_(payload.date, 'Expense date'); } catch (ve) { return { success: false, error: ve.message }; }
+    var amt; try { amt = _money_(payload.amount, 'Amount'); } catch (me) { return { success: false, error: me.message }; }
     var desc = String(payload.description || '').trim();
     if (!desc) return { success: false, error: 'Describe what the money was spent on.' };
     if (desc.length > 200) return { success: false, error: 'Keep the description under 200 characters.' };
     var cat = EXPENSE_CATEGORIES.indexOf(payload.category) >= 0 ? payload.category : 'Other';
     var method = EXPENSE_METHODS.indexOf(payload.method) >= 0 ? payload.method : 'Mobile Money';
-    var sh = _expensesSheet(), data = sh.getDataRange().getValues();
+    var sh = _expensesSheet_(), data = sh.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] === expenseId) {
-        if (_isVoidFlag(data[i][10])) return { success: false, error: 'A voided expense cannot be edited.' };
-        var before = _isoDay(data[i][1]) + ' | ' + data[i][2] + ' | ' + data[i][3] + ' | GHS ' + (parseFloat(data[i][4]) || 0).toFixed(2);
-        var day = _isoDay(payload.date);
+        if (_isVoidFlag_(data[i][10])) return { success: false, error: 'A voided expense cannot be edited.' };
+        var before = _isoDayValue_(data[i][1]) + ' | ' + data[i][2] + ' | ' + data[i][3] + ' | GHS ' + (parseFloat(data[i][4]) || 0).toFixed(2);
+        var day = _isoDayValue_(payload.date);
         sh.getRange(i + 1, 2, 1, 7).setValues([[day, cat, desc, amt, String(payload.paidTo || '').trim().slice(0, 80), method, String(payload.reference || '').trim().slice(0, 60)]]);
-        _logAction('EXPENSE_EDITED', expenseId + ' — was: ' + before + ' → now: ' + day + ' | ' + cat + ' | ' + desc + ' | GHS ' + amt.toFixed(2), _admin.name);
+        _logAction_('EXPENSE_EDITED', expenseId + ' — was: ' + before + ' → now: ' + day + ' | ' + cat + ' | ' + desc + ' | GHS ' + amt.toFixed(2), _admin.name);
         return { success: true, expenseId: expenseId };
       }
     }
     return { success: false, error: 'Expense not found.' };
-  } catch (err) { return { success: false, error: _expErr(err) }; }
+  } catch (err) { return { success: false, error: _expErr_(err) }; }
 }
 
-function voidExpense() { return _locked(_voidExpense_unlocked, arguments); }
-function _voidExpense_unlocked(sessionToken, expenseId, reason) {
+function voidExpense() { return _locked_(_voidExpense_unlocked_, arguments); }
+function _voidExpense_unlocked_(sessionToken, expenseId, reason) {
   try {
-    var _admin = _requirePermission(sessionToken, 'EXPENSES');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('EXPENSES') };
+    var _admin = _requirePermission_(sessionToken, 'EXPENSES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('EXPENSES') };
     if (!_admin) return { success: false, sessionExpired: true };
     if (!reason || !String(reason).trim()) return { success: false, error: 'A reason is required to void an expense.' };
-    var sh = _expensesSheet(), data = sh.getDataRange().getValues();
+    var sh = _expensesSheet_(), data = sh.getDataRange().getValues();
     for (var i = 1; i < data.length; i++) {
       if (data[i][0] === expenseId) {
-        if (_isVoidFlag(data[i][10])) return { success: false, error: 'This expense has already been voided.' };
+        if (_isVoidFlag_(data[i][10])) return { success: false, error: 'This expense has already been voided.' };
         sh.getRange(i + 1, 11, 1, 2).setValues([[true, reason]]);
-        _logAction('EXPENSE_VOIDED', expenseId + ' — ' + data[i][3] + ' GHS ' + (parseFloat(data[i][4]) || 0).toFixed(2) + ' | Reason: ' + reason, _admin.name);
+        _logAction_('EXPENSE_VOIDED', expenseId + ' — ' + data[i][3] + ' GHS ' + (parseFloat(data[i][4]) || 0).toFixed(2) + ' | Reason: ' + reason, _admin.name);
         return { success: true };
       }
     }
@@ -6558,13 +6568,13 @@ function _voidExpense_unlocked(sessionToken, expenseId, reason) {
 // Clears a member's own PIN so their Member ID works as the login again (they are asked to set a new PIN).
 function resetMemberPin(sessionToken, memberId) {
   try {
-    var _admin = _requirePermission(sessionToken, 'MEMBERS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('MEMBERS') };
+    var _admin = _requirePermission_(sessionToken, 'MEMBERS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('MEMBERS') };
     if (!_admin) return { success: false, sessionExpired: true };
     memberId = String(memberId || '').trim();
-    if (!_memberIndex()[memberId]) return { success: false, error: 'Member ' + memberId + ' was not found.' };
-    return _withLock(function() {
-      var ss = _ss(), had = false;
+    if (!_memberIndex_()[memberId]) return { success: false, error: 'Member ' + memberId + ' was not found.' };
+    return _withLock_(function() {
+      var ss = _ss_(), had = false;
       var sh = ss.getSheetByName('MEMBER_PINS');
       if (sh && sh.getLastRow() > 1) {
         var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
@@ -6580,54 +6590,54 @@ function resetMemberPin(sessionToken, memberId) {
         var ld = lk.getDataRange().getValues();
         for (var j = 1; j < ld.length; j++) if (String(ld[j][0]).trim().toUpperCase() === memberId.toUpperCase()) { lk.getRange(j + 1, 2).setValue(0); lk.getRange(j + 1, 3).setValue(''); break; }
       }
-      _logAction('MEMBER_PIN_RESET', memberId + (had ? ' — own PIN cleared' : ' — no own PIN was set'), _admin.name);
+      _logAction_('MEMBER_PIN_RESET', memberId + (had ? ' — own PIN cleared' : ' — no own PIN was set'), _admin.name);
       return { success: true, hadPin: had };
     });
   } catch (err) { return { success: false, error: err.message }; }
 }
 
 // ── Monthly summary ────────────────────────────────────────────────────────
-function _monthlySummaryData(year, month) {
+function _monthlySummaryData_(year, month) {
   var tz = Session.getScriptTimeZone();
   var start = new Date(year, month - 1, 1), end = new Date(year, month, 1);
   var pStart = new Date(year, month - 2, 1);
-  function inR(v, a, b) { var d = _safeDate(v); return !!d && d >= a && d < b; }
+  function inR(v, a, b) { var d = _safeDate_(v); return !!d && d >= a && d < b; }
   var daysInMonth = new Date(year, month, 0).getDate();
   var byDay = []; for (var d0 = 0; d0 < daysInMonth; d0++) byDay.push(0);
   var contribTotal = 0, contribCount = 0, prevTotal = 0, methods = {}, payers = {};
-  _getSheet('CONTRIBUTIONS').getDataRange().getValues().forEach(function(r, i) {
-    if (!i || _isVoidFlag(r[8])) return;
+  _getSheet_('CONTRIBUTIONS').getDataRange().getValues().forEach(function(r, i) {
+    if (!i || _isVoidFlag_(r[8])) return;
     var amt = parseFloat(r[4]) || 0;
     if (inR(r[1], start, end)) {
       contribTotal += amt; contribCount++;
-      byDay[_safeDate(r[1]).getDate() - 1] += amt;
+      byDay[_safeDate_(r[1]).getDate() - 1] += amt;
       methods[r[5] || 'Other'] = (methods[r[5] || 'Other'] || 0) + amt;
       payers[r[2]] = true;
     } else if (inR(r[1], pStart, start)) prevTotal += amt;
   });
   var loansN = 0, loansSum = 0;
-  _getSheet('LOANS').getDataRange().getValues().forEach(function(r, i) {
+  _getSheet_('LOANS').getDataRange().getValues().forEach(function(r, i) {
     if (i && r[11] !== 'Voided' && inR(r[1], start, end)) { loansN++; loansSum += parseFloat(r[4]) || 0; }
   });
   var repSum = 0, repN = 0;
-  _getSheet('REPAYMENTS').getDataRange().getValues().forEach(function(r, i) {
-    if (i && !_isVoidFlag(r[8]) && inR(r[1], start, end)) { repSum += parseFloat(r[5]) || 0; repN++; }
+  _getSheet_('REPAYMENTS').getDataRange().getValues().forEach(function(r, i) {
+    if (i && !_isVoidFlag_(r[8]) && inR(r[1], start, end)) { repSum += parseFloat(r[5]) || 0; repN++; }
   });
   var instSum = 0, instN = 0;
-  _optSheetData('MONTHLY_SPLIT_PAYMENTS').forEach(function(r, i) {
+  _optSheetData_('MONTHLY_SPLIT_PAYMENTS').forEach(function(r, i) {
     if (i && r[11] === 'Paid' && inR(r[12], start, end)) { instSum += parseFloat(r[9]) || 0; instN++; }
   });
   var penN = 0, penSum = 0, penPaidSum = 0;
-  _getSheet('PENALTIES').getDataRange().getValues().forEach(function(r, i) {
+  _getSheet_('PENALTIES').getDataRange().getValues().forEach(function(r, i) {
     if (!i || r[6] === 'Voided' || r[6] === 'Waived' || !inR(r[1], start, end)) return;
     penN++; penSum += parseFloat(r[5]) || 0; if (r[6] === 'Paid') penPaidSum += parseFloat(r[5]) || 0;
   });
   var newMembers = 0;
-  _getSheet('MEMBERS').getDataRange().getValues().forEach(function(r, i) { if (i && r[0] && inR(r[5], start, end)) newMembers++; });
+  _getSheet_('MEMBERS').getDataRange().getValues().forEach(function(r, i) { if (i && r[0] && inR(r[5], start, end)) newMembers++; });
   var divSum = 0, divN = 0;
-  _optSheetData('DIVIDENDS').forEach(function(r, i) { if (i && !_isVoidFlag(r[9]) && inR(r[1], start, end)) { divSum += parseFloat(r[4]) || 0; divN++; } });
+  _optSheetData_('DIVIDENDS').forEach(function(r, i) { if (i && !_isVoidFlag_(r[9]) && inR(r[1], start, end)) { divSum += parseFloat(r[4]) || 0; divN++; } });
   var odN = 0, odSum = 0;
-  _getSheet('LOANS').getDataRange().getValues().forEach(function(r, i) { if (i && r[11] === 'Overdue') { odN++; odSum += parseFloat(r[9]) || 0; } });
+  _getSheet_('LOANS').getDataRange().getValues().forEach(function(r, i) { if (i && r[11] === 'Overdue') { odN++; odSum += parseFloat(r[9]) || 0; } });
   function R(x) { return Math.round(x * 100) / 100; }
   var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   return {
@@ -6644,24 +6654,24 @@ function _monthlySummaryData(year, month) {
 
 function getMonthlySummary(sessionToken, year, month) {
   try {
-    var _admin = _requirePermission(sessionToken, 'REPORTS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('REPORTS') };
+    var _admin = _requirePermission_(sessionToken, 'REPORTS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('REPORTS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var now = new Date();
     year = parseInt(year, 10) || now.getFullYear(); month = parseInt(month, 10) || (now.getMonth() + 1);
     if (month < 1 || month > 12) return { success: false, error: 'Month must be 1–12.' };
-    return { success: true, summary: _monthlySummaryData(year, month) };
+    return { success: true, summary: _monthlySummaryData_(year, month) };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
 function generateMonthlySummaryPdf(sessionToken, year, month) {
   try {
-    var _admin = _requirePermission(sessionToken, 'REPORTS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('REPORTS') };
+    var _admin = _requirePermission_(sessionToken, 'REPORTS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('REPORTS') };
     if (!_admin) return { success: false, sessionExpired: true };
     var now = new Date();
     year = parseInt(year, 10) || now.getFullYear(); month = parseInt(month, 10) || (now.getMonth() + 1);
-    var s = _monthlySummaryData(year, month);
+    var s = _monthlySummaryData_(year, month);
     function g(n) { return 'GHS ' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     var kv = [
@@ -6674,15 +6684,15 @@ function generateMonthlySummaryPdf(sessionToken, year, month) {
       ['New members', String(s.newMembers)],
       ['Overdue loans today', s.overdueNow.count + ' loan(s), ' + g(s.overdueNow.amount) + ' outstanding']
     ];
-    var blob = _docPdf({
+    var blob = _docPdf_({
       kind: 'MONTHLY SUMMARY', title: s.label, ref: 'MS-' + year + '-' + month,
-      meta: [['Group', _getSetting('Group Name') || 'StackUp Nest'], ['Prepared by', _admin.name]],
+      meta: [['Group', _getSetting_('Group Name') || 'StackUp Nest'], ['Prepared by', _admin.name]],
       stats: [['Collected', g(s.contributions.total)], ['Repaid', g(s.repayments.total)], ['Loans issued', g(s.loansIssued.amount)], ['Overdue now', g(s.overdueNow.amount), s.overdueNow.amount > 0]],
       kv: kv,
       sections: s.contributions.methods.length ? [{ title: 'Collections by payment method', headers: ['Method', 'Amount'], align: ['l', 'r'],
         rows: s.contributions.methods.map(function(m) { return [m.method, g(m.amount)]; }) }] : []
     });
-    _logAction('MONTHLY_SUMMARY', 'PDF for ' + s.label, _admin.name);
+    _logAction_('MONTHLY_SUMMARY', 'PDF for ' + s.label, _admin.name);
     return { success: true, base64: Utilities.base64Encode(blob.getBytes()), filename: 'Monthly-Summary-' + year + '-' + (month < 10 ? '0' : '') + month + '.pdf' };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -6690,34 +6700,34 @@ function generateMonthlySummaryPdf(sessionToken, year, month) {
 // ── Due-soon payment reminders ────────────────────────────────────────────
 // 3 days and 1 day before a loan (or Monthly Split instalment) is due. Runs
 // inside the existing daily 6 AM job, and each reminder is only ever sent once.
-function _runDueReminders(dryRun, adminName) {
+function _runDueReminders_(dryRun, adminName) {
   var tz = Session.getScriptTimeZone();
   var today = new Date(); today.setHours(0, 0, 0, 0);
-  var logSheet = _ensureSheet('DUE_REMINDER_LOG', ['Key', 'Member ID', 'Reference', 'Kind', 'Sent At']);
+  var logSheet = _ensureSheet_('DUE_REMINDER_LOG', ['Key', 'Member ID', 'Reference', 'Kind', 'Sent At']);
   var sent = {};
   logSheet.getDataRange().getValues().forEach(function(r, i) { if (i) sent[String(r[0])] = true; });
   var nowStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss');
   var items = [], toLog = [];
   function kindFor(days) { return days === 1 ? 'd1' : ((days >= 2 && days <= 3) ? 'd3' : ''); }
 
-  _getSheet('LOANS').getDataRange().getValues().forEach(function(r, i) {
+  _getSheet_('LOANS').getDataRange().getValues().forEach(function(r, i) {
     if (!i) return;
     var st = String(r[11] || '');
     if (st !== 'Active' && st !== 'Partial') return;
     if (String(r[17] || '') === 'Monthly Split') return;
-    var due = _safeDate(r[10]); if (!due) return; due.setHours(0, 0, 0, 0);
+    var due = _safeDate_(r[10]); if (!due) return; due.setHours(0, 0, 0, 0);
     var days = Math.round((due.getTime() - today.getTime()) / 86400000);
     var kind = kindFor(days); if (!kind) return;
-    var key = 'L|' + r[0] + '|' + _isoDay(r[10]) + '|' + kind;
+    var key = 'L|' + r[0] + '|' + _isoDayValue_(r[10]) + '|' + kind;
     if (sent[key]) return;
     var bal = parseFloat(r[9]) || 0; if (bal <= 0) return;
     items.push({ key: key, memberId: String(r[2]).trim(), ref: r[0], kind: kind, days: days, what: 'loan ' + r[0], amount: bal, due: Utilities.formatDate(due, tz, 'dd MMM yyyy'), name: r[3] });
   });
-  _optSheetData('MONTHLY_SPLIT_PAYMENTS').forEach(function(r, i) {
+  _optSheetData_('MONTHLY_SPLIT_PAYMENTS').forEach(function(r, i) {
     if (!i || !r[0]) return;
     var st = String(r[11] || '');
     if (st === 'Paid' || st === 'Voided') return;
-    var due = _safeDate(r[6]); if (!due) return; due.setHours(0, 0, 0, 0);
+    var due = _safeDate_(r[6]); if (!due) return; due.setHours(0, 0, 0, 0);
     var days = Math.round((due.getTime() - today.getTime()) / 86400000);
     var kind = kindFor(days); if (!kind) return;
     var key = 'I|' + r[0] + '|' + kind;
@@ -6727,16 +6737,16 @@ function _runDueReminders(dryRun, adminName) {
 
   var count = 0;
   items.forEach(function(it) {
-    var mi = _getLoanContactInfo(it.memberId);
+    var mi = _getLoanContactInfo_(it.memberId);
     it.name = it.name || (mi ? mi.name : it.memberId);
     it.phone = mi ? mi.phone : '';
     if (dryRun) return;
     if (!it.phone) return;
     var first = String(it.name).split(' ')[0] || 'Member';
     var when = it.days === 1 ? 'tomorrow (' + it.due + ')' : 'in ' + it.days + ' days (' + it.due + ')';
-    var msg = sms_dueReminder({first: first, it: it, when: when});
+    var msg = sms_dueReminder_({first: first, it: it, when: when});
     try {
-      _sendSms(it.phone, msg, 'Due Reminder (' + (it.kind === 'd1' ? '1-day' : '3-day') + ')', it.memberId, adminName);
+      _sendSms_(it.phone, msg, 'Due Reminder (' + (it.kind === 'd1' ? '1-day' : '3-day') + ')', it.memberId, adminName);
       toLog.push([it.key, it.memberId, it.ref, it.kind, nowStr]); count++;
     } catch (e) { Logger.log('Due reminder failed for ' + it.memberId + ': ' + e.message); }
   });
@@ -6746,21 +6756,21 @@ function _runDueReminders(dryRun, adminName) {
 
 function previewDueReminders(sessionToken) {
   try {
-    var _admin = _requirePermission(sessionToken, 'COMMUNICATIONS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('COMMUNICATIONS') };
+    var _admin = _requirePermission_(sessionToken, 'COMMUNICATIONS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('COMMUNICATIONS') };
     if (!_admin) return { success: false, sessionExpired: true };
-    var r = _runDueReminders(true, _admin.name);
+    var r = _runDueReminders_(true, _admin.name);
     return { success: true, items: r.items.map(function(x) { return { memberId: x.memberId, name: x.name, what: x.what, amount: x.amount, due: x.due, days: x.days, hasPhone: !!x.phone }; }) };
   } catch (err) { return { success: false, error: err.message }; }
 }
 
 function sendDueRemindersNow(sessionToken) {
   try {
-    var _admin = _requirePermission(sessionToken, 'COMMUNICATIONS');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('COMMUNICATIONS') };
+    var _admin = _requirePermission_(sessionToken, 'COMMUNICATIONS');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('COMMUNICATIONS') };
     if (!_admin) return { success: false, sessionExpired: true };
-    var r = _withLock(function() { return _runDueReminders(false, _admin.name); });
-    _logAction('DUE_REMINDERS', r.sent + ' reminder(s) sent', _admin.name);
+    var r = _withLock_(function() { return _runDueReminders_(false, _admin.name); });
+    _logAction_('DUE_REMINDERS', r.sent + ' reminder(s) sent', _admin.name);
     return { success: true, sent: r.sent };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -6781,12 +6791,12 @@ var _GROUP_SETTINGS = [
 
 function getGroupSettings(sessionToken) {
   try {
-    var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
     if (!_admin) return { success: false, sessionExpired: true };
     var tz = Session.getScriptTimeZone(), values = {};
     _GROUP_SETTINGS.forEach(function(f) {
-      var v = _getSetting(f.key);
+      var v = _getSetting_(f.key);
       if (v instanceof Date) v = Utilities.formatDate(v, tz, 'yyyy-MM-dd');
       values[f.key] = v === null ? '' : v;
     });
@@ -6796,8 +6806,8 @@ function getGroupSettings(sessionToken) {
 
 function saveGroupSettings(sessionToken, values) {
   try {
-    var _admin = _requirePermission(sessionToken, 'ADMIN_MANAGEMENT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg('ADMIN_MANAGEMENT') };
+    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
     if (!_admin) return { success: false, sessionExpired: true };
     values = values || {};
     var clean = {};
@@ -6817,8 +6827,8 @@ function saveGroupSettings(sessionToken, values) {
         clean[f.key] = raw;
       }
     }
-    return _withLock(function() {
-      var sheet = _getSheet('SETTINGS');
+    return _withLock_(function() {
+      var sheet = _getSheet_('SETTINGS');
       var data = sheet.getDataRange().getValues();
       var tz = Session.getScriptTimeZone(), changes = [];
       Object.keys(clean).forEach(function(key) {
@@ -6831,8 +6841,19 @@ function saveGroupSettings(sessionToken, values) {
         changes.push(key + ': ' + old + ' → ' + clean[key]);
       });
       _SETTINGS_CACHE = null;
-      if (changes.length) _logAction('SETTINGS', changes.join('; '), _admin.name);
+      if (changes.length) _logAction_('SETTINGS', changes.join('; '), _admin.name);
       return { success: true, changed: changes.length };
     });
   } catch (err) { return { success: false, error: err.message }; }
+}
+// One-off security tool: run from the Apps Script editor to sign every admin
+// out (deletes all ADMIN_SESSION_* properties). Admins simply log in again.
+function revokeAllSessions() {
+  _assertPrivilegedContext_('revokeAllSessions');
+  var props = PropertiesService.getScriptProperties(), all = props.getProperties(), n = 0;
+  Object.keys(all).forEach(function(k) {
+    if (k.indexOf('ADMIN_SESSION_') === 0) { props.deleteProperty(k); n++; }
+  });
+  Logger.log('Revoked ' + n + ' admin sessions/tokens.');
+  return n;
 }

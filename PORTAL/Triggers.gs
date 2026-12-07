@@ -7,6 +7,7 @@
 // ── Install all triggers (run once) ─────────────────────────────────────────
 
 function installTriggers() {
+  _assertPrivilegedContext_('installTriggers');
   // Remove existing triggers to avoid duplicates
   ScriptApp.getProjectTriggers().forEach(function(t) { ScriptApp.deleteTrigger(t); });
 
@@ -61,6 +62,7 @@ function installTriggers() {
 // ── Sheet edit dispatcher ────────────────────────────────────────────────────
 
 function onSheetEdit(e) {
+  _assertTriggerContext_(e, 'onSheetEdit');
   if (!e) return;
   var sheet  = e.range.getSheet();
   var name   = sheet.getName();
@@ -70,12 +72,12 @@ function onSheetEdit(e) {
 
   // Trigger: new row appended to CONTRIBUTIONS
   if (name === 'CONTRIBUTIONS' && col === 1 && e.value && String(e.value).indexOf('CON-') === 0) {
-    _handleNewContribution(sheet, row);
+    _handleNewContribution_(sheet, row);
   }
 
   // Trigger: new row appended to PENALTIES (status = Unpaid)
   if (name === 'PENALTIES' && col === 1 && e.value && String(e.value).indexOf('PEN-') === 0) {
-    _handleNewPenalty(sheet, row);
+    _handleNewPenalty_(sheet, row);
   }
 
   // Loan application decisions are NOT handled here — reviewLoanApplication()
@@ -85,25 +87,25 @@ function onSheetEdit(e) {
 
   // Trigger: LOANS column L (status) changes — update member loan balance
   if (name === 'LOANS' && col === 12) {
-    _handleLoanStatusChange(sheet, row);
+    _handleLoanStatusChange_(sheet, row);
   }
 }
 
 // ── Sheet trigger handlers ───────────────────────────────────────────────────
 
-function _handleNewContribution(sheet, row) {
+function _handleNewContribution_(sheet, row) {
   try {
     var rowData = sheet.getRange(row, 1, 1, 8).getValues()[0];
     var memberId = rowData[2];
-    var memberInfo = _getMemberByIdFromSheet(memberId);
+    var memberInfo = _getMemberByIdFromSheet_(memberId);
     if (!memberInfo || !memberInfo.email) return;
 
-    sendContributionReceiptEmail({
+    sendContributionReceiptEmail_({
       email:          memberInfo.email,
       name:           memberInfo.name,
       memberId:       memberId,
       contributionId: rowData[0],
-      date:           _formatDate(rowData[1]),
+      date:           _formatDate_(rowData[1]),
       amount:         rowData[4],
       paymentMethod:  rowData[5],
       notes:          rowData[6]
@@ -113,19 +115,19 @@ function _handleNewContribution(sheet, row) {
   }
 }
 
-function _handleNewPenalty(sheet, row) {
+function _handleNewPenalty_(sheet, row) {
   try {
     var rowData = sheet.getRange(row, 1, 1, 8).getValues()[0];
     var memberId = rowData[2];
-    var memberInfo = _getMemberByIdFromSheet(memberId);
+    var memberInfo = _getMemberByIdFromSheet_(memberId);
     if (!memberInfo || !memberInfo.email) return;
 
-    sendPenaltyNotificationEmail({
+    sendPenaltyNotificationEmail_({
       email:       memberInfo.email,
       name:        memberInfo.name,
       memberId:    memberId,
       penaltyId:   rowData[0],
-      date:        _formatDate(rowData[1]),
+      date:        _formatDate_(rowData[1]),
       penaltyType: rowData[4],
       amount:      rowData[5],
       notes:       rowData[7]
@@ -135,7 +137,7 @@ function _handleNewPenalty(sheet, row) {
   }
 }
 
-function _handleLoanStatusChange(sheet, row) {
+function _handleLoanStatusChange_(sheet, row) {
   try {
     var rowData = sheet.getRange(row, 1, 1, 12).getValues()[0];
     var memberId = rowData[2];
@@ -144,7 +146,7 @@ function _handleLoanStatusChange(sheet, row) {
     // already writes the reversed balance directly. Skip touching the
     // balance here to avoid double-counting if both paths fire.
     if (rowData[11] === 'Voided') return;
-    _updateMemberLoanBalance(memberId, balance);
+    _updateMemberLoanBalance_(memberId, balance);
   } catch (err) {
     Logger.log('_handleLoanStatusChange error: ' + err.message);
   }
@@ -160,7 +162,8 @@ function _handleLoanStatusChange(sheet, row) {
 //
 // Columns O/P/T on LOANS make each reminder idempotent.
 
-function runDailyLoanReminders() {
+function runDailyLoanReminders(e) {
+  _assertTriggerContext_(e, 'runDailyLoanReminders');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var loansSheet = ss.getSheetByName('LOANS');
   if (!loansSheet) return;
@@ -178,10 +181,10 @@ function runDailyLoanReminders() {
     if (row[17] === 'Monthly Split') continue; // handled by the installment job instead
 
     var memberId = row[2];
-    var contact  = _getLoanContact(memberId);
+    var contact  = _getLoanContact_(memberId);
     if (!contact || (!contact.phone && !contact.email)) continue;
 
-    var dueDate = _safeTriggerDate(row[10]);
+    var dueDate = _safeTriggerDate_(row[10]);
     if (!dueDate) continue;
 
     var sevenDayDate = new Date(dueDate.getTime() - 7 * 86400000);
@@ -195,7 +198,7 @@ function runDailyLoanReminders() {
       loanId:   loanId,
       memberId: memberId,
       balance:  parseFloat(row[9]) || 0,
-      dueDate:  _formatDate(row[10])
+      dueDate:  _formatDate_(row[10])
     };
 
     // >= rather than === : if a day's run is ever skipped entirely (a
@@ -205,17 +208,17 @@ function runDailyLoanReminders() {
     // one is still guarded by its own "already sent" flag, so nothing
     // double-sends, it just catches up instead of skipping.
     if (!sevenSent && today.getTime() >= sevenDayDate.getTime()) {
-      _sendLoanReminder(contact, loanInfo, 'seven');
+      _sendLoanReminder_(contact, loanInfo, 'seven');
       loansSheet.getRange(i + 1, 15).setValue(true);
     }
 
     if (!threeSent && today.getTime() >= threeDayDate.getTime()) {
-      _sendLoanReminder(contact, loanInfo, 'final');
+      _sendLoanReminder_(contact, loanInfo, 'final');
       loansSheet.getRange(i + 1, 16).setValue(true);
     }
 
     if (!dueDateSent && today.getTime() >= dueDate.getTime()) {
-      _sendLoanReminder(contact, loanInfo, 'due');
+      _sendLoanReminder_(contact, loanInfo, 'due');
       loansSheet.getRange(i + 1, 20).setValue(true);
     }
   }
@@ -223,7 +226,7 @@ function runDailyLoanReminders() {
 
 // Sends one reminder through whichever channels the contact has. Never
 // throws — one bad loan shouldn't stop the rest of the daily sweep.
-function _sendLoanReminder(contact, loanInfo, kind) {
+function _sendLoanReminder_(contact, loanInfo, kind) {
   if (contact.phone) {
     try {
       var smsMsg;
@@ -237,7 +240,7 @@ function _sendLoanReminder(contact, loanInfo, kind) {
         smsMsg = 'Hi ' + contact.name + ', a reminder that loan ' + loanInfo.loanId + ' (balance GHS ' + loanInfo.balance.toFixed(2) +
           ') is due on ' + loanInfo.dueDate + ' — that\'s in 7 days. Thank you for staying on track.';
       }
-      _sendSms(contact.phone, smsMsg, 'Loan Reminder (' + kind + ')', loanInfo.memberId);
+      _sendSms_(contact.phone, smsMsg, 'Loan Reminder (' + kind + ')', loanInfo.memberId);
     } catch (err) {
       Logger.log('Loan reminder SMS failed for ' + loanInfo.memberId + ': ' + err.message);
     }
@@ -253,7 +256,7 @@ function _sendLoanReminder(contact, loanInfo, kind) {
         balance:  loanInfo.balance,
         dueDate:  loanInfo.dueDate
       };
-      if (kind === 'due' || kind === 'final') sendLoanReminder3Days(emailData); else sendLoanMidpointReminder(emailData);
+      if (kind === 'due' || kind === 'final') sendLoanReminder3Days_(emailData); else sendLoanMidpointReminder_(emailData);
     } catch (err) {
       Logger.log('Loan reminder email failed for ' + loanInfo.memberId + ': ' + err.message);
     }
@@ -263,7 +266,8 @@ function _sendLoanReminder(contact, loanInfo, kind) {
 // ── Time-driven: Monthly Split installment reminders ────────────────────────
 // 3 days before each installment's due date, plus marks it Overdue the day
 // after if unpaid. Columns N/O on MONTHLY_SPLIT_PAYMENTS make this idempotent.
-function runDailyInstallmentReminders() {
+function runDailyInstallmentReminders(e) {
+  _assertTriggerContext_(e, 'runDailyInstallmentReminders');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var mspSheet = ss.getSheetByName('MONTHLY_SPLIT_PAYMENTS');
   if (!mspSheet) return;
@@ -274,7 +278,7 @@ function runDailyInstallmentReminders() {
   for (var i = 1; i < data.length; i++) {
     var row = data[i];
     if (row[11] === 'Paid') continue;
-    var dueDate = _safeTriggerDate(row[6]);
+    var dueDate = _safeTriggerDate_(row[6]);
     if (!dueDate) continue;
 
     // Mark overdue the day after due date, if still unpaid.
@@ -292,22 +296,22 @@ function runDailyInstallmentReminders() {
     // ever fires once per installment either way.
     if (today.getTime() < threeDayDate.getTime()) continue;
 
-    var contact = _getLoanContact(row[2]);
+    var contact = _getLoanContact_(row[2]);
     if (!contact) continue;
     var totalPayable = parseFloat(row[9]) || 0;
 
     if (contact.phone) {
       try {
-        _sendSms(contact.phone, 'Hi ' + contact.name + ', installment ' + row[3] + ' of loan ' + row[1] +
-          ' (GHS ' + totalPayable.toFixed(2) + ') is due on ' + _formatDate(row[6]) + ' — that\'s in 3 days. Please arrange payment. Thank you.',
+        _sendSms_(contact.phone, 'Hi ' + contact.name + ', installment ' + row[3] + ' of loan ' + row[1] +
+          ' (GHS ' + totalPayable.toFixed(2) + ') is due on ' + _formatDate_(row[6]) + ' — that\'s in 3 days. Please arrange payment. Thank you.',
           'Installment Reminder (3-day)', row[2]);
       } catch (err) { Logger.log('Installment reminder SMS failed for ' + row[2] + ': ' + err.message); }
     }
     if (contact.email) {
       try {
-        sendLoanReminder3Days({
+        sendLoanReminder3Days_({
           email: contact.email, name: contact.name, memberId: row[2],
-          loanId: row[1] + ' (Installment ' + row[3] + ')', balance: totalPayable, dueDate: _formatDate(row[6])
+          loanId: row[1] + ' (Installment ' + row[3] + ')', balance: totalPayable, dueDate: _formatDate_(row[6])
         });
       } catch (err) { Logger.log('Installment reminder email failed for ' + row[2] + ': ' + err.message); }
     }
@@ -319,7 +323,7 @@ function runDailyInstallmentReminders() {
 }
 
 // Member or non-member contact lookup, used only by the reminder job above.
-function _getLoanContact(memberId) {
+function _getLoanContact_(memberId) {
   if (String(memberId).indexOf('NM-') === 0) {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('NON_MEMBERS');
     if (!sheet) return null;
@@ -329,13 +333,13 @@ function _getLoanContact(memberId) {
     }
     return null;
   }
-  var m = _getMemberByIdFromSheet(memberId);
+  var m = _getMemberByIdFromSheet_(memberId);
   return m ? { name: m.name, phone: m.phone, email: m.email } : null;
 }
 
 // LOANS date cells can hold a real Date or a string — normalize both,
 // return null for anything unparseable.
-function _safeTriggerDate(value) {
+function _safeTriggerDate_(value) {
   if (!value) return null;
   var d = (value instanceof Date) ? new Date(value.getTime()) : new Date(value);
   if (isNaN(d.getTime())) return null;
@@ -345,7 +349,8 @@ function _safeTriggerDate(value) {
 
 // ── Time-driven: Weekly Savings Reminders ────────────────────────────────────
 
-function runWeeklySavingsReminders() {
+function runWeeklySavingsReminders(e) {
+  _assertTriggerContext_(e, 'runWeeklySavingsReminders');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var membersSheet = ss.getSheetByName('MEMBERS');
   if (!membersSheet) return;
@@ -357,7 +362,7 @@ function runWeeklySavingsReminders() {
     if (!row[4]) continue; // no email
 
     try {
-      sendWeeklySavingsReminder({
+      sendWeeklySavingsReminder_({
         name:              row[1],
         memberId:          row[0],
         email:             row[4],
@@ -371,8 +376,8 @@ function runWeeklySavingsReminders() {
 
 // ── Time-driven: Monthly Late Contribution Penalties ─────────────────────────
 
-function runMonthlyLateContributionPenalties() { return _locked(_runMonthlyLateContributionPenalties_unlocked, arguments); }
-function _runMonthlyLateContributionPenalties_unlocked() {
+function runMonthlyLateContributionPenalties(e) { _assertTriggerContext_(e, 'runMonthlyLateContributionPenalties'); return _locked_(_runMonthlyLateContributionPenalties_unlocked_, arguments); }
+function _runMonthlyLateContributionPenalties_unlocked_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var membersSheet      = ss.getSheetByName('MEMBERS');
   var contributionsSheet= ss.getSheetByName('CONTRIBUTIONS');
@@ -386,7 +391,7 @@ function _runMonthlyLateContributionPenalties_unlocked() {
   var members = membersSheet.getDataRange().getValues();
   var contribs = contributionsSheet.getDataRange().getValues();
   var penalties = penaltiesSheet.getDataRange().getValues();
-  var _rawLateRate = _getSetting('Late Contribution Rate %');
+  var _rawLateRate = _getSetting_('Late Contribution Rate %');
   var penaltyRate  = (_rawLateRate > 0) ? _rawLateRate / 100 : 0.10; // fallback: 10%
 
   for (var i = 1; i < members.length; i++) {
@@ -427,7 +432,7 @@ function _runMonthlyLateContributionPenalties_unlocked() {
     if (penaltyBase <= 0) continue;
 
     var penaltyAmount = Math.round(penaltyBase * penaltyRate * 100) / 100;
-    var penId = _autoGenerateId(penaltiesSheet, 'PEN-', 1);
+    var penId = _autoGenerateId_(penaltiesSheet, 'PEN-', 1);
     var penDate = Utilities.formatDate(today, Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
     penaltiesSheet.appendRow([
@@ -439,7 +444,7 @@ function _runMonthlyLateContributionPenalties_unlocked() {
 
     if (member[4]) {
       try {
-        sendPenaltyNotificationEmail({
+        sendPenaltyNotificationEmail_({
           email:       member[4],
           name:        member[1],
           memberId:    memberId,
@@ -461,7 +466,7 @@ function _runMonthlyLateContributionPenalties_unlocked() {
 // NOTE: _formatDate, _getSetting are declared in EmailService.gs (shared scope).
 // Only trigger-specific helpers are defined here.
 
-function _getMemberByIdFromSheet(memberId) {
+function _getMemberByIdFromSheet_(memberId) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('MEMBERS');
   if (!sheet) return null;
@@ -479,7 +484,7 @@ function _getMemberByIdFromSheet(memberId) {
   return null;
 }
 
-function _updateMemberLoanBalance(memberId, newBalance) {
+function _updateMemberLoanBalance_(memberId, newBalance) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('MEMBERS');
   if (!sheet) return;
@@ -520,21 +525,21 @@ var CONTRIB_DUE_DAY            = 10;
 var CONTRIB_FIRST_REMINDER_DAY = 5;
 var CONTRIB_NUDGE_DAY          = 20;
 
-function _ordinalSuffix(n) {
+function _ordinalSuffix_(n) {
   var v = n % 100;
   if (v >= 11 && v <= 13) return 'th';
   return ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th';
 }
 
 // { memberId: 'Weekly' | 'Monthly' }
-function _contributionTypes(ss) {
+function _contributionTypes_(ss) {
   var byPhone = {};
   var apps = ss.getSheetByName('APPLICATIONS');
   if (apps) {
     apps.getDataRange().getValues().slice(1).forEach(function(r) {
       if (String(r[7]) !== 'Approved') return;
       var t = String(r[18] || '').trim().toLowerCase();
-      if (t === 'weekly' || t === 'monthly') byPhone[_normalizePhone(r[3])] = t === 'weekly' ? 'Weekly' : 'Monthly';
+      if (t === 'weekly' || t === 'monthly') byPhone[_normalizePhone_(r[3])] = t === 'weekly' ? 'Weekly' : 'Monthly';
     });
   }
   var map = {};
@@ -542,18 +547,18 @@ function _contributionTypes(ss) {
     var own = String(m[13] || '').trim().toLowerCase();
     map[String(m[0]).trim()] = (own === 'weekly' || own === 'monthly')
       ? (own === 'weekly' ? 'Weekly' : 'Monthly')
-      : (byPhone[_normalizePhone(m[2])] || 'Monthly');
+      : (byPhone[_normalizePhone_(m[2])] || 'Monthly');
   });
   return map;
 }
 
-function runContributionReminders() { _contributionReminders(false); }
-function previewContributionReminders() { _contributionReminders(true); }
+function runContributionReminders(e) { _assertTriggerContext_(e, 'runContributionReminders'); _contributionReminders_(false); }
+function previewContributionReminders() { _assertPrivilegedContext_('previewContributionReminders'); _contributionReminders_(true); }
 
-function _contributionReminders(dryRun) {
+function _contributionReminders_(dryRun) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!dryRun) {
-    var flag = String(_peGetSetting(ss, 'Contribution Reminders') || 'ON').toUpperCase();
+    var flag = String(_peGetSetting_(ss, 'Contribution Reminders') || 'ON').toUpperCase();
     if (flag === 'OFF') return;
   }
 
@@ -602,7 +607,7 @@ function _contributionReminders(dryRun) {
     logSheet.getDataRange().getValues().slice(1).forEach(function(r) { sent[r[0] + '|' + r[1] + '|' + r[2]] = true; });
   }
 
-  var types   = _contributionTypes(ss);
+  var types   = _contributionTypes_(ss);
   var members = membersSheet.getDataRange().getValues();
   var count = 0;
   for (var i = 1; i < members.length; i++) {
@@ -625,7 +630,7 @@ function _contributionReminders(dryRun) {
         var msg = null;
         if (kind === 'missed' && paid <= 0 && hadBefore[memberId] && !(paidPrev[memberId] > 0)) {
           msg = 'Hi ' + first + ', we have no contribution from you for ' + prevName + '. Please pay via the portal or MoMo. Your ' + monthName +
-            ' contribution is due by the ' + CONTRIB_DUE_DAY + _ordinalSuffix(CONTRIB_DUE_DAY) + '. - StackUp Nest';
+            ' contribution is due by the ' + CONTRIB_DUE_DAY + _ordinalSuffix_(CONTRIB_DUE_DAY) + '. - StackUp Nest';
         } else if (kind === 'due' && paid <= 0) {
           msg = 'Hi ' + first + ', your ' + monthName + ' contribution is due today. Late contributions attract a penalty from tomorrow. Please pay via the portal or MoMo. - StackUp Nest';
         } else if (kind === 'target' && target > 0 && paid < target) {
@@ -646,7 +651,7 @@ function _contributionReminders(dryRun) {
         return;
       }
       try {
-        var res = _sendSms(m[2], msg, 'Contribution Reminder (' + kind + ')', memberId);
+        var res = _sendSms_(m[2], msg, 'Contribution Reminder (' + kind + ')', memberId);
         if (res && res.success) {
           logSheet.appendRow([memberId, period, kind, Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss')]);
           sent[memberId + '|' + period + '|' + kind] = true;

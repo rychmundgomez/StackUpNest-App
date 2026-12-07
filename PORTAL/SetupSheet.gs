@@ -17,6 +17,7 @@
 // ============================================================
 
 function setupSheets() {
+  _assertPrivilegedContext_('setupSheets');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
 
   // ── Helpers ─────────────────────────────────────────────
@@ -109,7 +110,7 @@ function setupSheets() {
       ["Penalty Rate %",            15],
       ["Late Contribution Rate %",  10],
       ["Interest Rate Default %",   10],
-      ["Admin PIN",                 6809]
+      ["Admin PIN",                 ""]   // legacy fallback only; admins live in the ADMINS sheet
     ];
     settings.getRange(2, 1, settingsData.length, 2).setValues(settingsData);
     settings.setColumnWidth(1, 220);

@@ -3,6 +3,7 @@
 // safe to re-run, never deletes data.
 
 function addNewFeatureSheets() {
+  _assertPrivilegedContext_('addNewFeatureSheets');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var created = [];  // used only by the MONTHLY_SPLIT_PAYMENTS check below —
   var skipped = [];  // declared here since nothing else in this function had done so, which is what threw "skipped is not defined"
@@ -319,7 +320,7 @@ function addNewFeatureSheets() {
 
   // ── v6: MEMBER_PROFILES sheet ─────────────────────────────
   // Personal details members edit themselves on the portal's Profile tab.
-  addMemberProfilesSheet();
+  addMemberProfilesSheet_();
 
   // ── v4: APPLICATIONS sheet ────────────────────────────────
   // Member onboarding applications from the marketing site's "Apply Now"
@@ -519,7 +520,7 @@ function addNewFeatureSheets() {
 // sheet if missing, adds any missing header columns, never touches data rows.
 // Columns are formatted as plain text so phone numbers and ID numbers keep
 // their leading zeros and dates are not reformatted by Sheets.
-function addMemberProfilesSheet() {
+function addMemberProfilesSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var headers = ['Member ID', 'First Name', 'Other Name(s)', 'Last Name', 'Date of Birth',
     'Gender', 'Residential Address', 'Region', 'Nationality', 'Occupation', 'ID Type', 'ID Number',
@@ -549,6 +550,7 @@ function addMemberProfilesSheet() {
 // NM- IDs before this fix — flags them in Notes for manual review instead
 // of risking misattributed loan history.
 function backfillNonMemberContacts() {
+  _assertPrivilegedContext_('backfillNonMemberContacts');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var nmSheet = ss.getSheetByName('NON_MEMBERS');
   if (!nmSheet) {
@@ -606,7 +608,7 @@ function backfillNonMemberContacts() {
       : '';
     rows.push([
       id, f.name, f.phone, f.guarantorName,
-      _formatDate(f.dateIssued), 'Backfill', 'Active',
+      _formatDate_(f.dateIssued), 'Backfill', 'Active',
       'Backfilled from ' + f.loanId + (dupFlag ? '. ' + dupFlag : '')
     ]);
   });
@@ -631,6 +633,7 @@ function backfillNonMemberContacts() {
 // Turned out not to be needed. Looks columns up by header text so it
 // works regardless of when your sheet was created. Safe to re-run.
 function removeNonMemberExtraColumns() {
+  _assertPrivilegedContext_('removeNonMemberExtraColumns');
   var ss    = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('NON_MEMBERS');
   if (!sheet) {
@@ -670,6 +673,7 @@ function removeNonMemberExtraColumns() {
 // Total Contributions from scratch, once, to correct whatever's already
 // drifted. Safe to re-run — always sets the mathematically correct value.
 function fixMemberContributionTotals() {
+  _assertPrivilegedContext_('fixMemberContributionTotals');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var membersSheet = ss.getSheetByName('MEMBERS');
   var contribSheet = ss.getSheetByName('CONTRIBUTIONS');
@@ -710,6 +714,7 @@ function fixMemberContributionTotals() {
 // pre-fix repayment) and never flipped to "Paid". Skips already-Paid/
 // Voided rows. Safe to re-run.
 function fixLoanStatuses() {
+  _assertPrivilegedContext_('fixLoanStatuses');
   var ss    = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('LOANS');
   if (!sheet) {
@@ -738,6 +743,7 @@ function fixLoanStatuses() {
 // existed — copies each contact's most recent loan status across. On a
 // tie, prefers a non-Voided loan. Safe to re-run.
 function syncNonMemberStatuses() {
+  _assertPrivilegedContext_('syncNonMemberStatuses');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var nmSheet = ss.getSheetByName('NON_MEMBERS');
   if (!nmSheet) {
@@ -796,6 +802,7 @@ function syncNonMemberStatuses() {
 // never overwrites a value you have typed. Anyone left blank is treated as
 // Monthly by the reminders; the log lists them so you can set them by hand.
 function addContributionTypeColumn() {
+  _assertPrivilegedContext_('addContributionTypeColumn');
   var ss    = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('MEMBERS');
   if (!sheet) throw new Error('MEMBERS sheet not found.');
@@ -816,7 +823,7 @@ function addContributionTypeColumn() {
     apps.getDataRange().getValues().slice(1).forEach(function(r) {
       if (String(r[7]) !== 'Approved') return;
       var t = String(r[18] || '').trim().toLowerCase();
-      if (t === 'weekly' || t === 'monthly') byPhone[_normalizePhone(r[3])] = t === 'weekly' ? 'Weekly' : 'Monthly';
+      if (t === 'weekly' || t === 'monthly') byPhone[_normalizePhone_(r[3])] = t === 'weekly' ? 'Weekly' : 'Monthly';
     });
   }
 
@@ -829,7 +836,7 @@ function addContributionTypeColumn() {
       if (!String(r[0]).trim()) return;
       var current = String(r[COL - 1] || '').trim();
       if (current) return;
-      var t = byPhone[_normalizePhone(r[2])];
+      var t = byPhone[_normalizePhone_(r[2])];
       if (t) { out[i] = [t]; filled++; }
       else if (String(r[8]) === 'Active') blank.push(r[0] + ' ' + r[1]);
     });
@@ -861,6 +868,7 @@ function addContributionTypeColumn() {
 // moment, and logged here as its own row — never mixed into PENALTIES.
 // Safe to re-run — does nothing if the sheet already exists.
 function addLoanDefaultInterestSheet() {
+  _assertPrivilegedContext_('addLoanDefaultInterestSheet');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (ss.getSheetByName('LOAN_DEFAULT_INTEREST')) {
     Logger.log('LOAN_DEFAULT_INTEREST already exists — nothing to do.');
@@ -891,6 +899,7 @@ function addLoanDefaultInterestSheet() {
 // upcoming cycle always gets its own fresh pair of warnings.
 // Safe to re-run -- does nothing if the sheet already exists.
 function addDefaultInterestReminderLogSheet() {
+  _assertPrivilegedContext_('addDefaultInterestReminderLogSheet');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (ss.getSheetByName('DEFAULT_INTEREST_REMINDER_LOG')) {
     Logger.log('DEFAULT_INTEREST_REMINDER_LOG already exists — nothing to do.');

@@ -13,7 +13,7 @@
 // sum here.
 function requestMomoRepayment(sessionToken, memberId, loanId, scheduleId, phone) {
   try {
-    var verifiedId = _verifyMemberSession(sessionToken);
+    var verifiedId = _verifyMemberSession_(sessionToken);
     if (!verifiedId) return { success: false, sessionExpired: true };
     if (verifiedId !== memberId) return { success: false, error: 'Unauthorised.' };
     if (!phone || phone.replace(/\D/g, '').length < 9) return { success: false, error: 'Enter a valid MoMo number.' };
@@ -51,7 +51,7 @@ function requestMomoRepayment(sessionToken, memberId, loanId, scheduleId, phone)
     }
     if (amount <= 0) return { success: false, error: 'Nothing outstanding to pay.' };
 
-    var token = _getMomoAccessToken();
+    var token = _getMomoAccessToken_();
     var referenceId = Utilities.getUuid();
 
     var url = MOMO_BASE_URL + '/collection/v1_0/requesttopay';
@@ -59,7 +59,7 @@ function requestMomoRepayment(sessionToken, memberId, loanId, scheduleId, phone)
       amount: String(amount),
       currency: MOMO_TARGET_ENV === 'sandbox' ? 'EUR' : 'GHS',
       externalId: referenceId,
-      payer: { partyIdType: 'MSISDN', partyId: _toMomoMsisdn(phone) },
+      payer: { partyIdType: 'MSISDN', partyId: _toMomoMsisdn_(phone) },
       payerMessage: 'StackUp Nest loan repayment',
       payeeNote: description + ' - ' + memberId
     };
@@ -86,7 +86,7 @@ function requestMomoRepayment(sessionToken, memberId, loanId, scheduleId, phone)
 
     // Save pending payment details so we can write the row once confirmed.
     // Amount is server-computed — never trust a client-supplied repayment amount.
-    var stored = _setMomoPending('MOMOREP_PENDING_' + referenceId, {
+    var stored = _setMomoPending_('MOMOREP_PENDING_' + referenceId, {
       memberId: memberId, loanId: loanId, scheduleId: scheduleId || '', amount: amount
     });
     if (!stored) {
@@ -104,11 +104,11 @@ function requestMomoRepayment(sessionToken, memberId, loanId, scheduleId, phone)
 // SUCCESSFUL — see the lock/remove-before-write note below.
 function checkMomoRepaymentStatus(sessionToken, memberId, referenceId) {
   try {
-    var verifiedId = _verifyMemberSession(sessionToken);
+    var verifiedId = _verifyMemberSession_(sessionToken);
     if (!verifiedId) return { success: false, sessionExpired: true };
     if (verifiedId !== memberId) return { success: false, error: 'Unauthorised.' };
 
-    var token = _getMomoAccessToken();
+    var token = _getMomoAccessToken_();
     var url = MOMO_BASE_URL + '/collection/v1_0/requesttopay/' + referenceId;
     var options = {
       method: 'get',
@@ -129,9 +129,9 @@ function checkMomoRepaymentStatus(sessionToken, memberId, referenceId) {
       lock.waitLock(10000);
       var remainingBalance = null;
       try {
-        var pending = _getAndClearMomoPending('MOMOREP_PENDING_' + referenceId);
+        var pending = _getAndClearMomoPending_('MOMOREP_PENDING_' + referenceId);
         if (pending) {
-          var result = _writeMomoRepayment(pending.memberId, pending.loanId, pending.scheduleId, pending.amount);
+          var result = _writeMomoRepayment_(pending.memberId, pending.loanId, pending.scheduleId, pending.amount);
           remainingBalance = result ? result.remainingBalance : null;
         } else {
           Logger.log('checkMomoRepaymentStatus: no pending record for ' + referenceId + ' — repayment not written (already handled by an earlier poll, or the request-time save failed).');
@@ -157,7 +157,7 @@ function checkMomoRepaymentStatus(sessionToken, memberId, referenceId) {
 // (separate project, logic duplicated — keep both in sync): a REPAYMENTS
 // row, updated LOANS balance/status, the MONTHLY_SPLIT_PAYMENTS row if
 // applicable, and the member's Loan Balance.
-function _writeMomoRepayment(memberId, loanId, scheduleId, amount) {
+function _writeMomoRepayment_(memberId, loanId, scheduleId, amount) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var loansSheet  = ss.getSheetByName('LOANS');
   var loansData   = loansSheet.getDataRange().getValues();
@@ -170,7 +170,7 @@ function _writeMomoRepayment(memberId, loanId, scheduleId, amount) {
     // the loan to record it against, that's not a "no-op", it's collected
     // money with nowhere to put it. Surface it on the same Failed Emails
     // panel the admin already checks, so it doesn't just vanish into logs.
-    _logMomoWriteFailure('MoMo Repayment', memberId, loanId, amount,
+    _logMomoWriteFailure_('MoMo Repayment', memberId, loanId, amount,
       'Loan not found — payment was confirmed by MTN but could not be recorded. Needs manual reconciliation.');
     return null;
   }
@@ -187,7 +187,7 @@ function _writeMomoRepayment(memberId, loanId, scheduleId, amount) {
 
   var repayDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   var repaySheet = ss.getSheetByName('REPAYMENTS');
-  var repayId = _autoGenerateId(repaySheet, 'REP-', 1);
+  var repayId = _autoGenerateId_(repaySheet, 'REP-', 1);
   var note = scheduleId
     ? 'Installment ' + (function(){
         var mspSheet = ss.getSheetByName('MONTHLY_SPLIT_PAYMENTS');
@@ -223,7 +223,7 @@ function _writeMomoRepayment(memberId, loanId, scheduleId, amount) {
   }
 
   if (memberPhone) {
-    _sendSms(memberPhone, _pickVariant([
+    _sendSms_(memberPhone, _pickVariant_([
       'Payment received: GHS ' + amount.toFixed(2) + ' towards loan ' + loanId + ' via MoMo. ' +
         (newBal <= 0 ? 'This loan is now fully paid off. Thank you!' : 'Remaining balance: GHS ' + newBal.toFixed(2) + '.'),
       'Thanks! Your GHS ' + amount.toFixed(2) + ' MoMo repayment on loan ' + loanId + ' has been recorded. ' +
@@ -232,13 +232,13 @@ function _writeMomoRepayment(memberId, loanId, scheduleId, amount) {
   }
   if (memberEmail) {
     try {
-      sendRepaymentConfirmationEmail({ email: memberEmail, name: memberName, memberId: memberId,
+      sendRepaymentConfirmationEmail_({ email: memberEmail, name: memberName, memberId: memberId,
         repaymentId: repayId, loanId: loanId, amountPaid: amount, remainingBalance: newBal,
-        dueDate: _formatDate(loansData[loanRow][10]), paymentMethod: 'Mobile Money' });
+        dueDate: _formatDate_(loansData[loanRow][10]), paymentMethod: 'Mobile Money' });
     } catch (e) { Logger.log('MoMo repayment confirmation email failed: ' + e.message); }
   }
 
-  _logMemberAction(memberId, memberName, 'MoMo Repayment', repayId + ' — GHS ' + amount.toFixed(2) + ' on ' + loanId);
+  _logMemberAction_(memberId, memberName, 'MoMo Repayment', repayId + ' — GHS ' + amount.toFixed(2) + ' on ' + loanId);
 
   return { remainingBalance: newBal };
 }
@@ -247,7 +247,7 @@ function _writeMomoRepayment(memberId, loanId, scheduleId, amount) {
 // Emails panel already reads — repurposed here for something worse than an
 // email bounce: money already collected via MoMo with nowhere recorded to
 // put it. Needs a human to reconcile, so it must be visible, not just logged.
-function _logMomoWriteFailure(type, memberId, loanId, amount, errorMessage) {
+function _logMomoWriteFailure_(type, memberId, loanId, amount, errorMessage) {
   try {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('EMAIL_FAILURES');
     if (!sheet) return;

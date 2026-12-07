@@ -16,11 +16,11 @@ var _RCP_MUTED  = '#6b7a72';
 var _RCP_LINE   = '#d9e4de';
 var _RCP_FONT   = 'Arial,Helvetica,sans-serif';
 
-function _rcpEsc(v) {
+function _rcpEsc_(v) {
   return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function _rcpMoney(n) {
+function _rcpMoney_(n) {
   var x = parseFloat(String(n).replace(/[^0-9.\-]/g, ''));
   if (isNaN(x)) x = 0;
   var s = x.toFixed(2), p = s.split('.'), i = p[0], o = '';
@@ -29,7 +29,7 @@ function _rcpMoney(n) {
 }
 
 // 150.5 -> "One hundred and fifty Ghana cedis, fifty pesewas only"
-function _rcpWords(n) {
+function _rcpWords_(n) {
   var x = Math.round((parseFloat(n) || 0) * 100);
   var ced = Math.floor(x / 100), pes = x % 100;
   var ones = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
@@ -57,7 +57,7 @@ function _rcpWords(n) {
 }
 
 // The logo URL differs per project (script property in ADMIN, constants in PORTAL).
-function _rcpLogoUrl() {
+function _rcpLogoUrl_() {
   try { if (typeof LOGO_URL_MAIN !== 'undefined' && LOGO_URL_MAIN) return LOGO_URL_MAIN; } catch (e) {}
   try { if (typeof LOGO_URL !== 'undefined' && LOGO_URL) return LOGO_URL; } catch (e) {}
   return '';
@@ -65,8 +65,8 @@ function _rcpLogoUrl() {
 
 // PDFs embed the logo as data so the converter never has to fetch it.
 // Emails keep the plain URL (Gmail strips data: images).
-function _rcpLogoSrc(forPdf) {
-  var url = _rcpLogoUrl();
+function _rcpLogoSrc_(forPdf) {
+  var url = _rcpLogoUrl_();
   if (!url || !forPdf) return url;
   try {
     var cache = CacheService.getScriptCache(), key = 'rcp_logo_' + Utilities.base64EncodeWebSafe(url).slice(-40);
@@ -84,7 +84,7 @@ function _rcpLogoSrc(forPdf) {
 
 // A barcode-style strip drawn from the receipt number (decorative, but it makes
 // every receipt look and feel like a printed one).
-function _rcpBars(seed) {
+function _rcpBars_(seed) {
   var s = String(seed || 'SN'), cells = '', i, code, w;
   for (i = 0; i < 46; i++) {
     code = s.charCodeAt(i % s.length) + i * 7;
@@ -95,14 +95,14 @@ function _rcpBars(seed) {
   return '<table cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:collapse;"><tr>' + cells + '</tr></table>';
 }
 
-function _rcpTear() {
+function _rcpTear_() {
   return '<tr><td style="padding:0 22px;"><div style="border-top:2px dashed ' + _RCP_LINE + ';font-size:0;line-height:0;height:0;">&nbsp;</div></td></tr>';
 }
 
-function _rcpRow(label, value, strong) {
+function _rcpRow_(label, value, strong) {
   return '<tr>' +
-    '<td style="padding:7px 0;font-family:' + _RCP_FONT + ';font-size:12px;color:' + _RCP_MUTED + ';width:42%;vertical-align:top;">' + _rcpEsc(label) + '</td>' +
-    '<td style="padding:7px 0;font-family:' + _RCP_FONT + ';font-size:13px;color:' + _RCP_INK + ';text-align:right;vertical-align:top;' + (strong ? 'font-weight:700;' : 'font-weight:600;') + '">' + _rcpEsc(value) + '</td>' +
+    '<td style="padding:7px 0;font-family:' + _RCP_FONT + ';font-size:12px;color:' + _RCP_MUTED + ';width:42%;vertical-align:top;">' + _rcpEsc_(label) + '</td>' +
+    '<td style="padding:7px 0;font-family:' + _RCP_FONT + ';font-size:13px;color:' + _RCP_INK + ';text-align:right;vertical-align:top;' + (strong ? 'font-weight:700;' : 'font-weight:600;') + '">' + _rcpEsc_(value) + '</td>' +
   '</tr>';
 }
 
@@ -120,23 +120,23 @@ function _rcpRow(label, value, strong) {
  * }
  * opts = { pdf: true } for the PDF page, otherwise it is the email card.
  */
-function _receiptHtml(r, opts) {
+function _receiptHtml_(r, opts) {
   opts = opts || {};
   var isRepay  = r.kind === 'repayment';
   var cleared  = isRepay && r.balance != null && r.balance !== '' && parseFloat(r.balance) <= 0;
   var heading  = isRepay ? 'Loan Repayment' : 'Savings Contribution';
   var stamp    = cleared ? 'LOAN CLEARED' : (isRepay ? 'PAYMENT RECEIVED' : 'PAID');
-  var logo     = _rcpLogoSrc(!!opts.pdf);
+  var logo     = _rcpLogoSrc_(!!opts.pdf);
   var logoHtml = logo
     ? '<img src="' + logo + '" alt="StackUp Nest" height="64" style="height:64px;width:auto;max-width:220px;border:0;display:inline-block;" />'
     : '<div style="font-family:' + _RCP_FONT + ';font-size:22px;font-weight:700;color:' + _RCP_GREEN + ';">StackUp Nest</div>';
 
   var details = [];
-  details.push(_rcpRow('Received from', r.name || '—', true));
-  if (isRepay && r.loanId) details.push(_rcpRow('Loan', r.loanId));
-  details.push(_rcpRow('Payment method', r.method || '—'));
-  if (isRepay && r.balance != null && r.balance !== '') details.push(_rcpRow('Balance after payment', _rcpMoney(r.balance)));
-  if (r.notes) details.push(_rcpRow('Notes', r.notes));
+  details.push(_rcpRow_('Received from', r.name || '—', true));
+  if (isRepay && r.loanId) details.push(_rcpRow_('Loan', r.loanId));
+  details.push(_rcpRow_('Payment method', r.method || '—'));
+  if (isRepay && r.balance != null && r.balance !== '') details.push(_rcpRow_('Balance after payment', _rcpMoney_(r.balance)));
+  if (r.notes) details.push(_rcpRow_('Notes', r.notes));
 
   var radius = opts.pdf ? '' : 'border-radius:14px;';
   var card =
@@ -149,27 +149,27 @@ function _receiptHtml(r, opts) {
     // title
     '<tr><td align="center" style="padding:14px 22px 4px;">' +
       '<div style="font-family:' + _RCP_FONT + ';font-size:12px;letter-spacing:3px;font-weight:700;color:' + _RCP_INK + ';">OFFICIAL RECEIPT</div>' +
-      '<div style="font-family:' + _RCP_FONT + ';font-size:13px;color:' + _RCP_GREEN + ';font-weight:700;margin-top:4px;">' + _rcpEsc(heading) + '</div></td></tr>' +
+      '<div style="font-family:' + _RCP_FONT + ';font-size:13px;color:' + _RCP_GREEN + ';font-weight:700;margin-top:4px;">' + _rcpEsc_(heading) + '</div></td></tr>' +
     // receipt no / date
     '<tr><td style="padding:14px 22px 14px;"><table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr>' +
-      '<td style="font-family:' + _RCP_FONT + ';font-size:11px;color:' + _RCP_MUTED + ';">RECEIPT NO.<br><span style="font-family:\'Courier New\',monospace;font-size:14px;font-weight:700;color:' + _RCP_INK + ';">' + _rcpEsc(r.no) + '</span></td>' +
-      '<td align="right" style="font-family:' + _RCP_FONT + ';font-size:11px;color:' + _RCP_MUTED + ';">DATE<br><span style="font-size:14px;font-weight:700;color:' + _RCP_INK + ';">' + _rcpEsc(r.date) + '</span></td>' +
+      '<td style="font-family:' + _RCP_FONT + ';font-size:11px;color:' + _RCP_MUTED + ';">RECEIPT NO.<br><span style="font-family:\'Courier New\',monospace;font-size:14px;font-weight:700;color:' + _RCP_INK + ';">' + _rcpEsc_(r.no) + '</span></td>' +
+      '<td align="right" style="font-family:' + _RCP_FONT + ';font-size:11px;color:' + _RCP_MUTED + ';">DATE<br><span style="font-size:14px;font-weight:700;color:' + _RCP_INK + ';">' + _rcpEsc_(r.date) + '</span></td>' +
     '</tr></table></td></tr>' +
-    _rcpTear() +
+    _rcpTear_() +
     // amount
     '<tr><td style="padding:18px 22px 6px;"><table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:separate;background:' + _RCP_SOFT + ';' + (opts.pdf ? '' : 'border-radius:10px;') + '"><tr><td align="center" style="padding:16px 12px 14px;">' +
       '<div style="font-family:' + _RCP_FONT + ';font-size:11px;letter-spacing:1.5px;color:' + _RCP_MUTED + ';">AMOUNT RECEIVED</div>' +
-      '<div style="font-family:' + _RCP_FONT + ';font-size:30px;font-weight:700;color:' + _RCP_INK + ';margin:6px 0 4px;">' + _rcpEsc(_rcpMoney(r.amount)) + '</div>' +
-      '<div style="font-family:' + _RCP_FONT + ';font-size:11px;font-style:italic;color:' + _RCP_MUTED + ';line-height:1.5;">' + _rcpEsc(_rcpWords(r.amount)) + '</div>' +
+      '<div style="font-family:' + _RCP_FONT + ';font-size:30px;font-weight:700;color:' + _RCP_INK + ';margin:6px 0 4px;">' + _rcpEsc_(_rcpMoney_(r.amount)) + '</div>' +
+      '<div style="font-family:' + _RCP_FONT + ';font-size:11px;font-style:italic;color:' + _RCP_MUTED + ';line-height:1.5;">' + _rcpEsc_(_rcpWords_(r.amount)) + '</div>' +
     '</td></tr></table></td></tr>' +
     // details
     '<tr><td style="padding:10px 22px 4px;"><table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">' + details.join('') + '</table></td></tr>' +
     // stamp
     '<tr><td align="center" style="padding:14px 22px 18px;"><table cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:separate;border:3px double ' + _RCP_GREEN + ';' + (opts.pdf ? '' : 'border-radius:8px;') + '"><tr><td style="padding:7px 20px;font-family:' + _RCP_FONT + ';font-size:15px;font-weight:700;letter-spacing:3px;color:' + _RCP_GREEN + ';">' + stamp + '</td></tr></table></td></tr>' +
-    _rcpTear() +
+    _rcpTear_() +
     // barcode + footer
-    '<tr><td align="center" style="padding:16px 22px 6px;">' + _rcpBars(r.no) +
-      '<div style="font-family:\'Courier New\',monospace;font-size:10px;letter-spacing:2px;color:' + _RCP_MUTED + ';margin-top:6px;">' + _rcpEsc(r.no) + '</div></td></tr>' +
+    '<tr><td align="center" style="padding:16px 22px 6px;">' + _rcpBars_(r.no) +
+      '<div style="font-family:\'Courier New\',monospace;font-size:10px;letter-spacing:2px;color:' + _RCP_MUTED + ';margin-top:6px;">' + _rcpEsc_(r.no) + '</div></td></tr>' +
     '<tr><td align="center" style="padding:8px 26px 20px;font-family:' + _RCP_FONT + ';font-size:11px;line-height:1.6;color:' + _RCP_MUTED + ';">' +
       'Thank you for being part of StackUp Nest.<br>This receipt is computer-generated from our records and is valid without a signature.</td></tr>' +
   '</table>';
@@ -177,10 +177,10 @@ function _receiptHtml(r, opts) {
 }
 
 // Full PDF page: the receipt centred on a soft grey sheet.
-function _receiptPdf(r) {
+function _receiptPdf_(r) {
   var html = '<html><body style="margin:0;padding:0;background:#eef1ef;">' +
     '<table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef1ef" style="background:#eef1ef;"><tr><td align="center" style="padding:40px 20px;">' +
-    _receiptHtml(r, { pdf: true }) +
+    _receiptHtml_(r, { pdf: true }) +
     '</td></tr></table></body></html>';
   return Utilities.newBlob(html, 'text/html', 'receipt.html').getAs('application/pdf');
 }
@@ -201,8 +201,8 @@ function _receiptPdf(r) {
 //    small:    true for wide tables (smaller type)
 //  }
 // ══════════════════════════════════════════════════════════════════════════════
-function _docHtml(d) {
-  var logo = _rcpLogoSrc(true), fs = d.small ? 10 : 12.5;
+function _docHtml_(d) {
+  var logo = _rcpLogoSrc_(true), fs = d.small ? 10 : 12.5;
   var logoHtml = logo
     ? '<img src="' + logo + '" alt="StackUp Nest" height="46" style="height:46px;width:auto;border:0;" />'
     : '<span style="font-family:' + _RCP_FONT + ';font-size:20px;font-weight:700;color:' + _RCP_GREEN + ';">StackUp Nest</span>';
@@ -211,15 +211,15 @@ function _docHtml(d) {
     '<tr><td height="8" bgcolor="' + _RCP_GREEN + '" style="height:8px;font-size:0;line-height:0;">&nbsp;</td></tr>' +
     '<tr><td style="padding:20px 8px 6px;"><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
       '<td valign="middle">' + logoHtml + '<div style="font-family:' + _RCP_FONT + ';font-size:10px;letter-spacing:2px;color:' + _RCP_MUTED + ';margin-top:5px;">STACKUP NEST</div></td>' +
-      '<td valign="middle" align="right"><div style="font-family:' + _RCP_FONT + ';font-size:10px;letter-spacing:3px;font-weight:700;color:' + _RCP_MUTED + ';">' + _rcpEsc(d.kind || 'STATEMENT') + '</div>' +
-      '<div style="font-family:' + _RCP_FONT + ';font-size:20px;font-weight:700;color:' + _RCP_INK + ';margin-top:3px;">' + _rcpEsc(d.title) + '</div></td>' +
+      '<td valign="middle" align="right"><div style="font-family:' + _RCP_FONT + ';font-size:10px;letter-spacing:3px;font-weight:700;color:' + _RCP_MUTED + ';">' + _rcpEsc_(d.kind || 'STATEMENT') + '</div>' +
+      '<div style="font-family:' + _RCP_FONT + ';font-size:20px;font-weight:700;color:' + _RCP_INK + ';margin-top:3px;">' + _rcpEsc_(d.title) + '</div></td>' +
     '</tr></table></td></tr>';
 
   if (d.meta && d.meta.length) {
     h += '<tr><td style="padding:6px 8px 10px;"><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
       d.meta.map(function (m) {
-        return '<td style="font-family:' + _RCP_FONT + ';font-size:11px;color:' + _RCP_MUTED + ';padding-right:18px;">' + _rcpEsc(String(m[0]).toUpperCase()) +
-          '<br><span style="font-size:13.5px;font-weight:700;color:' + _RCP_INK + ';">' + _rcpEsc(m[1]) + '</span></td>';
+        return '<td style="font-family:' + _RCP_FONT + ';font-size:11px;color:' + _RCP_MUTED + ';padding-right:18px;">' + _rcpEsc_(String(m[0]).toUpperCase()) +
+          '<br><span style="font-size:13.5px;font-weight:700;color:' + _RCP_INK + ';">' + _rcpEsc_(m[1]) + '</span></td>';
       }).join('') + '</tr></table></td></tr>';
   }
   h += '<tr><td style="padding:0 8px;"><div style="border-top:2px dashed ' + _RCP_LINE + ';font-size:0;line-height:0;height:0;">&nbsp;</div></td></tr>';
@@ -228,8 +228,8 @@ function _docHtml(d) {
     var per = Math.min(d.stats.length, 4), cells = '';
     d.stats.forEach(function (st, i) {
       cells += '<td width="' + Math.floor(100 / per) + '%" bgcolor="' + _RCP_SOFT + '" style="padding:11px 12px;border:4px solid #ffffff;">' +
-        '<div style="font-family:' + _RCP_FONT + ';font-size:10.5px;letter-spacing:1.2px;color:' + _RCP_MUTED + ';">' + _rcpEsc(String(st[0]).toUpperCase()) + '</div>' +
-        '<div style="font-family:' + _RCP_FONT + ';font-size:15px;font-weight:700;color:' + (st[2] ? '#c62828' : _RCP_INK) + ';margin-top:3px;">' + _rcpEsc(st[1]) + '</div></td>';
+        '<div style="font-family:' + _RCP_FONT + ';font-size:10.5px;letter-spacing:1.2px;color:' + _RCP_MUTED + ';">' + _rcpEsc_(String(st[0]).toUpperCase()) + '</div>' +
+        '<div style="font-family:' + _RCP_FONT + ';font-size:15px;font-weight:700;color:' + (st[2] ? '#c62828' : _RCP_INK) + ';margin-top:3px;">' + _rcpEsc_(st[1]) + '</div></td>';
       if ((i + 1) % per === 0 && i + 1 < d.stats.length) cells += '</tr><tr>';
     });
     h += '<tr><td style="padding:12px 4px 4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr>' + cells + '</tr></table></td></tr>';
@@ -240,7 +240,7 @@ function _docHtml(d) {
   if (d.text) {
     h += '<tr><td style="padding:18px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:12.5px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">AGREEMENT TEXT (AS SIGNED)</div></td></tr>' +
       '<tr><td style="padding:4px 8px;font-family:' + _RCP_FONT + ';font-size:12px;line-height:1.6;color:' + _RCP_INK + ';">' +
-      _rcpEsc(d.text).replace(/\n/g, '<br>') + '</td></tr>';
+      _rcpEsc_(d.text).replace(/\n/g, '<br>') + '</td></tr>';
   }
 
   if (d.signatures && d.signatures.length) {
@@ -251,10 +251,10 @@ function _docHtml(d) {
       for (var sj = si; sj < si + 2; sj++) {
         var sg = d.signatures[sj];
         h += sg ? '<td width="50%" valign="top" style="padding:10px;border:1px solid ' + _RCP_LINE + ';">' +
-          '<div style="font-family:' + _RCP_FONT + ';font-size:10.5px;letter-spacing:1.5px;color:' + _RCP_MUTED + ';">' + _rcpEsc(String(sg.role).toUpperCase()) + '</div>' +
+          '<div style="font-family:' + _RCP_FONT + ';font-size:10.5px;letter-spacing:1.5px;color:' + _RCP_MUTED + ';">' + _rcpEsc_(String(sg.role).toUpperCase()) + '</div>' +
           (sg.img ? '<img src="' + sg.img + '" height="52" style="height:52px;width:auto;border:0;margin:6px 0;" />' : '<div style="height:52px;">&nbsp;</div>') +
-          '<div style="border-top:1px solid ' + _RCP_INK + ';font-family:' + _RCP_FONT + ';font-size:14px;font-weight:700;color:' + _RCP_INK + ';padding-top:4px;">' + _rcpEsc(sg.typed || sg.name) + '</div>' +
-          '<div style="font-family:' + _RCP_FONT + ';font-size:10.5px;color:' + _RCP_MUTED + ';margin-top:2px;">Signed electronically ' + _rcpEsc(sg.when || '') + '</div></td>'
+          '<div style="border-top:1px solid ' + _RCP_INK + ';font-family:' + _RCP_FONT + ';font-size:14px;font-weight:700;color:' + _RCP_INK + ';padding-top:4px;">' + _rcpEsc_(sg.typed || sg.name) + '</div>' +
+          '<div style="font-family:' + _RCP_FONT + ';font-size:10.5px;color:' + _RCP_MUTED + ';margin-top:2px;">Signed electronically ' + _rcpEsc_(sg.when || '') + '</div></td>'
           : '<td width="50%">&nbsp;</td>';
       }
       h += '</tr>';
@@ -264,56 +264,56 @@ function _docHtml(d) {
   if (d.kv && d.kv.length) {
     h += '<tr><td style="padding:10px 8px 4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">' +
       d.kv.map(function (r, i) {
-        return '<tr><td width="38%" style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:13.5px;color:' + _RCP_MUTED + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc(r[0]) + '</td>' +
-          '<td style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:14.5px;font-weight:700;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc(r[1]) + '</td></tr>';
+        return '<tr><td width="38%" style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:13.5px;color:' + _RCP_MUTED + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc_(r[0]) + '</td>' +
+          '<td style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:14.5px;font-weight:700;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc_(r[1]) + '</td></tr>';
       }).join('') + '</table></td></tr>';
   }
 
   (d.sections || []).forEach(function (sec) {
-    h += '<tr><td style="padding:16px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:12.5px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">' + _rcpEsc(String(sec.title).toUpperCase()) + '</div></td></tr>';
+    h += '<tr><td style="padding:16px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:12.5px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">' + _rcpEsc_(String(sec.title).toUpperCase()) + '</div></td></tr>';
     if (!sec.rows || !sec.rows.length) {
-      h += '<tr><td style="padding:6px 8px 4px;font-family:' + _RCP_FONT + ';font-size:12px;color:' + _RCP_MUTED + ';">' + _rcpEsc(sec.empty || 'No records in this period.') + '</td></tr>';
+      h += '<tr><td style="padding:6px 8px 4px;font-family:' + _RCP_FONT + ';font-size:12px;color:' + _RCP_MUTED + ';">' + _rcpEsc_(sec.empty || 'No records in this period.') + '</td></tr>';
     } else {
       var al = sec.align || [];
       h += '<tr><td style="padding:0 8px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">' +
         '<tr>' + sec.headers.map(function (x, i) {
-          return '<td bgcolor="' + _RCP_SOFT + '" style="padding:7px 6px;font-family:' + _RCP_FONT + ';font-size:' + (fs - 2) + 'px;font-weight:700;letter-spacing:.8px;color:' + _RCP_INK + ';border-bottom:2px solid ' + _RCP_GREEN + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';">' + _rcpEsc(String(x).toUpperCase()) + '</td>';
+          return '<td bgcolor="' + _RCP_SOFT + '" style="padding:7px 6px;font-family:' + _RCP_FONT + ';font-size:' + (fs - 2) + 'px;font-weight:700;letter-spacing:.8px;color:' + _RCP_INK + ';border-bottom:2px solid ' + _RCP_GREEN + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';">' + _rcpEsc_(String(x).toUpperCase()) + '</td>';
         }).join('') + '</tr>' +
         sec.rows.map(function (r, ri) {
           return '<tr>' + r.map(function (c, i) {
-            return '<td style="padding:6px;font-family:' + _RCP_FONT + ';font-size:' + fs + 'px;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';' + (ri % 2 ? 'background:#f7fbf9;' : '') + '">' + _rcpEsc(c) + '</td>';
+            return '<td style="padding:6px;font-family:' + _RCP_FONT + ';font-size:' + fs + 'px;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';' + (ri % 2 ? 'background:#f7fbf9;' : '') + '">' + _rcpEsc_(c) + '</td>';
           }).join('') + '</tr>';
         }).join('') + '</table></td></tr>';
     }
-    if (sec.note) h += '<tr><td style="padding:6px 8px 0;font-family:' + _RCP_FONT + ';font-size:11.5px;color:' + _RCP_MUTED + ';">' + _rcpEsc(sec.note) + '</td></tr>';
+    if (sec.note) h += '<tr><td style="padding:6px 8px 0;font-family:' + _RCP_FONT + ';font-size:11.5px;color:' + _RCP_MUTED + ';">' + _rcpEsc_(sec.note) + '</td></tr>';
   });
 
   } else {
   if (d.kv && d.kv.length) {
     h += '<tr><td style="padding:10px 8px 4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">' +
       d.kv.map(function (r, i) {
-        return '<tr><td width="38%" style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:13.5px;color:' + _RCP_MUTED + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc(r[0]) + '</td>' +
-          '<td style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:14.5px;font-weight:700;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc(r[1]) + '</td></tr>';
+        return '<tr><td width="38%" style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:13.5px;color:' + _RCP_MUTED + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc_(r[0]) + '</td>' +
+          '<td style="padding:9px 8px;font-family:' + _RCP_FONT + ';font-size:14.5px;font-weight:700;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';' + (i % 2 ? '' : 'background:#f7fbf9;') + '">' + _rcpEsc_(r[1]) + '</td></tr>';
       }).join('') + '</table></td></tr>';
   }
 
   (d.sections || []).forEach(function (sec) {
-    h += '<tr><td style="padding:16px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:12.5px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">' + _rcpEsc(String(sec.title).toUpperCase()) + '</div></td></tr>';
+    h += '<tr><td style="padding:16px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:12.5px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">' + _rcpEsc_(String(sec.title).toUpperCase()) + '</div></td></tr>';
     if (!sec.rows || !sec.rows.length) {
-      h += '<tr><td style="padding:6px 8px 4px;font-family:' + _RCP_FONT + ';font-size:12px;color:' + _RCP_MUTED + ';">' + _rcpEsc(sec.empty || 'No records in this period.') + '</td></tr>';
+      h += '<tr><td style="padding:6px 8px 4px;font-family:' + _RCP_FONT + ';font-size:12px;color:' + _RCP_MUTED + ';">' + _rcpEsc_(sec.empty || 'No records in this period.') + '</td></tr>';
     } else {
       var al = sec.align || [];
       h += '<tr><td style="padding:0 8px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">' +
         '<tr>' + sec.headers.map(function (x, i) {
-          return '<td bgcolor="' + _RCP_SOFT + '" style="padding:7px 6px;font-family:' + _RCP_FONT + ';font-size:' + (fs - 2) + 'px;font-weight:700;letter-spacing:.8px;color:' + _RCP_INK + ';border-bottom:2px solid ' + _RCP_GREEN + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';">' + _rcpEsc(String(x).toUpperCase()) + '</td>';
+          return '<td bgcolor="' + _RCP_SOFT + '" style="padding:7px 6px;font-family:' + _RCP_FONT + ';font-size:' + (fs - 2) + 'px;font-weight:700;letter-spacing:.8px;color:' + _RCP_INK + ';border-bottom:2px solid ' + _RCP_GREEN + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';">' + _rcpEsc_(String(x).toUpperCase()) + '</td>';
         }).join('') + '</tr>' +
         sec.rows.map(function (r, ri) {
           return '<tr>' + r.map(function (c, i) {
-            return '<td style="padding:6px;font-family:' + _RCP_FONT + ';font-size:' + fs + 'px;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';' + (ri % 2 ? 'background:#f7fbf9;' : '') + '">' + _rcpEsc(c) + '</td>';
+            return '<td style="padding:6px;font-family:' + _RCP_FONT + ';font-size:' + fs + 'px;color:' + _RCP_INK + ';border-bottom:1px solid ' + _RCP_LINE + ';text-align:' + (al[i] === 'r' ? 'right' : 'left') + ';' + (ri % 2 ? 'background:#f7fbf9;' : '') + '">' + _rcpEsc_(c) + '</td>';
           }).join('') + '</tr>';
         }).join('') + '</table></td></tr>';
     }
-    if (sec.note) h += '<tr><td style="padding:6px 8px 0;font-family:' + _RCP_FONT + ';font-size:11.5px;color:' + _RCP_MUTED + ';">' + _rcpEsc(sec.note) + '</td></tr>';
+    if (sec.note) h += '<tr><td style="padding:6px 8px 0;font-family:' + _RCP_FONT + ';font-size:11.5px;color:' + _RCP_MUTED + ';">' + _rcpEsc_(sec.note) + '</td></tr>';
   });
 
   if (d.signatures && d.signatures.length) {
@@ -324,10 +324,10 @@ function _docHtml(d) {
       for (var sj = si; sj < si + 2; sj++) {
         var sg = d.signatures[sj];
         h += sg ? '<td width="50%" valign="top" style="padding:10px;border:1px solid ' + _RCP_LINE + ';">' +
-          '<div style="font-family:' + _RCP_FONT + ';font-size:10.5px;letter-spacing:1.5px;color:' + _RCP_MUTED + ';">' + _rcpEsc(String(sg.role).toUpperCase()) + '</div>' +
+          '<div style="font-family:' + _RCP_FONT + ';font-size:10.5px;letter-spacing:1.5px;color:' + _RCP_MUTED + ';">' + _rcpEsc_(String(sg.role).toUpperCase()) + '</div>' +
           (sg.img ? '<img src="' + sg.img + '" height="52" style="height:52px;width:auto;border:0;margin:6px 0;" />' : '<div style="height:52px;">&nbsp;</div>') +
-          '<div style="border-top:1px solid ' + _RCP_INK + ';font-family:' + _RCP_FONT + ';font-size:14px;font-weight:700;color:' + _RCP_INK + ';padding-top:4px;">' + _rcpEsc(sg.typed || sg.name) + '</div>' +
-          '<div style="font-family:' + _RCP_FONT + ';font-size:10.5px;color:' + _RCP_MUTED + ';margin-top:2px;">Signed electronically ' + _rcpEsc(sg.when || '') + '</div></td>'
+          '<div style="border-top:1px solid ' + _RCP_INK + ';font-family:' + _RCP_FONT + ';font-size:14px;font-weight:700;color:' + _RCP_INK + ';padding-top:4px;">' + _rcpEsc_(sg.typed || sg.name) + '</div>' +
+          '<div style="font-family:' + _RCP_FONT + ';font-size:10.5px;color:' + _RCP_MUTED + ';margin-top:2px;">Signed electronically ' + _rcpEsc_(sg.when || '') + '</div></td>'
           : '<td width="50%">&nbsp;</td>';
       }
       h += '</tr>';
@@ -337,20 +337,20 @@ function _docHtml(d) {
   if (d.text) {
     h += '<tr><td style="padding:18px 8px 6px;"><div style="font-family:' + _RCP_FONT + ';font-size:12.5px;font-weight:700;letter-spacing:2px;color:' + _RCP_GREEN + ';">AGREEMENT TEXT (AS SIGNED)</div></td></tr>' +
       '<tr><td style="padding:4px 8px;font-family:' + _RCP_FONT + ';font-size:12px;line-height:1.6;color:' + _RCP_INK + ';">' +
-      _rcpEsc(d.text).replace(/\n/g, '<br>') + '</td></tr>';
+      _rcpEsc_(d.text).replace(/\n/g, '<br>') + '</td></tr>';
   }
 
   }
 
   h += '<tr><td style="padding:22px 8px 0;"><div style="border-top:2px dashed ' + _RCP_LINE + ';font-size:0;line-height:0;height:0;">&nbsp;</div></td></tr>' +
-    '<tr><td align="center" style="padding:14px 8px 4px;">' + _rcpBars(d.ref || d.title) + '</td></tr>' +
+    '<tr><td align="center" style="padding:14px 8px 4px;">' + _rcpBars_(d.ref || d.title) + '</td></tr>' +
     '<tr><td align="center" style="padding:6px 20px 4px;font-family:' + _RCP_FONT + ';font-size:11.5px;line-height:1.6;color:' + _RCP_MUTED + ';">' +
-      'Generated ' + _rcpEsc(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd MMM yyyy HH:mm')) + ' from the StackUp Nest records.' + (d.plainFooter ? '' : ' Computer-generated; valid without a signature.') +
-      (d.footer ? '<br>' + _rcpEsc(d.footer) : '') + '</td></tr>' +
+      'Generated ' + _rcpEsc_(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd MMM yyyy HH:mm')) + ' from the StackUp Nest records.' + (d.plainFooter ? '' : ' Computer-generated; valid without a signature.') +
+      (d.footer ? '<br>' + _rcpEsc_(d.footer) : '') + '</td></tr>' +
     '</table></body></html>';
   return h;
 }
 
-function _docPdf(d) {
-  return Utilities.newBlob(_docHtml(d), 'text/html', 'document.html').getAs('application/pdf');
+function _docPdf_(d) {
+  return Utilities.newBlob(_docHtml_(d), 'text/html', 'document.html').getAs('application/pdf');
 }

@@ -15,7 +15,7 @@ var MOMO_TARGET_ENV = 'sandbox'; // change when live
 // MoMo needs the full MSISDN with country code (e.g. 233244123456) —
 // separate from _normalizePhone() elsewhere, which strips it for login.
 // Sandbox test numbers are used as-given, not reformatted.
-function _toMomoMsisdn(phone) {
+function _toMomoMsisdn_(phone) {
   var p = String(phone).replace(/\D/g, '');
   if (MOMO_TARGET_ENV === 'sandbox') return p;
   if (p.indexOf('233') === 0) return p;
@@ -23,7 +23,7 @@ function _toMomoMsisdn(phone) {
   return '233' + p;
 }
 
-function _getMomoAccessToken() {
+function _getMomoAccessToken_() {
   var url = MOMO_BASE_URL + '/collection/token/';
   var credentials = Utilities.base64Encode(MOMO_API_USER + ':' + MOMO_API_KEY);
   var options = {
@@ -51,27 +51,27 @@ function _getMomoAccessToken() {
 // createdAt timestamp stands in for Cache's TTL.
 var MOMO_PENDING_MAX_AGE_MS = 60 * 60 * 1000; // 1 hour — generous vs. the ~30s a real payment takes
 
-function _momoPendingProps() { return PropertiesService.getScriptProperties(); }
+function _momoPendingProps_() { return PropertiesService.getScriptProperties(); }
 
-function _setMomoPending(key, data) {
-  var props = _momoPendingProps();
+function _setMomoPending_(key, data) {
+  var props = _momoPendingProps_();
   data.createdAt = Date.now();
   var payload = JSON.stringify(data);
   props.setProperty(key, payload);
   var ok = props.getProperty(key) === payload; // read-back guard
-  _cleanupStaleMomoPending(props);
+  _cleanupStaleMomoPending_(props);
   return ok;
 }
 
-function _getAndClearMomoPending(key) {
-  var props = _momoPendingProps();
+function _getAndClearMomoPending_(key) {
+  var props = _momoPendingProps_();
   var raw = props.getProperty(key);
   if (!raw) return null;
   props.deleteProperty(key);
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
 
-function _cleanupStaleMomoPending(props) {
+function _cleanupStaleMomoPending_(props) {
   try {
     var all = props.getProperties();
     var now = Date.now();
@@ -90,14 +90,14 @@ function _cleanupStaleMomoPending(props) {
 // only after checkMomoContributionStatus() confirms SUCCESSFUL.
 function requestMomoContribution(sessionToken, memberId, amount, phone) {
   try {
-    var verifiedId = _verifyMemberSession(sessionToken);
+    var verifiedId = _verifyMemberSession_(sessionToken);
     if (!verifiedId) return { success: false, sessionExpired: true };
     if (verifiedId !== memberId) return { success: false, error: 'Unauthorised.' };
 
     if (!amount || parseFloat(amount) <= 0) return { success: false, error: 'Enter a valid amount.' };
     if (!phone || phone.replace(/\D/g, '').length < 9) return { success: false, error: 'Enter a valid MoMo number.' };
 
-    var token = _getMomoAccessToken();
+    var token = _getMomoAccessToken_();
     var referenceId = Utilities.getUuid();
 
     var url = MOMO_BASE_URL + '/collection/v1_0/requesttopay';
@@ -105,7 +105,7 @@ function requestMomoContribution(sessionToken, memberId, amount, phone) {
       amount: String(amount),
       currency: MOMO_TARGET_ENV === 'sandbox' ? 'EUR' : 'GHS',
       externalId: referenceId,
-      payer: { partyIdType: 'MSISDN', partyId: _toMomoMsisdn(phone) },
+      payer: { partyIdType: 'MSISDN', partyId: _toMomoMsisdn_(phone) },
       payerMessage: 'StackUp Nest savings contribution',
       payeeNote: 'Savings contribution - ' + memberId
     };
@@ -131,7 +131,7 @@ function requestMomoContribution(sessionToken, memberId, amount, phone) {
     }
 
     // Save pending payment details so we can write the row once confirmed.
-    var stored = _setMomoPending('MOMO_PENDING_' + referenceId, { memberId: memberId, amount: amount, phone: phone });
+    var stored = _setMomoPending_('MOMO_PENDING_' + referenceId, { memberId: memberId, amount: amount, phone: phone });
     if (!stored) {
       return { success: false, error: 'Could not save the pending payment record. Please try again — do not complete the MoMo prompt if you see this.' };
     }
@@ -147,11 +147,11 @@ function requestMomoContribution(sessionToken, memberId, amount, phone) {
 // CONTRIBUTIONS row automatically (once only, via cache check).
 function checkMomoContributionStatus(sessionToken, memberId, referenceId) {
   try {
-    var verifiedId = _verifyMemberSession(sessionToken);
+    var verifiedId = _verifyMemberSession_(sessionToken);
     if (!verifiedId) return { success: false, sessionExpired: true };
     if (verifiedId !== memberId) return { success: false, error: 'Unauthorised.' };
 
-    var token = _getMomoAccessToken();
+    var token = _getMomoAccessToken_();
     var url = MOMO_BASE_URL + '/collection/v1_0/requesttopay/' + referenceId;
     var options = {
       method: 'get',
@@ -174,9 +174,9 @@ function checkMomoContributionStatus(sessionToken, memberId, referenceId) {
       var lock = LockService.getScriptLock();
       lock.waitLock(10000);
       try {
-        var pending = _getAndClearMomoPending('MOMO_PENDING_' + referenceId);
+        var pending = _getAndClearMomoPending_('MOMO_PENDING_' + referenceId);
         if (pending) {
-          _writeMomoContribution(pending.memberId, pending.amount);
+          _writeMomoContribution_(pending.memberId, pending.amount);
         } else {
           Logger.log('checkMomoContributionStatus: no pending record for ' + referenceId + ' — contribution not written (already handled by an earlier poll, or the request-time save failed).');
         }
@@ -197,7 +197,7 @@ function checkMomoContributionStatus(sessionToken, memberId, referenceId) {
 }
 
 // ── Writes a confirmed MoMo payment into CONTRIBUTIONS ──
-function _writeMomoContribution(memberId, amount) {
+function _writeMomoContribution_(memberId, amount) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var contribSheet = ss.getSheetByName('CONTRIBUTIONS');
   var membersSheet = ss.getSheetByName('MEMBERS');
@@ -208,7 +208,7 @@ function _writeMomoContribution(memberId, amount) {
     if (String(membersData[m][0]).trim() === memberId) { memberName = membersData[m][1]; memberRow = m; break; }
   }
 
-  var contributionId = _autoGenerateId(contribSheet, 'C-', 1);
+  var contributionId = _autoGenerateId_(contribSheet, 'C-', 1);
   var now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
   contribSheet.appendRow([
@@ -233,17 +233,17 @@ function _writeMomoContribution(memberId, amount) {
     // write lands second would silently overwrite the first's addition.
     // Recomputing from source sidesteps that: appendRow() has no such
     // race, so the total is always correct regardless of timing.
-    var newTotal = _sumMemberContributions(memberId);
+    var newTotal = _sumMemberContributions_(memberId);
     membersSheet.getRange(memberRow + 1, 7).setValue(newTotal); // col G = Total Contributions
   }
 
-  _logMemberAction(memberId, memberName, 'MoMo Contribution', contributionId + ' — GHS ' + parseFloat(amount).toFixed(2));
+  _logMemberAction_(memberId, memberName, 'MoMo Contribution', contributionId + ' — GHS ' + parseFloat(amount).toFixed(2));
 }
 
 // Live total of a member's non-voided contributions — mirrors
 // AdminPortal.gs's identical function (separate Apps Script project, so
 // duplicated rather than shared — keep both in sync).
-function _sumMemberContributions(memberId) {
+function _sumMemberContributions_(memberId) {
   var data = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONTRIBUTIONS').getDataRange().getValues();
   var sum = 0;
   for (var i = 1; i < data.length; i++) {
