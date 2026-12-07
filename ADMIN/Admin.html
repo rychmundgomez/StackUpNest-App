@@ -124,6 +124,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       /* ── SIDEBAR: wider to accommodate labels (admin-only, not in portal) ── */
       --sidebar-w: 148px;
       --violet: #8C7BFF;
+      --bd-green: #177a45; --bd-amber: #9a5b00; --bd-red: #c0262d; --bd-blue: #1f63b8;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -147,6 +148,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
         --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
         --green-2: #30d158;
         --blue-2: #64d2ff;
+        --bd-green: #30d158; --bd-amber: #ff9f0a; --bd-red: #ff6b6d; --bd-blue: #64d2ff;
       }
     }
 
@@ -174,6 +176,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
       --green-2: #30d158;
       --blue-2: #64d2ff;
+      --bd-green: #30d158; --bd-amber: #ff9f0a; --bd-red: #ff6b6d; --bd-blue: #64d2ff;
     }
 
     :root, :root[data-theme="light"] { color-scheme: light; }
@@ -398,7 +401,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       width: auto;
       margin-bottom: 18px;
       align-self: center;
-      filter: drop-shadow(0 2px 8px rgba(96, 165, 250, 0.3));
+      filter: drop-shadow(0 2px 8px rgba(127, 127, 120, 0.3));
     }
 
     /* ── Sidebar tab: icon above label, stacked vertically ── */
@@ -451,7 +454,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       background: rgba(var(--tint-rgb), 0.08);
       border: 1px solid rgba(255, 255, 255, 0.15);
       color: var(--blue-2);
-      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.12), 0 6px 18px -6px rgba(96, 165, 250, 0.35);
+      box-shadow: 0 0 0 1px rgba(127, 127, 120, 0.12), 0 6px 18px -6px rgba(127, 127, 120, 0.35);
     }
 
     .sidebar-spacer { flex: 1; }
@@ -520,7 +523,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
     .header-search:focus-within {
       border-color: var(--blue-2);
-      box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.16);
+      box-shadow: 0 0 0 3px rgba(240, 194, 51, 0.24);
     }
 
     .header-search-icon {
@@ -589,8 +592,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       display: none;
       align-items: center;
       gap: 10px;
-      background: rgba(96, 165, 250, 0.08);
-      border: 1px solid rgba(96, 165, 250, 0.22);
+      background: rgba(127, 127, 120, 0.08);
+      border: 1px solid rgba(127, 127, 120, 0.22);
       border-radius: var(--radius-md);
       padding: 10px 16px;
       margin-bottom: 14px;
@@ -980,7 +983,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
     }
 
-    .header-portal-btn:hover { background: rgba(96, 165, 250, 0.14); color: var(--blue-2); }
+    .header-portal-btn:hover { background: rgba(127, 127, 120, 0.14); color: var(--blue-2); }
     .header-portal-btn:active { transform: scale(.95); }
 
     .wrap {
@@ -1406,7 +1409,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     tr:last-child td { border-bottom: none; }
     tr { transition: background var(--t-fast); }
     tbody tr:nth-child(odd) td { background: rgba(var(--tint-rgb), 0.015); }
-    tr:hover td { background: rgba(96, 165, 250, 0.07) !important; }
+    tr:hover td { background: rgba(127, 127, 120, 0.07) !important; }
 
     .mono { font-family: 'DM Mono', monospace; font-size: 12px; }
     .id-cell { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
@@ -1581,22 +1584,24 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       letter-spacing: .04em; backdrop-filter: blur(6px);
     }
 
-    .badge-active    { background: rgba(74, 222, 128, .14); color: var(--green-2); border: 1px solid rgba(74, 222, 128, .3); }
-    .badge-inactive  { background: rgba(141, 141, 160, .14); color: var(--muted); border: 1px solid rgba(141, 141, 160, .25); }
-    .badge-paid      { background: rgba(74, 222, 128, .14); color: var(--green-2); border: 1px solid rgba(74, 222, 128, .3); }
-    .badge-partial   { background: rgba(245, 158, 11, .14); color: var(--orange); border: 1px solid rgba(245, 158, 11, .3); }
-    .badge-overdue   { background: rgba(239, 68, 68, .14); color: var(--red); border: 1px solid rgba(239, 68, 68, .3); }
-    .badge-pending   { background: rgba(245, 158, 11, .14); color: var(--orange); border: 1px solid rgba(245, 158, 11, .3); }
-    .badge-approved  { background: rgba(74, 222, 128, .14); color: var(--green-2); border: 1px solid rgba(74, 222, 128, .3); }
-    .badge-rejected  { background: rgba(239, 68, 68, .14); color: var(--red); border: 1px solid rgba(239, 68, 68, .3); }
-    .badge-unpaid    { background: rgba(239, 68, 68, .14); color: var(--red); border: 1px solid rgba(239, 68, 68, .3); }
-    .badge-paid-app  { background: rgba(96, 165, 250, .14); color: var(--blue-2); border: 1px solid rgba(96, 165, 250, .3); }
-    .badge-waived    { background: rgba(141, 141, 160, .14); color: var(--muted); border: 1px solid rgba(141, 141, 160, .25); }
-    .badge-voided    { background: rgba(141, 141, 160, .08); color: var(--muted); border: 1px dashed rgba(141, 141, 160, .3); }
-    .badge-distributed { background: rgba(74, 222, 128, .14); color: var(--green-2); border: 1px solid rgba(74, 222, 128, .3); }
-    .badge-delivered { background: rgba(74, 222, 128, .14); color: var(--green-2); border: 1px solid rgba(74, 222, 128, .3); }
-    .badge-failed    { background: rgba(239, 68, 68, .14); color: var(--red); border: 1px solid rgba(239, 68, 68, .3); }
-    .badge-sent, .badge-unknown, .badge-posted { background: rgba(141, 141, 160, .14); color: var(--muted); border: 1px solid rgba(141, 141, 160, .3); }
+    /* Active = ongoing (blue), Paid/settled = green with a tick, money owed = amber/red. */
+    .badge-active    { background: rgba(60, 130, 220, .11); color: var(--bd-blue); border: 1px solid rgba(60, 130, 220, .28); }
+    .badge-inactive  { background: rgba(141, 141, 160, .14); color: var(--muted); border: 1px solid rgba(141, 141, 160, .28); }
+    .badge-paid      { background: rgba(48, 180, 100, .12); color: var(--bd-green); border: 1px solid rgba(48, 180, 100, .28); }
+    .badge-paid::before, .badge-distributed::before { content: '\2713\00a0'; }
+    .badge-partial   { background: rgba(245, 158, 11, .13); color: var(--bd-amber); border: 1px solid rgba(245, 158, 11, .32); }
+    .badge-overdue   { background: rgba(239, 68, 68, .11); color: var(--bd-red); border: 1px solid rgba(239, 68, 68, .28); }
+    .badge-pending   { background: rgba(245, 158, 11, .13); color: var(--bd-amber); border: 1px solid rgba(245, 158, 11, .32); }
+    .badge-approved  { background: rgba(48, 180, 100, .12); color: var(--bd-green); border: 1px solid rgba(48, 180, 100, .28); }
+    .badge-rejected  { background: rgba(239, 68, 68, .11); color: var(--bd-red); border: 1px solid rgba(239, 68, 68, .28); }
+    .badge-unpaid    { background: rgba(239, 68, 68, .11); color: var(--bd-red); border: 1px solid rgba(239, 68, 68, .28); }
+    .badge-paid-app  { background: rgba(48, 180, 100, .12); color: var(--bd-green); border: 1px solid rgba(48, 180, 100, .28); }
+    .badge-waived    { background: rgba(141, 141, 160, .14); color: var(--muted); border: 1px solid rgba(141, 141, 160, .28); }
+    .badge-voided    { background: rgba(141, 141, 160, .08); color: var(--muted); border: 1px dashed rgba(141, 141, 160, .3); text-decoration: line-through; }
+    .badge-distributed { background: rgba(48, 180, 100, .12); color: var(--bd-green); border: 1px solid rgba(48, 180, 100, .28); }
+    .badge-delivered { background: rgba(48, 180, 100, .12); color: var(--bd-green); border: 1px solid rgba(48, 180, 100, .28); }
+    .badge-failed    { background: rgba(239, 68, 68, .11); color: var(--bd-red); border: 1px solid rgba(239, 68, 68, .28); }
+    .badge-sent, .badge-unknown, .badge-posted { background: rgba(141, 141, 160, .14); color: var(--muted); border: 1px solid rgba(141, 141, 160, .28); }
     /* Borrowers + agreement archive */
     .nbx-head { display:flex; align-items:center; gap:12px; padding-right:38px; margin-bottom:16px; }
     .nbx-av { width:44px; height:44px; flex:none; border-radius:50%; display:grid; place-items:center; font:700 15px 'DM Sans',sans-serif; background:rgba(74,222,128,.16); color:var(--green-2); }
@@ -1695,7 +1700,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .dv-rep-tot div { background:rgba(141,141,160,.08); border-radius:10px; padding:10px 12px; }
     .dv-rep-tot b { display:block; font-size:20px; }
     .dv-rep-tot span { font-size:11.5px; color:var(--muted); }
-    .badge-upcoming  { background: rgba(96, 165, 250, .14); color: var(--blue-2); border: 1px solid rgba(96, 165, 250, .3); }
+    .badge-upcoming  { background: rgba(127, 127, 120, .14); color: var(--blue-2); border: 1px solid rgba(127, 127, 120, .3); }
 
     /* ── Buttons ──────────────────────────────────────────── */
     .btn {
@@ -1727,7 +1732,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
     .btn-toggle {
       background: var(--glass-fill-soft); color: var(--blue-2);
-      border: 1px solid rgba(96, 165, 250, .3);
+      border: 1px solid rgba(127, 127, 120, .3);
       padding: 10px 18px; border-radius: var(--radius-pill);
       font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
       cursor: pointer;
@@ -1735,7 +1740,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       backdrop-filter: var(--glass-blur-light);
     }
 
-    .btn-toggle:hover { background: rgba(96, 165, 250, .14); transform: translateY(-1px); }
+    .btn-toggle:hover { background: rgba(127, 127, 120, .14); transform: translateY(-1px); }
     .btn-toggle:active { transform: scale(.96); }
 
     .btn-wa {
@@ -1802,7 +1807,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
     .field input:focus, .field select:focus, .field textarea:focus {
       border-color: var(--blue-2); background: rgba(255, 255, 255, 0.06);
-      box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.16);
+      box-shadow: 0 0 0 3px rgba(240, 194, 51, 0.24);
     }
 
     .field textarea { min-height: 74px; resize: vertical; }
@@ -1848,7 +1853,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       backdrop-filter: var(--glass-blur-light);
       -webkit-backdrop-filter: var(--glass-blur-light);
       border-radius: var(--radius-lg); padding: 22px 20px; margin-top: 16px;
-      border: 1px solid rgba(96, 165, 250, .3);
+      border: 1px solid rgba(127, 127, 120, .3);
     }
 
     .edit-panel.open { display: block; animation: sheetIn var(--t-slow) var(--ease-spring); }
@@ -1906,7 +1911,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .cashout-preview-table th:first-child { text-align: left; }
     .cashout-preview-table td { padding: 12px 15px; border-bottom: 1px solid var(--glass-border-soft); text-align: right; }
     .cashout-preview-table td:first-child { text-align: left; font-weight: 600; }
-    .cashout-preview-table tr.total-row td { font-weight: 700; background: rgba(96, 165, 250, 0.08); border-top: 2px solid var(--glass-border-soft); }
+    .cashout-preview-table tr.total-row td { font-weight: 700; background: rgba(127, 127, 120, 0.08); border-top: 2px solid var(--glass-border-soft); }
     .cashout-preview-table .negative { color: var(--red); }
     .cashout-preview-table .positive { color: var(--green-2); }
 
@@ -1919,12 +1924,12 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     }
 
     .log-action-chip.add  { background: rgba(74, 222, 128, .12); color: var(--green-2); }
-    .log-action-chip.edit { background: rgba(96, 165, 250, .12); color: var(--blue-2); }
+    .log-action-chip.edit { background: rgba(127, 127, 120, .12); color: var(--blue-2); }
     .log-action-chip.del  { background: rgba(239, 68, 68, .12); color: var(--red); }
     .log-action-chip.pay  { background: rgba(245, 158, 11, .12); color: var(--orange); }
 
     .clickable-row { cursor: pointer; }
-    .clickable-row:hover td { background: rgba(96, 165, 250, 0.09) !important; }
+    .clickable-row:hover td { background: rgba(127, 127, 120, 0.09) !important; }
 
     .action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
     .done-tag { font-size: 11px; color: var(--muted); font-style: italic; }
@@ -2001,8 +2006,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       cursor: pointer; transition: background var(--t-fast);
       font-size: 13px;
     }
-    .ec-member-item:hover { background: rgba(96,165,250,0.08); }
-    .ec-member-item.selected { background: rgba(96,165,250,0.12); }
+    .ec-member-item:hover { background: rgba(127, 127, 120,0.08); }
+    .ec-member-item.selected { background: rgba(127, 127, 120,0.12); }
     .ec-member-item input[type="checkbox"] {
       width: 16px; height: 16px; border-radius: 4px;
       accent-color: var(--blue-2); cursor: pointer;
@@ -2012,8 +2017,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .ec-member-item input[type="checkbox"]::before { display: none; }
     .ec-chip {
       display: inline-flex; align-items: center; gap: 5px;
-      background: rgba(96,165,250,0.14); color: var(--blue-2);
-      border: 1px solid rgba(96,165,250,0.3);
+      background: rgba(127, 127, 120,0.14); color: var(--blue-2);
+      border: 1px solid rgba(127, 127, 120,0.3);
       border-radius: var(--radius-pill); padding: 3px 10px;
       font-size: 12px; font-weight: 600;
     }
@@ -2408,7 +2413,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .gs-head p { margin:4px 0 0; font-size:12.5px; color:var(--muted); line-height:1.5; max-width:560px; }
     .exq { max-width:860px; }
     .exq-head { display:flex; gap:12px; align-items:flex-start; margin-bottom:16px; }
-    .exq-ico { width:40px; height:40px; flex:none; border-radius:12px; display:grid; place-items:center; background:rgba(96,165,250,.14); color:var(--blue-2); }
+    .exq-ico { width:40px; height:40px; flex:none; border-radius:12px; display:grid; place-items:center; background:rgba(127, 127, 120,.14); color:var(--blue-2); }
     .exq-sub { font-size:12.5px; color:var(--muted); margin:4px 0 0; line-height:1.5; }
     .exq-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
     @media (max-width:640px) { .exq-grid { grid-template-columns:1fr; } }
@@ -2577,6 +2582,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     #tab-dividends .dvx-bar i { display:block; height:100%; border-radius:99px; background:var(--gold,#F0C233); }
     .gs-fbar { padding:14px 16px; margin-bottom:14px; display:flex; flex-direction:column; gap:12px; }
     .gs-frow { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .gs-fbar-1 { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+    .gs-fbar-1 > .gs-frow { flex:0 1 auto; }
     .gs-frow .fchips { padding:0; margin:0; flex:1; }
     .gs-fl { font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
     .gs-find { position:relative; flex:1; min-width:240px; }
@@ -2660,13 +2667,43 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .hero-card .hero-value, .hero-card .hero-ring-pct { color:#f6f6f3; }
     .hero-card .hero-eyebrow, .hero-card .hero-trend-sub, .hero-card .hero-ring-label { color:#b6b6af; }
     .hero-ring-fill { stroke:var(--gold) !important; }
-    .btn-blue { background:var(--gold) !important; color:#1b1b19 !important; box-shadow:none !important; }
-    .btn-green { background:#1c1c1a !important; color:#f6f6f3 !important; box-shadow:none !important; }
-    :root[data-theme="dark"] .btn-green { background:#f6f6f3 !important; color:#1c1c1a !important; }
-    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-green { background:#f6f6f3 !important; color:#1c1c1a !important; } }
+    /* One accent: every main action (Save, Issue Loan, Preview…) is gold; helpers are neutral .btn-grey */
+    .btn-blue, .btn-green { background:var(--gold) !important; color:#1b1b19 !important; box-shadow:none !important; }
+    .btn-blue:hover:not(:disabled), .btn-green:hover:not(:disabled) { background:#e3b52a !important; }
     .btn, .btn-toggle { border-radius:999px; }
     .btn-toggle { border-color:var(--hairline) !important; color:var(--text) !important; background:var(--chip) !important; }
     .btn-toggle.active, .btn-toggle.on { background:var(--gold) !important; color:#1b1b19 !important; border-color:var(--gold) !important; }
+
+    .collapsible{scroll-margin-top:84px;}
+    .muted-status{color:var(--text-secondary);font-size:13px;}
+    @media (max-width: 600px) { .collapsible { background:transparent; border:0; border-top:1px solid var(--hairline); border-radius:0; padding:18px 0 6px; -webkit-backdrop-filter:none; backdrop-filter:none; } }
+    /* Touch: 44px targets, and 16px form text so iOS doesn't zoom into sort/search boxes */
+    @media (pointer: coarse) {
+      .btn, .btn-sm, .btn-toggle, .side-tab, .mobile-nav-tab, .dash-retry-btn { min-height:44px; }
+      .btn-sm { padding-top:10px; padding-bottom:10px; }
+    }
+    @media (max-width: 860px) {
+      input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.pin-input):not([inputmode=numeric]), select, textarea { font-size:max(16px, 1em) !important; }
+    }
+    /* Sign-in screen: flat, no glow blobs or gradients */
+    #pin-screen { background:var(--bg-grad) !important; }
+    #pin-screen::before, #pin-screen::after { display:none !important; }
+    .pin-card { background:var(--sheet-bg, #fff) !important; border:1px solid var(--hairline) !important; border-radius:20px !important;
+      box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+    .pin-logo img { height:64px; }
+    .pin-input { background:var(--bg-grad) !important; border:1px solid var(--hairline) !important; }
+    .pin-input:focus { border-color:var(--gold) !important; box-shadow:0 0 0 3px rgba(240,194,51,.22) !important; background:var(--bg-grad) !important; }
+    .btn-pin { background:var(--gold) !important; color:#1b1b19 !important; box-shadow:none !important; border-radius:999px !important; }
+    .btn-pin:hover:not(:disabled) { filter:none; background:#e3b52a !important; }
+    .btn-pin:disabled { background:var(--chip) !important; color:var(--muted) !important; }
+
+    /* Sidebar: no blue glow; active = plain chip, count badge = flat dot */
+    .side-tab:hover { background:var(--chip) !important; color:var(--text) !important; }
+    .side-tab.active { background:var(--chip) !important; border:1px solid transparent !important; color:var(--text) !important; box-shadow:none !important; }
+    .side-tab.active .side-tab-icon { color:var(--gold-ink) !important; }
+    :root[data-theme="dark"] .side-tab:not(.active) { color:var(--text-secondary) !important; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .side-tab:not(.active) { color:var(--text-secondary) !important; } }
+    .side-tab-badge { background:var(--risk, #d64545) !important; box-shadow:none !important; top:4px; right:8px; }
 
     /* Details cards (Overview): header row = chip · title/caption · chevron, then the big figure, then the split bar */
     .ledger-stack { gap:12px; }
@@ -3177,7 +3214,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                     <div class="am-photo-meta">
                       <div class="am-photo-label">Profile Photo <span class="am-optional">optional</span></div>
                       <input type="file" id="m-photo-input" accept="image/*" style="display:none;" onchange="onAddMemberPhotoSelected()"/>
-                      <button class="btn btn-blue btn-sm" onclick="document.getElementById('m-photo-input').click()">Choose Photo</button>
+                      <button class="btn btn-grey btn-sm" onclick="document.getElementById('m-photo-input').click()">Choose Photo</button>
                       <div id="m-photo-filename" class="am-filename"></div>
                     </div>
                   </div>
@@ -3246,7 +3283,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                   <div class="field"><label for="em-contrib-type">Contribution Type</label><select id="em-contrib-type"><option value="">Not set (treated as Monthly)</option><option value="Monthly">Monthly</option><option value="Weekly">Weekly</option></select></div>
                 </div>
                 <div class="form-actions">
-                  <button class="btn btn-blue" onclick="submitEditMember()">Save Changes</button>
+                  <button class="btn btn-green" onclick="submitEditMember()">Save Changes</button>
                   <button class="btn btn-grey" onclick="closeEditPanel('edit-member-panel')">Cancel</button>
                 </div>
                 <div class="form-msg" id="edit-member-msg"></div>
@@ -3259,7 +3296,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                   <div class="field"><label for="bc-value">New Value (GHS)</label><input type="number" id="bc-value" min="0" step="0.01"/></div>
                 </div>
                 <div class="field" style="margin-bottom:10px;"><label for="bc-reason">Reason *</label><input type="text" id="bc-reason" placeholder="Explain why this correction is needed"/></div>
-                <button class="btn btn-orange btn-sm" onclick="submitBalanceCorrection()">Apply Correction</button>
+                <button class="btn btn-grey btn-sm" onclick="submitBalanceCorrection()">Apply Correction</button>
                 <div class="form-msg" id="bc-msg"></div>
                 <hr class="panel-divider"/>
                 <div class="panel-section-title">Member Photo</div>
@@ -3267,10 +3304,10 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                   <div id="em-photo-preview" style="width:60px;height:60px;border-radius:50%;background:#1f9d5c;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff;overflow:hidden;flex-shrink:0;"></div>
                   <div style="flex:1;min-width:0;">
                     <input type="file" id="em-photo-input" accept="image/*" style="display:none;" onchange="onPhotoSelected()"/>
-                    <button class="btn btn-blue btn-sm" onclick="document.getElementById('em-photo-input').click()">Choose Photo</button>
+                    <button class="btn btn-grey btn-sm" onclick="document.getElementById('em-photo-input').click()">Choose Photo</button>
                     <div id="em-photo-filename" style="font-size:11px;color:var(--muted);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
                   </div>
-                  <button class="btn btn-green btn-sm" id="btn-upload-photo" onclick="uploadMemberPhotoAdmin()" disabled>Upload</button>
+                  <button class="btn btn-grey btn-sm" id="btn-upload-photo" onclick="uploadMemberPhotoAdmin()" disabled>Upload</button>
                 </div>
                 <div class="form-msg" id="photo-msg"></div>
               </div>
@@ -3430,7 +3467,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
                 <button class="btn-toggle" onclick="toggleForm('add-repay-form')">+ Record</button>
               </div>
               <div class="collapsible" id="add-repay-form">
-                <div style="margin-bottom:14px;padding:14px 16px;background:var(--glass-fill-soft);border:1px solid var(--glass-border-soft);border-radius:var(--radius-md);display:flex;align-items:center;gap:12px;">
+                <div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;min-height:44px;">
                   <input type="checkbox" id="r-nonmember" onchange="toggleNonMemberRepay()"/>
                   <label for="r-nonmember" style="font-size:13px;font-weight:600;cursor:pointer;">Non-Member Repayment <span style="font-weight:400;color:var(--muted)">(for NM-xxx loans)</span></label>
                 </div>
@@ -3579,12 +3616,12 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
             </div>
           </div>
 
-          <!-- ── Monthly Summary ── -->
+          <!-- ── Statements (Breakdown / Entries / Month report) ── -->
           <div class="tab-pane" id="tab-summary">
             <section class="gs" id="gs-card" aria-labelledby="gs-h">
               <header class="gs-head">
                 <div>
-                  <h2 id="gs-h">Statements &amp; Summary</h2>
+                  <h2 id="gs-h">Statements</h2>
                   <p id="gs-period">Every recorded money in and out of the group, with the balance before and after each entry.</p>
                 </div>
                 <div class="gs-head-a" id="gs-head-a">
@@ -3596,10 +3633,10 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
               <div class="gs-tabs" role="tablist" aria-label="Statement views">
                 <button type="button" role="tab" class="on" data-t="b" onclick="gsTab('b')"><span class="material-symbols-rounded">stacked_bar_chart</span>Breakdown</button>
                 <button type="button" role="tab" data-t="e" onclick="gsTab('e')"><span class="material-symbols-rounded">receipt_long</span>Entries</button>
-                <button type="button" role="tab" data-t="m" onclick="gsTab('m')"><span class="material-symbols-rounded">summarize</span>Monthly Summary</button>
+                <button type="button" role="tab" data-t="m" onclick="gsTab('m')"><span class="material-symbols-rounded">summarize</span>Month report</button>
               </div>
               <div class="gs-pane" id="gs-pane-b">
-                <div class="gs-panel gs-fbar">
+                <div class="gs-panel gs-fbar gs-fbar-1">
                   <div class="gs-frow" id="gsb-bar"></div>
                   <div class="gs-frow"><span class="gs-fl">Show</span>
                     <div class="gs-seg" id="gsb-dir" role="group" aria-label="Direction">
@@ -4859,7 +4896,7 @@ function _swDo(what,id){
     var l=(D.loans||[]).find(function(x){return x.loanId===id;});if(!l)return;
     if(!_canOpenTab('repayments')){toast(_tabDeniedMessage('repayments'),'error');return;}
     switchAdminTab('repayments');
-    var f=document.getElementById('add-repay-form');if(f)f.classList.add('open');
+    var f=document.getElementById('add-repay-form');if(f){f.classList.add('open');_revealForm(f);}
     setVal('r-member',l.memberId);loadMemberLoansForRepay();
     var tries=0,iv=setInterval(function(){
       var sel=document.getElementById('r-loan');tries++;
@@ -4927,7 +4964,7 @@ function openQuickActions(memberId){
   document.getElementById('qa-back').classList.add('show');
 }
 function _qaClose(){document.getElementById('qa-back').classList.remove('show');}
-function _qaContribute(id){_qaClose();switchAdminTab('contributions');var f=document.getElementById('add-contrib-form');if(f)f.classList.add('open');setVal('c-member',id);var a=document.getElementById('c-amount');if(a)a.focus();}
+function _qaContribute(id){_qaClose();switchAdminTab('contributions');var f=document.getElementById('add-contrib-form');if(f){f.classList.add('open');_revealForm(f);}setVal('c-member',id);var a=document.getElementById('c-amount');if(a)a.focus();}
 
 // Monthly summary
 function _sumMonthParts(){var v=val('sum-month');if(!v){var n=new Date();v=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');setVal('sum-month',v);}var p=v.split('-');return {y:parseInt(p[0],10),m:parseInt(p[1],10)};}
@@ -5104,7 +5141,7 @@ function loadReferralAdmin(){
   }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getReferralOverview(currentAdminSessionToken);
 }
 function _refBadge(st){
-  var cls=st==='Points earned'?'badge-active':(st==='Declined'||st==='Blocked')?'badge-voided':'badge-pending';
+  var cls=st==='Points earned'?'badge-approved':(st==='Declined'||st==='Blocked')?'badge-voided':'badge-pending';
   return '<span class="badge '+cls+'">'+esc(st)+'</span>';
 }
 function renderReferralAdmin(){
@@ -5529,7 +5566,13 @@ function submitPin(){
     .verifyAdminPin(pin);
 }
 
+var _dashSlowT=null;
 function loadDashboard(){
+  clearTimeout(_dashSlowT);
+  _dashSlowT=setTimeout(function(){
+    var l=document.getElementById('dash-loading');
+    if(l&&l.style.display!=='none'&&!D)_showDashLoadError('This is taking longer than usual. Check your connection, then retry.');
+  },30000);
   google.script.run
     .withSuccessHandler(onDashboardLoaded)
     .withFailureHandler(function(err){_showDashLoadError(err&&err.message);})
@@ -5537,7 +5580,9 @@ function loadDashboard(){
 }
 
 function onDashboardLoaded(data){
+  clearTimeout(_dashSlowT);
   document.getElementById('dash-loading').style.display='none';
+  var _de=document.getElementById('dash-error');if(_de&&data&&data.success)_de.style.display='none';
   if(data.sessionExpired){_handleAdminSessionExpired();return;}
   if(!data.success){_showDashLoadError(data.error);return;}
   D=data;
@@ -5605,7 +5650,9 @@ function renderSummaryCards(){
     } else {
       trendBadge.textContent = '— 0%'; trendBadge.className = 'hero-trend-badge up';
     }
-    trendSub.textContent = 'vs ' + _fmt(lastPeriod) + ' in ' + new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString('en-GB', { month: 'long' });
+    var _pm = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString('en-GB', { month: 'short' });
+    trendSub.textContent = 'vs ' + _fmt(lastPeriod) + ' by ' + (D.thisMonthCompareDay || new Date().getDate()) + ' ' + _pm
+      + (typeof D.prevMonthFull === 'number' ? ' (' + _fmt(D.prevMonthFull) + ' for the full month)' : '');
   } else {
     trendBadge.textContent = '';
     trendSub.textContent = target>0 ? 'Target: ' + _fmt(target) : '';
@@ -5869,7 +5916,7 @@ function renderMembersTab(){
         +'<td class="id-cell">'+esc(m.memberId)+'</td>'
         +'<td style="font-weight:600;">'+esc(m.name)+'</td>'
         +'<td>'+esc(m.phone)+'</td>'
-        +'<td>'+badge(m.status)+'</td>'
+        +'<td>'+(m.status==='Active'?'<span class="muted-status">Active</span>':badge(m.status))+'</td>'
         +'<td class="amount-pos">'+_fmt(m.totalContributions)+'</td>'
         +'<td class="amount-neg">'+_fmt(m.loanBalance)+'</td>'
         +'<td>'+_kebab(m)+'</td>'
@@ -5881,7 +5928,7 @@ function renderMembersTab(){
         +'<button type="button" class="sw-b sw-a" onclick="_swDo(\'contribute\',\''+escJs(m.memberId)+'\')"><span class="material-symbols-rounded" aria-hidden="true">savings</span>Save</button>'
         +'<button type="button" class="sw-b" onclick="_swDo(\'more\',\''+escJs(m.memberId)+'\')"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span>More</button></div>'
         +'<div class="recordCard sw-card" role="button" tabindex="0" onclick="openMemberDetail(\''+escJs(m.memberId)+'\')" onkeypress="if(event.key===\'Enter\')openMemberDetail(\''+escJs(m.memberId)+'\')">'
-        +'<div class="rcTop"><span class="rcTitle">'+esc(m.name)+'</span>'+badge(m.status)+_kebab(m)+'</div>'
+        +'<div class="rcTop"><span class="rcTitle">'+esc(m.name)+'</span>'+(m.status==='Active'?'':badge(m.status))+_kebab(m)+'</div>'
         +'<div class="rcSub">'+esc(m.phone)+' · <span class="mono">'+esc(m.memberId)+'</span></div>'
         +'<div class="rcRow"><span>Contributions</span><b>'+_fmt(m.totalContributions)+'</b></div>'
         +'<div class="rcRow"><span>Loan Balance</span><b>'+_fmt(m.loanBalance)+'</b></div>'
@@ -7287,7 +7334,7 @@ function _aaRender(q){
     var i=_aaItems.indexOf(x), open=!!_aaOpen[x.agreementId], sg=x.signing, paper=x.payload&&x.payload.uploaded;
     var live=sg&&sg.status!=='Cancelled';
     var label=paper?'Signed on paper':(live?(sg.status==='Partial'?'Partly signed':sg.status):'Not sent');
-    var cls=paper||(live&&sg.status==='Signed')?'badge-active':(live&&(sg.status==='Declined'||sg.status==='Expired')?'badge-overdue':(live?'badge-pending':'badge-inactive'));
+    var cls=paper||(live&&sg.status==='Signed')?'badge-approved':(live&&(sg.status==='Declined'||sg.status==='Expired')?'badge-overdue':(live?'badge-pending':'badge-inactive'));
     var av=paper||(live&&sg.status==='Signed')?'':(live&&(sg.status==='Declined'||sg.status==='Expired')?'late':'owing');
     var body='<div class="aa-meta"><div><span>Agreement</span><b>'+esc(x.agreementNo||'\u2014')+'</b></div><div><span>Loan</span><b>'+(x.loanId?esc(x.loanId):'Not attached')+'</b></div><div><span>Created</span><b>'+esc(x.createdAt||'')+'</b></div></div>'
       +_sgBlock(x,i)
@@ -7481,7 +7528,7 @@ function lsRemove(btn){
 // ── Digital signing ──
 var _sgIdx = -1, _sgBusy = false;
 function _sgBadge(st){
-  var c={Signed:'badge-active',Pending:'badge-pending',Partial:'badge-partial',Declined:'badge-overdue',Expired:'badge-overdue',Cancelled:'badge-inactive'}[st]||'badge-inactive';
+  var c={Signed:'badge-approved',Pending:'badge-pending',Partial:'badge-partial',Declined:'badge-overdue',Expired:'badge-overdue',Cancelled:'badge-inactive'}[st]||'badge-inactive';
   return '<span class="badge '+c+'">'+esc(st)+'</span>';
 }
 function _sgSendBtn(x,i){
@@ -7548,7 +7595,7 @@ function _sgSend(){
     var fail=res.results.filter(function(r){return !r.smsSent;});
     document.getElementById('sg-body').innerHTML=res.results.map(function(r){
       return '<div class="sg-card"><div class="sg-top"><div><b>'+esc(r.role)+' &middot; '+esc(r.name)+'</b><span class="sg-hint">'+(r.smsSent?'Link sent by SMS':'SMS failed: '+esc(r.smsError))+'</span></div>'
-        +(r.smsSent?'<span class="badge badge-active">Sent</span>':'<button class="btn btn-grey btn-sm" onclick="_sgCopy(\''+esc(r.link)+'\')">Copy link</button>')+'</div></div>';
+        +(r.smsSent?'<span class="badge badge-approved">Sent</span>':'<button class="btn btn-grey btn-sm" onclick="_sgCopy(\''+esc(r.link)+'\')">Copy link</button>')+'</div></div>';
     }).join('');
     b.style.display='none';
     toast(fail.length?'Saved, but '+fail.length+' SMS failed \u2014 copy the link and send it yourself.':'Signing links sent.',fail.length?'error':'success');
@@ -8097,7 +8144,7 @@ function quickIssueLoan(appId){
   _pendingLoanAppId=appId;
   switchAdminTab('loans');
   setLoanType(false);
-  toggleForm('add-loan-form');setVal('l-member',app.memberId);setVal('l-principal',app.amount);setVal('l-date',new Date().toISOString().slice(0,10));
+  var _lf=document.getElementById('add-loan-form');if(_lf.classList.contains('open'))_revealForm(_lf);else toggleForm('add-loan-form');setVal('l-member',app.memberId);setVal('l-principal',app.amount);setVal('l-date',new Date().toISOString().slice(0,10));
   if(app.repaymentMethod==='Monthly Split'){
     setLoanRepaymentType('Monthly Split');
     setVal('l-tenure',app.tenureMonths||1);
@@ -8595,7 +8642,7 @@ var _NAV_GROUPS={
   savings:[{t:'contributions',l:'Contributions'},{t:'dividends',l:'Dividends'},{t:'cashout',l:'Cashout'}],
   loans:[{t:'loans',s:'active',l:'Active loans'},{t:'requests',l:'Requests'},{t:'repayments',l:'Repayments'},{t:'installments',l:'Split Payments'},{t:'loans',s:'borrowers',l:'Borrowers'},{t:'loans',s:'agreements',l:'Agreements'}],
   penalties:[{t:'penalties',l:'Penalties'},{t:'defaultinterest',l:'Default Interest'}],
-  finance:[{t:'expenses',l:'Expenses'},{t:'summary',l:'Monthly Summary'}]
+  finance:[{t:'expenses',l:'Expenses'},{t:'summary',l:'Statements'}]
 };
 function _groupOf(tab){for(var g in _NAV_GROUPS){if(_NAV_GROUPS[g].some(function(i){return i.t===tab;}))return g;}return null;}
 function _groupFirst(g){var l=_NAV_GROUPS[g]||[];for(var i=0;i<l.length;i++){if(hasPerm(_TAB_PERMISSIONS[l[i].t]))return l[i];}return null;}
@@ -10218,22 +10265,22 @@ var _adminToolBodies = {
     + '<div class="form-msg" id="adm-add-msg"></div>',
 
   backup: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">Full copy of the entire spreadsheet, saved to Drive with a timestamped name. Use before any major change, or periodically for safekeeping.</p>'
-    + '<button class="btn btn-blue btn-sm" id="btn-export-backup" onclick="exportBackup()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">download</span> Export Full Backup</button>'
+    + '<button class="btn btn-grey btn-sm" id="btn-export-backup" onclick="exportBackup()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">download</span> Export Full Backup</button>'
     + '<div id="export-backup-msg" style="margin-top:10px;font-size:12.5px;"></div>',
 
   sms: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">Remaining Arkesel SMS credit. Loan/penalty/application SMS notifications stop silently once this hits zero — worth checking periodically.</p>'
-    + '<button class="btn btn-blue btn-sm" id="btn-sms-balance" onclick="checkSmsBalanceUi()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">sms</span> Check SMS Balance</button>'
+    + '<button class="btn btn-grey btn-sm" id="btn-sms-balance" onclick="checkSmsBalanceUi()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">sms</span> Check SMS Balance</button>'
     + '<div id="sms-balance-msg" style="margin-top:10px;font-size:12.5px;"></div>',
 
   memberLockout: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">If a member calls saying they\'re locked out after too many failed login attempts, clear it here instead of making them wait out the cooldown.</p>'
     + '<div class="lockout-row"><div class="field" style="flex:1;"><label for="lockout-member-id">Member ID</label><input type="text" id="lockout-member-id" placeholder="e.g. SUN-4827" style="text-transform:uppercase;"/></div>'
     +   '<button class="btn btn-grey btn-sm" onclick="checkMemberLockout()">Check</button>'
-    +   '<button class="btn btn-blue btn-sm" onclick="clearMemberLockout()">Clear Lockout</button></div>'
+    +   '<button class="btn btn-grey btn-sm" onclick="clearMemberLockout()">Clear Lockout</button></div>'
     + '<div id="member-lockout-msg" style="margin-top:8px;font-size:12.5px;"></div>',
 
   pinLockout: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">If another admin calls saying their PIN is locked out after too many failed attempts, clear it here instead of making them wait out the cooldown.</p>'
     + '<div class="lockout-row"><div class="field" style="flex:1;"><label for="lockout-pin">Admin PIN (locked one)</label><input type="text" id="lockout-pin" placeholder="The PIN that\'s locked out" inputmode="numeric"/></div>'
-    +   '<button class="btn btn-blue btn-sm" onclick="clearPinLockout()">Clear PIN Lockout</button></div>'
+    +   '<button class="btn btn-grey btn-sm" onclick="clearPinLockout()">Clear PIN Lockout</button></div>'
     + '<div id="pin-lockout-msg" style="margin-top:8px;font-size:12.5px;"></div>'
 };
 
@@ -10292,7 +10339,7 @@ function loadAdmins() {
               + '<td style="white-space:nowrap;">' + (a.phone ? esc(a.phone) : '<span style="color:var(--risk);">Off</span>') + '</td>'
               + '<td><span class="badge ' + (a.status === 'Active' ? 'badge-active' : 'badge-rejected') + '">' + esc(a.status) + '</span></td>'
               + '<td style="white-space:nowrap;"><div style="display:flex;gap:6px;justify-content:flex-end;">'
-                + '<button class="btn btn-blue btn-sm" onclick="editAdminPermissionsUi(' + a.row + ')">Edit Permissions</button>'
+                + '<button class="btn btn-grey btn-sm" onclick="editAdminPermissionsUi(' + a.row + ')">Edit Permissions</button>'
                 + '<button class="btn btn-grey btn-sm" onclick="resetAdminPinUi(' + a.row + ')">Reset PIN</button>'
                 + '<button class="btn btn-grey btn-sm" onclick="setAdminPhoneUi(' + a.row + ')">' + (a.phone ? 'Change phone' : 'Add phone') + '</button>'
                 + '<button class="btn ' + (a.status === 'Active' ? 'btn-grey' : 'btn-green') + ' btn-sm" onclick="toggleAdminStatusUi(' + a.row + ')">' + (a.status === 'Active' ? 'Deactivate' : 'Activate') + '</button>'
@@ -10465,7 +10512,21 @@ function _isFutureDate(v){
   var end=new Date(); end.setHours(23,59,59,999);
   return d>end;
 }
-function toggleForm(id){document.getElementById(id).classList.toggle('open');}
+function toggleForm(id){
+  var f=document.getElementById(id);if(!f)return;
+  var open=f.classList.toggle('open');
+  if(open)_revealForm(f);
+}
+// Bring an opened form into view (it can open far below the fold, e.g. Issue Loan
+// from an approved application) and put the cursor in its first field.
+function _revealForm(f){
+  setTimeout(function(){
+    var r=f.getBoundingClientRect();
+    if(r.top<70||r.top>window.innerHeight*0.6)f.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+    var i=f.querySelector('input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea');
+    if(i&&!i.value)try{i.focus({preventScroll:true});}catch(e){}
+  },60);
+}
 function openEditPanel(id){document.getElementById(id).classList.add('open');}
 function closeEditPanel(id){document.getElementById(id).classList.remove('open');}
 function setVal(id,v){var el=document.getElementById(id);if(el)el.value=v;}

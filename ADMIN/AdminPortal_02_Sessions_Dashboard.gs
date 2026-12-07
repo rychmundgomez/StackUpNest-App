@@ -309,7 +309,13 @@ function _buildDashboardData_(fromDate, toDate) {
       var d = _safeDate_(r[1]);
       return d && d.getFullYear() === prevMonthYear && d.getMonth() === prevMonth;
     });
-    var thisMonthLastPeriod = sum(prevMonthContribs, 4);
+    // Compare like with like: the first N days of last month against the first
+    // N days of this month (N = today's day, capped at last month's length).
+    var _cmpDay = Math.min(new Date().getDate(), new Date(prevMonthYear, prevMonth + 1, 0).getDate());
+    var thisMonthLastPeriod = sum(prevMonthContribs.filter(function (r) {
+      var d = _safeDate_(r[1]); return d && d.getDate() <= _cmpDay;
+    }), 4);
+    var prevMonthFull = sum(prevMonthContribs, 4);
 
     var prevYearContribs = activeContributions.filter(function(r) {
       var d = _safeDate_(r[1]);
@@ -399,6 +405,8 @@ function _buildDashboardData_(fromDate, toDate) {
       penaltiesOutstanding: penaltiesOutstanding,
       monthlyChart:         monthlyChart,
       thisMonthLastPeriod:        thisMonthLastPeriod,
+      thisMonthCompareDay:        _cmpDay,
+      prevMonthFull:              prevMonthFull,
       totalSavingsYearLastPeriod: totalSavingsYearLastPeriod,
       loansOutstanding30dAgo:     loansOutstanding30dAgo,
       savingsSparkline:           savingsSparkline,

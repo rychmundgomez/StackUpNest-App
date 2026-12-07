@@ -788,15 +788,19 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     letter-spacing: 0.06em; margin-top: 12px; position: relative; z-index: 1;
     backdrop-filter: blur(6px);
   }
-  .badge-active   { background: rgba(52,199,123,0.18); color: #34c77b; border: 1px solid rgba(52,199,123,0.3); }
-  .badge-inactive { background: rgba(141,141,160,0.18); color: #b8bcd0; border: 1px solid rgba(141,141,160,0.3); }
-  .badge-pending  { background: rgba(255,159,10,0.16); color: var(--orange); border: 1px solid rgba(255,159,10,0.3); }
-  .badge-approved { background: rgba(52,199,123,0.14); color: var(--green-2); border: 1px solid rgba(52,199,123,0.28); }
-  .badge-rejected { background: rgba(255,77,79,0.14); color: var(--red);   border: 1px solid rgba(255,77,79,0.28); }
-  .badge-overdue  { background: rgba(255,77,79,0.14); color: var(--red);   border: 1px solid rgba(255,77,79,0.28); }
-  .badge-partial  { background: rgba(255,159,10,0.14); color: var(--orange); border: 1px solid rgba(255,159,10,0.28); }
-  .badge-paid     { background: rgba(52,199,123,0.14); color: var(--green-2); border: 1px solid rgba(52,199,123,0.28); }
-  .badge-unpaid   { background: rgba(255,77,79,0.14); color: var(--red);   border: 1px solid rgba(255,77,79,0.28); }
+  /* Active = ongoing (blue), Paid = settled (green with a tick), owed = amber/red. Light-theme text is darkened for contrast. */
+  :root { --bd-green: #177a45; --bd-amber: #9a5b00; --bd-red: #c0262d; --bd-blue: #1f63b8; }
+  :root[data-theme="dark"] { --bd-green: #30d158; --bd-amber: #ff9f0a; --bd-red: #ff6b6d; --bd-blue: #64d2ff; }
+  .badge-active   { background: rgba(60,130,220,0.11); color: var(--bd-blue); border: 1px solid rgba(60,130,220,0.28); }
+  .badge-inactive { background: rgba(141,141,160,0.14); color: var(--muted); border: 1px solid rgba(141,141,160,0.28); }
+  .badge-pending  { background: rgba(245,158,11,0.13); color: var(--bd-amber); border: 1px solid rgba(245,158,11,0.32); }
+  .badge-approved { background: rgba(48,180,100,0.12); color: var(--bd-green); border: 1px solid rgba(48,180,100,0.28); }
+  .badge-rejected { background: rgba(239,68,68,0.11); color: var(--bd-red); border: 1px solid rgba(239,68,68,0.28); }
+  .badge-overdue  { background: rgba(239,68,68,0.11); color: var(--bd-red); border: 1px solid rgba(239,68,68,0.28); }
+  .badge-partial  { background: rgba(245,158,11,0.13); color: var(--bd-amber); border: 1px solid rgba(245,158,11,0.32); }
+  .badge-paid     { background: rgba(48,180,100,0.12); color: var(--bd-green); border: 1px solid rgba(48,180,100,0.28); }
+  .badge-paid::before { content: '\2713\00a0'; }
+  .badge-unpaid   { background: rgba(239,68,68,0.11); color: var(--bd-red); border: 1px solid rgba(239,68,68,0.28); }
   .badge-upcoming { background: var(--glass-fill-strong); color: var(--muted); border: 1px solid var(--glass-border-soft); }
 
   /* ── Loan hero card (active loan summary), matches Overview/Savings language ── */
@@ -1602,7 +1606,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   .sidebar-avatar { background: var(--gold); color: var(--gold-ink); }
   .sidebar-footer-id { color: #77776f; }
 
-  /* Bottom bar: four destinations around a raised primary action */
+  /* Bottom bar: five equal destinations, Home first */
   @media (max-width: 860px) {
     .bottom-nav-mobile {
       background: var(--nav-bg); border-top: 1px solid var(--hairline);
@@ -1611,23 +1615,29 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .bottom-nav-item { color: var(--muted); font-size: 10.5px; }
     .bottom-nav-item.active { color: var(--text); font-weight: 700; }
     .bottom-nav-item.active .ms { color: var(--gold); }
-    .bottom-nav-gap { flex: 0 0 76px; }
-    .bottom-nav-fab {
-      position: absolute; left: 50%; top: -26px; transform: translateX(-50%);
-      width: 58px; height: 58px; border-radius: 50%; border: none; cursor: pointer;
-      background: var(--gold); color: var(--gold-ink);
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 0 0 6px var(--nav-bg), 0 0 0 7px var(--hairline);
-      transition: transform var(--t-fast) var(--ease-spring-soft);
-    }
-    .bottom-nav-fab .ms { font-size: 30px; font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24; }
-    .bottom-nav-fab:active { transform: translateX(-50%) scale(0.94); }
     .bottom-nav-dot { background: var(--red); }
-    .main-content-inner { padding-bottom: calc(24px + 66px + env(safe-area-inset-bottom, 0px)); }
+    .main-content-inner { padding-bottom: calc(32px + 64px + env(safe-area-inset-bottom, 0px)); }
   }
-  .bottom-nav-fab, .bottom-nav-gap { display: none; }
-  @media (max-width: 860px) { .bottom-nav-fab { display: flex; } .bottom-nav-gap { display: block; } }
 
+  .load-err { display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; padding:28px 16px; color:var(--muted); font-size:14px; }
+  .load-err .ms { font-size:28px; color:var(--muted); }
+  .load-err-btn { min-height:44px; padding:0 20px; border-radius:999px; border:1px solid var(--hairline, rgba(0,0,0,.1)); background:var(--glass-fill-strong); color:var(--text); font:600 14px 'DM Sans',sans-serif; cursor:pointer; }
+  /* Touch: 44px targets, 16px form text (no iOS zoom) */
+  @media (pointer: coarse) {
+    .sidebar-nav-item, .topbar-icon-btn, .method-btn, .btn-cancel, .ov-viewall, .lo-owed-btn { min-height:44px; }
+    .topbar-icon-btn { min-width:44px; }
+  }
+  @media (max-width: 860px) {
+    input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.pin-input):not([inputmode=numeric]), select, textarea { font-size:max(16px, 1em) !important; }
+  }
+  .stmt-tabs { display:flex; gap:6px; overflow-x:auto; margin:0 0 16px; padding-bottom:2px; scrollbar-width:none; }
+  .stmt-tabs::-webkit-scrollbar { display:none; }
+  .stmt-tab { flex:none; min-height:40px; padding:0 14px; border-radius:999px; border:1px solid var(--hairline, rgba(0,0,0,.1)); background:transparent; color:var(--text); font:500 13.5px 'DM Sans',sans-serif; cursor:pointer; white-space:nowrap; }
+  .stmt-tab.on { background:var(--text); color:var(--surface, #fff); border-color:var(--text); }
+  .sidebar-group { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:14px 12px 4px; }
+  #apply-form-wrap { scroll-margin-top: 72px; }
+  #panel-loans.owes .apply-cta { background:transparent; color:var(--text); border:1px solid var(--hairline, rgba(0,0,0,.12)); box-shadow:none; margin-top:8px; }
+  #panel-loans.owes .apply-cta-plus { background:var(--chip, rgba(0,0,0,.06)); }
   /* Login + splash */
   #login-screen { background: #1c1c1a; }
   #login-screen::before, #login-screen::after { display: none; }
@@ -2089,14 +2099,9 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
             <button class="sidebar-nav-item active" onclick="switchTab('overview')" id="tab-overview">
               <span class="ms">dashboard</span>Overview
             </button>
+            <div class="sidebar-group" aria-hidden="true">Money</div>
             <button class="sidebar-nav-item" onclick="switchTab('savings')" id="tab-savings">
               <span class="ms">savings</span>Savings
-            </button>
-            <button class="sidebar-nav-item" onclick="switchTab('earnings')" id="tab-earnings">
-              <span class="ms">trending_up</span>Projected Earnings
-            </button>
-            <button class="sidebar-nav-item" onclick="switchTab('referrals')" id="tab-referrals">
-              <span class="ms">person_add</span>Refer a friend
             </button>
             <button class="sidebar-nav-item" onclick="switchTab('loans')" id="tab-loans">
               <span class="ms">account_balance</span>Loans
@@ -2106,24 +2111,32 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
               <span class="ms">warning</span>Penalties
               <span class="sidebar-dot" id="dot-penalties"></span>
             </button>
-            <button class="sidebar-nav-item" onclick="switchTab('notifications')" id="tab-notifications">
-              <span class="ms">notifications</span>Notifications
-              <span class="sidebar-dot" id="dot-notifications"></span>
+            <button class="sidebar-nav-item" onclick="switchTab('earnings')" id="tab-earnings">
+              <span class="ms">trending_up</span>Projected Earnings
             </button>
+            <div class="sidebar-group" aria-hidden="true">Records</div>
             <button class="sidebar-nav-item" onclick="switchTab('statement')" id="tab-statement">
               <span class="ms">description</span>Statements
             </button>
             <button class="sidebar-nav-item" onclick="switchTab('year')" id="tab-year">
               <span class="ms">insights</span>My Year
             </button>
-            <button class="sidebar-nav-item" onclick="openSearch()" id="tab-search">
-              <span class="ms">search</span>Search
+            <button class="sidebar-nav-item" onclick="switchTab('notifications')" id="tab-notifications">
+              <span class="ms">notifications</span>Notifications
+              <span class="sidebar-dot" id="dot-notifications"></span>
             </button>
+            <div class="sidebar-group" aria-hidden="true">Account</div>
             <button class="sidebar-nav-item" onclick="switchTab('profile')" id="tab-profile">
               <span class="ms">person</span>Profile
             </button>
+            <button class="sidebar-nav-item" onclick="switchTab('referrals')" id="tab-referrals">
+              <span class="ms">person_add</span>Refer a friend
+            </button>
             <button class="sidebar-nav-item" onclick="switchTab('settings')" id="tab-settings">
               <span class="ms">settings</span>Settings
+            </button>
+            <button class="sidebar-nav-item" onclick="openSearch()" id="tab-search">
+              <span class="ms">search</span>Search
             </button>
             <button class="sidebar-nav-item sidebar-nav-item-logout" onclick="handleLogout()" id="tab-logout">
               <span class="ms">logout</span>Log out
@@ -2580,12 +2593,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           </div>
         </div>
 
-        <button class="apply-cta" onclick="toggleApplyForm()">
-          <span class="apply-cta-plus"><span class="ms">add</span></span>
-          Apply for a Loan
-          <span class="ms chev">chevron_right</span>
-        </button>
-
         <div id="loans-loading" class="sk-stack">
           <span class="sk sk-card" style="height:118px;"></span>
           <div class="sk-grid3"><span class="sk sk-card" style="height:104px;"></span><span class="sk sk-card" style="height:104px;"></span><span class="sk sk-card" style="height:104px;"></span></div>
@@ -2596,6 +2603,12 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
           <div id="loans-owed"></div>
 
+          <div id="loan-apply-block">
+            <button class="apply-cta" onclick="toggleApplyForm()">
+                  <span class="apply-cta-plus"><span class="ms">add</span></span>
+              Apply for a Loan
+                  <span class="ms chev">chevron_right</span>
+                </button>
           <div class="sv-card sv-limit">
             <div class="sv-limit-top">
               <div>
@@ -2731,6 +2744,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
             <div class="form-msg" id="app-msg"></div>
           </div>
+          </div>
 
           <div class="loan-tiles">
             <button class="loan-tile lt-green" id="loanacc-header-active" onclick="toggleLoanAcc('active')" aria-expanded="false" aria-controls="loanacc-panel-active">
@@ -2826,7 +2840,14 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           </div>
         </div>
         <div class="statement-card">
-          <div class="date-row">
+          <div class="stmt-tabs" role="tablist" aria-label="Statement period">
+            <button type="button" role="tab" class="stmt-tab" data-p="month" onclick="stmtPeriod('month')">This month</button>
+            <button type="button" role="tab" class="stmt-tab" data-p="last" onclick="stmtPeriod('last')">Last month</button>
+            <button type="button" role="tab" class="stmt-tab" data-p="year" onclick="stmtPeriod('year')">This year</button>
+            <button type="button" role="tab" class="stmt-tab" data-p="prev" onclick="stmtPeriod('prev')">Last year</button>
+            <button type="button" role="tab" class="stmt-tab" data-p="custom" onclick="stmtPeriod('custom')">Custom</button>
+          </div>
+          <div class="date-row" id="stmt-dates">
             <div class="field-group">
               <label class="field-label">From</label>
               <input type="date" class="field-input" id="stmt-from" />
@@ -2849,6 +2870,9 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
       </div><!-- /main-area -->
 
       <div class="bottom-nav-mobile">
+        <button class="bottom-nav-item" onclick="switchTab('overview')" id="bnav-overview">
+          <span class="ms">home</span>Home
+        </button>
         <button class="bottom-nav-item" onclick="switchTab('savings')" id="bnav-savings">
           <span class="ms">savings</span>Savings
         </button>
@@ -2856,7 +2880,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
           <span class="ms">account_balance</span>Loans
           <span class="bottom-nav-dot" id="bnav-dot-loans"></span>
         </button>
-        <span class="bottom-nav-gap" aria-hidden="true"></span>
         <button class="bottom-nav-item" onclick="switchTab('penalties')" id="bnav-penalties">
           <span class="ms">warning</span>Penalties
           <span class="bottom-nav-dot" id="bnav-dot-penalties"></span>
@@ -2864,9 +2887,6 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
         <button class="bottom-nav-item" onclick="openSidebar()" id="bnav-more">
           <span class="ms">more_horiz</span>More
           <span class="bottom-nav-dot" id="bnav-dot-more"></span>
-        </button>
-        <button class="bottom-nav-fab" onclick="switchTab('overview')" id="bnav-overview" aria-label="Home">
-          <span class="ms">home</span>
         </button>
       </div>
 
@@ -2981,6 +3001,7 @@ window.addEventListener('load', function() {
   var firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
   document.getElementById('stmt-from').value = _isoDate(firstDay);
   document.getElementById('stmt-to').value   = _isoDate(today);
+  stmtPeriod('month');
 
   var maxDate = new Date(today);
   maxDate.setMonth(maxDate.getMonth() + 1);
@@ -3183,6 +3204,33 @@ function handleLogout() {
 }
 
 // ── Tabs ───────────────────────────────────────────────────────────────────
+// ── Load errors and slow loads ──────────────────────────────────────────────
+// A failed or stalled tab shows a short message with a Try again button that
+// puts the skeleton back and refetches, instead of a dead red line.
+var _LOAD_IDS = { overview: 'ov-loading', notifications: 'notif-loading', savings: 'savings-loading', loans: 'loans-loading', penalties: 'penalties-loading' };
+function _loadErr(id, msg, tab) {
+  var el = document.getElementById(id); if (!el) return;
+  if (!el.dataset.sk) el.dataset.sk = el.innerHTML;
+  el.style.display = '';
+  el.innerHTML = '<div class="load-err" role="alert"><span class="ms">cloud_off</span><div>' + _esc(msg) +
+    '</div><button type="button" class="load-err-btn" onclick="_loadRetry(\'' + id + '\',\'' + tab + '\')">Try again</button></div>';
+}
+function _loadRetry(id, tab) {
+  var el = document.getElementById(id);
+  if (el && el.dataset.sk) el.innerHTML = el.dataset.sk;
+  switchTab(tab);
+}
+function _watchSlowLoad(tab) {
+  var id = _LOAD_IDS[tab]; if (!id) return;
+  var el = document.getElementById(id); if (!el) return;
+  if (el.dataset.sk && el.querySelector('.load-err')) el.innerHTML = el.dataset.sk;
+  if (!el.querySelector('.sk')) return;
+  clearTimeout(el._slowT);
+  el._slowT = setTimeout(function () {
+    if (el.offsetParent !== null && el.querySelector('.sk')) _loadErr(id, 'This is taking longer than usual. Check your connection.', tab);
+  }, 25000);
+}
+
 function switchTab(name) {
   document.querySelectorAll('.sidebar-nav-item').forEach(function(b) { b.classList.remove('active'); b.removeAttribute('aria-current'); });
   document.querySelectorAll('.bottom-nav-item').forEach(function(b) { b.classList.remove('active'); b.removeAttribute('aria-current'); });
@@ -3196,6 +3244,7 @@ function switchTab(name) {
   var bnavBtn = document.getElementById('bnav-' + (primaryBottomTabs.indexOf(name) > -1 ? name : 'more'));
   if (bnavBtn) { bnavBtn.classList.add('active'); bnavBtn.setAttribute('aria-current', 'page'); }
   document.getElementById('panel-' + name).classList.add('active');
+  setTimeout(function () { _watchSlowLoad(name); }, 0);
   closeSidebar();
   // Every tab refetches on each visit rather than only once per session —
   // otherwise a change made elsewhere (e.g. an admin crediting a
@@ -3752,12 +3801,13 @@ function _ovApplyContributions(contributions) {
 function _loadOverviewCharts() {
   google.script.run
     .withSuccessHandler(function(res) {
-      document.getElementById('ov-loading').style.display = 'none';
-      document.getElementById('ov-charts').style.display = 'block';
-      if (!res.success) {
-        if (res.sessionExpired) { _handleSessionExpired(); return; }
+      if (!res || !res.success) {
+        if (res && res.sessionExpired) { _handleSessionExpired(); return; }
+        _loadErr('ov-loading', (res && res.error) || 'Could not load your overview.', 'overview');
         return;
       }
+      document.getElementById('ov-loading').style.display = 'none';
+      document.getElementById('ov-charts').style.display = 'block';
       var contributions = res.contributions || [];
       _ovApplyContributions(contributions);
       _renderSavingsTrend(contributions);
@@ -3765,7 +3815,7 @@ function _loadOverviewCharts() {
       _renderOverviewActivity(contributions);
     })
     .withFailureHandler(function() {
-      document.getElementById('ov-loading').innerHTML = '<span style="color:var(--red)">Failed to load.</span>';
+      _loadErr('ov-loading', 'Could not load your overview.', 'overview');
     })
     .getMemberContributions(currentSession, currentMember.memberId);
 }
@@ -4039,7 +4089,7 @@ function loadNotifications() {
       _setNotifBadge(0);
     })
     .withFailureHandler(function() {
-      document.getElementById('notif-loading').innerHTML = '<span style="color:var(--red)">Failed to load.</span>';
+      _loadErr('notif-loading', 'Could not load notifications.', 'notifications');
     })
     .getMemberNotifications(currentSession, currentMember.memberId);
 }
@@ -4118,7 +4168,7 @@ function loadSavings() {
       document.getElementById('savings-loading').style.display = 'none';
       if (!res.success) {
         if (res.sessionExpired) { _handleSessionExpired(); return; }
-        document.getElementById('savings-loading').innerHTML = '<span style="color:var(--red)">' + _esc(res.error || 'Failed to load.') + '</span>';
+        _loadErr('savings-loading', res.error || 'Could not load your savings.', 'savings');
         document.getElementById('savings-loading').style.display = 'flex';
         return;
       }
@@ -4136,7 +4186,7 @@ function loadSavings() {
       document.getElementById('savings-table-wrap').style.display = 'block';
     })
     .withFailureHandler(function() {
-      document.getElementById('savings-loading').innerHTML = '<span style="color:var(--red)">Failed to load. Refresh and try again.</span>';
+      _loadErr('savings-loading', 'Could not load your savings.', 'savings');
     })
     .getMemberContributions(currentSession, currentMember.memberId);
 }
@@ -4320,12 +4370,15 @@ function loadLoans() {
   if (!currentSession) { _handleSessionExpired(); return; }
   google.script.run
     .withSuccessHandler(function(res) {
-      document.getElementById('loans-loading').style.display = 'none';
-      document.getElementById('loans-content').style.display = 'block';
-      if (!res.success) {
-        if (res.sessionExpired) { _handleSessionExpired(); return; }
+      if (!res || !res.success) {
+        if (res && res.sessionExpired) { _handleSessionExpired(); return; }
+        // Don't show the form with a GHS 0.00 limit when the data never arrived.
+        document.getElementById('loans-content').style.display = 'none';
+        _loadErr('loans-loading', (res && res.error) || 'Could not load your loans.', 'loans');
         return;
       }
+      document.getElementById('loans-loading').style.display = 'none';
+      document.getElementById('loans-content').style.display = 'block';
       var loanLimit = (currentMember.totalContributions || 0) * 0.8;
       document.getElementById('limit-value').textContent     = _fmt(loanLimit);
       document.getElementById('app-amount-hint').textContent = 'Max: ' + _fmt(loanLimit);
@@ -4458,7 +4511,7 @@ function loadLoans() {
       loadRepaymentSchedule(activeLoans.length > 0 || oneTimeActive.length > 0);
     })
     .withFailureHandler(function() {
-      document.getElementById('loans-loading').innerHTML = '<span style="color:var(--red)">Failed to load loans.</span>';
+      _loadErr('loans-loading', 'Could not load your loans.', 'loans');
     })
     .getMemberLoanData(currentSession, currentMember.memberId);
 }
@@ -4468,6 +4521,15 @@ function loadLoans() {
 function _renderLoansOwed(active) {
   var box = document.getElementById('loans-owed');
   if (!box) return;
+  // Pay first: with money owed, the active loans and schedule come straight
+  // after the total; the limit and new-application form move below them.
+  var applyBlock = document.getElementById('loan-apply-block'), histHead = document.getElementById('hist-viewall');
+  histHead = histHead ? histHead.closest('.ov-section-head') : null;
+  if (applyBlock && histHead) {
+    if (active && active.length) histHead.parentNode.insertBefore(applyBlock, histHead);
+    else box.parentNode.insertBefore(applyBlock, box.nextSibling);
+  }
+  var lp = document.getElementById('panel-loans'); if (lp) lp.classList.toggle('owes', !!(active && active.length));
   if (!active || !active.length) { box.innerHTML = ''; return; }
   var bal = 0, pen = 0, intr = 0, nearest = null;
   active.forEach(function(l) {
@@ -4591,6 +4653,11 @@ function toggleApplyForm() {
   if (wrap.classList.contains('open')) {
     goToAppStep(1);
     loadLoanConstraints();
+    // The form opens well below the fold: bring it into view so the tap visibly did something.
+    setTimeout(function () {
+      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      wrap.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }, 60);
   } else {
     document.getElementById('app-reason-select').value = '';
     document.getElementById('app-reason').value = '';
@@ -4754,11 +4821,13 @@ function loadPenalties() {
   if (!currentSession) { _handleSessionExpired(); return; }
   google.script.run
     .withSuccessHandler(function(res) {
-      document.getElementById('penalties-loading').style.display = 'none';
+      if (res && res.sessionExpired) { _handleSessionExpired(); return; }
       var content = document.getElementById('penalties-content');
+      // A failed load must not read as "all clear".
+      if (!res || !res.success) { content.style.display = 'none'; _loadErr('penalties-loading', (res && res.error) || 'Could not load your penalties.', 'penalties'); return; }
+      document.getElementById('penalties-loading').style.display = 'none';
       content.style.display = 'block';
-      if (res.sessionExpired) { _handleSessionExpired(); return; }
-      if (!res.success || !res.penalties || !res.penalties.length) {
+      if (!res.penalties || !res.penalties.length) {
         content.innerHTML =
           '<div class="all-clear">' +
             '<svg class="all-clear-leaves" viewBox="0 0 150 120" fill="none" aria-hidden="true">' +
@@ -4796,12 +4865,26 @@ function loadPenalties() {
       }).join('');
     })
     .withFailureHandler(function() {
-      document.getElementById('penalties-loading').innerHTML = '<span style="color:var(--red)">Failed to load penalties.</span>';
+      _loadErr('penalties-loading', 'Could not load your penalties.', 'penalties');
     })
     .getRecentPenalties(currentSession, currentMember.memberId, 50);
 }
 
 // ── Statement ──────────────────────────────────────────────────────────────
+// Period tabs on Statements: fill From/To; Custom shows the date pickers.
+function stmtPeriod(p) {
+  var t = new Date(), y = t.getFullYear(), m = t.getMonth(), f, to;
+  if (p === 'month') { f = new Date(y, m, 1); to = t; }
+  else if (p === 'last') { f = new Date(y, m - 1, 1); to = new Date(y, m, 0); }
+  else if (p === 'year') { f = new Date(y, 0, 1); to = t; }
+  else if (p === 'prev') { f = new Date(y - 1, 0, 1); to = new Date(y - 1, 11, 31); }
+  if (f) { document.getElementById('stmt-from').value = _isoDate(f); document.getElementById('stmt-to').value = _isoDate(to); }
+  document.getElementById('stmt-dates').style.display = p === 'custom' ? '' : 'none';
+  document.querySelectorAll('.stmt-tab').forEach(function (b) {
+    var on = b.getAttribute('data-p') === p; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
+
 function downloadStatement() {
   if (!currentSession) { _handleSessionExpired(); return; }
   var from = document.getElementById('stmt-from').value;
@@ -5323,7 +5406,11 @@ switchTab = function(name) {
 function refreshLoanLimit() {
   if (!currentSession) return;
   google.script.run.withSuccessHandler(function(r) {
-    if (!r || !r.success) { if (r && r.sessionExpired) _handleSessionExpired(); return; }
+    if (!r || !r.success) {
+      if (r && r.sessionExpired) { _handleSessionExpired(); return; }
+      document.getElementById('limit-sub').textContent = 'Estimate only: could not check your exact limit';
+      return;
+    }
     var pct = r.limit > 0 ? Math.min(100, r.activeBalance / r.limit * 100) : 0;
     document.getElementById('limit-value').textContent = _fmt(r.limit);
     document.getElementById('limit-sub').textContent = 'Available (' + r.limitPct + '% of savings)';
@@ -5331,6 +5418,8 @@ function refreshLoanLimit() {
     document.getElementById('app-amount').max = r.limit;
     document.getElementById('limit-fill').style.width = pct + '%';
     document.getElementById('limit-pct').textContent = Math.round(pct) + '% used';
+  }).withFailureHandler(function () {
+    document.getElementById('limit-sub').textContent = 'Estimate only: could not check your exact limit';
   }).getLoanLimit(currentSession, currentMember.memberId);
 }
 
