@@ -4909,8 +4909,10 @@ function startMomoPayment() {
     .requestMomoContribution(currentSession, currentMember.memberId, amount, phone);
 }
  
+var _momoPollBusy = false, _momoRepayPollBusy = false;
 function _pollMomoStatus(referenceId) {
   _stopMomoPolling();
+  _momoPollBusy = false;
   _momoPollInterval = setInterval(function() {
     _momoPollSeconds += 3;
     var timerEl = document.getElementById('momo-timer');
@@ -4920,14 +4922,18 @@ function _pollMomoStatus(referenceId) {
       _momoPaymentTimedOut();
       return;
     }
+    // One status check at a time: a slow reply no longer stacks up overlapping calls.
+    if (_momoPollBusy) return;
+    _momoPollBusy = true;
     google.script.run
       .withSuccessHandler(function(res) {
+        _momoPollBusy = false;
         if (res.sessionExpired) { _stopMomoPolling(); _handleSessionExpired(); return; }
         if (!res.success) return;
         if (res.status === 'SUCCESSFUL') { _stopMomoPolling(); _momoPaymentSucceeded(); }
         else if (res.status === 'FAILED') { _stopMomoPolling(); _momoPaymentFailed(res.reason); }
       })
-      .withFailureHandler(function() {})
+      .withFailureHandler(function() { _momoPollBusy = false; })
       .checkMomoContributionStatus(currentSession, currentMember.memberId, referenceId);
   }, 3000);
 }
@@ -4962,7 +4968,7 @@ function _momoPaymentTimedOut() {
   document.getElementById('btn-momo-pay').style.display = '';
   document.getElementById('btn-momo-pay').disabled = false;
   document.getElementById('btn-momo-pay').innerHTML = '<span class="ms" style="font-size:18px;">bolt</span> Pay Now';
-  showFormMsg('momo-msg', 'Taking longer than expected. If you approved the prompt, check back shortly — otherwise try again.', 'error');
+  showFormMsg('momo-msg', 'Taking longer than expected. If you approved the prompt on your phone, it will be recorded automatically within the hour. Otherwise, try again.', 'error');
 }
 
 // ── MoMo Loan Repayment (one-time loan balance, or a single installment) ────
@@ -5023,6 +5029,7 @@ function startMomoRepayment() {
 
 function _pollMomoRepayStatus(referenceId) {
   _stopMomoRepayPolling();
+  _momoRepayPollBusy = false;
   _momoRepayPollInterval = setInterval(function() {
     _momoRepayPollSeconds += 3;
     var timerEl = document.getElementById('momo-repay-timer');
@@ -5032,14 +5039,17 @@ function _pollMomoRepayStatus(referenceId) {
       _momoRepayTimedOut();
       return;
     }
+    if (_momoRepayPollBusy) return;
+    _momoRepayPollBusy = true;
     google.script.run
       .withSuccessHandler(function(res) {
+        _momoRepayPollBusy = false;
         if (res.sessionExpired) { _stopMomoRepayPolling(); _handleSessionExpired(); return; }
         if (!res.success) return;
         if (res.status === 'SUCCESSFUL') { _stopMomoRepayPolling(); _momoRepaySucceeded(); }
         else if (res.status === 'FAILED') { _stopMomoRepayPolling(); _momoRepayFailed(res.reason); }
       })
-      .withFailureHandler(function() {})
+      .withFailureHandler(function() { _momoRepayPollBusy = false; })
       .checkMomoRepaymentStatus(currentSession, currentMember.memberId, referenceId);
   }, 3000);
 }

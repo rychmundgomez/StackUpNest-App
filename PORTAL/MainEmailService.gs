@@ -50,50 +50,44 @@ function _logCommunication_(channel, recipientName, recipientType, recipientCont
 // 'Member' once a name is resolved.
 // Name for the communications log: by ID (members, then non-members), else by
 // phone number, else the number itself.
+// Name for the communications log: by ID (members, then non-members), else by
+// phone number, else the number itself. The lookup tables are built once per
+// run, not re-read for every SMS (a reminder job sends dozens).
+var _RECIPIENT_MAPS = null;
+function _recipientMaps_() {
+  if (_RECIPIENT_MAPS) return _RECIPIENT_MAPS;
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), byId = {}, byPhone = {};
+  [['MEMBERS', 'Member', [2, 16]], ['NON_MEMBERS', 'Non-Member', [2]]].forEach(function(t) {
+    var sh = ss.getSheetByName(t[0]);
+    if (!sh) return;
+    sh.getDataRange().getValues().forEach(function(r, i) {
+      if (!i || !r[1]) return;
+      var rec = { name: r[1], type: t[1], phone: r[2], email: t[0] === 'MEMBERS' ? r[4] : '' };
+      byId[String(r[0]).trim()] = byId[String(r[0]).trim()] || rec;
+      t[2].forEach(function(c) {
+        var k = String(r[c] || '').replace(/\D/g, '').slice(-9);
+        if (k.length === 9 && !byPhone[k]) byPhone[k] = rec;
+      });
+    });
+  });
+  _RECIPIENT_MAPS = { byId: byId, byPhone: byPhone };
+  return _RECIPIENT_MAPS;
+}
+
 function _resolveLogRecipient_(memberId, phone) {
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    if (memberId) {
-      var m = _lookupMemberById_(memberId);
-      if (m && m.name) return { name: m.name, type: 'Member' };
-      if (String(memberId).indexOf('NM-') === 0) {
-        var nm = ss.getSheetByName('NON_MEMBERS');
-        if (nm) {
-          var nd = nm.getDataRange().getValues();
-          for (var i = 1; i < nd.length; i++) {
-            if (String(nd[i][0]).trim() === String(memberId).trim() && nd[i][1]) return { name: nd[i][1], type: 'Non-Member' };
-          }
-        }
-      }
-    }
-    var key = String(phone || '').replace(/\D/g, '').slice(-9);
-    if (key.length === 9) {
-      var tabs = [['MEMBERS', 'Member', [2, 16]], ['NON_MEMBERS', 'Non-Member', [2]]];
-      for (var t = 0; t < tabs.length; t++) {
-        var sh = ss.getSheetByName(tabs[t][0]);
-        if (!sh) continue;
-        var d = sh.getDataRange().getValues();
-        for (var r = 1; r < d.length; r++) {
-          for (var c = 0; c < tabs[t][2].length; c++) {
-            if (String(d[r][tabs[t][2][c]] || '').replace(/\D/g, '').slice(-9) === key && d[r][1]) return { name: d[r][1], type: tabs[t][1] };
-          }
-        }
-      }
-    }
+    var m = _recipientMaps_();
+    var hit = (memberId && m.byId[String(memberId).trim()]) || m.byPhone[String(phone || '').replace(/\D/g, '').slice(-9)];
+    if (hit) return { name: hit.name, type: hit.type };
   } catch (e) {}
   return { name: phone, type: 'Unknown' };
 }
 
 function _lookupMemberById_(memberId) {
   try {
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('MEMBERS');
-    var data = sheet.getDataRange().getValues();
-    for (var i = 1; i < data.length; i++) {
-      if (String(data[i][0]).trim() === String(memberId).trim()) {
-        return { name: data[i][1], phone: data[i][2], email: data[i][4] };
-      }
-    }
-  } catch (e) {}
+    var hit = _recipientMaps_().byId[String(memberId).trim()];
+    if (hit && hit.type === 'Member') return { name: hit.name, phone: hit.phone, email: hit.email };
+  } catch (e) { Logger.log('_lookupMemberById_: ' + e.message); }
   return null;
 }
 

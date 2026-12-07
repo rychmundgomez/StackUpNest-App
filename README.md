@@ -42,3 +42,7 @@ git add -A
 git commit -m "describe the change"
 git push
 ```
+## Code layout and tests
+- `ADMIN/AdminPortal_01_Core.gs` … `AdminPortal_11_Tools.gs` hold the admin back end, split by area. Apps Script loads them into one shared scope, so a function in one file can call any other.
+- `node tests/run.js` runs the pure-function tests (money parsing, dates, phone matching, loan status, email escaping). The `tests/` folder is never pushed to Apps Script.
+- After any manual change to sheet columns, run `checkSheetHeaders()` from the Admin editor.

@@ -50,13 +50,9 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
        so no third-party CDN is contacted and a changed file will not run. -->
   <script src="https://stackupnest-admin.pages.dev/vendor/chart-4.4.1.umd.min.js"
     integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG"
-    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="https://stackupnest-admin.pages.dev/vendor/jspdf-2.5.2.umd.min.js"
-    integrity="sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/"
-    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="https://stackupnest-admin.pages.dev/vendor/docx-8.5.0.umd.min.js"
-    integrity="sha384-9bHzQFJ7H0OuECqIkODDdbW4lKmsVVbMqYdh3Dkl1JBLYnT1WpLm7LSpX2Hzqk6B"
-    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+  <!-- jsPDF and docx are only needed for exports, so they load on first use
+       (see _needLib); that keeps about 790 KB off the first page load. -->
   <style>
     /* ════════════════════════════════════════════════════════════════════
        APPLE LIQUID GLASS — DESIGN TOKENS
@@ -6591,7 +6587,32 @@ function _agSave(a){
   });
 }
 
+// Loads an export library on first use, with the same integrity check as a
+// <script> tag. cb runs once it's ready; a failed load leaves the caller's
+// own "did not load" message to explain.
+var _LIBS = {
+  jspdf: { src: 'https://stackupnest-admin.pages.dev/vendor/jspdf-3.0.4.umd.min.js',
+           sri: 'sha384-5D+9rOA7QhIVVlbglgjfeZ3vcuDz3a+TTrJbV3qiZqHpkTOTowdlTqQXF8E8pw/j',
+           ok: function(){ return !!(window.jspdf && window.jspdf.jsPDF); } },
+  docx:  { src: 'https://stackupnest-admin.pages.dev/vendor/docx-8.5.0.umd.min.js',
+           sri: 'sha384-9bHzQFJ7H0OuECqIkODDdbW4lKmsVVbMqYdh3Dkl1JBLYnT1WpLm7LSpX2Hzqk6B',
+           ok: function(){ return !!(window.docx && window.docx.Document); } }
+};
+function _needLib(key, cb) {
+  var L = _LIBS[key];
+  if (L.ok() || L.failed) { cb(); return; }
+  if (L.waiting) { L.waiting.push(cb); return; }
+  L.waiting = [cb];
+  var s = document.createElement('script');
+  s.src = L.src; s.integrity = L.sri; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer';
+  function done(){ var w = L.waiting; L.waiting = null; w.forEach(function(f){ f(); }); }
+  s.onload = done;
+  s.onerror = function(){ L.failed = true; done(); setTimeout(function(){ L.failed = false; }, 5000); };
+  document.head.appendChild(s);
+}
+
 function generateAgreementPDF(){
+  if (!_LIBS.jspdf.ok()) { _needLib('jspdf', generateAgreementPDF); return; }
   if (!_agValidate()) return;
   if (!window.jspdf || !window.jspdf.jsPDF) {
     document.getElementById('ag-msg').style.color = 'var(--risk)';
@@ -6611,6 +6632,7 @@ function generateAgreementPDF(){
 }
 
 function generateAgreementDOCX(){
+  if (!_LIBS.docx.ok()) { _needLib('docx', generateAgreementDOCX); return; }
   if (!_agValidate()) return;
   if (!window.docx || !window.docx.Document || !window.docx.Packer) {
     document.getElementById('ag-msg').style.color = 'var(--risk)';
@@ -7579,6 +7601,8 @@ function _aaDl2(x,kind){
   }).withFailureHandler(function(){toast('Could not load the signatures.','error');}).getAgreementSignatures(currentAdminSessionToken,sg.batchId);
 }
 function _aaDo(x,kind,sigs){
+  if(kind==='pdf'&&!_LIBS.jspdf.ok()){_needLib('jspdf',function(){_aaDo(x,kind,sigs);});return;}
+  if(kind==='docx'&&!_LIBS.docx.ok()){_needLib('docx',function(){_aaDo(x,kind,sigs);});return;}
   sigs=_lenderMerge(sigs,x.payload);
   var keep=_guarantorType;
   _guarantorType=(x.payload.guarantorName&&String(x.payload.guarantorName).trim())?'member':'later';
@@ -9294,6 +9318,7 @@ function _pdfText(v){
   return String(v==null?'':v).replace(/[–—]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,'...').replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ]/g,'?');
 }
 function downloadTablePDF(filename,title,subtitle,headers,rows){
+  if(!_LIBS.jspdf.ok()){var _a=arguments;_needLib('jspdf',function(){downloadTablePDF.apply(null,_a);});return;}
   if(!window.jspdf||!window.jspdf.jsPDF){toast('The PDF tool did not load. Refresh the page and try again, or use Excel.','error');return;}
   var doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
   var W=297,H=210,M=10,usable=W-2*M,fs=9,lh=4.1;
@@ -9809,6 +9834,27 @@ function ecInsertLink() {
        validate: function(v) { return /^https?:\/\//i.test(v) ? '' : 'Start the link with https://'; } } });
 }
 
+// The server sends at most 50 per call (time and quota), so larger lists go
+// out 50 at a time and the totals are added up. Previously everyone after
+// the 50th was silently dropped.
+function _sendInChunks(serverFn, base, recipients, btn, onDone) {
+  var total = recipients.length, i = 0, sent = 0, failed = 0;
+  function next() {
+    if (i >= total) { onDone({ success: true, sent: sent, failed: failed }); return; }
+    var chunk = recipients.slice(i, i + 50);
+    if (total > 50) btn.lastChild.textContent = ' Sending ' + (i + 1) + '–' + Math.min(total, i + 50) + ' of ' + total + '…';
+    var payload = {}; for (var k in base) payload[k] = base[k]; payload.recipients = chunk;
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res.sessionExpired || !res.success) { res.sent = sent + (res.sent || 0); res.partial = i > 0; onDone(res); return; }
+        sent += res.sent || 0; failed += res.failed || 0; i += 50; next();
+      })
+      .withFailureHandler(function(err) { onDone({ success: false, error: 'Connection error after ' + sent + ' sent: ' + (err && err.message || 'try again') }); })
+      [serverFn](currentAdminSessionToken, payload);
+  }
+  next();
+}
+
 function sendCustomEmail() {
   var type    = val('ec-recipient-type');
   var channel = val('ec-channel');
@@ -9843,8 +9889,7 @@ function sendCustomEmail() {
   btn.innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;vertical-align:-3px;animation:spin .7s linear infinite;">sync</span> Sending…';
   clearMsg('ec-msg');
 
-  google.script.run
-    .withSuccessHandler(function(res) {
+  _sendInChunks('sendCustomEmail', { subject: subject, body: body }, recipients, btn, function(res) {
       btn.disabled = false;
       btn.innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;vertical-align:-3px;">send</span> Send Email';
       if (res.sessionExpired) { _handleAdminSessionExpired(); return; }
@@ -9856,15 +9901,9 @@ function sendCustomEmail() {
         renderEcChips();
         renderEcMemberList();
       } else {
-        showMsg('ec-msg', res.error || 'Failed to send email.', 'error');
+        showMsg('ec-msg', (res.error || 'Failed to send email.') + (res.sent ? ' ' + res.sent + ' were sent before it stopped.' : ''), 'error');
       }
-    })
-    .withFailureHandler(function(err) {
-      btn.disabled = false;
-      btn.innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;vertical-align:-3px;">send</span> Send Email';
-      showMsg('ec-msg', 'Connection error: ' + (err.message || 'Try again.'), 'error');
-    })
-    .sendCustomEmail(currentAdminSessionToken,{ subject: subject, body: body, recipients: recipients });
+  });
 }
 
 function sendEcSms() {
@@ -9894,8 +9933,7 @@ function sendEcSms() {
   btn.innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;vertical-align:-3px;animation:spin .7s linear infinite;">sync</span> Sending…';
   clearMsg('ec-msg');
 
-  google.script.run
-    .withSuccessHandler(function(res) {
+  _sendInChunks('sendCustomSms', { message: message }, recipients, btn, function(res) {
       btn.disabled = false;
       btn.innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;vertical-align:-3px;">send</span> Send SMS';
       if (res.sessionExpired) { _handleAdminSessionExpired(); return; }
@@ -9907,15 +9945,9 @@ function sendEcSms() {
         renderEcChips();
         if (type === 'nonmembers') renderEcNonMemberList(); else renderEcMemberList();
       } else {
-        showMsg('ec-msg', res.error || 'Failed to send SMS.', 'error');
+        showMsg('ec-msg', (res.error || 'Failed to send SMS.') + (res.sent ? ' ' + res.sent + ' were sent before it stopped.' : ''), 'error');
       }
-    })
-    .withFailureHandler(function(err) {
-      btn.disabled = false;
-      btn.innerHTML = '<span class="material-symbols-rounded" style="font-size:16px;vertical-align:-3px;">send</span> Send SMS';
-      showMsg('ec-msg', 'Connection error: ' + (err.message || 'Try again.'), 'error');
-    })
-    .sendCustomSms(currentAdminSessionToken, { message: message, recipients: recipients });
+  });
 }
 
 var _recentSendsCache = [];
@@ -10750,8 +10782,11 @@ function _num(v){return parseFloat(v||0).toLocaleString('en-GH',{minimumFraction
   
 // Right-align money columns, mute zeros (runs after any table render)
 function _polishTables(){
-  document.querySelectorAll('.tab-pane table').forEach(function(t){
+  // Only the visible tab, and only tables whose rows changed since last time.
+  document.querySelectorAll('.tab-pane.active table').forEach(function(t){
     var rows=t.querySelectorAll('tbody tr');if(!rows.length)return;
+    var sig=rows.length+':'+(rows[0].textContent.length)+':'+(rows[rows.length-1].textContent.length);
+    if(t._polishSig===sig)return; t._polishSig=sig;
     var heads=t.querySelectorAll('thead th');
     heads.forEach(function(th,c){
       var all=true,n=0;

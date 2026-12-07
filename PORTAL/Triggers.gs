@@ -180,6 +180,7 @@ function runDailyLoanReminders(e) {
   var loansData = loansSheet.getDataRange().getValues();
 
   for (var i = 1; i < loansData.length; i++) {
+    if (_overBudget_('runDailyLoanReminders')) break;
     var row    = loansData[i];
     var loanId = row[0];
     var status = row[11];
@@ -282,6 +283,7 @@ function runDailyInstallmentReminders(e) {
   var data = mspSheet.getDataRange().getValues();
 
   for (var i = 1; i < data.length; i++) {
+    if (_overBudget_('runDailyInstallmentReminders')) break;
     var row = data[i];
     if (row[11] === 'Paid') continue;
     var dueDate = _safeTriggerDate_(row[6]);
@@ -363,6 +365,7 @@ function runWeeklySavingsReminders(e) {
 
   var members = membersSheet.getDataRange().getValues();
   for (var i = 1; i < members.length; i++) {
+    if (_overBudget_('runWeeklySavingsReminders')) break;
     var row = members[i];
     if (row[8] !== 'Active') continue;
     if (!row[4]) continue; // no email
@@ -478,6 +481,16 @@ function _runMonthlyLateContributionPenalties_unlocked_() {
 }
 
 // ── Shared utilities used by triggers ────────────────────────────────────────
+
+// Apps Script stops a run at 6 minutes. Each reminder costs an SMS call, so a
+// growing member list would eventually be cut off mid-loop with no record.
+// Loops stop cleanly at 5 minutes and log how far they got.
+var _JOB_STARTED_AT = Date.now();
+function _overBudget_(label) {
+  if (Date.now() - _JOB_STARTED_AT < 300000) return false;
+  Logger.log(label + ': stopped at the 5-minute budget; the rest are picked up on the next run.');
+  return true;
+}
 // NOTE: _formatDate, _getSetting are declared in EmailService.gs (shared scope).
 // Only trigger-specific helpers are defined here.
 
@@ -626,6 +639,7 @@ function _contributionReminders_(dryRun) {
   var members = membersSheet.getDataRange().getValues();
   var count = 0;
   for (var i = 1; i < members.length; i++) {
+    if (_overBudget_('_contributionReminders_')) break;
     var m = members[i];
     if (m[8] !== 'Active' || !m[2]) continue;
     var memberId = String(m[0]).trim();
