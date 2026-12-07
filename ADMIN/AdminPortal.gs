@@ -7123,3 +7123,44 @@ function revokeAllSessions() {
   Logger.log('Revoked ' + n + ' admin sessions/tokens.');
   return n;
 }
+
+// One-off check after the cashout/earnings fixes: run from the Apps Script
+// editor. Writes a PHASE2_IMPACT sheet comparing, per member, the old
+// all-time earnings figure with the new this-year figure, and all-time
+// savings with savings still held (the new loan-limit base). It also lists
+// past distributed cashouts that deducted a loan or penalties, which the old
+// code never settled - review those and settle them by hand if still open.
+function comparePhase2Changes() {
+  _assertPrivilegedContext_('comparePhase2Changes');
+  var ss = _ss_();
+  var now = _peModelAdmin_(ss);
+  // Old model: all-time revenue shared by all-time savings, no dividend offset.
+  var oldRev = 0, oldSav = {}, oldTot = 0;
+  _getSheet_('LOANS').getDataRange().getValues().forEach(function(l, i) { if (i && l[11] === 'Paid') oldRev += parseFloat(l[6]) || 0; });
+  _getSheet_('PENALTIES').getDataRange().getValues().forEach(function(p, i) { if (i && p[6] === 'Paid') oldRev += parseFloat(p[5]) || 0; });
+  _getSheet_('CONTRIBUTIONS').getDataRange().getValues().forEach(function(c, i) {
+    if (!i || c[8] === true || c[8] === 'TRUE') return;
+    var a = parseFloat(c[4]) || 0, m = String(c[2]).trim();
+    if (a > 0 && m) { oldSav[m] = (oldSav[m] || 0) + a; oldTot += a; }
+  });
+  var rows = [['Member ID', 'Name', 'Earnings shown before (all-time)', 'Earnings now (' + now.year + ', after dividends)',
+               'Savings all-time', 'Savings held (loan-limit base)']];
+  _getSheet_('MEMBERS').getDataRange().getValues().forEach(function(m, i) {
+    if (!i || !m[0]) return;
+    var id = String(m[0]).trim();
+    var oldE = oldTot > 0 ? Math.round(oldRev * PE_SHARE_OF_REVENUE * ((oldSav[id] || 0) / oldTot) * 100) / 100 : 0;
+    rows.push([id, m[1], oldE, _peEarningFor_(now, id), Math.round((oldSav[id] || 0) * 100) / 100, _heldSavings_(id)]);
+  });
+  rows.push(['', '', '', '', '', '']);
+  rows.push(['Past distributed cashouts with deductions to review', '', 'Cashout ID', 'Year', 'Loan deducted', 'Penalties deducted']);
+  _optSheetData_('CASHOUTS').forEach(function(r, i) {
+    if (i && String(r[9]) === 'Distributed' && ((parseFloat(r[6]) || 0) > 0 || (parseFloat(r[7]) || 0) > 0))
+      rows.push([r[3], r[4], r[0], r[2], parseFloat(r[6]) || 0, parseFloat(r[7]) || 0]);
+  });
+  var sh = ss.getSheetByName('PHASE2_IMPACT') || ss.insertSheet('PHASE2_IMPACT');
+  sh.clear();
+  sh.getRange(1, 1, rows.length, 6).setValues(rows);
+  sh.getRange(1, 1, 1, 6).setFontWeight('bold');
+  Logger.log('PHASE2_IMPACT written: ' + (rows.length - 1) + ' rows.');
+  return rows.length - 1;
+}
