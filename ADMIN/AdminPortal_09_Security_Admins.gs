@@ -51,16 +51,17 @@ function adminClearMemberLockout(sessionToken, memberId) {
 
 // ── Admin PIN lockout management ─────────────────────────────────────────────
 
-function adminClearPinLockout(sessionToken, pin) {
+function adminClearPinLockout(sessionToken, username) {
   try {
     var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
     if (!_admin) return { success: false, sessionExpired: true };
     var adminName = _admin.name;
-    if (!pin || !String(pin).trim()) return { success: false, error: 'Enter the PIN that is locked out.' };
-    _clearPinFailures_(String(pin).trim());
+    var user = _normUsername_(username);
+    if (!user) return { success: false, error: 'Enter the username that is locked out.' };
+    _clearPinFailures_('user:' + user);
     _clearGlobalPinFailures_();
-    _logAction_('PIN_LOCKOUT_CLEARED', 'A PIN lockout was manually cleared by an admin.', adminName);
+    _logAction_('PIN_LOCKOUT_CLEARED', 'A sign-in lockout was manually cleared by an admin.', adminName);
     return { success: true };
   } catch (err) { return { success: false, error: err.message }; }
 }
@@ -230,7 +231,7 @@ function addAdmin(sessionToken, name, pin, permissions) {
     var pinTrimmed = String(pin || '').trim();
     var perms = _normalizePermissions_(permissions);
     if (!name) return { success: false, error: 'Name is required.' };
-    if (!/^\d{6,8}$/.test(pinTrimmed)) return { success: false, error: 'PIN must be 6–8 digits.' };
+    if (pinTrimmed.length < 6 || pinTrimmed.length > 64) return { success: false, error: 'PIN or password must be 6 to 64 characters.' };
 
     var sheet = _ss_().getSheetByName('ADMINS');
     if (!sheet) {
@@ -238,11 +239,10 @@ function addAdmin(sessionToken, name, pin, permissions) {
       return { success: false, error: 'Admin records are unavailable. Please contact your administrator.' };
     }
     var data = sheet.getDataRange().getValues();
-    var addCand = _pinCandidates_(pinTrimmed);
+    // The name is the username, so two admins can't share one.
     for (var i = 1; i < data.length; i++) {
-      // Compare via _pinMatches so legacy bare-hash rows are still detected.
-      if (_pinMatches_(pinTrimmed, data[i][1], addCand).ok) {
-        return { success: false, error: 'That PIN is already in use by another admin. Choose a different one.' };
+      if (_normUsername_(data[i][0]) === _normUsername_(name)) {
+        return { success: false, error: 'An admin with that name already exists. Use a different name.' };
       }
     }
     var hashed = _hashPin_(pinTrimmed);
@@ -334,7 +334,7 @@ function resetAdminPin(sessionToken, row, newPin) {
     if (!_admin) return { success: false, sessionExpired: true };
 
     var pinTrimmed = String(newPin || '').trim();
-    if (!/^\d{6,8}$/.test(pinTrimmed)) return { success: false, error: 'PIN must be 6–8 digits.' };
+    if (pinTrimmed.length < 6 || pinTrimmed.length > 64) return { success: false, error: 'PIN or password must be 6 to 64 characters.' };
 
     var sheet = _ss_().getSheetByName('ADMINS');
     if (!sheet) return { success: false, error: 'ADMINS sheet not found.' };
@@ -342,14 +342,6 @@ function resetAdminPin(sessionToken, row, newPin) {
     var rowVals = sheet.getRange(row, 1, 1, 4).getValues()[0];
     if (!rowVals[0]) return { success: false, error: 'Admin not found.' };
 
-    var data = sheet.getDataRange().getValues();
-    var resetCand = _pinCandidates_(pinTrimmed);
-    for (var i = 1; i < data.length; i++) {
-      // Via _pinMatches so legacy bare-hash rows are still detected as duplicates.
-      if ((i + 1) !== row && _pinMatches_(pinTrimmed, data[i][1], resetCand).ok) {
-        return { success: false, error: 'That PIN is already in use by another admin. Choose a different one.' };
-      }
-    }
     var hashed = _hashPin_(pinTrimmed);
 
     sheet.getRange(row, 2).setValue(hashed);

@@ -824,11 +824,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .confirm-modal-ok { background: #1f9d5c; color: #fff; }
     .confirm-modal-ok.danger { background: var(--red); }
     #pin-screen [hidden] { display: none !important; }
-    .pin-code-step { display: grid; gap: 12px; }
-    .pin-code-step[hidden] { display: none; }
-    .pin-code-links { display: flex; justify-content: space-between; gap: 12px; }
-    .pin-link { background: none; border: 0; padding: 10px 2px; min-height: 44px; font: 600 13px 'DM Sans', sans-serif; color: var(--text-secondary); cursor: pointer; }
-    .pin-link:hover { color: var(--text); text-decoration: underline; }
+    .pin-card .pin-input { font-family: 'DM Sans', sans-serif; font-size: 16px; letter-spacing: 0; text-align: left; -webkit-text-security: none; margin-bottom: 12px; }
     .confirm-modal-input { width: 100%; margin: -6px 0 6px; padding: 12px 14px; font: 500 16px 'DM Sans', sans-serif; color: var(--text);
       background: var(--glass-fill-soft); border: 1px solid var(--glass-border-soft); border-radius: var(--radius-sm); outline: none; }
     .confirm-modal-input:focus { border-color: var(--text-secondary); }
@@ -2949,19 +2945,14 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     <div class="pin-card">
       <div class="pin-logo"><img src="https://stackupnest.pages.dev/img/logo-login.png" alt="StackUp Nest"/></div>
       <div class="pin-title">Admin Dashboard</div>
-      <div class="pin-sub">Enter your PIN to continue</div>
-      <!-- maxlength was 6 while the server accepts 4-8 digits, so any admin issued a
-     7- or 8-digit PIN was silently unable to type it and could never log in. -->
-      <input type="password" class="pin-input" id="pin-input" maxlength="8" minlength="4" inputmode="numeric"
-             autocomplete="current-password" aria-label="Admin PIN" placeholder="••••"
+      <div class="pin-sub">Sign in to continue</div>
+      <input type="text" class="pin-input pin-user" id="pin-user" maxlength="60" autocomplete="username"
+             autocapitalize="words" aria-label="Username" placeholder="Username"
+             onkeydown="if(event.key==='Enter')document.getElementById('pin-input').focus()"/>
+      <input type="password" class="pin-input" id="pin-input" maxlength="64" minlength="4"
+             autocomplete="current-password" aria-label="PIN or password" placeholder="PIN or password"
              onkeydown="if(event.key==='Enter')submitPin()"/>
       <button class="btn-pin" id="btn-pin" onclick="submitPin()">Unlock Dashboard</button>
-      <div class="pin-code-step" id="pin-code-step" hidden>
-        <input type="text" class="pin-input" id="pin-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code"
-               aria-label="6-digit sign-in code" placeholder="••••••" onkeydown="if(event.key==='Enter')submitAdminCode()"/>
-        <button class="btn-pin" id="btn-code" onclick="submitAdminCode()">Verify code</button>
-        <div class="pin-code-links"><button type="button" class="pin-link" onclick="resendAdminCode()">Resend code</button><button type="button" class="pin-link" onclick="restartAdminLogin()">Use a different PIN</button></div>
-      </div>
       <div class="pin-error" id="pin-error" role="alert"></div>
     </div>
   </div>
@@ -5467,7 +5458,9 @@ window.onload=function(){
     setTimeout(function(){
       document.getElementById('loading-screen').style.display='none';
       document.getElementById('pin-screen').classList.add('show');
-      document.getElementById('pin-input').focus();
+      var _u=document.getElementById('pin-user');
+      try{ _u.value=localStorage.getItem('sn_admin_user')||''; }catch(e){}
+      (_u.value?document.getElementById('pin-input'):_u).focus();
     },200);
   },60);
   var today=new Date().toISOString().slice(0,10);
@@ -5484,7 +5477,6 @@ window.onload=function(){
   }, { passive: true });
 };
 
-var _adminChallenge='';
 function _adminLoggedIn(res){
   pinAttempts=0;
   currentAdminName=res.adminName||'';
@@ -5495,70 +5487,21 @@ function _adminLoggedIn(res){
   document.getElementById('pin-screen').classList.remove('show');
   document.getElementById('app').classList.add('ready');
   loadDashboard();
-  if(res.noPhone&&currentAdminPermissions.ADMIN_MANAGEMENT){setTimeout(function(){toast('Turn on sign-in codes: add each admin\'s phone in Admins.','info');},2500);}
 }
-function _showCodeStep(res){
-  _adminChallenge=res.challenge;
-  document.getElementById('pin-input').hidden=true;
-  document.getElementById('btn-pin').hidden=true;
-  document.getElementById('pin-code-step').hidden=false;
-  document.querySelector('#pin-screen .pin-sub').textContent='Enter the code sent to '+(res.phoneHint||'your phone');
-  document.getElementById('pin-error').textContent='';
-  var c=document.getElementById('pin-code');c.value='';c.focus();
-  try{ window.top.postMessage({sn:'otp-listen'},'*'); }catch(e){}
-}
-function restartAdminLogin(){
-  _adminChallenge='';
-  document.getElementById('pin-code-step').hidden=true;
-  var p=document.getElementById('pin-input');p.hidden=false;p.value='';p.disabled=false;
-  var b=document.getElementById('btn-pin');b.hidden=false;b.disabled=false;
-  document.querySelector('#pin-screen .pin-sub').textContent='Enter your PIN to continue';
-  document.getElementById('pin-error').textContent='';
-  p.focus();
-}
-function submitAdminCode(){
-  var code=document.getElementById('pin-code').value.replace(/\D/g,'');
-  if(code.length!==6){document.getElementById('pin-error').textContent='Enter the 6-digit code.';return;}
-  var btn=document.getElementById('btn-code');btn.disabled=true;btn.textContent='Checking…';
-  google.script.run
-    .withSuccessHandler(function(res){
-      btn.disabled=false;btn.textContent='Verify code';
-      if(res.success){_adminLoggedIn(res);return;}
-      if(res.restart){restartAdminLogin();}
-      document.getElementById('pin-error').textContent=res.error||'That code is not right.';
-      document.getElementById('pin-code').value='';
-    })
-    .withFailureHandler(function(err){btn.disabled=false;btn.textContent='Verify code';document.getElementById('pin-error').textContent='Connection error: '+(err.message||'Try again.');})
-    .verifyAdminLoginCode(_adminChallenge,code);
-}
-function resendAdminCode(){
-  google.script.run
-    .withSuccessHandler(function(res){
-      if(res.success){document.getElementById('pin-error').textContent='';toast('New code sent.','success');return;}
-      if(res.restart)restartAdminLogin();
-      document.getElementById('pin-error').textContent=res.error||'Could not resend.';
-    })
-    .withFailureHandler(function(){document.getElementById('pin-error').textContent='Connection error. Try again.';})
-    .resendAdminLoginCode(_adminChallenge);
-}
-// Code typed in by the phone's SMS autofill, relayed by the app shell.
-window.addEventListener('message',function(e){
-  if(e.source!==window.top||!e.data||e.data.sn!=='otp'||!_adminChallenge)return;
-  var c=String(e.data.code||'').replace(/\D/g,'').slice(0,6);
-  if(c.length===6){document.getElementById('pin-code').value=c;submitAdminCode();}
-});
 
 function submitPin(){
+  var user=document.getElementById('pin-user').value.trim();
   var pin=document.getElementById('pin-input').value.trim();
-  if(!pin){document.getElementById('pin-error').textContent='Please enter your PIN.';return;}
+  if(!user){document.getElementById('pin-error').textContent='Enter your username.';document.getElementById('pin-user').focus();return;}
+  if(!pin){document.getElementById('pin-error').textContent='Enter your PIN or password.';return;}
   var btn=document.getElementById('btn-pin'); btn.disabled=true; btn.textContent='Checking…';
   google.script.run
     .withSuccessHandler(function(res){
       btn.disabled=false; btn.textContent='Unlock Dashboard';
       if(res.success){
+        try{ localStorage.setItem('sn_admin_user',user); }catch(e){}
+        document.getElementById('pin-input').value='';
         _adminLoggedIn(res);
-      } else if(res.codeRequired){
-        _showCodeStep(res);
       } else if(res.lockedOut){
         // Server-side lockout is the real, persistent limit — button stays
         // disabled until the server's cooldown passes.
@@ -5571,12 +5514,12 @@ function submitPin(){
         // Soft visual nudge only, resets on refresh — the real lockout
         // lives on the server (res.lockedOut).
         pinAttempts++;
-        document.getElementById('pin-error').textContent='Incorrect PIN.';
+        document.getElementById('pin-error').textContent='Incorrect username or PIN.';
         document.getElementById('pin-input').value=''; document.getElementById('pin-input').focus();
       }
     })
     .withFailureHandler(function(err){btn.disabled=false;btn.textContent='Unlock Dashboard';document.getElementById('pin-error').textContent=' Connection error: '+(err.message||'Try refreshing.');})
-    .verifyAdminPin(pin);
+    .verifyAdminPin(pin,user);
 }
 
 var _dashSlowT=null;
@@ -8288,7 +8231,7 @@ function adminLogout(){
     document.getElementById('btn-pin').disabled=false;
     document.getElementById('btn-pin').textContent='Unlock Dashboard';
     document.getElementById('pin-screen').classList.add('show');
-    setTimeout(function(){ document.getElementById('pin-input').focus(); }, 300);
+    setTimeout(function(){ var _u=document.getElementById('pin-user'); (_u.value?document.getElementById('pin-input'):_u).focus(); }, 300);
   });
 }
 
@@ -8470,12 +8413,12 @@ function clearMemberLockout(){
 function clearPinLockout(){
   var pin = val('lockout-pin').trim();
   var msgEl = document.getElementById('pin-lockout-msg');
-  if(!pin){ msgEl.textContent = 'Enter the PIN that is locked out.'; return; }
+  if(!pin){ msgEl.textContent = 'Enter the username that is locked out.'; return; }
   msgEl.textContent = 'Clearing…';
   google.script.run
     .withSuccessHandler(function(res){
       if(!res.success){ msgEl.textContent = ' ' + res.error; return; }
-      msgEl.textContent = 'PIN lockout cleared. They can try unlocking the dashboard again right away.';
+      msgEl.textContent = 'Lockout cleared. They can try unlocking the dashboard again right away.';
       setVal('lockout-pin','');
     })
     .withFailureHandler(function(err){ msgEl.textContent = ' Connection error: ' + err.message; })
@@ -10263,7 +10206,7 @@ var _adminToolBodies = {
 
   add: '<div class="stmt-form-stack">'
     +   '<div class="field"><label for="adm-new-name">Name</label><input type="text" id="adm-new-name" placeholder="Full name"/></div>'
-    +   '<div class="field"><label for="adm-new-pin">PIN <span style="font-weight:400;color:var(--muted);">(6–8 digits)</span></label><input type="text" id="adm-new-pin" inputmode="numeric" maxlength="8" placeholder="••••"/></div>'
+    +   '<div class="field"><label for="adm-new-pin">PIN or password <span style="font-weight:400;color:var(--muted);">(6 or more characters)</span></label><input type="text" id="adm-new-pin" maxlength="64" placeholder="••••••"/></div>'
     + '</div>'
     + '<div class="field" style="margin-top:12px;">'
     +   '<label>What can this admin do? <span style="font-weight:400;color:var(--muted);">(every admin can already do routine data entry — recording contributions/repayments/penalties — regardless of these)</span></label>'
@@ -10295,8 +10238,8 @@ var _adminToolBodies = {
     +   '<button class="btn btn-grey btn-sm" onclick="clearMemberLockout()">Clear Lockout</button></div>'
     + '<div id="member-lockout-msg" style="margin-top:8px;font-size:12.5px;"></div>',
 
-  pinLockout: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">If another admin calls saying their PIN is locked out after too many failed attempts, clear it here instead of making them wait out the cooldown.</p>'
-    + '<div class="lockout-row"><div class="field" style="flex:1;"><label for="lockout-pin">Admin PIN (locked one)</label><input type="text" id="lockout-pin" placeholder="The PIN that\'s locked out" inputmode="numeric"/></div>'
+  pinLockout: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">If another admin calls saying they are locked out after too many failed attempts, clear it here instead of making them wait out the cooldown.</p>'
+    + '<div class="lockout-row"><div class="field" style="flex:1;"><label for="lockout-pin">Admin username (locked one)</label><input type="text" id="lockout-pin" placeholder="The username that\'s locked out"/></div>'
     +   '<button class="btn btn-grey btn-sm" onclick="clearPinLockout()">Clear PIN Lockout</button></div>'
     + '<div id="pin-lockout-msg" style="margin-top:8px;font-size:12.5px;"></div>'
 };
@@ -10361,7 +10304,7 @@ function loadAdmins() {
       _adminsListCache = res.admins;
       _adminsSelfName = res.currentAdminName || '';
       wrap.innerHTML = '<div class="table-wrap"><table><thead><tr>'
-        + '<th scope="col">Name</th><th scope="col">Permissions</th><th scope="col">Sign-in code</th><th scope="col">Status</th><th scope="col"></th>'
+        + '<th scope="col">Name</th><th scope="col">Permissions</th><th scope="col">Status</th><th scope="col"></th>'
         + '</tr></thead><tbody>'
         + res.admins.map(function(a) {
             var isSelf = a.name === res.currentAdminName;
@@ -10374,12 +10317,10 @@ function loadAdmins() {
             return '<tr>'
               + '<td>' + esc(a.name) + (isSelf ? ' <span style="color:var(--muted);font-size:11px;">(you)</span>' : '') + '</td>'
               + '<td style="max-width:280px;">' + permsHtml + '</td>'
-              + '<td style="white-space:nowrap;">' + (a.phone ? esc(a.phone) : '<span style="color:var(--risk);">Off</span>') + '</td>'
               + '<td><span class="badge ' + (a.status === 'Active' ? 'badge-active' : 'badge-rejected') + '">' + esc(a.status) + '</span></td>'
               + '<td style="white-space:nowrap;"><div style="display:flex;gap:6px;justify-content:flex-end;">'
                 + '<button class="btn btn-grey btn-sm" onclick="editAdminPermissionsUi(' + a.row + ')">Edit Permissions</button>'
                 + '<button class="btn btn-grey btn-sm" onclick="resetAdminPinUi(' + a.row + ')">Reset PIN</button>'
-                + '<button class="btn btn-grey btn-sm" onclick="setAdminPhoneUi(' + a.row + ')">' + (a.phone ? 'Change phone' : 'Add phone') + '</button>'
                 + '<button class="btn ' + (a.status === 'Active' ? 'btn-grey' : 'btn-green') + ' btn-sm" onclick="toggleAdminStatusUi(' + a.row + ')">' + (a.status === 'Active' ? 'Deactivate' : 'Activate') + '</button>'
                 + '</div></td>'
               + '</tr>';
@@ -10465,7 +10406,7 @@ function resetAdminPinUi(row) {
   var a = _adminByRow(row);
   if (!a) return;
   var name = a.name;
-  showConfirm('New PIN for ' + name + ' (6 to 8 digits). Give it to them in person.', function(newPin) {
+  showConfirm('New PIN or password for ' + name + ' (6 to 64 characters). Give it to them in person.', function(newPin) {
     google.script.run
       .withSuccessHandler(function(res) {
         if (!res.success) { toast(res.error || 'Could not reset PIN.', 'error'); return; }
@@ -10473,33 +10414,16 @@ function resetAdminPinUi(row) {
       })
       .withFailureHandler(function(err) { toast('Connection error: ' + (err && err.message || ''), 'error'); })
       .resetAdminPin(currentAdminSessionToken, row, newPin);
-  }, { okLabel: 'Reset PIN', input: { type: 'password', inputmode: 'numeric', placeholder: '6–8 digits', required: true,
-       validate: function(v) { return /^\d{6,8}$/.test(v) ? '' : 'Use 6 to 8 digits.'; } } });
-}
-
-// Phone for the admin's sign-in code. Blank turns the code off for them.
-function setAdminPhoneUi(row) {
-  var a = _adminByRow(row);
-  if (!a) return;
-  showConfirm('Phone for ' + a.name + '\'s sign-in code. After their PIN, they must enter a code sent to this number. Leave blank to turn it off.', function(phone) {
-    google.script.run
-      .withSuccessHandler(function(res) {
-        if (!res.success) { toast(res.error || 'Could not save.', 'error'); return; }
-        toast(phone ? 'Sign-in code on for ' + a.name + '.' : 'Sign-in code off for ' + a.name + '.', 'success');
-        loadAdmins();
-      })
-      .withFailureHandler(function(err) { toast('Connection error: ' + (err && err.message || ''), 'error'); })
-      .setAdminPhone(currentAdminSessionToken, row, phone);
-  }, { okLabel: 'Save', input: { type: 'tel', inputmode: 'tel', placeholder: '024 123 4567', value: a.phone || '',
-       validate: function(v) { return !v || v.replace(/\D/g, '').length >= 9 ? '' : 'Enter the full number.'; } } });
+  }, { okLabel: 'Reset PIN', input: { type: 'password', placeholder: '6 or more characters', required: true,
+       validate: function(v) { return v.length >= 6 && v.length <= 64 ? '' : 'Use 6 to 64 characters.'; } } });
 }
 
 function addAdminUi() {
   var name = val('adm-new-name'), pin = val('adm-new-pin');
   var perms = _getPermCheckboxValues('adm-new-permissions');
   var btn = document.getElementById('btn-adm-add');
-  if (!name || !pin) { showMsg('adm-add-msg', 'Name and PIN are required.', 'error'); return; }
-  if (!/^\d{6,8}$/.test(pin)) { showMsg('adm-add-msg', 'PIN must be 6–8 digits.', 'error'); return; }
+  if (!name || !pin) { showMsg('adm-add-msg', 'Name and PIN or password are required.', 'error'); return; }
+  if (pin.length < 6 || pin.length > 64) { showMsg('adm-add-msg', 'Use 6 to 64 characters.', 'error'); return; }
   btn.disabled = true; btn.textContent = 'Adding…';
   google.script.run
     .withSuccessHandler(function(res) {

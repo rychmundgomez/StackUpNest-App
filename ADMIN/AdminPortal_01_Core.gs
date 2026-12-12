@@ -936,15 +936,22 @@ function _normalizePermissions_(input) {
   return p;
 }
 
-function verifyAdminPin(pin) {
+// Sign-in is a username (the admin's name as listed in Admins) plus a PIN or
+// password. Lockouts count failures per username, plus the global brake.
+function _normUsername_(u) {
+  return String(u == null ? '' : u).trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function verifyAdminPin(pin, username) {
   try {
     if (!SPREADSHEET_ID || SPREADSHEET_ID === 'YOUR_NEW_SPREADSHEET_ID') {
       return { success: false, error: 'SPREADSHEET_ID has not been set in AdminPortal.gs.' };
     }
-    var pinTrimmed = String(pin).trim();
-    if (!pinTrimmed) return { success: false };
+    var secret = String(pin == null ? '' : pin).trim();
+    var user = _normUsername_(username);
+    if (!secret) return { success: false };
 
-    if (!/^\d{4,8}$/.test(pinTrimmed)) {
+    if (secret.length < 4 || secret.length > 64) {
       _recordGlobalPinFailure_();
       return { success: false };
     }
@@ -953,48 +960,48 @@ function verifyAdminPin(pin) {
     if (globalLock.locked) {
       var gMins = Math.ceil(globalLock.remainingSeconds / 60);
       return { success: false, lockedOut: true,
-        error: 'Too many failed login attempts across the dashboard. Login is frozen for about ' + gMins + ' minute' + (gMins > 1 ? 's' : '') + '. If this wasn\'t you, tell an admin - someone may be guessing PINs.' };
+        error: 'Too many failed login attempts across the dashboard. Login is frozen for about ' + gMins + ' minute' + (gMins > 1 ? 's' : '') + '. If this wasn\'t you, tell an admin - someone may be guessing passwords.' };
     }
 
-    var lockState = _checkPinLockout_(pinTrimmed);
+    var hasAdmins = !!_ss_().getSheetByName('ADMINS');
+    if (hasAdmins && !user) return { success: false, error: 'Enter your username.' };
+
+    var lockKey = 'user:' + (user || '-');
+    var lockState = _checkPinLockout_(lockKey);
     if (lockState.locked) {
       var mins = Math.ceil(lockState.remainingSeconds / 60);
-      return { success: false, error: 'Too many failed attempts for this PIN. Try again in about ' + mins + ' minute' + (mins > 1 ? 's' : '') + '.', lockedOut: true };
+      return { success: false, error: 'Too many failed attempts for this username. Try again in about ' + mins + ' minute' + (mins > 1 ? 's' : '') + '.', lockedOut: true };
     }
 
-    var match = _findAdminByPin_(pinTrimmed);
-    if (match) {
-      if (match.status && String(match.status).trim().toLowerCase() === 'inactive') {
-        return { success: false, error: 'This admin account has been deactivated. Contact another admin.' };
-      }
-      _clearPinFailures_(pinTrimmed);
-      if (match.phone && String(match.phone).replace(/\D/g, '').length >= 9) {
-        return _startAdminCodeChallenge_(match);
-      }
-      _clearGlobalPinFailures_();
-      var token1 = _createAdminSession_(match.name, match.permissions);
-      _logAction_('ADMIN_LOGIN', match.name + ' signed in (PIN only - no phone on file for a sign-in code)', match.name);
-      return { success: true, adminName: match.name, adminPermissions: match.permissions, sessionToken: token1, noPhone: true };
-    }
-
-    if (!_ss_().getSheetByName('ADMINS')) {
-      var storedPin = _getSetting_('Admin PIN');
-      if (storedPin === null || storedPin === undefined || storedPin === '') {
-        return { success: false, error: 'Admin PIN not found in SETTINGS sheet.' };
-      }
-      var ok = _pinMatches_(pinTrimmed, storedPin).ok;
-      if (ok) {
-        _clearPinFailures_(pinTrimmed);
+    if (hasAdmins) {
+      var match = _findAdminByLogin_(user, secret);
+      if (match) {
+        if (match.status && String(match.status).trim().toLowerCase() === 'inactive') {
+          return { success: false, error: 'This admin account has been deactivated. Contact another admin.' };
+        }
+        _clearPinFailures_(lockKey);
         _clearGlobalPinFailures_();
-        var token2 = _createAdminSession_('Admin', _allPermissionsTrue_());
-        return { success: true, adminName: 'Admin', adminPermissions: _allPermissionsTrue_(), sessionToken: token2 };
+        var token1 = _createAdminSession_(match.name, match.permissions);
+        _logAction_('ADMIN_LOGIN', match.name + ' signed in', match.name);
+        return { success: true, adminName: match.name, adminPermissions: match.permissions, sessionToken: token1 };
       }
-      _recordPinFailure_(pinTrimmed);
+      _recordPinFailure_(lockKey);
       _recordGlobalPinFailure_();
       return { success: false };
     }
 
-    _recordPinFailure_(pinTrimmed);
+    // No ADMINS sheet yet: the single Admin PIN from SETTINGS (username ignored).
+    var storedPin = _getSetting_('Admin PIN');
+    if (storedPin === null || storedPin === undefined || storedPin === '') {
+      return { success: false, error: 'Admin PIN not found in SETTINGS sheet.' };
+    }
+    if (_pinMatches_(secret, storedPin).ok) {
+      _clearPinFailures_(lockKey);
+      _clearGlobalPinFailures_();
+      var token2 = _createAdminSession_('Admin', _allPermissionsTrue_());
+      return { success: true, adminName: 'Admin', adminPermissions: _allPermissionsTrue_(), sessionToken: token2 };
+    }
+    _recordPinFailure_(lockKey);
     _recordGlobalPinFailure_();
     return { success: false };
   } catch (err) {
@@ -1002,31 +1009,39 @@ function verifyAdminPin(pin) {
   }
 }
 
-function _findAdminByPin_(pin) {
+// Finds the ADMINS row for a username + secret. Username is the full name,
+// case-insensitive, or just the first name when only one admin has it. The
+// secret must match that row's own hash.
+function _findAdminByLogin_(user, secret) {
   var sheet = _ss_().getSheetByName('ADMINS');
   if (!sheet) return null;
   var data = sheet.getDataRange().getValues();
-  var cand = _pinCandidates_(pin); // hash once, compare many
-  for (var i = 1; i < data.length; i++) {
-    var rowPin = String(data[i][1]).trim();
+  var rows = [];
+  for (var i = 1; i < data.length; i++) if (_normUsername_(data[i][0]) === user) rows.push(i);
+  if (!rows.length) {
+    for (var j = 1; j < data.length; j++) if (_normUsername_(data[j][0]).split(' ')[0] === user) rows.push(j);
+  }
+  if (!rows.length) return null;
+  var cand = _pinCandidates_(secret); // hash once, compare each candidate row
+  for (var k = 0; k < rows.length; k++) {
+    var r = rows[k];
+    var rowPin = String(data[r][1]).trim();
     if (!rowPin) continue;
-    var m = _pinMatches_(pin, rowPin, cand);
+    var m = _pinMatches_(secret, rowPin, cand);
     if (!m.ok) continue;
     if (m.needsUpgrade) {
       // Transparently re-hash the legacy bare-SHA256 value into the peppered
       // format now that we know the plaintext is correct.
-      try { sheet.getRange(i + 1, 2).setValue(_hashPinV2_(pin)); }
-      catch (e) { Logger.log('PIN hash upgrade failed for row ' + (i + 1) + ': ' + e.message); }
+      try { sheet.getRange(r + 1, 2).setValue(_hashPinV2_(secret)); }
+      catch (e) { Logger.log('PIN hash upgrade failed for row ' + (r + 1) + ': ' + e.message); }
     }
-    var pc = _adminPhoneCol_(sheet, false);
-    return { name: String(data[i][0]).trim() || 'Admin', status: data[i][2], permissions: _readAdminPermissionsFromRow_(data[i]),
-             row: i + 1, phone: pc ? String(data[i][pc - 1] || '').trim() : '' };
+    return { name: String(data[r][0]).trim() || 'Admin', status: data[r][2], permissions: _readAdminPermissionsFromRow_(data[r]), row: r + 1 };
   }
   return null;
 }
 
-// ADMINS "Phone" column (found by header; added after the last column when
-// create is true). Returns the 1-based column, or 0 when absent.
+// ADMINS "Phone" column (found by header). Returns the 1-based column, or 0
+// when absent. Only used to show the number in the Admins list.
 function _adminPhoneCol_(sheet, create) {
   var lastCol = sheet.getLastColumn();
   var head = sheet.getRange(1, 1, 1, Math.max(1, lastCol)).getValues()[0];
@@ -1034,89 +1049,6 @@ function _adminPhoneCol_(sheet, create) {
   if (!create) return 0;
   sheet.getRange(1, lastCol + 1).setValue('Phone').setFontWeight('bold');
   return lastCol + 1;
-}
-
-// ── Admin sign-in code (second step) ──────────────────────────────────────
-// An admin with a phone on file must also enter a 6-digit code sent by SMS,
-// so a guessed or leaked PIN alone no longer opens the dashboard. Codes live
-// 10 minutes, allow 5 tries and 3 sends, and are stored only as a hash.
-var ADMIN_CODE_TTL_SECONDS = 600;
-
-function _adminCodeHash_(challenge, code) {
-  return _hexDigest_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, challenge + ':' + String(code).trim() + ':' + _pinPepper_()));
-}
-
-function _newAdminCode_() {
-  var hex = Utilities.getUuid().replace(/-/g, '');
-  return String(parseInt(hex.slice(0, 12), 16) % 1000000).padStart(6, '0');
-}
-
-function _startAdminCodeChallenge_(match) {
-  var challenge = Utilities.getUuid().replace(/-/g, '');
-  var code = _newAdminCode_();
-  var rec = { hash: _adminCodeHash_(challenge, code), name: match.name, permissions: match.permissions,
-              phone: match.phone, tries: 0, sends: 1 };
-  CacheService.getScriptCache().put('ADMCODE_' + challenge, JSON.stringify(rec), ADMIN_CODE_TTL_SECONDS);
-  _sendSms_(match.phone, sms_adminLoginCode_({ code: code }), 'Admin Sign-in Code', '', match.name, match.name, sms_adminLoginCode_({ code: '••••••' }));
-  var digits = String(match.phone).replace(/\D/g, '');
-  return { success: false, codeRequired: true, challenge: challenge, phoneHint: '•••' + digits.slice(-3) };
-}
-
-function verifyAdminLoginCode(challenge, code) {
-  try {
-    challenge = String(challenge || '').replace(/[^a-f0-9]/gi, '');
-    if (!challenge) return { success: false, error: 'This sign-in has expired. Enter your PIN again.', restart: true };
-    var cache = CacheService.getScriptCache(), key = 'ADMCODE_' + challenge;
-    var raw = cache.get(key);
-    if (!raw) return { success: false, error: 'This code has expired. Enter your PIN again.', restart: true };
-    var rec = JSON.parse(raw);
-    if (rec.tries >= 5) { cache.remove(key); return { success: false, error: 'Too many wrong codes. Enter your PIN again.', restart: true }; }
-    if (!/^\d{6}$/.test(String(code || '').trim()) || !_safeEquals_(_adminCodeHash_(challenge, code), rec.hash)) {
-      rec.tries++;
-      cache.put(key, JSON.stringify(rec), ADMIN_CODE_TTL_SECONDS);
-      _recordGlobalPinFailure_();
-      return { success: false, error: 'That code is not right. ' + (5 - rec.tries) + ' tries left.' };
-    }
-    cache.remove(key);
-    var token = _createAdminSession_(rec.name, rec.permissions);
-    _logAction_('ADMIN_LOGIN', rec.name + ' signed in (PIN + SMS code)', rec.name);
-    return { success: true, adminName: rec.name, adminPermissions: rec.permissions, sessionToken: token };
-  } catch (err) { return { success: false, error: err.message }; }
-}
-
-function resendAdminLoginCode(challenge) {
-  try {
-    challenge = String(challenge || '').replace(/[^a-f0-9]/gi, '');
-    var cache = CacheService.getScriptCache(), key = 'ADMCODE_' + challenge;
-    var raw = challenge && cache.get(key);
-    if (!raw) return { success: false, error: 'This sign-in has expired. Enter your PIN again.', restart: true };
-    var rec = JSON.parse(raw);
-    if (rec.sends >= 3) return { success: false, error: 'Code already sent 3 times. Enter your PIN again to restart.' };
-    var code = _newAdminCode_();
-    rec.hash = _adminCodeHash_(challenge, code); rec.sends++; rec.tries = 0;
-    cache.put(key, JSON.stringify(rec), ADMIN_CODE_TTL_SECONDS);
-    _sendSms_(rec.phone, sms_adminLoginCode_({ code: code }), 'Admin Sign-in Code (resent)', '', rec.name, rec.name, sms_adminLoginCode_({ code: '••••••' }));
-    return { success: true };
-  } catch (err) { return { success: false, error: err.message }; }
-}
-
-function setAdminPhone(sessionToken, row, phone) {
-  try {
-    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
-    if (!_admin) return { success: false, sessionExpired: true };
-    var digits = String(phone || '').replace(/\D/g, '');
-    if (digits && digits.length < 9) return { success: false, error: 'Enter a full phone number, e.g. 0241234567.' };
-    var sheet = _ss_().getSheetByName('ADMINS');
-    if (!sheet) return { success: false, error: 'ADMINS sheet not found.' };
-    row = parseInt(row, 10);
-    var name = sheet.getRange(row, 1).getValue();
-    if (!name) return { success: false, error: 'Admin not found.' };
-    var col = _adminPhoneCol_(sheet, true);
-    sheet.getRange(row, col).setNumberFormat('@').setValue(String(phone || '').trim());
-    _logAction_('ADMIN_PHONE_SET', name + (digits ? ' — sign-in codes on' : ' — sign-in codes off'), _admin.name);
-    return { success: true };
-  } catch (err) { return { success: false, error: err.message }; }
 }
 
 // Reads permission columns E–L; falls back to the legacy Role column (D)
