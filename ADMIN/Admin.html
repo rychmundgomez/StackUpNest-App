@@ -19,7 +19,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#050816" id="meta-theme-color" />
+  <meta name="theme-color" content="#f4f2ee" id="meta-theme-color" />
   <title>StackUp Nest — Admin Dashboard</title>
 <script>
 /* Hide icon ligature names (e.g. "account_balance") until the icon font has loaded; give up waiting after 2.5s. */
@@ -3280,6 +3280,21 @@ table tbody tr:hover td { background:var(--surface-2); }
 :root[data-theme="dark"] .form-group label { color:rgba(244,242,238,.72) !important; }
 :root[data-theme="dark"] .login-trouble a, :root[data-theme="dark"] .pin-link { color:#86e3bd !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .form-group label { color:rgba(244,242,238,.72) !important; } :root:not([data-theme="light"]) .login-trouble a, :root:not([data-theme="light"]) .pin-link { color:#86e3bd !important; } }
+
+/* ---- phone header: one consistent row of equal buttons ---- */
+body::after { background:var(--bg) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+.header-actions-cluster { background:none !important; border:0 !important; padding:0 !important; }
+@media (max-width:720px) {
+  .admin-header { gap:8px !important; padding:0 12px !important; }
+  .hamburger-btn, .header-search, .header-theme-toggle, .header-portal-btn { width:40px !important; height:40px !important; min-width:40px; border-radius:12px !important; background:var(--surface) !important; border:1px solid var(--hairline) !important; color:var(--text-secondary,var(--muted)) !important; box-shadow:none !important; padding:0 !important; justify-content:center; align-items:center; display:flex; }
+  .header-search:not(.expanded) { overflow:hidden; }
+  .header-search.expanded { width:min(220px,52vw) !important; justify-content:flex-start; padding:0 6px 0 0 !important; }
+  .header-settings-btn { display:none !important; }
+  .header-title { display:block !important; font-size:16px; font-weight:600; letter-spacing:-.01em; margin-right:auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .header-portal-btn .btn-label { display:none !important; }
+  .header-portal-btn:hover { background:var(--surface-2) !important; color:var(--text) !important; }
+  .header-actions-cluster { height:40px; }
+}
 /* StackUp brand: logo green #108861 + gold #eda713. Gold = highlight, green = action. */
 :root, :root[data-theme="light"] { --blue-2:#0c6f4e; --accent-gold:#eda713; }
 :root[data-theme="dark"] { --blue-2:#3ccf9b; }
@@ -3413,7 +3428,7 @@ table tbody tr:hover td { background:var(--surface-2); }
           <span class="material-symbols-rounded" id="theme-toggle-icon" aria-hidden="true">dark_mode</span>
         </button>
         <div class="header-actions-cluster">
-          <a id="portal-link" href="#" class="header-portal-btn" target="_self" aria-label="Open member portal" onclick="return _confirmPortalNav(event)"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span><span class="btn-label">Portal</span></a>
+          <a id="portal-link" href="#" class="header-portal-btn" target="_self" aria-label="Open member portal" onclick="return _confirmPortalNav(event)"><span class="material-symbols-rounded" aria-hidden="true">groups</span><span class="btn-label">Member portal</span></a>
         </div>
       </div>
       <div class="wrap">
@@ -5075,7 +5090,7 @@ function _applyThemeChrome(theme){
   if(icon){ icon.textContent = mode==='auto' ? 'brightness_auto' : (mode==='light' ? 'light_mode' : 'dark_mode'); }
   if(btn){ btn.setAttribute('aria-label', 'Theme: '+(mode==='auto'?'automatic':mode)+'. Tap to change.'); btn.title='Theme: '+(mode==='auto'?'automatic (follows phone)':mode); }
   var metaColor=document.getElementById('meta-theme-color');
-  if(metaColor){ metaColor.setAttribute('content', theme==='dark' ? '#050816' : '#eef3ff'); }
+  if(metaColor){ metaColor.setAttribute('content', theme==='dark' ? '#111613' : '#f4f2ee'); }
 }
 // Three states: Auto (follows the phone's day/night setting), Light, Dark.
 function _themeMode(){
