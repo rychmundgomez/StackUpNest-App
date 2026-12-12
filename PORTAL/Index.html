@@ -2286,6 +2286,36 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
   .bottom-nav-dot { background:#eda713; }
   .main-content-inner { padding-bottom:calc(104px + env(safe-area-inset-bottom)) !important; }
 }
+
+/* ---- accessibility pass: contrast, focus, tap targets ---- */
+:focus-visible { outline:2px solid var(--brand); outline-offset:2px; border-radius:6px; }
+.sidebar :focus-visible, .sidebar-inner :focus-visible { outline-color:#fff; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
+.hero-card .hero-eyebrow, .hero-card .hero-trend-sub, .hero-card .hero-ring-label, .ov-hero-label, .ov-hero-delta { color:rgba(255,255,255,.88) !important; }
+.hero-card .hero-trend-badge.up { background:rgba(0,0,0,.24) !important; color:#fff !important; }
+.bnav-item.active, .bottom-nav-item.active, .btn-primary { color:var(--btn-ink) !important; }
+.bnav-item.active .material-symbols-rounded, .bottom-nav-item.active .ms { color:var(--btn-ink) !important; }
+.bnav-item.active > span, .bottom-nav-item.active > span { color:var(--btn-ink) !important; }
+.seg-toggle button.on, .seg button.on, button.on { }
+.form-group label { color:var(--text-secondary,var(--muted)) !important; }
+.login-trouble a, .pin-link { color:var(--brand-strong) !important; }
+.login-error { color:#a3262e !important; }
+:root[data-theme="dark"] .login-error { color:#ff9b94 !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .login-error { color:#ff9b94 !important; } }
+.toast-close { min-width:32px; min-height:32px; display:inline-grid; place-items:center; }
+.login-trouble a { display:inline-block; padding:10px 4px; }
+@media (max-width:860px) {
+  .side-tab, .sidebar-nav-item { min-height:44px !important; height:auto; }
+  .sidebar-close-btn { min-width:40px; min-height:40px; }
+  .hamburger-btn, .header-theme-toggle, .header-portal-btn, .topbar-icon-btn, .topbar-avatar { min-width:40px !important; min-height:40px !important; }
+  .btn, .btn-grey, .btn-toggle, .fchip, .gs-act { min-height:40px; }
+  .sbt button, .seg-toggle button, [class*="tab-btn"], .sub-tabs button { min-height:40px; }
+}
+
+.r3-seg button.on { background:var(--btn-bg) !important; color:var(--btn-ink) !important; border-color:var(--btn-bg) !important; }
+:root[data-theme="dark"] .form-group label { color:rgba(244,242,238,.72) !important; }
+:root[data-theme="dark"] .login-trouble a, :root[data-theme="dark"] .pin-link { color:#86e3bd !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .form-group label { color:rgba(244,242,238,.72) !important; } :root:not([data-theme="light"]) .login-trouble a, :root:not([data-theme="light"]) .pin-link { color:#86e3bd !important; } }
 /* StackUp brand: logo green #108861 + gold #eda713. Gold = highlight, green = action. */
 :root, :root[data-theme="light"] { --blue-2:#0c6f4e; --accent-gold:#eda713; }
 :root[data-theme="dark"] { --blue-2:#3ccf9b; }
