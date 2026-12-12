@@ -153,7 +153,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   .sidebar {
     width: 176px;
     flex-shrink: 0;
-    background: #15152a;
+    background: linear-gradient(145deg,#0c6f4e,#063a2a);
     padding: 20px 14px;
     display: flex;
     flex-direction: column;
@@ -163,7 +163,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   }
   .sidebar-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 8px 24px; }
   .sidebar-close-btn {
-    display: none; background: none; border: none; color: #8b93b0; cursor: pointer;
+    display: none; background: none; border: none; color: rgba(255,255,255,.72); cursor: pointer;
     padding: 6px; border-radius: 8px; align-items: center; justify-content: center;
   }
   .sidebar-close-btn:hover { color: #fff; background: rgba(255,255,255,0.06); }
@@ -172,7 +172,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   .sidebar-nav-item {
     display: flex; align-items: center; gap: 10px;
     padding: 13px 12px; border-radius: 10px;
-    color: #8b93b0; font-size: 13px; font-weight: 500;
+    color: rgba(255,255,255,.72); font-size: 13px; font-weight: 500;
     border-left: 2px solid transparent;
     cursor: pointer; background: none; border-top: none; border-right: none; border-bottom: none;
     width: 100%; text-align: left; position: relative;
@@ -205,7 +205,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   .sidebar-avatar img { width: 100%; height: 100%; object-fit: cover; }
   .sidebar-footer-info { flex: 1; min-width: 0; }
   .sidebar-footer-name { font-size: 12px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sidebar-footer-id { font-size: 10.5px; color: #6b7290; }
+  .sidebar-footer-id { font-size: 10.5px; color: rgba(255,255,255,.5); }
 
   .sidebar-backdrop {
     display: none;
@@ -259,14 +259,14 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .bottom-nav-mobile {
       display: flex;
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 28;
-      background: #15152a;
+      background: linear-gradient(145deg,#0c6f4e,#063a2a);
       border-top: 0.5px solid rgba(255,255,255,0.08);
       padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px) * 0.5);
     }
     .bottom-nav-item {
       flex: 1; min-height: 48px;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      background: none; border: none; color: #8b93b0;
+      background: none; border: none; color: rgba(255,255,255,.72);
       font-family: 'DM Sans', sans-serif; font-size: 10.5px; font-weight: 500;
       cursor: pointer; border-radius: 10px; position: relative;
       transition: color var(--t-fast), transform var(--t-fast) var(--ease-spring-soft);
@@ -446,7 +446,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   .header-action-btn {
     border: none; border-radius: var(--radius-pill); padding: 9px 16px;
     font-family: 'DM Sans', sans-serif; font-size: 12.5px; font-weight: 600;
-    background: #15152a; color: #fff; cursor: pointer;
+    background: linear-gradient(145deg,#0c6f4e,#063a2a); color: #fff; cursor: pointer;
     display: flex; align-items: center; gap: 6px; white-space: nowrap;
     transition: transform var(--t-fast) var(--ease-spring-soft);
   }
@@ -760,7 +760,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   .card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 14px; }
 
   .profile-hero {
-    background: #15152a;
+    background: linear-gradient(145deg,#0c6f4e,#063a2a);
     border-radius: var(--radius-xl); padding: 28px 22px;
     margin-bottom: 14px; color: #fff; position: relative;
   }
@@ -773,7 +773,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     position: relative; overflow: hidden;
   }
   .profile-name { font-size: 21px; font-weight: 600; font-family: 'DM Sans', sans-serif; margin-bottom: 4px; letter-spacing: -0.01em; }
-  .profile-id { font-size: 12px; font-family: 'DM Mono', monospace; color: #8b93b0; }
+  .profile-id { font-size: 12px; font-family: 'DM Mono', monospace; color: rgba(255,255,255,.72); }
 
   /* Personal details form + photo change */
   #pd-form .field-input { font-size: 16px; }
@@ -872,11 +872,11 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   .empty-icon .ms { font-size: 44px; opacity: 0.5; }
 
   .year-banner {
-    background: #15152a;
+    background: linear-gradient(145deg,#0c6f4e,#063a2a);
     border-radius: var(--radius-xl); padding: 22px 22px; margin-bottom: 14px;
     color: #fff; position: relative;
   }
-  .year-banner-label { font-size: 11px; color: #8b93b0; letter-spacing: 0.03em; margin-bottom: 6px; font-weight: 500; }
+  .year-banner-label { font-size: 11px; color: rgba(255,255,255,.72); letter-spacing: 0.03em; margin-bottom: 6px; font-weight: 500; }
   .year-banner-amount { font-size: 28px; font-weight: 600; font-family: 'DM Sans', sans-serif; letter-spacing: -0.01em; }
   .year-banner-sub { font-size: 12px; color: rgba(255,255,255,0.55); margin-top: 6px; }
 
@@ -1088,7 +1088,7 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   .date-row .field-group { flex: 1; margin-bottom: 0; }
   .btn-download {
     width: 100%; padding: 16px;
-    background: #15152a;
+    background: linear-gradient(145deg,#0c6f4e,#063a2a);
     color: #fff; border: none; border-radius: var(--radius-md);
     font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
     cursor: pointer; transition: transform var(--t-fast) var(--ease-spring-soft), filter var(--t-fast);
@@ -2023,8 +2023,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:600;font-display:swap;src:url(https://stackupnest-portal.pages.dev/fonts/figtree-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:700 800;font-display:swap;src:url(https://stackupnest-portal.pages.dev/fonts/figtree-latin-700-normal.woff2) format('woff2')}
 :root, :root[data-theme="light"] {
-  --brand:#0f5a43; --brand-strong:#0b4533; --brand-soft:#d8efe2; --on-gold:#ffffff; --on-brand:#ffffff;
-  --gold:#0b4533; --gold-ink:#ffffff; --df-ink:#0b4533; --btn-bg:#0b4533; --btn-ink:#ffffff;
+  --brand:#108861; --brand-strong:#0c6f4e; --brand-soft:#d7f0e5; --on-gold:#ffffff; --on-brand:#ffffff;
+  --gold:#0c6f4e; --gold-ink:#ffffff; --df-ink:#0c6f4e; --btn-bg:#0c6f4e; --btn-ink:#ffffff;
   --bg:#f4f2ee; --bg-grad:#f4f2ee; --surface:#ffffff; --surface-2:#f8f6f2; --sheet-bg:#ffffff; --chip:#ece9e3;
   --hairline:rgba(40,30,15,.09); --border-strong:#d8d3c9;
   --glass-fill:#ffffff; --glass-fill-strong:#ffffff; --glass-fill-soft:#f8f6f2;
@@ -2036,10 +2036,10 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   --shadow-float:0 4px 6px rgba(40,30,15,.1),0 14px 28px rgba(40,30,15,.16);
   --shadow-hero:none; --shadow-press:none; --highlight-top:none;
   --radius-xl:16px; --radius-lg:12px; --radius-md:10px; --radius-sm:6px;
-  --navy:#0b4533; --blue:#0f5a43; --blue-2:#0f5a43; --green:#0f5a43; --green-2:#1f8f5f; --pos:#1f7a50; --pos-deep:#0f5a43;
+  --navy:#0c6f4e; --blue:#108861; --blue-2:#108861; --green:#108861; --green-2:#1f8f5f; --pos:#1f7a50; --pos-deep:#108861;
   --red:#b3323a; --risk:#b3323a; --risk-deep:#8f2430; --orange:#a64b24; --pending:#8a6410; --violet:#8a3a66;
   --bd-green:#1f7a50; --bd-amber:#8a6410; --bd-red:#b3323a; --bd-blue:#1b6670;
-  --tint-rgb:40,30,15; --hero-bg:#0f5a43; --hero-ink:#ffffff; --focus:#0f5a43;
+  --tint-rgb:40,30,15; --hero-bg:#0c6f4e; --hero-ink:#ffffff; --focus:#108861;
   --field-bg:#ffffff; --field-border:#d8d3c9; --field-border-soft:rgba(40,30,15,.09);
   --topbar-bg:rgba(244,242,238,.88); --nav-bg:#f4f2ee; --ov-in:#1f7a50;
   --ov-card:#ffffff; --ov-card-border:rgba(40,30,15,.09); --ov-hair:rgba(40,30,15,.09); --ov-sav-bg:#ffffff; --ov-tgt-bg:#ffffff;
@@ -2047,8 +2047,8 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --brand:#4fc08f; --brand-strong:#7fd8ae; --brand-soft:#1d3a2d; --on-gold:#06241a; --on-brand:#06241a;
-    --gold:#4fc08f; --gold-ink:#06241a; --df-ink:#9be5c0; --btn-bg:#4fc08f; --btn-ink:#06241a;
+    --brand:#3ccf9b; --brand-strong:#86e3bd; --brand-soft:#1b4a39; --on-gold:#06241a; --on-brand:#06241a;
+    --gold:#3ccf9b; --gold-ink:#06241a; --df-ink:#9be5c0; --btn-bg:#3ccf9b; --btn-ink:#06241a;
     --bg:#111613; --bg-grad:#111613; --surface:#19201b; --surface-2:#1f2722; --sheet-bg:#19201b; --chip:#27302a;
     --hairline:rgba(255,255,255,.1); --border-strong:#3f4a42;
     --glass-fill:#19201b; --glass-fill-strong:#1f2722; --glass-fill-soft:#19201b;
@@ -2057,19 +2057,19 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     --text:#f4f2ee; --text-secondary:#bdb8ad; --muted:#9d988d;
     --shadow-ambient:0 2px 4px rgba(0,0,0,.25),0 4px 8px rgba(0,0,0,.4);
     --shadow-float:0 4px 6px rgba(0,0,0,.5),0 12px 24px rgba(0,0,0,.7);
-    --navy:#1c6b50; --blue:#4fc08f; --blue-2:#4fc08f; --green:#4fc08f; --green-2:#3fae7c; --pos:#7fd8ae; --pos-deep:#4fc08f;
+    --navy:#1c6b50; --blue:#3ccf9b; --blue-2:#3ccf9b; --green:#3ccf9b; --green-2:#3fae7c; --pos:#86e3bd; --pos-deep:#3ccf9b;
     --red:#f4958a; --risk:#f4958a; --risk-deep:#f4958a; --orange:#f4b27e; --pending:#e6c565; --violet:#f0a9c6;
-    --bd-green:#7fd8ae; --bd-amber:#e6c565; --bd-red:#f4958a; --bd-blue:#8fd0d8;
-    --tint-rgb:255,255,255; --hero-bg:#1c6b50; --hero-ink:#ffffff; --focus:#7fd8ae;
+    --bd-green:#86e3bd; --bd-amber:#e6c565; --bd-red:#f4958a; --bd-blue:#8fd0d8;
+    --tint-rgb:255,255,255; --hero-bg:#1c6b50; --hero-ink:#ffffff; --focus:#86e3bd;
     --field-bg:#19201b; --field-border:#3f4a42; --field-border-soft:rgba(255,255,255,.1);
-    --topbar-bg:rgba(17,22,19,.88); --nav-bg:#111613; --ov-in:#7fd8ae;
+    --topbar-bg:rgba(17,22,19,.88); --nav-bg:#111613; --ov-in:#86e3bd;
     --ov-card:#19201b; --ov-card-border:rgba(255,255,255,.1); --ov-hair:rgba(255,255,255,.1); --ov-sav-bg:#19201b; --ov-tgt-bg:#19201b;
     --sk-base:rgba(255,255,255,.07); --sk-shine:rgba(255,255,255,.08);
   }
 }
 :root[data-theme="dark"] {
-  --brand:#4fc08f; --brand-strong:#7fd8ae; --brand-soft:#1d3a2d; --on-gold:#06241a; --on-brand:#06241a;
-  --gold:#4fc08f; --gold-ink:#06241a; --df-ink:#9be5c0; --btn-bg:#4fc08f; --btn-ink:#06241a;
+  --brand:#3ccf9b; --brand-strong:#86e3bd; --brand-soft:#1b4a39; --on-gold:#06241a; --on-brand:#06241a;
+  --gold:#3ccf9b; --gold-ink:#06241a; --df-ink:#9be5c0; --btn-bg:#3ccf9b; --btn-ink:#06241a;
   --bg:#111613; --bg-grad:#111613; --surface:#19201b; --surface-2:#1f2722; --sheet-bg:#19201b; --chip:#27302a;
   --hairline:rgba(255,255,255,.1); --border-strong:#3f4a42;
   --glass-fill:#19201b; --glass-fill-strong:#1f2722; --glass-fill-soft:#19201b;
@@ -2080,12 +2080,12 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
   --shadow-ambient:0 2px 4px rgba(0,0,0,.25),0 4px 8px rgba(0,0,0,.4);
   --shadow-float:0 4px 6px rgba(0,0,0,.5),0 12px 24px rgba(0,0,0,.7);
   --shadow-hero:none; --highlight-top:none;
-  --navy:#1c6b50; --blue:#4fc08f; --blue-2:#4fc08f; --green:#4fc08f; --green-2:#3fae7c; --pos:#7fd8ae; --pos-deep:#4fc08f;
+  --navy:#1c6b50; --blue:#3ccf9b; --blue-2:#3ccf9b; --green:#3ccf9b; --green-2:#3fae7c; --pos:#86e3bd; --pos-deep:#3ccf9b;
   --red:#f4958a; --risk:#f4958a; --risk-deep:#f4958a; --orange:#f4b27e; --pending:#e6c565; --violet:#f0a9c6;
-  --bd-green:#7fd8ae; --bd-amber:#e6c565; --bd-red:#f4958a; --bd-blue:#8fd0d8;
-  --tint-rgb:255,255,255; --hero-bg:#1c6b50; --hero-ink:#ffffff; --focus:#7fd8ae;
+  --bd-green:#86e3bd; --bd-amber:#e6c565; --bd-red:#f4958a; --bd-blue:#8fd0d8;
+  --tint-rgb:255,255,255; --hero-bg:#1c6b50; --hero-ink:#ffffff; --focus:#86e3bd;
   --field-bg:#19201b; --field-border:#3f4a42; --field-border-soft:rgba(255,255,255,.1);
-  --topbar-bg:rgba(17,22,19,.88); --nav-bg:#111613; --ov-in:#7fd8ae;
+  --topbar-bg:rgba(17,22,19,.88); --nav-bg:#111613; --ov-in:#86e3bd;
   --ov-card:#19201b; --ov-card-border:rgba(255,255,255,.1); --ov-hair:rgba(255,255,255,.1); --ov-sav-bg:#19201b; --ov-tgt-bg:#19201b;
   --sk-base:rgba(255,255,255,.07); --sk-shine:rgba(255,255,255,.08);
 }
@@ -2132,7 +2132,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hero-card { background:var(--hero-bg) !important; } }
 .hero-card .hero-value, .hero-card .hero-ring-pct, .ov-hero-amount { color:#fff !important; }
 .hero-card .hero-eyebrow, .hero-card .hero-trend-sub, .hero-card .hero-ring-label, .ov-hero-label, .ov-hero-delta { color:rgba(255,255,255,.74) !important; }
-.hero-ring-fill { stroke:#bfeed6 !important; }
+.hero-ring-fill { stroke:#f2b72b !important; }
 .ov-banner-fill, .limit-bar-fill, .loan-progress-fill, .pc-bar > i, .ov3-track > i, .ov3-bar.cur i { background:var(--brand) !important; }
 /* Chips: pearl, brand-tinted icons */
 .sv-chip, .sv-chip-lg, .loan-tile-ic, .loan-list-icon, .ov-tx-icon, .nf-ic, .topbar-icon-btn, .topbar-avatar, .ledger-icon { border-radius:10px; }
@@ -2186,13 +2186,13 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
 </style>
 <style id="doctorfix-shell">
 /* ═══ DOCTORFIX SHELL (portal) — floating evergreen sidebar, flat top bar, split sign-in ═══ */
-:root, :root[data-theme="light"] { --sidebar-w:236px; --side-top:#137055; --side-bg:#0a3022; --card-shadow:0 1px 2px rgba(13,59,45,.04), 0 8px 24px rgba(13,59,45,.06); }
-:root[data-theme="dark"] { --side-top:#0f3a2c; --side-bg:#07130f; --card-shadow:0 2px 4px rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --side-top:#0f3a2c; --side-bg:#07130f; --card-shadow:0 2px 4px rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07); } }
+:root, :root[data-theme="light"] { --sidebar-w:236px; --side-top:#0f7a58; --side-bg:#063a2a; --card-shadow:0 1px 2px rgba(6,58,42,.04), 0 8px 24px rgba(6,58,42,.06); }
+:root[data-theme="dark"] { --side-top:#0b4a37; --side-bg:#06150f; --card-shadow:0 2px 4px rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --side-top:#0b4a37; --side-bg:#06150f; --card-shadow:0 2px 4px rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07); } }
 .ms.nav-ic, .side-collapse .ms { width:1em; overflow:hidden; white-space:nowrap; }
 
 /* ---- sidebar ---- */
-.sidebar { width:var(--sidebar-w) !important; margin:12px 0 12px 12px; height:calc(100vh - 24px); align-self:flex-start; position:sticky !important; top:12px; border-radius:20px; background:linear-gradient(180deg,var(--side-top),var(--side-bg)) !important; box-shadow:0 18px 40px -12px rgba(13,59,45,.45), inset 0 0 0 1px rgba(255,255,255,.06); padding:14px 10px !important; overflow-y:auto; scrollbar-width:none; }
+.sidebar { width:var(--sidebar-w) !important; margin:12px 0 12px 12px; height:calc(100vh - 24px); align-self:flex-start; position:sticky !important; top:12px; border-radius:20px; background:linear-gradient(180deg,var(--side-top),var(--side-bg)) !important; box-shadow:0 18px 40px -12px rgba(6,58,42,.45), inset 0 0 0 1px rgba(255,255,255,.06); padding:14px 10px !important; overflow-y:auto; scrollbar-width:none; }
 .sidebar::-webkit-scrollbar { display:none; }
 .sidebar-top { padding:2px 4px 12px !important; margin-bottom:6px; border-bottom:1px solid rgba(255,255,255,.1); justify-content:flex-start !important; }
 .side-brand-mark { width:34px; height:34px; border-radius:9px; flex:none; cursor:pointer; }
@@ -2212,7 +2212,7 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
 .sidebar-nav-item-logout:hover { color:#ffb4a8 !important; background:rgba(255,120,100,.12) !important; }
 .sidebar-nav-item .sidebar-dot { background:#fff; }
 .sidebar-footer { border-top:1px solid rgba(255,255,255,.1) !important; }
-.sidebar-avatar { background:#fff !important; color:#0a3022 !important; }
+.sidebar-avatar { background:#fff !important; color:#063a2a !important; }
 .sidebar-footer-name { color:#fff !important; font-weight:600; }
 .sidebar-footer-id { color:rgba(255,255,255,.46) !important; }
 @media (min-width:861px) {
@@ -2260,7 +2260,7 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
 .login-secure-badge { justify-content:flex-start !important; margin-bottom:18px !important; }
 .form-group input { height:54px !important; border-radius:16px !important; border:1.5px solid transparent !important; background:color-mix(in srgb,var(--text) 5%,var(--surface)) !important; font-size:16px; }
 .form-group input:focus { background:var(--surface) !important; border-color:var(--brand) !important; box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 16%,transparent) !important; }
-.btn-primary { height:54px; padding:0 !important; border-radius:16px !important; background:linear-gradient(135deg,#137055,#0a3d2c) !important; color:#fff !important; font-size:16px !important; letter-spacing:-.01em; box-shadow:0 10px 24px -6px rgba(10,61,44,.55), inset 0 1px 0 rgba(255,255,255,.18) !important; }
+.btn-primary { height:54px; padding:0 !important; border-radius:16px !important; background:linear-gradient(135deg,#0f7a58,#075a3f) !important; color:#fff !important; font-size:16px !important; letter-spacing:-.01em; box-shadow:0 10px 24px -6px rgba(10,61,44,.55), inset 0 1px 0 rgba(255,255,255,.18) !important; }
 .btn-primary:disabled { opacity:.55; }
 @media (max-width:800px) {
   #login-screen { grid-template-columns:1fr; } .login-side { display:none; }
@@ -2270,6 +2270,20 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
 
 /* ---- cards, pills ---- */
 .sv-card, .loan-card, .ledger-card, .section-card, .chart-card { border-radius:16px; }
+
+.sidebar-nav-item.active { box-shadow:none !important; }
+.sidebar-nav-item.active::before { content:''; position:absolute; left:-10px; top:9px; bottom:9px; width:3px; border-radius:0 3px 3px 0; background:#eda713; }
+/* StackUp brand: logo green #108861 + gold #eda713. Gold = highlight, green = action. */
+:root, :root[data-theme="light"] { --blue-2:#0c6f4e; --accent-gold:#eda713; }
+:root[data-theme="dark"] { --blue-2:#3ccf9b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --blue-2:#3ccf9b; } }
+.side-tab.active, .sidebar-nav-item.active { box-shadow:inset 3px 0 0 #eda713 !important; }
+.side-tab-badge { background:#eda713 !important; color:#3a2a00 !important; }
+.sidebar-nav-item .sidebar-dot { background:#eda713 !important; }
+.hero-ring-fill { stroke:#f2b72b !important; }
+.login-side-tag { color:#f5c452 !important; }
+.login-side { background:radial-gradient(900px 600px at 20% 10%,rgba(60,207,155,.25),transparent 60%),radial-gradient(700px 500px at 90% 95%,rgba(237,167,19,.28),transparent 60%),linear-gradient(160deg,var(--side-top),var(--side-bg) 70%) !important; }
+.side-brand-text span { color:#f5c452 !important; }
 </style>
 </head>
 <body>
