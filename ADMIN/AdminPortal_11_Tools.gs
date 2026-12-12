@@ -978,3 +978,34 @@ function getReconciliationReport(sessionToken) {
     return { success: false, error: err.message };
   }
 }
+
+
+// One-time tidy-up: give a name to column headers that were left blank.
+// Only empty header cells are filled; existing headers and all data are untouched.
+// Run it once from the Apps Script editor (Run > nameBlankHeaders), then ignore it.
+function nameBlankHeaders() {
+  var wanted = {
+    'AGREEMENT_SNAPSHOTS': { 11: 'Lender Name', 12: 'Lender Signature' },
+    'LOAN_AGREEMENTS':     { 9: 'Agreement No' },
+    'LOAN APPLICATIONS':   { 12: 'Repayment Method', 13: 'Tenure Months', 14: 'Repayment Schedule' },
+    'APPLICATIONS':        { 25: 'Terms Accepted', 26: 'Referral Code' }
+  };
+  var ss = _ss_(), done = [];
+  Object.keys(wanted).forEach(function(name) {
+    var sh = ss.getSheetByName(name);
+    if (!sh) return;
+    Object.keys(wanted[name]).forEach(function(c) {
+      c = Number(c);
+      if (sh.getMaxColumns() < c) sh.insertColumnsAfter(sh.getMaxColumns(), c - sh.getMaxColumns());
+      var cell = sh.getRange(1, c);
+      if (String(cell.getValue() || '').trim() === '') {
+        cell.setValue(wanted[name][c]).setFontWeight('bold');
+        done.push(name + ' col ' + c + ' = ' + wanted[name][c]);
+      }
+    });
+  });
+  var adm = ss.getSheetByName('ADMINS');
+  if (adm) _adminSheetReady_(adm);   // names the blank permission columns and moves Phone out of them
+  Logger.log(done.length ? done.join('\n') : 'No blank headers left to name.');
+  return done;
+}
