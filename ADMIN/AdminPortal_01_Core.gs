@@ -916,6 +916,10 @@ var ADMIN_PERMISSION_LABELS = {
   EXPENSES:         'Expenses (record and void group expenses)'
 };
 var ADMIN_PERMISSIONS_COL_START = 5; // column E
+// Header text for each permission column on the ADMINS sheet ("Can: Members" ...).
+function _permHeader_(i) {
+  return 'Can: ' + String(ADMIN_PERMISSIONS[i]).toLowerCase().split('_').map(function(w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+}
 
 function _allPermissionsTrue_() {
   var p = {}; ADMIN_PERMISSIONS.forEach(function(k){ p[k] = true; }); return p;
@@ -1091,7 +1095,7 @@ function _ensureAdminColumns_(sheet) {
   try {
     var hdr = sheet.getRange(1, ADMIN_PERMISSIONS_COL_START, 1, ADMIN_PERMISSIONS.length).getValues()[0];
     var changed = false;
-    for (var i = 0; i < hdr.length; i++) if (!hdr[i] || /^Column \d+$/.test(String(hdr[i]))) { hdr[i] = ADMIN_PERMISSIONS[i]; changed = true; }
+    for (var i = 0; i < hdr.length; i++) if (!hdr[i] || /^Column \d+$/.test(String(hdr[i])) || String(hdr[i]) === ADMIN_PERMISSIONS[i]) { hdr[i] = _permHeader_(i); changed = true; }
     if (changed) sheet.getRange(1, ADMIN_PERMISSIONS_COL_START, 1, ADMIN_PERMISSIONS.length).setValues([hdr]);
   } catch (e) {}
 }

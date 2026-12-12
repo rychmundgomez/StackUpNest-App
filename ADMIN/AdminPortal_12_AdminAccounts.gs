@@ -46,7 +46,7 @@ function _adminSheetReady_(sheet) {
     var n = Math.max(1, sheet.getLastRow() - 1);
     var vals = sheet.getRange(2, c, n, 1).getValues();
     var used = vals.some(function(r) { return r[0] !== '' && r[0] !== false && r[0] !== true; });
-    sheet.getRange(1, c).setValue(ADMIN_PERMISSIONS[c - ADMIN_PERMISSIONS_COL_START]);
+    sheet.getRange(1, c).setValue(_permHeader_(c - ADMIN_PERMISSIONS_COL_START));
     if (used) {
       var nc = Math.max(sheet.getLastColumn(), last) + 1;
       sheet.getRange(1, nc).setValue(h).setFontWeight('bold');

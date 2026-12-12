@@ -2049,7 +2049,18 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
 
     /* ── Statement form: stacked layout ────────────────────── */
     .stmt-form-stack { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
-    .perm-checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 8px; }
+    .perm-checklist { display: block; margin-top: 8px; }
+    .perm-summary { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 12px; font-size:12px; color:var(--muted); }
+    .perm-summary b { color:var(--text); font-weight:700; font-variant-numeric:tabular-nums; }
+    .perm-meter { flex:1; max-width:160px; height:4px; border-radius:2px; background:var(--glass-border-soft); overflow:hidden; }
+    .perm-meter i { display:block; height:100%; background:var(--blue-2, #4a86e8); transition:width .2s; }
+    .perm-group { margin:0 0 16px; }
+    .perm-group-head { display:flex; align-items:baseline; justify-content:space-between; margin:0 0 8px; padding-bottom:6px; border-bottom:1px solid var(--glass-border-soft); }
+    .perm-group-title { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+    .perm-group-count { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .perm-group-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; }
+    .perm-presets button.is-active { background:rgba(74,134,232,0.18); border-color:rgba(74,134,232,0.5); color:var(--blue-2, #4a86e8); }
+    .perm-count { font-size:11px; color:var(--muted); margin-left:6px; font-variant-numeric:tabular-nums; }
     .perm-toggle { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--glass-fill, rgba(255,255,255,0.04)); border: 1px solid var(--glass-border-soft); cursor: pointer; transition: background .15s, border-color .15s; }
     .perm-toggle:hover { background: var(--glass-fill-strong, rgba(255,255,255,0.07)); }
     .perm-toggle.is-on { border-color: rgba(74,134,232,0.45); background: rgba(74,134,232,0.09); }
@@ -10342,9 +10353,15 @@ var ADMIN_ROLE_PRESETS = {
   secretary:{ label: 'Secretary',    keys: ['MEMBERS','ATTENDANCE','COMMUNICATIONS','REPORTS'] },
   entry:    { label: 'Record only',  keys: [] }
 };
+var ADMIN_PERMISSION_GROUPS = [
+  { title: 'Members and meetings',        keys: ['MEMBERS','ATTENDANCE','PENALTIES'] },
+  { title: 'Contributions and loans',     keys: ['CONTRIBUTIONS','BULK_ENTRY','LOANS','UNDO'] },
+  { title: 'Payouts and expenses',        keys: ['CASHOUTS','DIVIDENDS','EXPENSES'] },
+  { title: 'Reporting and administration',keys: ['REPORTS','DATA_EXPORT','COMMUNICATIONS','ADMIN_MANAGEMENT'] }
+];
 function _presetBarHtml(containerId){
-  return '<div class="perm-presets"><span>Quick roles:</span>'+Object.keys(ADMIN_ROLE_PRESETS).map(function(k){
-    return '<button type="button" class="btn btn-grey btn-sm" onclick="_applyRolePreset(\''+containerId+'\',\''+k+'\')">'+esc(ADMIN_ROLE_PRESETS[k].label)+'</button>';
+  return '<div class="perm-presets" data-for="'+containerId+'"><span>Role template:</span>'+Object.keys(ADMIN_ROLE_PRESETS).map(function(k){
+    return '<button type="button" class="btn btn-grey btn-sm" data-preset="'+k+'" onclick="_applyRolePreset(\''+containerId+'\',\''+k+'\')">'+esc(ADMIN_ROLE_PRESETS[k].label)+'</button>';
   }).join('')+'</div>';
 }
 function _applyRolePreset(containerId,key){
@@ -10353,6 +10370,33 @@ function _applyRolePreset(containerId,key){
     var on=keys.indexOf(cb.getAttribute('data-perm'))!==-1;
     cb.checked=on; cb.closest('.perm-toggle').classList.toggle('is-on',on);
   });
+  _permRefresh_(containerId);
+}
+// Name of the role template a set of permissions matches exactly, else 'Custom'.
+function _permRoleName_(perms){
+  var on=ADMIN_PERMISSIONS.filter(function(k){ return perms && perms[k]; });
+  var hit=null;
+  Object.keys(ADMIN_ROLE_PRESETS).forEach(function(k){
+    var ks=ADMIN_ROLE_PRESETS[k].keys;
+    if(ks.length===on.length && ks.every(function(x){ return on.indexOf(x)!==-1; })) hit=ADMIN_ROLE_PRESETS[k].label;
+  });
+  return hit||'Custom';
+}
+// Updates the "n of 14" summary, group counts and highlights the matching role template.
+function _permRefresh_(containerId){
+  var root=document.getElementById(containerId); if(!root) return;
+  var perms=_getPermCheckboxValues(containerId);
+  var n=ADMIN_PERMISSIONS.filter(function(k){ return perms[k]; }).length, total=ADMIN_PERMISSIONS.length;
+  var sum=root.querySelector('.perm-summary');
+  if(sum) sum.innerHTML='<span><b>'+n+'</b> of '+total+' permissions · '+esc(_permRoleName_(perms))+'</span><span class="perm-meter"><i style="width:'+Math.round(n/total*100)+'%"></i></span>';
+  root.querySelectorAll('.perm-group').forEach(function(g){
+    var boxes=g.querySelectorAll('input[type="checkbox"]'), on=0;
+    boxes.forEach(function(cb){ if(cb.checked) on++; });
+    var c=g.querySelector('.perm-group-count'); if(c) c.textContent=on+' of '+boxes.length;
+  });
+  var bar=document.querySelector('.perm-presets[data-for="'+containerId+'"]');
+  if(bar){ var name=_permRoleName_(perms);
+    bar.querySelectorAll('button').forEach(function(b){ b.classList.toggle('is-active', ADMIN_ROLE_PRESETS[b.getAttribute('data-preset')].label===name); }); }
 }
 // Kept for the badge summary text elsewhere (admin list table).
 var ADMIN_PERMISSION_LABELS = {};
@@ -10360,17 +10404,21 @@ ADMIN_PERMISSIONS.forEach(function(k){ ADMIN_PERMISSION_LABELS[k] = ADMIN_PERMIS
 
 function _renderPermChecklist(containerId, currentPerms) {
   currentPerms = currentPerms || {};
-  var html = ADMIN_PERMISSIONS.map(function(key) {
-    var meta = ADMIN_PERMISSION_META[key];
-    var checked = !!currentPerms[key];
-    return '<label class="perm-toggle' + (checked ? ' is-on' : '') + '">'
-      + '<span class="perm-toggle-icon material-symbols-rounded">' + meta.icon + '</span>'
-      + '<span class="perm-toggle-text"><span class="perm-toggle-title">' + esc(meta.title) + '</span>'
-      + '<span class="perm-toggle-desc">' + esc(meta.desc) + '</span></span>'
-      + '<span class="perm-switch"><input type="checkbox" data-perm="' + key + '"' + (checked ? ' checked' : '') + ' onchange="this.closest(\'.perm-toggle\').classList.toggle(\'is-on\',this.checked)"/><span class="perm-switch-track"><span class="perm-switch-thumb"></span></span></span>'
-      + '</label>';
+  var html = '<div class="perm-summary"></div>' + ADMIN_PERMISSION_GROUPS.map(function(g) {
+    return '<section class="perm-group"><div class="perm-group-head"><span class="perm-group-title">' + esc(g.title) + '</span><span class="perm-group-count"></span></div>'
+      + '<div class="perm-group-grid">' + g.keys.map(function(key) {
+        var meta = ADMIN_PERMISSION_META[key];
+        var checked = !!currentPerms[key];
+        return '<label class="perm-toggle' + (checked ? ' is-on' : '') + '">'
+          + '<span class="perm-toggle-icon material-symbols-rounded" aria-hidden="true">' + meta.icon + '</span>'
+          + '<span class="perm-toggle-text"><span class="perm-toggle-title">' + esc(meta.title) + '</span>'
+          + '<span class="perm-toggle-desc">' + esc(meta.desc) + '</span></span>'
+          + '<span class="perm-switch"><input type="checkbox" role="switch" data-perm="' + key + '"' + (checked ? ' checked' : '') + ' onchange="this.closest(\'.perm-toggle\').classList.toggle(\'is-on\',this.checked);_permRefresh_(this.closest(\'.perm-checklist\').id)"/><span class="perm-switch-track"><span class="perm-switch-thumb"></span></span></span>'
+          + '</label>';
+      }).join('') + '</div></section>';
   }).join('');
   document.getElementById(containerId).innerHTML = html;
+  _permRefresh_(containerId);
 }
 function _getPermCheckboxValues(containerId) {
   var perms = {};
@@ -10384,6 +10432,7 @@ function _setAllPermCheckboxes(containerId, checked) {
     cb.checked = checked;
     cb.closest('.perm-toggle').classList.toggle('is-on', checked);
   });
+  _permRefresh_(containerId);
 }
 
 // ── Admin Tools — inline collapsibles (one row = one slide-down panel,
@@ -10510,11 +10559,10 @@ function loadAdmins() {
         + res.admins.map(function(a) {
             var isSelf = a.name === res.currentAdminName;
             var onKeys = ADMIN_PERMISSIONS.filter(function(k){ return a.permissions && a.permissions[k]; });
-            var permsHtml = onKeys.length === ADMIN_PERMISSIONS.length
-              ? '<span class="perm-badge">All permissions</span>'
-              : onKeys.length === 0
-                ? '<span class="perm-badge-none">Routine data entry only</span>'
-                : onKeys.map(function(k){ return '<span class="perm-badge">' + esc(k.replace('_',' ')) + '</span>'; }).join('');
+            var roleName = _permRoleName_(a.permissions);
+            var tip = onKeys.length ? onKeys.map(function(k){ return ADMIN_PERMISSION_META[k].title; }).join(', ') : 'Routine data entry only';
+            var permsHtml = '<span class="perm-badge" title="' + esc(tip) + '">' + esc(roleName) + '</span>'
+              + '<span class="perm-count">' + onKeys.length + ' of ' + ADMIN_PERMISSIONS.length + '</span>';
             return '<tr>'
               + '<td>' + esc(a.name) + (isSelf ? ' <span style="color:var(--muted);font-size:11px;">(you)</span>' : '') + '</td>'
               + '<td>' + (a.username ? esc(a.username) : '<span style="color:var(--muted);font-size:12px;">Not set yet</span>') + '</td>'
