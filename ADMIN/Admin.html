@@ -3226,6 +3226,30 @@ table tbody tr:hover td { background:var(--surface-2); }
   body { padding-bottom:calc(96px + env(safe-area-inset-bottom)) !important; }
   .toast-stack { bottom:auto; }
 }
+
+/* ---- Needs attention: inbox-style list ---- */
+.attention-card { padding:18px 20px 8px !important; }
+.attention-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.attention-head .ah-title { font-size:16px; font-weight:600; letter-spacing:-.01em; color:var(--text); }
+.attention-head .ah-total { font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px; background:var(--chip); color:var(--text-secondary,var(--muted)); }
+.attention-list { display:flex; flex-direction:column; }
+.attention-row { display:flex; align-items:center; gap:14px; width:100%; padding:12px 0; background:none; border:0; border-top:1px solid var(--hairline); cursor:pointer; text-align:left; font:inherit; color:var(--text); transition:background .15s; }
+.attention-row:first-child { border-top:0; }
+.attention-row:hover { background:var(--surface-2); }
+.attention-row:disabled { cursor:default; }
+.attention-row .ar-ic { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; flex:none; }
+.attention-row .ar-ic .material-symbols-rounded { font-size:20px; width:1em; overflow:hidden; }
+.attention-row .ar-label { flex:1; min-width:0; font-size:14px; font-weight:500; }
+.attention-row .ar-count { font-size:15px; font-weight:700; min-width:30px; text-align:center; padding:3px 10px; border-radius:999px; font-variant-numeric:tabular-nums; }
+.attention-row .ar-go { font-size:20px; color:var(--muted); width:1em; overflow:hidden; flex:none; }
+.attention-row.risk .ar-ic { background:color-mix(in srgb,var(--risk) 12%,transparent); color:var(--risk); }
+.attention-row.risk .ar-count { background:color-mix(in srgb,var(--risk) 14%,transparent); color:var(--risk); }
+.attention-row.warn .ar-ic { background:color-mix(in srgb,#eda713 18%,transparent); color:#9a6a00; }
+.attention-row.warn .ar-count { background:color-mix(in srgb,#eda713 20%,transparent); color:#8a5e00; }
+.attention-row.info .ar-ic, .attention-row.info .ar-count { background:var(--brand-soft); color:var(--brand-strong); }
+:root[data-theme="dark"] .attention-row.warn .ar-ic, :root[data-theme="dark"] .attention-row.warn .ar-count { color:#f2c14e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .attention-row.warn .ar-ic, :root:not([data-theme="light"]) .attention-row.warn .ar-count { color:#f2c14e; } :root:not([data-theme="light"]) .attention-row.info .ar-ic, :root:not([data-theme="light"]) .attention-row.info .ar-count { background:#1b4a39; color:#86e3bd; } }
+:root[data-theme="dark"] .attention-row.info .ar-ic, :root[data-theme="dark"] .attention-row.info .ar-count { background:#1b4a39; color:#86e3bd; }
 /* StackUp brand: logo green #108861 + gold #eda713. Gold = highlight, green = action. */
 :root, :root[data-theme="light"] { --blue-2:#0c6f4e; --accent-gold:#eda713; }
 :root[data-theme="dark"] { --blue-2:#3ccf9b; }
@@ -9997,11 +10021,12 @@ function renderAttention(){
   if(!items.length){
     html='<div class="attention-clear"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Nothing needs attention: no overdue loans, pending requests, applications or unpaid penalties.</div>';
   } else {
-    html='<div class="attention-head"><span class="material-symbols-rounded" aria-hidden="true">notifications_active</span> Needs attention</div>';
-    html+='<div class="attention-grid">'+items.map(function(it){
-      var cls='attention-pill '+it.sev+(it.tab?'':' static');
-      var attr=it.tab?(' onclick="switchAdminTab(\''+escJs(it.tab)+'\')" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();switchAdminTab(\''+escJs(it.tab)+'\');}"'):'';
-      return '<div class="'+cls+'"'+attr+'><span class="material-symbols-rounded" aria-hidden="true">'+it.icon+'</span><div><div class="ap-count">'+it.c+'</div><div class="ap-label">'+it.l+'</div></div></div>';
+    var total=items.reduce(function(n,it){return n+it.c;},0);
+    var order={risk:0,warn:1,info:2}; items.sort(function(x,y){return order[x.sev]-order[y.sev];});
+    html='<div class="attention-head"><span class="ah-title">Needs attention</span><span class="ah-total">'+total+' open</span></div>';
+    html+='<div class="attention-list">'+items.map(function(it){
+      var go=it.tab?(' onclick="switchAdminTab(\''+escJs(it.tab)+'\')"'):' disabled';
+      return '<button type="button" class="attention-row '+it.sev+'"'+go+'><span class="ar-ic"><span class="material-symbols-rounded" aria-hidden="true">'+it.icon+'</span></span><span class="ar-label">'+it.l+'</span><span class="ar-count">'+it.c+'</span><span class="material-symbols-rounded ar-go" aria-hidden="true">chevron_right</span></button>';
     }).join('')+'</div>';
   }
   card.innerHTML=html;
