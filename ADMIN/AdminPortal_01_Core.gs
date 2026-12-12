@@ -538,8 +538,10 @@ function refreshSmsDelivery(sessionToken) {
     var _admin = _requirePermission_(sessionToken, 'COMMUNICATIONS');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('COMMUNICATIONS') };
     if (!_admin) return { success: false, sessionExpired: true };
-    var apiKey = PropertiesService.getScriptProperties().getProperty('ARKESEL_API_KEY');
-    if (!apiKey) return { success: false, error: 'SMS is not configured (missing API key).' };
+    var props = PropertiesService.getScriptProperties();
+    var apiKey = props.getProperty('ARKESEL_API_KEY');
+    var moolreKey = props.getProperty('MOOLRE_VAS_KEY');
+    if (!apiKey && !moolreKey) return { success: false, error: 'SMS is not configured (missing API key).' };
     var sheet = _ss_().getSheetByName('COMMUNICATIONS_LOG');
     if (!sheet) return { success: true, checked: 0, remaining: 0 };
     _commLogEnsureDeliveryCols_(sheet);
@@ -556,7 +558,40 @@ function refreshSmsDelivery(sessionToken) {
     }
     var batch = todo.slice(0, 40), checked = 0, unavailable = 0;
     var now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
-    batch.forEach(function(i) {
+    // Moolre rows (our own MLR- refs) are looked up together in one call;
+    // everything else is an Arkesel message id.
+    var moolreRows = batch.filter(function(i) { return String(data[i][9]).indexOf(MOOLRE_REF_PREFIX) === 0; });
+    var arkRows = batch.filter(function(i) { return String(data[i][9]).indexOf(MOOLRE_REF_PREFIX) !== 0; });
+    if (moolreRows.length) {
+      var found = {}, lookupOk = false;
+      if (moolreKey) {
+        try {
+          var mr = UrlFetchApp.fetch(MOOLRE_SMS_STATUS_URL, {
+            method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+            headers: { 'X-API-VASKEY': moolreKey },
+            payload: JSON.stringify({ type: 5, ref: moolreRows.map(function(i) { return String(data[i][9]); }) })
+          });
+          if (mr.getResponseCode() === 200) {
+            var mj = null; try { mj = JSON.parse(mr.getContentText()); } catch (e) {}
+            if (mj && Number(mj.status) === 1 && Array.isArray(mj.data)) {
+              lookupOk = true;
+              mj.data.forEach(function(d) { found[String(d.ref)] = Number(d.status); });
+            }
+          }
+        } catch (e) {}
+      }
+      moolreRows.forEach(function(i) {
+        if (!lookupOk) { unavailable++; return; }
+        var code = found[String(data[i][9])];
+        // 0 pending, 1 sent (no report yet), 2 delivered, 3 failed. A ref
+        // missing from the answer is left Unknown.
+        var status = code === 2 ? 'Delivered' : code === 3 ? 'Failed' : (code === 0 || code === 1) ? 'Pending' : 'Unknown';
+        sheet.getRange(i + 1, 11, 1, 2).setValues([[status, now]]);
+        checked++;
+      });
+    }
+    arkRows.forEach(function(i) {
+      if (!apiKey) { unavailable++; return; }
       var ref = String(data[i][9]);
       var status = 'Unknown';
       try {

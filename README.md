@@ -8,7 +8,7 @@ PORTAL/   member portal  (own Apps Script project)
 ADMIN/    admin dashboard (own Apps Script project)
 ```
 
-Secrets (ARKESEL_API_KEY, SPREADSHEET_ID, etc.) live in each project's Script Properties. Never put them in code.
+Secrets (MOOLRE_VAS_KEY, ARKESEL_API_KEY, SPREADSHEET_ID, etc.) live in each project's Script Properties. Never put them in code.
 
 ## One-time setup (per computer)
 

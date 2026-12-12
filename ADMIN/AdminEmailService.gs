@@ -18,13 +18,19 @@ var ADMIN_EMAIL = (function() {
 // LOGO_URL is declared once, in AdminPortal.gs, and shared across this
 // project — do NOT redeclare it here (that caused a conflict before).
 
-// ── SMS (Arkesel) ─────────────────────────────────────────────────────────
-// Sender ID isn't a secret. The API key is — set once via Project
-// Settings > Script Properties ("ARKESEL_API_KEY") in this project's
-// editor. Member Portal is a separate project; needs the same key set there too.
+// ── SMS (Moolre or Arkesel) ───────────────────────────────────────────────
+// Sender IDs aren't secrets. API keys are — they live in Script Properties
+// ("MOOLRE_VAS_KEY", "ARKESEL_API_KEY"), never in code. Member Portal is a
+// separate project and needs the same properties set there too.
+// Provider is chosen by the Script Property SMS_PROVIDER ("MOOLRE" or
+// "ARKESEL"); anything else, or unset, keeps using Arkesel.
 var ARKESEL_SENDER_ID = 'STACKUPNEST';
+var MOOLRE_SENDER_ID  = 'STACKUPNEST';   // must be approved in app.moolre.com; override with Script Property MOOLRE_SENDER_ID
+var MOOLRE_SMS_URL    = 'https://api.moolre.com/open/sms/send';
+var MOOLRE_SMS_STATUS_URL = 'https://api.moolre.com/open/sms/status';
+var MOOLRE_REF_PREFIX = 'MLR-';          // our own message refs; tells delivery lookups which provider a row belongs to
 
-// Sends one SMS via Arkesel's v2 JSON endpoint. Never throws — a bad
+// Sends one SMS via the configured provider. Never throws — a bad
 // number or down provider can't crash the admin action that triggered it.
 // Picks a message at random from a few phrasings.
 function _pickVariant_(variants) {
@@ -58,72 +64,106 @@ function _toE164_(phone) {
   return null;
 }
 
+function _smsProvider_() {
+  var p = String(PropertiesService.getScriptProperties().getProperty('SMS_PROVIDER') || '').trim().toUpperCase();
+  return p === 'MOOLRE' ? 'MOOLRE' : 'ARKESEL';
+}
+
+// Moolre: POST /open/sms/send, key in X-API-VASKEY, one message per call.
+// Success is {"status":1,"code":"SMS01"}. Errors also come back as HTTP 200,
+// so the body's status decides, not the HTTP code. The ref we send is what
+// the delivery report later looks up.
+function _smsViaMoolre_(to, message) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('MOOLRE_VAS_KEY');
+  if (!key) {
+    Logger.log('_sendSms: MOOLRE_VAS_KEY not set in Script Properties - skipping SMS.');
+    return { ok: false, notConfigured: true, error: 'SMS not configured (missing Moolre key).' };
+  }
+  var ref = MOOLRE_REF_PREFIX + Utilities.getUuid();
+  var req = {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'X-API-VASKEY': key },
+    payload: JSON.stringify({
+      type: 1,
+      senderid: props.getProperty('MOOLRE_SENDER_ID') || MOOLRE_SENDER_ID,
+      messages: [{ recipient: to, message: message, ref: ref }]
+    })
+  };
+  var response = UrlFetchApp.fetch(MOOLRE_SMS_URL, req);
+  if ([502, 503, 504, 520, 521, 522, 523, 525, 526, 527].indexOf(response.getResponseCode()) !== -1) {
+    Utilities.sleep(2500);
+    response = UrlFetchApp.fetch(MOOLRE_SMS_URL, req);
+  }
+  var code = response.getResponseCode(), body = response.getContentText();
+  if (code !== 200) {
+    Logger.log('_sendSms Moolre HTTP ' + code + ': ' + body);
+    return { ok: false, error: code === 524
+      ? 'Provider timed out (HTTP 524). The text may still have been delivered; check Delivery before resending.'
+      : 'SMS provider returned HTTP ' + code };
+  }
+  var parsed = null;
+  try { parsed = JSON.parse(body); } catch (e) {}
+  if (parsed && Number(parsed.status) === 1) return { ok: true, ref: ref };
+  Logger.log('_sendSms Moolre error: ' + body);
+  var why = parsed && parsed.message ? String(parsed.message) : ('Unexpected SMS response: ' + body);
+  if (parsed && parsed.code === 'ASMS07') why = 'Sender ID is not approved. Set it up in app.moolre.com.';
+  return { ok: false, error: why };
+}
+
+// Arkesel v2: POST/JSON, key in a header, recipients is an array.
+function _smsViaArkesel_(to, message) {
+  var apiKey = PropertiesService.getScriptProperties().getProperty('ARKESEL_API_KEY');
+  if (!apiKey) {
+    Logger.log('_sendSms: ARKESEL_API_KEY not set in Script Properties - skipping SMS.');
+    return { ok: false, notConfigured: true, error: 'SMS not configured (missing API key).' };
+  }
+  var smsReq = {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'api-key': apiKey },
+    payload: JSON.stringify({ sender: ARKESEL_SENDER_ID, message: message, recipients: [to] })
+  };
+  var response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
+  // 502/503/504 and Cloudflare 520-523/525-527 mean the gateway failed before
+  // the provider processed the message, so one quick retry is safe. 524 (the
+  // provider took too long) is NOT retried: the text may already be on its way
+  // and a retry could send it twice.
+  if ([502, 503, 504, 520, 521, 522, 523, 525, 526, 527].indexOf(response.getResponseCode()) !== -1) {
+    Utilities.sleep(2500);
+    response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
+  }
+  var code = response.getResponseCode(), body = response.getContentText();
+  if (code !== 200) {
+    Logger.log('_sendSms HTTP ' + code + ': ' + body);
+    return { ok: false, error: code === 524
+      ? 'Provider timed out (HTTP 524). The text may still have been delivered; check Delivery before resending.'
+      : 'SMS provider returned HTTP ' + code };
+  }
+  var parsed = null;
+  try { parsed = JSON.parse(body); } catch (e) {}
+  if (parsed && String(parsed.status).toLowerCase() === 'success') return { ok: true, ref: _smsProviderRef_(parsed) };
+  Logger.log('_sendSms provider error: ' + body);
+  return { ok: false, error: (parsed && parsed.message) ? parsed.message : ('Unexpected SMS response: ' + body) };
+}
+
 // logText (optional) replaces the message in the communications log, so a
 // one-time code is never readable there.
 function _sendSms_(toPhone, message, context, memberId, sentBy, recipientNameOverride, logText) {
   try {
-    var apiKey = PropertiesService.getScriptProperties().getProperty('ARKESEL_API_KEY');
-    if (!apiKey) {
-      Logger.log('_sendSms: ARKESEL_API_KEY not set in Script Properties — skipping SMS.');
-      return { success: false, error: 'SMS not configured (missing API key).' };
-    }
     var to = _toE164_(toPhone);
     if (!to) {
       Logger.log('_sendSms: unusable phone "' + toPhone + '"');
       _recordSmsFailure_(context, toPhone, memberId, 'Unusable phone number');
       return { success: false, error: 'Invalid phone number: ' + toPhone };
     }
-    // The old /sms/api path is Arkesel's v1 endpoint and only accepts GET —
-    // POSTing to it (done to keep the key out of logged URLs) returned
-    // HTTP 405 on every single send. v2 is the POST/JSON endpoint: key goes
-    // in a header (same original goal, actually works), recipients is an array.
-    var smsReq = {
-      method: 'post',
-      contentType: 'application/json',
-      muteHttpExceptions: true,
-      headers: {
-        'api-key': apiKey
-      },
-      payload: JSON.stringify({
-        sender:     ARKESEL_SENDER_ID,
-        message:    message,
-        recipients: [to]
-      })
-    };
-    var response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
-    // 502/503/504 and Cloudflare 520-523/525-527 mean the gateway failed before
-    // the provider processed the message, so one quick retry is safe. 524 (the
-    // provider took too long) is NOT retried: the text may already be on its way
-    // and a retry could send it twice.
-    var _rc = response.getResponseCode();
-    if ([502, 503, 504, 520, 521, 522, 523, 525, 526, 527].indexOf(_rc) !== -1) {
-      Utilities.sleep(2500);
-      response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
+    var res = (_smsProvider_() === 'MOOLRE') ? _smsViaMoolre_(to, message) : _smsViaArkesel_(to, message);
+    if (!res.ok) {
+      if (!res.notConfigured) _recordSmsFailure_(context, toPhone, memberId, res.error);
+      return { success: false, error: res.error };
     }
-    var code = response.getResponseCode();
-    var body = response.getContentText();
-    if (code !== 200) {
-      Logger.log('_sendSms HTTP ' + code + ': ' + body);
-      var _why = code === 524
-        ? 'Provider timed out (HTTP 524). The text may still have been delivered; check Delivery before resending.'
-        : 'Provider HTTP ' + code;
-      _recordSmsFailure_(context, toPhone, memberId, _why);
-      return { success: false, error: code === 524 ? _why : 'SMS provider returned HTTP ' + code };
-    }
-    var parsed = null;
-    try { parsed = JSON.parse(body); } catch (e) {}
-    // v2 returns {"status":"success", ...} on success. Anything else —
-    // including unparseable responses — is treated as failure.
-    if (parsed && String(parsed.status).toLowerCase() === 'success') {
-      var _who = _resolveRecipientForLog_(memberId, toPhone, recipientNameOverride);
-      var _ref = _smsProviderRef_(parsed);
-      _logCommunication_('SMS', _who.name, _who.type, toPhone, '', logText || message, context || '', sentBy, _ref);
-      return { success: true, ref: _ref };
-    }
-    Logger.log('_sendSms provider error: ' + body);
-    var provErr = (parsed && parsed.message) ? parsed.message : ('Unexpected SMS response: ' + body);
-    _recordSmsFailure_(context, toPhone, memberId, provErr);
-    return { success: false, error: provErr };
+    var _who = _resolveRecipientForLog_(memberId, toPhone, recipientNameOverride);
+    _logCommunication_('SMS', _who.name, _who.type, toPhone, '', logText || message, context || '', sentBy, res.ref);
+    return { success: true, ref: res.ref };
   } catch (err) {
     Logger.log('_sendSms exception: ' + err.message);
     _recordSmsFailure_(context, toPhone, memberId, err.message);
@@ -159,6 +199,7 @@ function checkSmsBalance(sessionToken) {
     var _admin = _requirePermission_(sessionToken, 'COMMUNICATIONS');
     if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('COMMUNICATIONS') };
     if (!_admin) return { success: false, sessionExpired: true };
+    if (_smsProvider_() === 'MOOLRE') return { success: false, error: 'SMS balance is not shown in the app for Moolre. Check it at app.moolre.com.' };
     var apiKey = PropertiesService.getScriptProperties().getProperty('ARKESEL_API_KEY');
     if (!apiKey) return { success: false, error: 'SMS not configured (missing API key).' };
     var url = 'https://sms.arkesel.com/sms/api?action=check-balance&api_key=' + encodeURIComponent(apiKey) + '&response=json';

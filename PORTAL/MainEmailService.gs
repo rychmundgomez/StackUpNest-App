@@ -15,14 +15,16 @@ var LOGO_URL_MAIN  = "https://stackupnest.pages.dev/img/logo.png";
 var LOGO_URL    = LOGO_URL_MAIN; // kept for any other code still referencing LOGO_URL directly
 var PORTAL_URL  = "https://stackupnest-portal.pages.dev"; // replace after deploying Member Portal
 
-// ── SMS (Arkesel) ─────────────────────────────────────────────────────────
-// Separate Apps Script project from Admin Dashboard — ARKESEL_API_KEY must
-// be set here too (Project Settings > Script Properties, this project).
+// ── SMS (Moolre or Arkesel) ───────────────────────────────────────────────
+// Separate Apps Script project from Admin Dashboard — MOOLRE_VAS_KEY,
+// ARKESEL_API_KEY and SMS_PROVIDER ("MOOLRE" or "ARKESEL"; unset keeps
+// Arkesel) must be set here too (Project Settings > Script Properties).
 var ARKESEL_SENDER_ID = 'STACKUPNEST';
+var MOOLRE_SENDER_ID  = 'STACKUPNEST';   // must be approved in app.moolre.com; override with Script Property MOOLRE_SENDER_ID
+var MOOLRE_SMS_URL    = 'https://api.moolre.com/open/sms/send';
+var MOOLRE_REF_PREFIX = 'MLR-';          // our own message refs; lets the Admin delivery report tell providers apart
 
-// Sends one SMS via Arkesel's v1 GET endpoint. Never throws — a bad
-// number or down provider can't crash the caller. Picks a message at
-// random from a few phrasings.
+// Picks a message at random from a few phrasings.
 function _pickVariant_(variants) {
   return variants[Math.floor(Math.random() * variants.length)];
 }
@@ -91,48 +93,95 @@ function _lookupMemberById_(memberId) {
   return null;
 }
 
+function _smsProvider_() {
+  var p = String(PropertiesService.getScriptProperties().getProperty('SMS_PROVIDER') || '').trim().toUpperCase();
+  return p === 'MOOLRE' ? 'MOOLRE' : 'ARKESEL';
+}
+
+function _smsViaMoolre_(to, message) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('MOOLRE_VAS_KEY');
+  if (!key) {
+    Logger.log('_sendSms: MOOLRE_VAS_KEY not set in Script Properties - skipping SMS.');
+    return { ok: false, error: 'SMS not configured (missing Moolre key).' };
+  }
+  var ref = MOOLRE_REF_PREFIX + Utilities.getUuid();
+  var req = {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'X-API-VASKEY': key },
+    payload: JSON.stringify({
+      type: 1,
+      senderid: props.getProperty('MOOLRE_SENDER_ID') || MOOLRE_SENDER_ID,
+      messages: [{ recipient: to, message: message, ref: ref }]
+    })
+  };
+  var response = UrlFetchApp.fetch(MOOLRE_SMS_URL, req);
+  if ([502, 503, 504, 520, 521, 522, 523, 525, 526, 527].indexOf(response.getResponseCode()) !== -1) {
+    Utilities.sleep(2500);
+    response = UrlFetchApp.fetch(MOOLRE_SMS_URL, req);
+  }
+  var code = response.getResponseCode(), body = response.getContentText();
+  if (code !== 200) {
+    Logger.log('_sendSms Moolre HTTP ' + code + ': ' + body);
+    return { ok: false, error: 'SMS provider returned HTTP ' + code };
+  }
+  var parsed = null;
+  try { parsed = JSON.parse(body); } catch (e) {}
+  // Moolre returns HTTP 200 for errors too; the body's status decides.
+  if (parsed && Number(parsed.status) === 1) return { ok: true, ref: ref };
+  Logger.log('_sendSms Moolre error: ' + body);
+  var why = parsed && parsed.message ? String(parsed.message) : ('Unexpected SMS response: ' + body);
+  if (parsed && parsed.code === 'ASMS07') why = 'Sender ID is not approved. Set it up in app.moolre.com.';
+  return { ok: false, error: why };
+}
+
+function _smsViaArkesel_(to, message) {
+  var apiKey = PropertiesService.getScriptProperties().getProperty('ARKESEL_API_KEY');
+  if (!apiKey) {
+    Logger.log('_sendSms: ARKESEL_API_KEY not set in Script Properties - skipping SMS.');
+    return { ok: false, error: 'SMS not configured (missing API key).' };
+  }
+  // Arkesel v2: the key travels in a header, not in the URL (where it ends
+  // up in request logs). Same endpoint and retry rule as the Admin project.
+  var smsReq = {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'api-key': apiKey },
+    payload: JSON.stringify({ sender: ARKESEL_SENDER_ID, message: message, recipients: [to] })
+  };
+  var response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
+  if ([502, 503, 504, 520, 521, 522, 523, 525, 526, 527].indexOf(response.getResponseCode()) !== -1) {
+    Utilities.sleep(2500);
+    response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
+  }
+  var code = response.getResponseCode(), body = response.getContentText();
+  if (code !== 200) {
+    Logger.log('_sendSms HTTP ' + code + ': ' + body);
+    return { ok: false, error: 'SMS provider returned HTTP ' + code };
+  }
+  var parsed = null;
+  try { parsed = JSON.parse(body); } catch (e) {}
+  // v2 returns {"status":"success", data:[{id,...}]} on success.
+  if (parsed && String(parsed.status).toLowerCase() === 'success') {
+    var d = Array.isArray(parsed.data) ? parsed.data[0] : parsed.data;
+    var ref = (d && (d.id || d.reference || d.message_id)) || '';
+    return { ok: true, ref: ref ? String(ref) : '' };
+  }
+  Logger.log('_sendSms provider error: ' + body);
+  return { ok: false, error: (parsed && parsed.message) ? parsed.message : ('Unexpected SMS response: ' + body) };
+}
+
 function _sendSms_(toPhone, message, context, memberId, sentBy) {
   try {
-    var apiKey = PropertiesService.getScriptProperties().getProperty('ARKESEL_API_KEY');
-    if (!apiKey) {
-      Logger.log('_sendSms: ARKESEL_API_KEY not set in Script Properties — skipping SMS.');
-      return { success: false, error: 'SMS not configured (missing API key).' };
-    }
     var to = '233' + _normalizePhone_(toPhone);
     if (to.length !== 12) {
       Logger.log('_sendSms: invalid phone "' + toPhone + '" "' + to + '"');
       return { success: false, error: 'Invalid phone number: ' + toPhone };
     }
-    // Arkesel v2: the key travels in a header, not in the URL (where it ends
-    // up in request logs). Same endpoint and retry rule as the Admin project.
-    var smsReq = {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { 'api-key': apiKey },
-      payload: JSON.stringify({ sender: ARKESEL_SENDER_ID, message: message, recipients: [to] })
-    };
-    var response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
-    if ([502, 503, 504, 520, 521, 522, 523, 525, 526, 527].indexOf(response.getResponseCode()) !== -1) {
-      Utilities.sleep(2500);
-      response = UrlFetchApp.fetch('https://sms.arkesel.com/api/v2/sms/send', smsReq);
-    }
-    var code = response.getResponseCode();
-    var body = response.getContentText();
-    if (code !== 200) {
-      Logger.log('_sendSms HTTP ' + code + ': ' + body);
-      return { success: false, error: 'SMS provider returned HTTP ' + code };
-    }
-    var parsed = null;
-    try { parsed = JSON.parse(body); } catch (e) {}
-    // v2 returns {"status":"success", data:[{id,...}]} on success.
-    if (parsed && String(parsed.status).toLowerCase() === 'success') {
-      var _who = _resolveLogRecipient_(memberId, toPhone);
-      var d = Array.isArray(parsed.data) ? parsed.data[0] : parsed.data;
-      var ref = (d && (d.id || d.reference || d.message_id)) || '';
-      _logCommunication_('SMS', _who.name, _who.type, toPhone, '', message, context || '', sentBy || 'System', ref ? String(ref) : '');
-      return { success: true, ref: ref };
-    }
-    Logger.log('_sendSms provider error: ' + body);
-    return { success: false, error: (parsed && parsed.message) ? parsed.message : ('Unexpected SMS response: ' + body) };
+    var res = (_smsProvider_() === 'MOOLRE') ? _smsViaMoolre_(to, message) : _smsViaArkesel_(to, message);
+    if (!res.ok) return { success: false, error: res.error };
+    var _who = _resolveLogRecipient_(memberId, toPhone);
+    _logCommunication_('SMS', _who.name, _who.type, toPhone, '', message, context || '', sentBy || 'System', res.ref);
+    return { success: true, ref: res.ref };
   } catch (err) {
     Logger.log('_sendSms exception: ' + err.message);
     return { success: false, error: err.message };
