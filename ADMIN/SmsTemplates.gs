@@ -309,6 +309,15 @@ function sms_signRequest_(p) {
     p.name + ', please review and sign your StackUp Nest loan agreement' + no + ' as ' + p.role + ': ' + p.link + ' (valid for ' + p.days + ' days).'
   ]);
 }
+function sms_adminOtp_(p) {
+  return 'StackUp Nest admin code: ' + p.code + '. It expires in 10 minutes. Never share this code with anyone. If you did not ask for it, ignore this message.';
+}
+function sms_adminInvite_(p) {
+  return 'Hi ' + p.first + ', you have been added as a StackUp Nest admin. Open the Admin Dashboard, tap "First time here? Activate your account" and enter this number to create your login.';
+}
+function sms_adminReset_(p) {
+  return 'Hi ' + p.first + ', ' + p.by + ' reset your StackUp Nest admin PIN. Open the Admin Dashboard and tap "Forgot your PIN or password?" to set a new one. If this is unexpected, tell another admin.';
+}
 function sms_signOtp_(p) {
   var msg = 'StackUp Nest signing code: ' + p.code + '. It expires in ' + p.minutes + ' minutes. Never share this code with anyone.';
   // Last line lets Android/Chrome (and iOS) fill the code in by itself: "@<site host> #<code>".

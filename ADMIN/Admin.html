@@ -825,6 +825,21 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .confirm-modal-ok.danger { background: var(--red); }
     #pin-screen [hidden] { display: none !important; }
     .pin-card .pin-input { font-family: 'DM Sans', sans-serif; font-size: 16px; letter-spacing: 0; text-align: left; -webkit-text-security: none; margin-bottom: 12px; }
+    .pin-card .pin-input.pin-otp { font-family: 'DM Mono', monospace; font-size: 24px; letter-spacing: 10px; text-align: center; }
+    .pin-view[hidden] { display: none; }
+    .pin-links { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; }
+    .pin-links-col { flex-direction: column; align-items: center; gap: 0; margin-top: 10px; }
+    .pin-link { background: none; border: 0; padding: 10px 2px; min-height: 44px; font: 600 13px 'DM Sans', sans-serif; color: var(--text-secondary); cursor: pointer; }
+    .pin-link:hover:not(:disabled) { color: var(--text); text-decoration: underline; }
+    .pin-link:disabled { opacity: .55; cursor: default; }
+    .pin-link-soft { font-weight: 500; color: var(--muted); }
+    .seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 12px; border: 1px solid var(--glass-border-soft); border-radius: var(--radius-md); }
+    .seg2 button { min-height: 40px; border: 0; border-radius: calc(var(--radius-md) - 3px); background: transparent; color: var(--muted); font: 600 14px 'DM Sans', sans-serif; cursor: pointer; }
+    .seg2 button.on { background: rgba(var(--tint-rgb), .12); color: var(--text); }
+    .pin-pw { position: relative; }
+    .pin-pw .pin-input { padding-right: 70px; }
+    .pin-show { position: absolute; right: 6px; top: 8px; height: 40px; padding: 0 12px; background: none; border: 0; color: var(--text-secondary); font: 600 13px 'DM Sans', sans-serif; cursor: pointer; }
+    .pin-hint { text-align: left; font-size: 12.5px; color: var(--muted); margin: -2px 2px 4px; line-height: 1.45; }
     .confirm-modal-input { width: 100%; margin: -6px 0 6px; padding: 12px 14px; font: 500 16px 'DM Sans', sans-serif; color: var(--text);
       background: var(--glass-fill-soft); border: 1px solid var(--glass-border-soft); border-radius: var(--radius-sm); outline: none; }
     .confirm-modal-input:focus { border-color: var(--text-secondary); }
@@ -2945,14 +2960,48 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     <div class="pin-card">
       <div class="pin-logo"><img src="https://stackupnest.pages.dev/img/logo-login.png" alt="StackUp Nest"/></div>
       <div class="pin-title">Admin Dashboard</div>
-      <div class="pin-sub">Sign in to continue</div>
-      <input type="text" class="pin-input pin-user" id="pin-user" maxlength="60" autocomplete="username"
-             autocapitalize="words" aria-label="Username" placeholder="Username"
-             onkeydown="if(event.key==='Enter')document.getElementById('pin-input').focus()"/>
-      <input type="password" class="pin-input" id="pin-input" maxlength="64" minlength="4"
-             autocomplete="current-password" aria-label="PIN or password" placeholder="PIN or password"
-             onkeydown="if(event.key==='Enter')submitPin()"/>
-      <button class="btn-pin" id="btn-pin" onclick="submitPin()">Unlock Dashboard</button>
+      <div class="pin-sub" id="pin-sub">Sign in to continue</div>
+      <div class="pin-view" id="pv-login">
+        <input type="text" class="pin-input pin-user" id="pin-user" maxlength="60" autocomplete="username"
+               autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Username" placeholder="Username"
+               onkeydown="if(event.key==='Enter')document.getElementById('pin-input').focus()"/>
+        <input type="password" class="pin-input" id="pin-input" maxlength="64" minlength="4"
+               autocomplete="current-password" aria-label="PIN or password" placeholder="PIN or password"
+               onkeydown="if(event.key==='Enter')submitPin()"/>
+        <button class="btn-pin" id="btn-pin" onclick="submitPin()">Unlock Dashboard</button>
+        <div class="pin-links pin-links-col">
+          <button type="button" class="pin-link" onclick="acctStart('forgot')">Forgot your PIN or password?</button>
+          <button type="button" class="pin-link pin-link-soft" onclick="acctStart('first')">First time here? Activate your account</button>
+        </div>
+      </div>
+      <div class="pin-view" id="pv-phone" hidden>
+        <input type="tel" class="pin-input" id="acct-phone" inputmode="tel" autocomplete="tel" aria-label="Phone number"
+               placeholder="Phone number, e.g. 024 123 4567" onkeydown="if(event.key==='Enter')acctSendCode()"/>
+        <button class="btn-pin" id="btn-acct-send" onclick="acctSendCode()">Send code</button>
+        <div class="pin-links"><button type="button" class="pin-link" id="acct-back" onclick="acctBack()">Back to sign in</button></div>
+      </div>
+      <div class="pin-view" id="pv-code" hidden>
+        <input type="text" class="pin-input pin-otp" id="acct-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code"
+               aria-label="6-digit code" placeholder="••••••" onkeydown="if(event.key==='Enter')acctVerifyCode()"/>
+        <button class="btn-pin" id="btn-acct-verify" onclick="acctVerifyCode()">Verify code</button>
+        <div class="pin-links"><button type="button" class="pin-link" id="acct-resend" onclick="acctResend()">Resend code</button><button type="button" class="pin-link" onclick="acctChangeNumber()">Use a different number</button></div>
+      </div>
+      <div class="pin-view" id="pv-new" hidden>
+        <input type="text" class="pin-input" id="acct-user" maxlength="30" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+               aria-label="Choose a username" placeholder="Choose a username"/>
+        <div class="seg2" role="radiogroup" aria-label="Sign in with">
+          <button type="button" id="seg-pin" class="on" role="radio" aria-checked="true" onclick="acctType('PIN')">PIN</button>
+          <button type="button" id="seg-pw" role="radio" aria-checked="false" onclick="acctType('PASSWORD')">Password</button>
+        </div>
+        <div class="pin-pw">
+          <input type="password" class="pin-input" id="acct-secret" autocomplete="new-password" aria-label="New PIN" placeholder="6 to 8 digits" maxlength="8" inputmode="numeric"/>
+          <button type="button" class="pin-show" id="acct-show" onclick="acctToggleShow()">Show</button>
+        </div>
+        <input type="password" class="pin-input" id="acct-secret2" autocomplete="new-password" aria-label="Confirm" placeholder="Confirm PIN" maxlength="8" inputmode="numeric"
+               onkeydown="if(event.key==='Enter')acctSave()"/>
+        <div class="pin-hint" id="acct-hint">6 to 8 digits. Avoid easy ones like 123456.</div>
+        <button class="btn-pin" id="btn-acct-save" onclick="acctSave()">Save and sign in</button>
+      </div>
       <div class="pin-error" id="pin-error" role="alert"></div>
     </div>
   </div>
@@ -5501,6 +5550,13 @@ function submitPin(){
       if(res.success){
         try{ localStorage.setItem('sn_admin_user',user); }catch(e){}
         document.getElementById('pin-input').value='';
+        if(res.setupRequired){
+          // Admin from before usernames: confirm a phone, then create a username and a new PIN or password.
+          _acct={mode:'setup',token:res.sessionToken,session:res,needsUsername:!res.hasUsername,phoneHint:''};
+          document.getElementById('acct-user').value=user.replace(/\s+/g,'').toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,30);
+          _pv(res.hasPhone?'new':'phone');
+          return;
+        }
         _adminLoggedIn(res);
       } else if(res.lockedOut){
         // Server-side lockout is the real, persistent limit — button stays
@@ -5514,12 +5570,155 @@ function submitPin(){
         // Soft visual nudge only, resets on refresh — the real lockout
         // lives on the server (res.lockedOut).
         pinAttempts++;
-        document.getElementById('pin-error').textContent='Incorrect username or PIN.';
+        document.getElementById('pin-error').textContent='Incorrect username or PIN. If you forgot it, use the link below.';
         document.getElementById('pin-input').value=''; document.getElementById('pin-input').focus();
       }
     })
     .withFailureHandler(function(err){btn.disabled=false;btn.textContent='Unlock Dashboard';document.getElementById('pin-error').textContent=' Connection error: '+(err.message||'Try refreshing.');})
     .verifyAdminPin(pin,user);
+}
+
+// ── Account steps: first-time activation, forgot PIN/password, and the one-time setup for older admins ──
+// mode: 'forgot' and 'first' (signed out, identified by phone) or 'setup' (signed in with an old PIN).
+var _acct={mode:'',challenge:'',setupToken:'',token:'',session:null,needsUsername:true,phoneHint:'',type:'PIN'};
+var _acctTimer=null;
+function _$(id){return document.getElementById(id);}
+function _pv(v){
+  ['login','phone','code','new'].forEach(function(x){_$('pv-'+x).hidden=(x!==v);});
+  var m=_acct.mode,t='Admin Dashboard',s='Sign in to continue';
+  if(v==='phone'){
+    if(m==='setup'){t='Add your phone number';s='We\'ll text you a code to confirm it. You can also use it to reset your PIN or password later.';}
+    else if(m==='first'){t='Activate your account';s='Enter the phone number your admin added for you.';}
+    else{t='Reset your PIN or password';s='Enter the phone number on your admin account and we\'ll text you a code.';}
+  }else if(v==='code'){t='Enter your code';s='We sent a 6-digit code to '+(_acct.phoneHint||'your phone')+'.';}
+  else if(v==='new'){
+    t=m==='setup'?'Finish setting up your account':m==='first'?'Create your sign-in':'Create a new PIN or password';
+    s=_acct.needsUsername?'Choose a username and a PIN or password.':'Choose a new PIN or password.';
+    _$('acct-user').hidden=!_acct.needsUsername;
+    acctType(_acct.type||'PIN');
+  }
+  document.querySelector('#pin-screen .pin-title').textContent=t;
+  _$('pin-sub').textContent=s;
+  _$('pin-error').textContent='';
+  var first={login:'pin-user',phone:'acct-phone',code:'acct-code',new:_acct.needsUsername?'acct-user':'acct-secret'}[v];
+  setTimeout(function(){var e=_$(first);if(e)e.focus();},40);
+}
+function acctStart(mode){_acct={mode:mode,challenge:'',setupToken:'',token:'',session:null,needsUsername:true,phoneHint:'',type:'PIN'};_$('acct-phone').value='';_pv('phone');}
+function acctBack(){
+  clearInterval(_acctTimer);
+  if(_acct.mode==='setup'){ // can't skip setup: go back to the sign-in screen and drop the half-open session
+    try{google.script.run.endAdminSession(_acct.token);}catch(e){}
+  }
+  _acct={mode:'',challenge:'',setupToken:'',token:'',session:null,needsUsername:true,phoneHint:'',type:'PIN'};
+  _pv('login');
+}
+function _acctBusy(id,on,label,idle){var b=_$(id);b.disabled=on;b.textContent=on?label:idle;}
+function acctSendCode(){
+  var phone=_$('acct-phone').value.trim();
+  if(phone.replace(/\D/g,'').length<9){_$('pin-error').textContent='Enter a full phone number, for example 024 123 4567.';return;}
+  _acctBusy('btn-acct-send',true,'Sending…','Send code');
+  var run=google.script.run
+    .withSuccessHandler(function(res){
+      _acctBusy('btn-acct-send',false,'','Send code');
+      if(res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res.success){_$('pin-error').textContent=res.error||'Could not send the code.';return;}
+      _acct.challenge=res.challenge;_acct.phoneHint=res.phoneHint||'';
+      _$('acct-code').value='';_pv('code');_acctCooldown(30);
+    })
+    .withFailureHandler(function(err){_acctBusy('btn-acct-send',false,'','Send code');_$('pin-error').textContent='Connection error: '+(err.message||'Try again.');});
+  if(_acct.mode==='setup')run.adminPhoneStart(_acct.token,phone);else run.adminForgotStart(phone);
+}
+function _acctCooldown(sec){
+  clearInterval(_acctTimer);
+  var b=_$('acct-resend');b.disabled=true;
+  function tick(){if(sec<=0){clearInterval(_acctTimer);b.disabled=false;b.textContent='Resend code';return;}b.textContent='Resend code in '+sec+'s';sec--;}
+  tick();_acctTimer=setInterval(tick,1000);
+}
+function acctChangeNumber(){clearInterval(_acctTimer);_pv('phone');}
+function acctResend(){
+  var run=google.script.run
+    .withSuccessHandler(function(res){
+      if(res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(res.success){_$('pin-error').textContent='';toast('New code sent.','success');_acctCooldown(30);return;}
+      if(res.restart)_pv('phone');
+      _$('pin-error').textContent=res.error||'Could not resend.';
+    })
+    .withFailureHandler(function(err){_$('pin-error').textContent='Connection error: '+(err.message||'Try again.');});
+  if(_acct.mode==='setup')run.adminPhoneResend(_acct.token,_acct.challenge);else run.adminForgotResend(_acct.challenge);
+}
+function acctVerifyCode(){
+  var code=_$('acct-code').value.replace(/\D/g,'');
+  if(code.length!==6){_$('pin-error').textContent='Enter the 6-digit code.';return;}
+  _acctBusy('btn-acct-verify',true,'Checking…','Verify code');
+  var run=google.script.run
+    .withSuccessHandler(function(res){
+      _acctBusy('btn-acct-verify',false,'','Verify code');
+      if(res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res.success){
+        if(res.restart){_pv('phone');}
+        _$('pin-error').textContent=res.error||'That code is not right.';
+        _$('acct-code').value='';return;
+      }
+      clearInterval(_acctTimer);
+      if(_acct.mode==='setup'){_acct.session.hasPhone=true;}
+      else{_acct.setupToken=res.setupToken;_acct.needsUsername=!!res.needsUsername;if(res.username)_$('acct-user').value=res.username;}
+      _pv('new');
+    })
+    .withFailureHandler(function(err){_acctBusy('btn-acct-verify',false,'','Verify code');_$('pin-error').textContent='Connection error: '+(err.message||'Try again.');});
+  if(_acct.mode==='setup')run.adminPhoneVerify(_acct.token,_acct.challenge,code);else run.adminForgotVerify(_acct.challenge,code);
+}
+function acctType(t){
+  _acct.type=t;
+  var pin=t==='PIN';
+  _$('seg-pin').classList.toggle('on',pin);_$('seg-pw').classList.toggle('on',!pin);
+  _$('seg-pin').setAttribute('aria-checked',pin);_$('seg-pw').setAttribute('aria-checked',!pin);
+  ['acct-secret','acct-secret2'].forEach(function(id,i){
+    var e=_$(id);e.value='';e.maxLength=pin?8:64;e.setAttribute('inputmode',pin?'numeric':'text');
+    e.placeholder=i?(pin?'Confirm PIN':'Confirm password'):(pin?'6 to 8 digits':'At least 8 characters');
+    e.setAttribute('aria-label',(i?'Confirm ':'New ')+(pin?'PIN':'password'));
+  });
+  _$('acct-hint').textContent=pin?'6 to 8 digits. Avoid easy ones like 123456.':'At least 8 characters with a letter and a number.';
+}
+function acctToggleShow(){
+  var show=_$('acct-secret').type==='password';
+  ['acct-secret','acct-secret2'].forEach(function(id){_$(id).type=show?'text':'password';});
+  _$('acct-show').textContent=show?'Hide':'Show';
+}
+function _acctCheckSecret(type,s,user){
+  if(type==='PIN'){
+    if(!/^\d{6,8}$/.test(s))return 'A PIN must be 6 to 8 digits.';
+    if(/^(\d)\1+$/.test(s)||'01234567890123456789'.indexOf(s)!==-1||'98765432109876543210'.indexOf(s)!==-1)return 'That PIN is too easy to guess. Pick another.';
+    return '';
+  }
+  if(s.length<8||s.length>64)return 'A password must be 8 to 64 characters.';
+  if(!/[A-Za-z]/.test(s)||!/\d/.test(s))return 'A password needs at least one letter and one number.';
+  if(user&&s.toLowerCase()===user.toLowerCase())return 'Your password can\'t be the same as your username.';
+  return '';
+}
+function acctSave(){
+  var user=_$('acct-user').value.trim(),s=_$('acct-secret').value,s2=_$('acct-secret2').value,err=_$('pin-error');
+  if(_acct.needsUsername&&!/^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$/.test(user)){err.textContent='Username must be 3 to 30 letters, numbers, dots, dashes or underscores.';_$('acct-user').focus();return;}
+  var bad=_acctCheckSecret(_acct.type,s,user);
+  if(bad){err.textContent=bad;_$('acct-secret').focus();return;}
+  if(s!==s2){err.textContent=(_acct.type==='PIN'?'The PINs':'The passwords')+' don\'t match.';_$('acct-secret2').focus();return;}
+  _acctBusy('btn-acct-save',true,'Saving…','Save and sign in');
+  var run=google.script.run
+    .withSuccessHandler(function(res){
+      _acctBusy('btn-acct-save',false,'','Save and sign in');
+      if(res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res.success){
+        if(res.restart){_acct.mode=_acct.mode==='setup'?'setup':'forgot';_pv('phone');}
+        err.textContent=res.error||'Could not save. Try again.';return;
+      }
+      if(user){try{localStorage.setItem('sn_admin_user',user);}catch(e){}}
+      var out=_acct.mode==='setup'?_acct.session:res;
+      ['acct-secret','acct-secret2','acct-phone','acct-code'].forEach(function(id){_$(id).value='';});
+      _acct={mode:'',challenge:'',setupToken:'',token:'',session:null,needsUsername:true,phoneHint:'',type:'PIN'};
+      _adminLoggedIn(out);
+      toast('Your sign-in is set.','success');
+    })
+    .withFailureHandler(function(e){_acctBusy('btn-acct-save',false,'','Save and sign in');err.textContent='Connection error: '+(e.message||'Try again.');});
+  if(_acct.mode==='setup')run.adminAccountSetCredentials(_acct.token,user,_acct.type,s);else run.adminSetupComplete(_acct.setupToken,user,_acct.type,s);
 }
 
 var _dashSlowT=null;
@@ -8212,6 +8411,7 @@ function _handleAdminSessionExpired(){
   document.getElementById('dash-loading').style.display='none';
   document.getElementById('pin-input').value='';
   document.getElementById('pin-input').disabled=false;
+  try{_acct={mode:'',challenge:'',setupToken:'',token:'',session:null,needsUsername:true,phoneHint:'',type:'PIN'};_pv('login');}catch(e){}
   document.getElementById('pin-error').textContent='Your session expired — please unlock again.';
   document.getElementById('btn-pin').disabled=false;
   document.getElementById('btn-pin').textContent='Unlock Dashboard';
@@ -8227,6 +8427,7 @@ function adminLogout(){
     document.getElementById('dash-loading').style.display='flex';
     document.getElementById('pin-input').value='';
     document.getElementById('pin-input').disabled=false;
+    try{_acct={mode:'',challenge:'',setupToken:'',token:'',session:null,needsUsername:true,phoneHint:'',type:'PIN'};_pv('login');}catch(e){}
     document.getElementById('pin-error').textContent='';
     document.getElementById('btn-pin').disabled=false;
     document.getElementById('btn-pin').textContent='Unlock Dashboard';
@@ -10206,7 +10407,7 @@ var _adminToolBodies = {
 
   add: '<div class="stmt-form-stack">'
     +   '<div class="field"><label for="adm-new-name">Name</label><input type="text" id="adm-new-name" placeholder="Full name"/></div>'
-    +   '<div class="field"><label for="adm-new-pin">PIN or password <span style="font-weight:400;color:var(--muted);">(6 or more characters)</span></label><input type="text" id="adm-new-pin" maxlength="64" placeholder="••••••"/></div>'
+    +   '<div class="field"><label for="adm-new-phone">Phone number <span style="font-weight:400;color:var(--muted);">(they get a code on it to create their own username and PIN)</span></label><input type="tel" id="adm-new-phone" inputmode="tel" placeholder="024 123 4567"/></div>'
     + '</div>'
     + '<div class="field" style="margin-top:12px;">'
     +   '<label>What can this admin do? <span style="font-weight:400;color:var(--muted);">(every admin can already do routine data entry — recording contributions/repayments/penalties — regardless of these)</span></label>'
@@ -10304,7 +10505,7 @@ function loadAdmins() {
       _adminsListCache = res.admins;
       _adminsSelfName = res.currentAdminName || '';
       wrap.innerHTML = '<div class="table-wrap"><table><thead><tr>'
-        + '<th scope="col">Name</th><th scope="col">Permissions</th><th scope="col">Status</th><th scope="col"></th>'
+        + '<th scope="col">Name</th><th scope="col">Username</th><th scope="col">Permissions</th><th scope="col">Status</th><th scope="col"></th>'
         + '</tr></thead><tbody>'
         + res.admins.map(function(a) {
             var isSelf = a.name === res.currentAdminName;
@@ -10316,11 +10517,13 @@ function loadAdmins() {
                 : onKeys.map(function(k){ return '<span class="perm-badge">' + esc(k.replace('_',' ')) + '</span>'; }).join('');
             return '<tr>'
               + '<td>' + esc(a.name) + (isSelf ? ' <span style="color:var(--muted);font-size:11px;">(you)</span>' : '') + '</td>'
+              + '<td>' + (a.username ? esc(a.username) : '<span style="color:var(--muted);font-size:12px;">Not set yet</span>') + '</td>'
               + '<td style="max-width:280px;">' + permsHtml + '</td>'
-              + '<td><span class="badge ' + (a.status === 'Active' ? 'badge-active' : 'badge-rejected') + '">' + esc(a.status) + '</span></td>'
+              + '<td><span class="badge ' + (a.status === 'Active' ? 'badge-active' : 'badge-rejected') + '">' + esc(a.status) + '</span>' + (a.pending ? '<div style="color:var(--muted);font-size:11.5px;margin-top:4px;">Setup pending</div>' : '') + '</td>'
               + '<td style="white-space:nowrap;"><div style="display:flex;gap:6px;justify-content:flex-end;">'
                 + '<button class="btn btn-grey btn-sm" onclick="editAdminPermissionsUi(' + a.row + ')">Edit Permissions</button>'
-                + '<button class="btn btn-grey btn-sm" onclick="resetAdminPinUi(' + a.row + ')">Reset PIN</button>'
+                + (isSelf ? '' : '<button class="btn btn-grey btn-sm" onclick="resetAdminPinUi(' + a.row + ')">Reset PIN</button>')
+                + '<button class="btn btn-grey btn-sm" onclick="setAdminPhoneUi(' + a.row + ')">' + (a.phone ? 'Phone' : 'Add phone') + '</button>'
                 + '<button class="btn ' + (a.status === 'Active' ? 'btn-grey' : 'btn-green') + ' btn-sm" onclick="toggleAdminStatusUi(' + a.row + ')">' + (a.status === 'Active' ? 'Deactivate' : 'Activate') + '</button>'
                 + '</div></td>'
               + '</tr>';
@@ -10406,31 +10609,48 @@ function resetAdminPinUi(row) {
   var a = _adminByRow(row);
   if (!a) return;
   var name = a.name;
-  showConfirm('New PIN or password for ' + name + ' (6 to 64 characters). Give it to them in person.', function(newPin) {
+  showConfirm('Reset the sign-in for ' + name + '? Their current PIN or password stops working now. They get a text and set a new one themselves: Forgot your PIN or password? on the login screen.', function() {
     google.script.run
       .withSuccessHandler(function(res) {
         if (!res.success) { toast(res.error || 'Could not reset PIN.', 'error'); return; }
-        toast('PIN reset for ' + name + '.', 'success');
+        toast(res.smsSent ? ('Reset done. ' + name + ' has been texted.') : ('Reset done, but the text did not send. Ask ' + name + ' to tap "Forgot your PIN or password?".'), res.smsSent ? 'success' : 'info');
+        loadAdmins();
       })
       .withFailureHandler(function(err) { toast('Connection error: ' + (err && err.message || ''), 'error'); })
-      .resetAdminPin(currentAdminSessionToken, row, newPin);
-  }, { okLabel: 'Reset PIN', input: { type: 'password', placeholder: '6 or more characters', required: true,
-       validate: function(v) { return v.length >= 6 && v.length <= 64 ? '' : 'Use 6 to 64 characters.'; } } });
+      .resetAdminPin(currentAdminSessionToken, row);
+  }, { okLabel: 'Reset PIN', danger: true });
+}
+
+// Phone the admin gets codes on (first-time setup and forgot PIN).
+function setAdminPhoneUi(row) {
+  var a = _adminByRow(row);
+  if (!a) return;
+  showConfirm('Phone number for ' + a.name + '. Codes to set up or reset their PIN go here.', function(phone) {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (!res.success) { toast(res.error || 'Could not save.', 'error'); return; }
+        toast('Phone saved for ' + a.name + '.', 'success');
+        loadAdmins();
+      })
+      .withFailureHandler(function(err) { toast('Connection error: ' + (err && err.message || ''), 'error'); })
+      .setAdminPhone(currentAdminSessionToken, row, phone);
+  }, { okLabel: 'Save', input: { type: 'tel', inputmode: 'tel', placeholder: '024 123 4567', value: a.phone || '', required: true,
+       validate: function(v) { return v.replace(/\D/g, '').length >= 9 ? '' : 'Enter the full number.'; } } });
 }
 
 function addAdminUi() {
-  var name = val('adm-new-name'), pin = val('adm-new-pin');
+  var name = val('adm-new-name'), phone = val('adm-new-phone');
   var perms = _getPermCheckboxValues('adm-new-permissions');
   var btn = document.getElementById('btn-adm-add');
-  if (!name || !pin) { showMsg('adm-add-msg', 'Name and PIN or password are required.', 'error'); return; }
-  if (pin.length < 6 || pin.length > 64) { showMsg('adm-add-msg', 'Use 6 to 64 characters.', 'error'); return; }
+  if (!name || !phone) { showMsg('adm-add-msg', 'Name and phone number are required.', 'error'); return; }
+  if (phone.replace(/\D/g, '').length < 9) { showMsg('adm-add-msg', 'Enter the full phone number.', 'error'); return; }
   btn.disabled = true; btn.textContent = 'Adding…';
   google.script.run
     .withSuccessHandler(function(res) {
       btn.disabled = false; btn.textContent = '+ Add Admin';
       if (!res.success) { showMsg('adm-add-msg', res.error || 'Could not add admin.', 'error'); return; }
-      showMsg('adm-add-msg', name + ' added.', 'success');
-      setVal('adm-new-name', ''); setVal('adm-new-pin', '');
+      showMsg('adm-add-msg', name + ' added. ' + (res.smsSent ? 'They have been texted how to activate their account.' : 'The text did not send, so tell them to tap "First time here?" on the login screen.'), res.smsSent ? 'success' : 'error');
+      setVal('adm-new-name', ''); setVal('adm-new-phone', '');
       _renderPermChecklist('adm-new-permissions', {});
       // Not calling loadAdmins() — "Manage Admins" is a separate modal that
       // may not be open; it fetches fresh data whenever it's opened.
@@ -10439,7 +10659,7 @@ function addAdminUi() {
       btn.disabled = false; btn.textContent = '+ Add Admin';
       showMsg('adm-add-msg', 'Connection error: ' + (err && err.message || ''), 'error');
     })
-    .addAdmin(currentAdminSessionToken, name, pin, perms);
+    .addAdmin(currentAdminSessionToken, name, phone, perms);
 }
 function _skeletonRows(n){
   var rows='<span class="sk-sr" role="status">Loading</span><div class="sk-list">';

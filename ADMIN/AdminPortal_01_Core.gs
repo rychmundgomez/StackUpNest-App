@@ -983,7 +983,11 @@ function verifyAdminPin(pin, username) {
         _clearGlobalPinFailures_();
         var token1 = _createAdminSession_(match.name, match.permissions);
         _logAction_('ADMIN_LOGIN', match.name + ' signed in', match.name);
-        return { success: true, adminName: match.name, adminPermissions: match.permissions, sessionToken: token1 };
+        var res1 = { success: true, adminName: match.name, adminPermissions: match.permissions, sessionToken: token1 };
+        // Admins from before usernames: they must confirm a phone and create a
+        // username and new PIN or password before the dashboard opens.
+        if (!match.hasUsername || !match.hasPhone) { res1.setupRequired = true; res1.hasPhone = match.hasPhone; res1.hasUsername = match.hasUsername; }
+        return res1;
       }
       _recordPinFailure_(lockKey);
       _recordGlobalPinFailure_();
@@ -1009,24 +1013,32 @@ function verifyAdminPin(pin, username) {
   }
 }
 
-// Finds the ADMINS row for a username + secret. Username is the full name,
-// case-insensitive, or just the first name when only one admin has it. The
-// secret must match that row's own hash.
+// Finds the ADMINS row for a username + secret. A row with a Username signs
+// in by that username. A row without one (an admin from before usernames)
+// still signs in by its full name, or its first name when only one such
+// admin has it, until they create a username. The secret must match that
+// row's own hash.
 function _findAdminByLogin_(user, secret) {
   var sheet = _ss_().getSheetByName('ADMINS');
   if (!sheet) return null;
   var data = sheet.getDataRange().getValues();
+  var uc = _adminUserCol_(sheet, false), pc = _adminPhoneCol_(sheet, false);
   var rows = [];
-  for (var i = 1; i < data.length; i++) if (_normUsername_(data[i][0]) === user) rows.push(i);
+  for (var i = 1; i < data.length; i++) {
+    if (uc && _normUsername_(data[i][uc - 1]) === user) rows.push(i);
+  }
   if (!rows.length) {
-    for (var j = 1; j < data.length; j++) if (_normUsername_(data[j][0]).split(' ')[0] === user) rows.push(j);
+    var legacy = [];
+    for (var j = 1; j < data.length; j++) if (!(uc && String(data[j][uc - 1]).trim())) legacy.push(j);
+    legacy.forEach(function(r) { if (_normUsername_(data[r][0]) === user) rows.push(r); });
+    if (!rows.length) legacy.forEach(function(r) { if (_normUsername_(data[r][0]).split(' ')[0] === user) rows.push(r); });
   }
   if (!rows.length) return null;
   var cand = _pinCandidates_(secret); // hash once, compare each candidate row
   for (var k = 0; k < rows.length; k++) {
     var r = rows[k];
     var rowPin = String(data[r][1]).trim();
-    if (!rowPin) continue;
+    if (!rowPin) continue; // PIN was reset or not created yet: recover with a phone code
     var m = _pinMatches_(secret, rowPin, cand);
     if (!m.ok) continue;
     if (m.needsUpgrade) {
@@ -1035,20 +1047,10 @@ function _findAdminByLogin_(user, secret) {
       try { sheet.getRange(r + 1, 2).setValue(_hashPinV2_(secret)); }
       catch (e) { Logger.log('PIN hash upgrade failed for row ' + (r + 1) + ': ' + e.message); }
     }
-    return { name: String(data[r][0]).trim() || 'Admin', status: data[r][2], permissions: _readAdminPermissionsFromRow_(data[r]), row: r + 1 };
+    return { name: String(data[r][0]).trim() || 'Admin', status: data[r][2], permissions: _readAdminPermissionsFromRow_(data[r]), row: r + 1,
+             hasUsername: !!(uc && String(data[r][uc - 1]).trim()), hasPhone: _phoneKey_(pc ? data[r][pc - 1] : '').length >= 9 };
   }
   return null;
-}
-
-// ADMINS "Phone" column (found by header). Returns the 1-based column, or 0
-// when absent. Only used to show the number in the Admins list.
-function _adminPhoneCol_(sheet, create) {
-  var lastCol = sheet.getLastColumn();
-  var head = sheet.getRange(1, 1, 1, Math.max(1, lastCol)).getValues()[0];
-  for (var c = 0; c < head.length; c++) if (String(head[c]).trim().toLowerCase() === 'phone') return c + 1;
-  if (!create) return 0;
-  sheet.getRange(1, lastCol + 1).setValue('Phone').setFontWeight('bold');
-  return lastCol + 1;
 }
 
 // Reads permission columns E–L; falls back to the legacy Role column (D)

@@ -189,13 +189,15 @@ function getAdminsList(sessionToken) {
     var sheet = _ss_().getSheetByName('ADMINS');
     if (!sheet) return { success: true, admins: [] };
     var data = sheet.getDataRange().getValues();
-    var _pc = _adminPhoneCol_(sheet, false);
+    var _pc = _adminPhoneCol_(sheet, false), _uc = _adminUserCol_(sheet, false);
     var admins = [];
     for (var i = 1; i < data.length; i++) {
       if (!String(data[i][0] || '').trim()) continue;
       admins.push({
         row:         i + 1,
         phone:       _pc ? String(data[i][_pc - 1] || '') : '',
+        username:    _uc ? String(data[i][_uc - 1] || '').trim() : '',
+        pending:     !String(data[i][1] || '').trim(),
         name:        data[i][0],
         status:      String(data[i][2] || 'Active').trim() || 'Active',
         permissions: _readAdminPermissionsFromRow_(data[i])
@@ -219,43 +221,6 @@ function _countOtherActiveAdminManagers_(excludeRow) {
     if (_readAdminPermissionsFromRow_(data[i]).ADMIN_MANAGEMENT) count++;
   }
   return count;
-}
-
-function addAdmin(sessionToken, name, pin, permissions) {
-  try {
-    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
-    if (!_admin) return { success: false, sessionExpired: true };
-
-    name = String(name || '').trim();
-    var pinTrimmed = String(pin || '').trim();
-    var perms = _normalizePermissions_(permissions);
-    if (!name) return { success: false, error: 'Name is required.' };
-    if (pinTrimmed.length < 6 || pinTrimmed.length > 64) return { success: false, error: 'PIN or password must be 6 to 64 characters.' };
-
-    var sheet = _ss_().getSheetByName('ADMINS');
-    if (!sheet) {
-      Logger.log('ADMINS sheet not found. Run Migration.gs addNewFeatureSheets() first.');
-      return { success: false, error: 'Admin records are unavailable. Please contact your administrator.' };
-    }
-    var data = sheet.getDataRange().getValues();
-    // The name is the username, so two admins can't share one.
-    for (var i = 1; i < data.length; i++) {
-      if (_normUsername_(data[i][0]) === _normUsername_(name)) {
-        return { success: false, error: 'An admin with that name already exists. Use a different name.' };
-      }
-    }
-    var hashed = _hashPin_(pinTrimmed);
-    _ensureAdminColumns_(sheet);
-
-    var row = [name, hashed, 'Active', '']; // col D (legacy Role) left blank for new admins
-    ADMIN_PERMISSIONS.forEach(function(key){ row.push(!!perms[key]); });
-    sheet.appendRow(row);
-    var newRowNum = sheet.getLastRow();
-    sheet.getRange(newRowNum, ADMIN_PERMISSIONS_COL_START, 1, ADMIN_PERMISSIONS.length).insertCheckboxes();
-    _logAction_('ADMIN_ADDED', name + ' (' + _permissionsSummary_(perms) + ')', _admin.name);
-    return { success: true };
-  } catch (err) { return { success: false, error: err.message }; }
 }
 
 // Short human-readable summary of a permissions object, for audit-log text.
@@ -323,29 +288,6 @@ function updateAdminStatus(sessionToken, row, newStatus) {
 
     sheet.getRange(row, 3).setValue(newStatus);
     _logAction_('ADMIN_STATUS_CHANGED', rowVals[0] + ' ' + newStatus, _admin.name);
-    return { success: true };
-  } catch (err) { return { success: false, error: err.message }; }
-}
-
-function resetAdminPin(sessionToken, row, newPin) {
-  try {
-    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
-    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
-    if (!_admin) return { success: false, sessionExpired: true };
-
-    var pinTrimmed = String(newPin || '').trim();
-    if (pinTrimmed.length < 6 || pinTrimmed.length > 64) return { success: false, error: 'PIN or password must be 6 to 64 characters.' };
-
-    var sheet = _ss_().getSheetByName('ADMINS');
-    if (!sheet) return { success: false, error: 'ADMINS sheet not found.' };
-    row = parseInt(row);
-    var rowVals = sheet.getRange(row, 1, 1, 4).getValues()[0];
-    if (!rowVals[0]) return { success: false, error: 'Admin not found.' };
-
-    var hashed = _hashPin_(pinTrimmed);
-
-    sheet.getRange(row, 2).setValue(hashed);
-    _logAction_('ADMIN_PIN_RESET', rowVals[0], _admin.name);
     return { success: true };
   } catch (err) { return { success: false, error: err.message }; }
 }
