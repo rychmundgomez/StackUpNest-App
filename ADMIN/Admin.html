@@ -3109,6 +3109,106 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
 
 .pin-input:focus { background:var(--surface) !important; }
 </style>
+<style id="doctorfix-shell">
+/* ═══ DOCTORFIX SHELL — floating evergreen sidebar, flat top bar, split sign-in, cards, tables, pills ═══ */
+:root, :root[data-theme="light"] { --sidebar-w:248px; --side-top:#137055; --side-bg:#0a3022; --card-shadow:0 1px 2px rgba(13,59,45,.04), 0 8px 24px rgba(13,59,45,.06); --kpi-chip:#d8efe2; }
+:root[data-theme="dark"] { --side-top:#0f3a2c; --side-bg:#07130f; --card-shadow:0 2px 4px rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --side-top:#0f3a2c; --side-bg:#07130f; --card-shadow:0 2px 4px rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07); } }
+
+/* ---- sidebar ---- */
+.sidebar { background:transparent !important; border:0 !important; padding:14px 0 14px 12px !important; align-items:stretch; }
+.sidebar-inner { background:linear-gradient(180deg,var(--side-top),var(--side-bg)) !important; border:0 !important; border-radius:20px !important; box-shadow:0 18px 40px -12px rgba(13,59,45,.45), inset 0 0 0 1px rgba(255,255,255,.06) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; margin:0 !important; width:100% !important; padding:14px 10px !important; gap:2px !important; }
+.side-brand { display:flex; align-items:center; gap:10px; padding:2px 4px 12px; margin-bottom:6px; border-bottom:1px solid rgba(255,255,255,.1); }
+.side-brand-mark { width:34px; height:34px; border-radius:9px; flex:none; }
+.side-brand-text { min-width:0; flex:1; line-height:1.2; }
+.side-brand-text b { display:block; color:#fff; font-size:14px; font-weight:600; letter-spacing:-.01em; white-space:nowrap; }
+.side-brand-text span { color:rgba(255,255,255,.46); font-size:11px; font-weight:500; }
+.side-collapse { flex:none; width:32px; height:32px; display:grid; place-items:center; border:0; border-radius:10px; background:transparent; color:rgba(255,255,255,.74); cursor:pointer; transition:background .15s,color .15s; }
+.side-collapse:hover { background:rgba(255,255,255,.1); color:#fff; }
+.side-collapse .material-symbols-rounded { font-size:20px; }
+.side-group { height:auto !important; background:none !important; margin:12px 10px 4px !important; }
+.side-group span { display:block !important; font-family:inherit !important; font-size:11px !important; font-weight:600; letter-spacing:.06em !important; text-transform:uppercase; color:rgba(255,255,255,.46) !important; white-space:nowrap; }
+.side-tab { flex-direction:row !important; justify-content:flex-start !important; min-height:38px !important; padding:0 12px !important; gap:10px !important; border-radius:12px !important; font-size:14px; font-weight:500; color:rgba(255,255,255,.74) !important; background:transparent !important; border:0 !important; box-shadow:none !important; letter-spacing:0; }
+.side-tab-icon { font-size:20px !important; }
+.side-tab-label { font-size:14px !important; font-weight:inherit; text-align:left !important; white-space:nowrap !important; line-height:1.2; }
+.side-tab:hover { background:rgba(255,255,255,.08) !important; color:#fff !important; }
+.side-tab.active { background:rgba(255,255,255,.16) !important; color:#fff !important; font-weight:600; }
+.side-tab.active .side-tab-icon { color:#fff !important; }
+.side-tab-badge { position:static !important; margin-left:auto; background:#fff; color:#0a3022; box-shadow:none; }
+.sidebar-spacer { flex:1; }
+@media (min-width:721px) {
+  body.sb-collapsed { --sidebar-w:84px; }
+  body.sb-collapsed .side-brand { flex-direction:column; gap:8px; padding-bottom:10px; }
+  body.sb-collapsed .side-brand-text, body.sb-collapsed .side-tab-label { display:none; }
+  body.sb-collapsed .side-group { margin:8px 14px !important; height:1px !important; background:rgba(255,255,255,.12) !important; }
+  body.sb-collapsed .side-group span { display:none !important; }
+  body.sb-collapsed .side-tab { justify-content:center !important; padding:0 !important; }
+  body.sb-collapsed .side-tab-badge { position:absolute !important; top:4px; right:8px; margin:0; }
+}
+@media (max-width:720px) { .side-collapse { display:none; } .sidebar { width:min(300px,86vw); padding:12px 0 12px 10px !important; } }
+
+/* ---- top bar ---- */
+.admin-header { background:color-mix(in srgb,var(--bg) 70%,transparent) !important; backdrop-filter:blur(18px) saturate(1.4) !important; -webkit-backdrop-filter:blur(18px) saturate(1.4) !important; border:0 !important; border-bottom:1px solid var(--hairline) !important; border-radius:0 !important; box-shadow:none !important; margin:0 !important; padding:0 24px !important; height:60px !important; top:0 !important; justify-content:flex-start !important; gap:10px !important; }
+.header-title { font-size:15px; font-weight:600; letter-spacing:-.01em; margin-right:auto; }
+.header-search { border-radius:10px !important; height:36px !important; background:var(--surface) !important; border:1px solid var(--hairline) !important; }
+@media (min-width:601px) { .header-search { width:min(380px,32vw) !important; } }
+.header-search:focus-within { border-color:var(--brand) !important; box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent) !important; }
+.header-theme-toggle { width:36px !important; height:36px !important; border-radius:10px !important; background:var(--surface) !important; border:1px solid var(--hairline) !important; color:var(--muted); }
+.header-theme-toggle:hover { color:var(--text); border-color:var(--border-strong) !important; }
+.header-actions-cluster { height:36px; display:flex; }
+.header-portal-btn { height:36px !important; padding:0 14px !important; border-radius:10px !important; background:var(--btn-bg) !important; color:var(--btn-ink) !important; font-size:13px !important; font-weight:600; box-shadow:0 1px 2px rgba(11,69,51,.25); }
+.header-portal-btn:hover { background:var(--brand) !important; color:var(--btn-ink) !important; }
+.wrap { max-width:1320px !important; padding:28px 24px 96px !important; }
+@media (max-width:720px) { .admin-header { padding:0 14px !important; height:56px !important; } .wrap { padding:16px 14px 40px !important; } }
+.welcome-banner h1 { font-size:24px; font-weight:700; letter-spacing:-.03em; }
+
+/* ---- cards, tables, pills, modals ---- */
+.section-card, .chart-card, .ledger-card, .tool-row, .nbx-row { background:var(--surface) !important; border:0 !important; border-radius:16px !important; box-shadow:var(--card-shadow) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+.sc-title { font-size:16px; font-weight:600; letter-spacing:-.01em; }
+table th { background:transparent !important; text-transform:uppercase; letter-spacing:.06em !important; font-size:11px !important; font-weight:600 !important; color:var(--muted) !important; border-bottom:1px solid var(--hairline) !important; }
+table td { border-bottom:1px solid var(--hairline) !important; }
+table tbody tr:hover td { background:var(--surface-2); }
+.badge { text-transform:none !important; letter-spacing:0 !important; font-size:12px !important; font-weight:600 !important; padding:3px 10px !important; backdrop-filter:none !important; }
+.fchip { background:var(--surface) !important; border:1px solid var(--border-strong) !important; color:var(--text-secondary,var(--muted)) !important; font-weight:600; }
+.fchip.on, :root[data-theme="dark"] .fchip.on, :root:not([data-theme="light"]) .fchip.on { background:var(--btn-bg) !important; color:var(--btn-ink) !important; border-color:transparent !important; }
+:root[data-theme="light"] .fchip.on { background:var(--btn-bg) !important; color:#fff !important; }
+.seg-toggle { background:var(--chip) !important; border:0 !important; border-radius:10px !important; }
+.confirm-modal-backdrop, .loan-req-detail-backdrop { background:rgba(10,30,22,.45) !important; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+.confirm-modal-card, .loan-req-detail-card { border-radius:16px !important; border:1px solid var(--hairline) !important; }
+
+/* icon ligatures never spill out of their box while the font loads */
+.side-tab-icon, .lf-ic, .side-collapse .material-symbols-rounded, .lf-eye .material-symbols-rounded { width:1em; overflow:hidden; white-space:nowrap; flex:none; }
+/* ---- split sign-in ---- */
+#pin-screen { background:var(--bg) !important; padding:0 !important; }
+#pin-screen::before, #pin-screen::after { display:none !important; }
+#pin-screen.show { display:grid !important; grid-template-columns:1.05fr 1fr; align-items:stretch !important; justify-content:normal !important; }
+.login-side { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:48px; color:#fff; text-align:center; overflow:hidden;
+  background:radial-gradient(900px 600px at 20% 10%,rgba(127,216,174,.22),transparent 60%),radial-gradient(700px 500px at 90% 95%,rgba(214,162,30,.14),transparent 60%),linear-gradient(160deg,var(--side-top),var(--side-bg) 70%); }
+.login-side::before { content:''; position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.10) 1px,transparent 1px); background-size:26px 26px; -webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%); mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%); }
+.login-side > * { position:relative; }
+.login-side-mark { width:132px; height:132px; border-radius:30px; filter:drop-shadow(0 18px 40px rgba(0,0,0,.35)); }
+.login-side-name { font-size:30px; font-weight:700; letter-spacing:-.03em; margin-top:10px; }
+.login-side-tag { font-size:15px; color:rgba(255,255,255,.78); }
+.pin-card { align-self:center; justify-self:center; max-width:380px !important; background:transparent !important; border:0 !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; text-align:left !important; padding:32px !important; border-radius:0 !important; }
+.pin-logo { display:none; text-align:center; }
+.pin-logo img { height:72px !important; border-radius:18px; }
+.pin-title { font-size:30px !important; font-weight:700 !important; letter-spacing:-.04em !important; }
+.pin-sub { margin-bottom:22px !important; }
+.lf-label { display:block; font-size:13px; font-weight:600; color:var(--text-secondary,var(--muted)); margin:0 0 6px; text-align:left; }
+.lf { position:relative; display:flex; align-items:center; margin-bottom:14px; }
+.lf-ic { position:absolute; left:16px; font-size:20px !important; color:var(--muted); pointer-events:none; transition:color .15s; }
+.lf:focus-within .lf-ic { color:var(--brand); }
+.pin-card .lf .pin-input { height:54px !important; padding:0 48px 0 46px !important; margin:0 !important; border-radius:16px !important; border:1.5px solid transparent !important; background:color-mix(in srgb,var(--text) 5%,var(--surface)) !important; font-size:16px !important; letter-spacing:0 !important; text-align:left !important; font-family:inherit !important; }
+.pin-card .lf .pin-input:focus { background:var(--surface) !important; border-color:var(--brand) !important; box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 16%,transparent) !important; }
+.lf-eye { position:absolute; right:8px; width:38px; height:38px; display:grid; place-items:center; border:0; border-radius:10px; background:none; color:var(--muted); cursor:pointer; }
+.lf-eye:hover { background:var(--chip); color:var(--text); }
+.lf-eye .material-symbols-rounded { font-size:20px; }
+.pin-card .pin-input:not(.pin-otp) { border-radius:14px !important; }
+.btn-pin { height:54px; padding:0 !important; border-radius:16px !important; background:linear-gradient(135deg,#137055,#0a3d2c) !important; color:#fff !important; font-size:16px !important; letter-spacing:-.01em; box-shadow:0 10px 24px -6px rgba(10,61,44,.55), inset 0 1px 0 rgba(255,255,255,.18) !important; margin-top:6px !important; }
+.btn-pin:disabled { opacity:.55; }
+.pin-links { justify-content:flex-start; }
+@media (max-width:800px) { #pin-screen.show { grid-template-columns:1fr; } .login-side { display:none; } .pin-logo { display:block; margin-bottom:18px; } .pin-card { padding:24px !important; max-width:420px !important; } }
+</style>
 </head>
 
 <body>
@@ -3119,18 +3219,28 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
     <div class="splash-bar" aria-hidden="true"></div>
   </div>
   <div id="pin-screen">
+    <div class="login-side" aria-hidden="true">
+      <img src="https://stackupnest-admin.pages.dev/icon-512.png" alt="" class="login-side-mark"/>
+      <div class="login-side-name">StackUp Nest</div>
+      <div class="login-side-tag">Save Consistently. Grow Together.</div>
+    </div>
     <div class="pin-card">
-      <div class="pin-logo"><img src="https://stackupnest.pages.dev/img/logo-login.png" alt="StackUp Nest"/></div>
-      <div class="pin-title">Admin Dashboard</div>
-      <div class="pin-sub" id="pin-sub">Sign in to continue</div>
+      <div class="pin-logo"><img src="https://stackupnest-admin.pages.dev/icon-512.png" alt="StackUp Nest"/></div>
+      <div class="pin-title">Sign in</div>
+      <div class="pin-sub" id="pin-sub">Admin dashboard. Enter your details to continue.</div>
       <div class="pin-view" id="pv-login">
+        <label class="lf-label" for="pin-user">Username</label>
+        <div class="lf"><span class="material-symbols-rounded lf-ic" aria-hidden="true">person</span>
         <input type="text" class="pin-input pin-user" id="pin-user" maxlength="60" autocomplete="username"
-               autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Username" placeholder="Username"
-               onkeydown="if(event.key==='Enter')document.getElementById('pin-input').focus()"/>
+               autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Username" placeholder="Your username"
+               onkeydown="if(event.key==='Enter')document.getElementById('pin-input').focus()"/></div>
+        <label class="lf-label" for="pin-input">PIN or password</label>
+        <div class="lf"><span class="material-symbols-rounded lf-ic" aria-hidden="true">lock</span>
         <input type="password" class="pin-input" id="pin-input" maxlength="64" minlength="4"
-               autocomplete="current-password" aria-label="PIN or password" placeholder="PIN or password"
+               autocomplete="current-password" aria-label="PIN or password" placeholder="Your PIN or password"
                onkeydown="if(event.key==='Enter')submitPin()"/>
-        <button class="btn-pin" id="btn-pin" onclick="submitPin()">Unlock Dashboard</button>
+        <button type="button" class="lf-eye" aria-label="Show or hide" onclick="var i=document.getElementById('pin-input');i.type=i.type==='password'?'text':'password';this.firstElementChild.textContent=i.type==='password'?'visibility':'visibility_off'"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></button></div>
+        <button class="btn-pin" id="btn-pin" onclick="submitPin()">Sign in</button>
         <div class="pin-links pin-links-col">
           <button type="button" class="pin-link" onclick="acctStart('forgot')">Forgot your PIN or password?</button>
           <button type="button" class="pin-link pin-link-soft" onclick="acctStart('first')">First time here? Activate your account</button>
@@ -3180,7 +3290,9 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
     <!-- ── Sidebar with icon + label ── -->
     <nav class="sidebar" id="sidebar" aria-label="Main navigation">
       <div class="sidebar-inner">
-        <img class="sidebar-logo" src="https://stackupnest.pages.dev/img/logo.png" alt="StackUp Nest"/>
+        <div class="side-brand"><img class="side-brand-mark" src="https://stackupnest-admin.pages.dev/icon-512.png" alt="StackUp Nest"/><div class="side-brand-text"><b>StackUp Nest</b><span>Admin</span></div>
+          <button type="button" class="side-collapse" id="side-collapse" aria-label="Collapse menu" title="Collapse menu" onclick="toggleSideCollapse()"><span class="material-symbols-rounded" aria-hidden="true">left_panel_close</span></button></div>
+        <div class="side-group" role="presentation"><span>Overview</span></div>
         <button class="side-tab active" data-tab="overview" onclick="switchAdminTab('overview');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">space_dashboard</span><span class="side-tab-label">Overview</span></button>
         <div class="side-group" role="presentation"><span>People</span></div>
         <button class="side-tab" data-tab="attention" onclick="switchAdminTab('attention');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">notification_important</span><span class="side-tab-label">Attention</span></button>
@@ -5660,6 +5772,8 @@ function _visible(arr){
 }
 
 // ── Mobile sidebar drawer ─────────────────────────────────────────────────────
+function toggleSideCollapse(){ var c=document.body.classList.toggle('sb-collapsed'); try{localStorage.setItem('sn_sb_collapsed',c?'1':'0');}catch(e){} var ic=document.querySelector('#side-collapse .material-symbols-rounded'); if(ic) ic.textContent=c?'left_panel_open':'left_panel_close'; }
+(function(){ try{ if(localStorage.getItem('sn_sb_collapsed')==='1'){ document.body.classList.add('sb-collapsed'); var ic=document.querySelector('#side-collapse .material-symbols-rounded'); if(ic) ic.textContent='left_panel_open'; } }catch(e){} })();
 function openSidebarDrawer(){ document.getElementById('sidebar').classList.add('drawer-open'); document.getElementById('sidebar-scrim').classList.add('show'); }
 function closeSidebarDrawer(){ document.getElementById('sidebar').classList.remove('drawer-open'); document.getElementById('sidebar-scrim').classList.remove('show'); }
 
