@@ -3212,7 +3212,6 @@ table tbody tr:hover td { background:var(--surface-2); }
 .hero-card .hero-trend-badge.up { background:rgba(255,255,255,.18) !important; color:#fff !important; }
 .hero-card .hero-trend-badge.down { background:rgba(255,255,255,.92) !important; color:#b3261e !important; }
 .side-tab.active { box-shadow:none !important; position:relative; }
-.side-tab.active::before, .sidebar-nav-item.active::before { content:''; position:absolute; left:-10px; top:9px; bottom:9px; width:3px; border-radius:0 3px 3px 0; background:#eda713; }
 
 /* ---- floating pill tab bar (phones) ---- */
 @media (max-width:720px) {
@@ -3295,11 +3294,32 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
   .header-portal-btn:hover { background:var(--surface-2) !important; color:var(--text) !important; }
   .header-actions-cluster { height:40px; }
 }
+
+/* ---- sidebar polish: aligned icons, gold marker inside the active pill ---- */
+.side-tab.active { box-shadow:none !important; position:relative; overflow:hidden; }
+.side-tab.active::before { content:''; position:absolute; left:0; top:11px; bottom:11px; width:3px; border-radius:0 3px 3px 0; background:#eda713; }
+.side-tab-icon { width:24px !important; height:24px; display:grid !important; place-items:center; flex:none; font-size:20px !important; }
+.side-tab { position:relative; }
+.sidebar-spacer { flex:1; min-height:12px; }
+.sidebar-inner > .side-tab:last-child { margin-top:6px; border-top:1px solid rgba(255,255,255,.1) !important; border-radius:0 0 12px 12px !important; padding-top:2px !important; }
+.side-tab-badge { min-width:22px; height:22px; display:inline-grid !important; place-items:center; padding:0 6px !important; border-radius:999px; font-size:12px; line-height:1; }
+
+/* ---- sidebar polish: gold marker sits inside the pill; Lock/Log out separated ---- */
+.side-tab.active::before, .sidebar-nav-item.active::before { left:4px !important; top:11px !important; bottom:11px !important; width:3px !important; border-radius:3px !important; }
+.sidebar-spacer + .side-tab { margin-top:6px; border-top:1px solid rgba(255,255,255,.1) !important; border-radius:0 0 12px 12px !important; padding-top:2px !important; min-height:48px; }
+.sidebar-nav-item-logout { margin-top:6px; border-top:1px solid rgba(255,255,255,.1) !important; border-radius:0 0 12px 12px !important; }
+@media (max-width:860px) {
+  .sidebar { padding-top:calc(12px + env(safe-area-inset-top, 0px)) !important; padding-bottom:calc(12px + env(safe-area-inset-bottom, 0px)) !important; }
+  .side-group { margin-top:14px !important; }
+  .side-tab, .sidebar-nav-item { min-height:46px !important; font-size:15px !important; }
+  .side-tab-label, .nav-label { font-size:15px !important; }
+  .side-brand-mark { width:40px; height:40px; border-radius:11px; }
+  .side-brand-text b { font-size:16px; }
+}
 /* StackUp brand: logo green #108861 + gold #eda713. Gold = highlight, green = action. */
 :root, :root[data-theme="light"] { --blue-2:#0c6f4e; --accent-gold:#eda713; }
 :root[data-theme="dark"] { --blue-2:#3ccf9b; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --blue-2:#3ccf9b; } }
-.side-tab.active, .sidebar-nav-item.active { box-shadow:inset 3px 0 0 #eda713 !important; }
 .side-tab-badge { background:#eda713 !important; color:#3a2a00 !important; }
 .sidebar-nav-item .sidebar-dot { background:#eda713 !important; }
 .hero-ring-fill { stroke:#f2b72b !important; }
