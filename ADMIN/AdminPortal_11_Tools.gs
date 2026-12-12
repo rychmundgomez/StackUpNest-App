@@ -998,7 +998,8 @@ function nameBlankHeaders() {
       c = Number(c);
       if (sh.getMaxColumns() < c) sh.insertColumnsAfter(sh.getMaxColumns(), c - sh.getMaxColumns());
       var cell = sh.getRange(1, c);
-      if (String(cell.getValue() || '').trim() === '') {
+      var cur = String(cell.getValue() || '').trim();
+      if (cur === '' || /^Column \d+$/.test(cur)) {
         cell.setValue(wanted[name][c]).setFontWeight('bold');
         done.push(name + ' col ' + c + ' = ' + wanted[name][c]);
       }

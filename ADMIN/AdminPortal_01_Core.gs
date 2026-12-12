@@ -1091,7 +1091,7 @@ function _ensureAdminColumns_(sheet) {
   try {
     var hdr = sheet.getRange(1, ADMIN_PERMISSIONS_COL_START, 1, ADMIN_PERMISSIONS.length).getValues()[0];
     var changed = false;
-    for (var i = 0; i < hdr.length; i++) if (!hdr[i]) { hdr[i] = ADMIN_PERMISSIONS[i]; changed = true; }
+    for (var i = 0; i < hdr.length; i++) if (!hdr[i] || /^Column \d+$/.test(String(hdr[i]))) { hdr[i] = ADMIN_PERMISSIONS[i]; changed = true; }
     if (changed) sheet.getRange(1, ADMIN_PERMISSIONS_COL_START, 1, ADMIN_PERMISSIONS.length).setValues([hdr]);
   } catch (e) {}
 }
