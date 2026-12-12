@@ -2273,6 +2273,19 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
 
 .sidebar-nav-item.active { box-shadow:none !important; }
 .sidebar-nav-item.active::before { content:''; position:absolute; left:-10px; top:9px; bottom:9px; width:3px; border-radius:0 3px 3px 0; background:#eda713; }
+
+/* ---- floating pill tab bar (phones) ---- */
+@media (max-width:860px) {
+  .bottom-nav-mobile { left:14px !important; right:14px !important; bottom:calc(12px + env(safe-area-inset-bottom)) !important; padding:7px !important; border-radius:30px; border:1px solid var(--hairline) !important; background:color-mix(in srgb,var(--surface) 92%,transparent) !important; backdrop-filter:saturate(1.6) blur(20px); -webkit-backdrop-filter:saturate(1.6) blur(20px); box-shadow:0 10px 30px rgba(6,58,42,.18), 0 2px 6px rgba(6,58,42,.08); gap:2px; align-items:center; }
+  .bottom-nav-item { flex-direction:row !important; justify-content:center; gap:8px !important; min-height:46px !important; padding:0 !important; border-radius:23px !important; flex:1 1 0; max-width:64px; overflow:hidden; transition:flex-grow .3s cubic-bezier(.16,1,.3,1), max-width .3s cubic-bezier(.16,1,.3,1), background .15s; }
+  .bottom-nav-item > span:not(.ms):not(.bottom-nav-dot) { display:none; font-size:13px; font-weight:600; white-space:nowrap; }
+  .bottom-nav-item .ms { width:24px; overflow:hidden; flex:none; }
+  .bottom-nav-item.active { flex-grow:2.6; max-width:150px; background:var(--btn-bg) !important; color:#fff !important; box-shadow:0 6px 14px color-mix(in srgb,var(--brand) 40%,transparent); }
+  .bottom-nav-item.active > span:not(.ms):not(.bottom-nav-dot) { display:inline; }
+  .bottom-nav-item.active .ms { color:#fff !important; }
+  .bottom-nav-dot { background:#eda713; }
+  .main-content-inner { padding-bottom:calc(104px + env(safe-area-inset-bottom)) !important; }
+}
 /* StackUp brand: logo green #108861 + gold #eda713. Gold = highlight, green = action. */
 :root, :root[data-theme="light"] { --blue-2:#0c6f4e; --accent-gold:#eda713; }
 :root[data-theme="dark"] { --blue-2:#3ccf9b; }
@@ -3150,21 +3163,21 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
 
       <div class="bottom-nav-mobile">
         <button class="bottom-nav-item" onclick="switchTab('overview')" id="bnav-overview">
-          <span class="ms">home</span>Home
+          <span class="ms">home</span><span>Home</span>
         </button>
         <button class="bottom-nav-item" onclick="switchTab('savings')" id="bnav-savings">
-          <span class="ms">savings</span>Savings
+          <span class="ms">savings</span><span>Savings</span>
         </button>
         <button class="bottom-nav-item" onclick="switchTab('loans')" id="bnav-loans">
-          <span class="ms">account_balance</span>Loans
+          <span class="ms">account_balance</span><span>Loans</span>
           <span class="bottom-nav-dot" id="bnav-dot-loans"></span>
         </button>
         <button class="bottom-nav-item" onclick="switchTab('penalties')" id="bnav-penalties">
-          <span class="ms">warning</span>Penalties
+          <span class="ms">warning</span><span>Penalties</span>
           <span class="bottom-nav-dot" id="bnav-dot-penalties"></span>
         </button>
         <button class="bottom-nav-item" onclick="openSidebar()" id="bnav-more">
-          <span class="ms">more_horiz</span>More
+          <span class="ms">more_horiz</span><span>More</span>
           <span class="bottom-nav-dot" id="bnav-dot-more"></span>
         </button>
       </div>

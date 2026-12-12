@@ -3213,6 +3213,19 @@ table tbody tr:hover td { background:var(--surface-2); }
 .hero-card .hero-trend-badge.down { background:rgba(255,255,255,.92) !important; color:#b3261e !important; }
 .side-tab.active { box-shadow:none !important; position:relative; }
 .side-tab.active::before, .sidebar-nav-item.active::before { content:''; position:absolute; left:-10px; top:9px; bottom:9px; width:3px; border-radius:0 3px 3px 0; background:#eda713; }
+
+/* ---- floating pill tab bar (phones) ---- */
+@media (max-width:720px) {
+  .bnav { left:14px !important; right:14px !important; bottom:calc(12px + env(safe-area-inset-bottom)) !important; padding:7px !important; border-radius:30px; border:1px solid var(--hairline) !important; background:color-mix(in srgb,var(--surface) 92%,transparent) !important; backdrop-filter:saturate(1.6) blur(20px); -webkit-backdrop-filter:saturate(1.6) blur(20px); box-shadow:0 10px 30px rgba(6,58,42,.18), 0 2px 6px rgba(6,58,42,.08); gap:2px; align-items:center; }
+  .bnav-item { flex-direction:row !important; justify-content:center; gap:8px !important; min-height:46px; padding:0 !important; border-radius:23px !important; color:var(--muted) !important; flex:1 1 0; max-width:64px; overflow:hidden; transition:flex-grow .3s cubic-bezier(.16,1,.3,1), max-width .3s cubic-bezier(.16,1,.3,1), background .15s; }
+  .bnav-item > span:not(.material-symbols-rounded) { display:none; font-size:13px; font-weight:600; white-space:nowrap; }
+  .bnav-item .material-symbols-rounded { padding:0 !important; background:none !important; width:24px; overflow:hidden; flex:none; }
+  .bnav-item.active { flex-grow:2.6; max-width:150px; background:var(--btn-bg) !important; color:#fff !important; box-shadow:0 6px 14px color-mix(in srgb,var(--brand) 40%,transparent); }
+  .bnav-item.active > span:not(.material-symbols-rounded) { display:inline; }
+  .bnav-item.active .material-symbols-rounded { color:#fff !important; background:none !important; }
+  body { padding-bottom:calc(96px + env(safe-area-inset-bottom)) !important; }
+  .toast-stack { bottom:auto; }
+}
 /* StackUp brand: logo green #108861 + gold #eda713. Gold = highlight, green = action. */
 :root, :root[data-theme="light"] { --blue-2:#0c6f4e; --accent-gold:#eda713; }
 :root[data-theme="dark"] { --blue-2:#3ccf9b; }
