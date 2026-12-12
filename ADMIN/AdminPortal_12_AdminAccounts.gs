@@ -33,19 +33,28 @@ function _adminPhoneCol_(sheet, create) { return _adminCol_(sheet, 'Phone', crea
 function _adminUserCol_(sheet, create) { return _adminCol_(sheet, 'Username', create); }
 
 // Make sure the permission columns exist first, so Phone/Username are never
-// created inside them. A Phone column that an older version put inside that
-// range is moved out when it is empty, and reported when it holds numbers.
+// created inside them. If an older version left a Phone or Username column
+// inside the permission columns, its values are moved to a new column at the
+// right and the column goes back to being its permission (unticked, except
+// where it already held a real tick).
 function _adminSheetReady_(sheet) {
   _ensureAdminColumns_(sheet);
   var last = ADMIN_PERMISSIONS_COL_START + ADMIN_PERMISSIONS.length - 1;
   ['Phone', 'Username'].forEach(function(h) {
     var c = _adminCol_(sheet, h, false);
-    if (c >= ADMIN_PERMISSIONS_COL_START && c <= last) {
-      var vals = sheet.getRange(2, c, Math.max(1, sheet.getLastRow() - 1), 1).getValues();
-      var used = vals.some(function(r) { return r[0] !== '' && r[0] !== false && r[0] !== true; });
-      if (used) throw new Error('The ADMINS sheet has a "' + h + '" column inside the permission columns. Move it to the right of column ' + String.fromCharCode(64 + last) + ' and try again.');
-      sheet.getRange(1, c).setValue(ADMIN_PERMISSIONS[c - ADMIN_PERMISSIONS_COL_START]); // give the column back to its permission
+    if (c < ADMIN_PERMISSIONS_COL_START || c > last) return;
+    var n = Math.max(1, sheet.getLastRow() - 1);
+    var vals = sheet.getRange(2, c, n, 1).getValues();
+    var used = vals.some(function(r) { return r[0] !== '' && r[0] !== false && r[0] !== true; });
+    sheet.getRange(1, c).setValue(ADMIN_PERMISSIONS[c - ADMIN_PERMISSIONS_COL_START]);
+    if (used) {
+      var nc = Math.max(sheet.getLastColumn(), last) + 1;
+      sheet.getRange(1, nc).setValue(h).setFontWeight('bold');
+      sheet.getRange(2, nc, n, 1).setNumberFormat('@').setValues(vals.map(function(r) { return [typeof r[0] === 'boolean' ? '' : r[0]]; }));
     }
+    var box = sheet.getRange(2, c, n, 1);
+    box.insertCheckboxes();
+    box.setValues(vals.map(function(r) { return [r[0] === true]; }));
   });
   _adminPhoneCol_(sheet, true);
   _adminUserCol_(sheet, true);
