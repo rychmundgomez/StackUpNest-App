@@ -90,7 +90,7 @@ function checkMomoRepaymentStatus(sessionToken, memberId, referenceId) {
       return { success: true, status: 'FAILED', reason: st.reason || 'Payment failed.' };
     }
 
-    return { success: true, status: 'PENDING' };
+    return { success: true, status: 'PENDING', detail: st.detail || '' };
   } catch (err) {
     return { success: false, error: err.message };
   }

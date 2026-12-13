@@ -5306,6 +5306,7 @@ function downloadStatement() {
 }
 
 var _momoPollInterval = null;
+var _momoLastDetail = '';
 var _momoPollSeconds = 0;
 var _momoMaxWaitSeconds = 90;
  
@@ -5406,6 +5407,7 @@ function _pollMomoStatus(referenceId) {
         _momoPollBusy = false;
         if (res.sessionExpired) { _stopMomoPolling(); _handleSessionExpired(); return; }
         if (!res.success) return;
+        _momoLastDetail = res.detail || '';
         if (res.status === 'SUCCESSFUL') { _stopMomoPolling(); _momoPaymentSucceeded(); }
         else if (res.status === 'FAILED') { _stopMomoPolling(); _momoPaymentFailed(res.reason); }
       })
@@ -5444,7 +5446,7 @@ function _momoPaymentTimedOut() {
   document.getElementById('btn-momo-pay').style.display = '';
   document.getElementById('btn-momo-pay').disabled = false;
   document.getElementById('btn-momo-pay').innerHTML = '<span class="ms" style="font-size:18px;">bolt</span> Pay Now';
-  showFormMsg('momo-msg', 'Taking longer than expected. If you approved the prompt on your phone, it will be recorded automatically within the hour. Otherwise, try again.', 'error');
+  showFormMsg('momo-msg', 'Taking longer than expected. If you approved the prompt on your phone, it will be recorded automatically within the hour. Otherwise, try again.' + (_momoLastDetail ? ' [' + _momoLastDetail + ']' : ''), 'error');
 }
 
 // ── MoMo Loan Repayment (one-time loan balance, or a single installment) ────

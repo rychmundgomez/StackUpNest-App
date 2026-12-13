@@ -67,7 +67,7 @@ function _moolrePost_(path, body, idemKey) {
 function _momoStart_(referenceId, phone, amount, otp, network, note) {
   var cfg = _moolreCfg_();
   if (!cfg.user || !cfg.pubkey || !cfg.account) {
-    Logger.log('Moolre collection: MOOLRE_API_USER / MOOLRE_PUBKEY / MOOLRE_ACCOUNT not set.');
+    console.log('Moolre collection: MOOLRE_API_USER / MOOLRE_PUBKEY / MOOLRE_ACCOUNT not set.');
     return { state: 'error', message: 'Mobile Money payments are not set up yet. Please contact your admin.' };
   }
   var channel = _moolreChannel_(phone, network);
@@ -83,13 +83,13 @@ function _momoStart_(referenceId, phone, amount, otp, network, note) {
   if (otp) body.otpcode = String(otp).trim();
   var r = _moolrePost_('/open/transact/payment', body, referenceId + (otp ? '-otp' : ''));
   var j = r.json;
-  if (!j) { Logger.log('Moolre payment: bad response HTTP ' + r.http + ' ' + r.text); return { state: 'error', message: 'Payment request could not be started. Please try again.' }; }
+  if (!j) { console.log('Moolre payment: bad response HTTP ' + r.http + ' ' + r.text); return { state: 'error', message: 'Payment request could not be started. Please try again.' }; }
   var code = String(j.code || '');
-  Logger.log('Moolre payment reply (HTTP ' + r.http + ', ' + channel + ', ref ' + referenceId + '): ' + r.text);
+  console.log('Moolre payment reply (HTTP ' + r.http + ', ' + channel + ', ref ' + referenceId + '): ' + r.text);
   if (code === 'TP14') return { state: 'otp' };
   if (code === 'TP13') return { state: 'duplicate' };
   if (String(j.status) === '1') return { state: 'started' };
-  Logger.log('Moolre payment not started (HTTP ' + r.http + ', env ' + (cfg.sandbox ? 'sandbox' : 'live') + '): ' + r.text);
+  console.log('Moolre payment not started (HTTP ' + r.http + ', env ' + (cfg.sandbox ? 'sandbox' : 'live') + '): ' + r.text);
   return { state: 'error', message: j.message || 'Payment request could not be started. Please try again.' };
 }
 
@@ -110,12 +110,15 @@ function _momoRequestStatus_(referenceId) {
   var cfg = _moolreCfg_();
   var r = _moolrePost_('/open/transact/status', { type: 1, idtype: 1, id: referenceId, accountnumber: cfg.account });
   var j = r.json, d = j && j.data;
-  if (!d || d.txstatus === undefined || d.txstatus === null) return { status: 'PENDING', reason: '' };
-  if (d.externalref && String(d.externalref) !== String(referenceId)) return { status: 'PENDING', reason: '' };
+  var detail = 'HTTP ' + r.http + (j ? ' status=' + j.status + ' code=' + (j.code || '') + ' msg=' + (j.message || '') : ' ' + String(r.text).slice(0, 120));
+  if (d && d.txstatus !== undefined) detail += ' txstatus=' + d.txstatus;
+  console.log('Moolre status ' + referenceId + ': ' + detail);
+  if (!d || d.txstatus === undefined || d.txstatus === null) return { status: 'PENDING', reason: '', detail: detail };
+  if (d.externalref && String(d.externalref) !== String(referenceId)) return { status: 'PENDING', reason: '', detail: detail };
   var t = Number(d.txstatus);
   if (t === 1) return { status: 'SUCCESSFUL', reason: '', amount: parseFloat(d.amount) || 0 };
   if (t === 2) return { status: 'FAILED', reason: j.message || 'The payment was declined or cancelled.' };
-  return { status: 'PENDING', reason: '' };
+  return { status: 'PENDING', reason: '', detail: detail };
 }
 
 // Writes a confirmed contribution exactly once. The pending record is
@@ -234,7 +237,7 @@ function checkMomoContributionStatus(sessionToken, memberId, referenceId) {
       return { success: true, status: 'FAILED', reason: st.reason || 'Payment failed.' };
     }
 
-    return { success: true, status: 'PENDING' };
+    return { success: true, status: 'PENDING', detail: st.detail || '' };
   } catch (err) {
     return { success: false, error: err.message };
   }
