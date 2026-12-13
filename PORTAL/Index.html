@@ -2354,16 +2354,16 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
 .ov-hero:not(.rf-hero) {
   background:var(--surface) !important; color:var(--text) !important; border:1px solid var(--hairline) !important;
   border-radius:22px !important; padding:20px 22px !important; box-shadow:0 1px 2px rgba(var(--tint-rgb),.04) !important;
-  display:grid; grid-template-columns:auto 1fr; column-gap:16px; row-gap:6px; align-items:center;
+  display:grid; grid-template-columns:auto 1fr; column-gap:14px; row-gap:6px; align-items:center;
 }
 .ov-hero:not(.rf-hero) .ov-hero-label { grid-column:1 / -1; font-size:15px !important; font-weight:600; color:var(--text) !important; opacity:1; }
 .ov-hero:not(.rf-hero)::before {
   content:'account_balance_wallet'; font-family:'Material Symbols Rounded'; font-size:26px; line-height:1;
-  width:56px; height:56px; border-radius:16px; display:grid; place-items:center; overflow:hidden; white-space:nowrap;
+  width:52px; height:52px; border-radius:15px; display:grid; place-items:center; overflow:hidden; white-space:nowrap;
   background:color-mix(in srgb, var(--brand) 14%, transparent); color:var(--brand); grid-row:2; grid-column:1;
 }
 .sv-hero::before { content:'savings' !important; }
-.ov-hero:not(.rf-hero) .ov-hero-amount { grid-column:2; grid-row:2; margin:0 !important; font-size:clamp(30px,9vw,38px) !important; font-weight:700 !important; color:var(--text) !important; letter-spacing:-.02em; }
+.ov-hero:not(.rf-hero) .ov-hero-amount { grid-column:2; grid-row:2; margin:0 !important; min-width:0; white-space:nowrap; font-size:clamp(22px,6.6vw,34px) !important; font-weight:700 !important; color:var(--text) !important; letter-spacing:-.02em; }
 .ov-hero:not(.rf-hero) .ov-hero-amount .cur { color:var(--muted) !important; opacity:1; }
 .ov-hero:not(.rf-hero) .ov-hero-delta { grid-column:1 / -1; font-size:13.5px !important; color:var(--muted) !important; opacity:1; min-height:0; }
 .ov-hero:not(.rf-hero) .ov-hero-delta:empty { display:none; }
