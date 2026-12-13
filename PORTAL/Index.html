@@ -2386,6 +2386,11 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
 /* Target card: bigger number, same quiet surface */
 .sv-target-amt { font-size:clamp(26px,7.4vw,32px) !important; font-weight:700 !important; color:var(--text) !important; }
 .sv-track { height:8px !important; border-radius:999px; }
+
+.topbar-mobile .tb-brand { display:flex; align-items:center; gap:10px; min-width:0; }
+.topbar-mobile img.app-logo-main { width:38px; height:38px; flex:none; border-radius:11px; object-fit:contain; background:#fff; padding:3px; opacity:1 !important; visibility:visible !important; box-shadow:0 1px 3px rgba(0,0,0,.18); }
+.tb-brand-name { font-family:'Figtree','DM Sans',sans-serif; font-weight:700; font-size:16px; letter-spacing:-.01em; color:var(--text); white-space:nowrap; }
+@media (max-width:359px){ .tb-brand-name { display:none; } }
 </style>
 </head>
 <body>
@@ -2535,7 +2540,7 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
 
       <div class="main-area">
         <div class="topbar-mobile">
-          <img class="app-logo app-logo-main" alt="StackUp Nest" src="https://stackupnest.pages.dev/img/logo.png" onload="this.classList.add('logo-ready')" onerror="this.classList.remove('logo-ready');var w=this.closest('.login-logo');if(w)w.classList.add('logo-failed')" />
+          <span class="tb-brand"><img class="app-logo app-logo-main" alt="StackUp Nest" src="https://stackupnest-portal.pages.dev/icon-512.png" onload="this.classList.add('logo-ready')" onerror="this.classList.remove('logo-ready');var w=this.closest('.login-logo');if(w)w.classList.add('logo-failed')" /><span class="tb-brand-name">StackUp Nest</span></span>
           <div class="topbar-actions">
             <button class="topbar-icon-btn" onclick="openSearch()" aria-label="Search"><span class="ms">search</span></button>
             <button class="topbar-icon-btn" onclick="switchTab('settings')" aria-label="Settings"><span class="ms">settings</span></button>
