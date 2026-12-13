@@ -18,9 +18,9 @@ function _moolreCfg_() {
   var p = PropertiesService.getScriptProperties();
   var sandbox = String(p.getProperty('MOOLRE_ENV') || '').toLowerCase() === 'sandbox';
   return {
-    user: p.getProperty('MOOLRE_API_USER') || '',
-    pubkey: p.getProperty('MOOLRE_PUBKEY') || '',
-    account: p.getProperty('MOOLRE_ACCOUNT') || '',
+    user: String(p.getProperty('MOOLRE_API_USER') || '').trim(),
+    pubkey: String(p.getProperty('MOOLRE_PUBKEY') || '').trim(),
+    account: String(p.getProperty('MOOLRE_ACCOUNT') || '').trim(),
     base: sandbox ? MOOLRE_SANDBOX_BASE : MOOLRE_LIVE_BASE,
     sandbox: sandbox
   };
@@ -88,7 +88,7 @@ function _momoStart_(referenceId, phone, amount, otp, network, note) {
   if (code === 'TP14') return { state: 'otp' };
   if (code === 'TP13') return { state: 'duplicate' };
   if (String(j.status) === '1') return { state: 'started' };
-  Logger.log('Moolre payment not started: ' + r.text);
+  Logger.log('Moolre payment not started (HTTP ' + r.http + ', env ' + (cfg.sandbox ? 'sandbox' : 'live') + '): ' + r.text);
   return { state: 'error', message: j.message || 'Payment request could not be started. Please try again.' };
 }
 
