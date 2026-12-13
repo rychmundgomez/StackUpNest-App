@@ -86,11 +86,16 @@ function _momoStart_(referenceId, phone, amount, otp, network, note) {
   if (!j) { console.log('Moolre payment: bad response HTTP ' + r.http + ' ' + r.text); return { state: 'error', message: 'Payment request could not be started. Please try again.' }; }
   var code = String(j.code || '');
   console.log('Moolre payment reply (HTTP ' + r.http + ', ' + channel + ', ref ' + referenceId + '): ' + r.text);
+  if (code === 'TP17' && otp) return _momoStart_(referenceId, phone, amount, '', network, note); // number verified: send the real request now
   if (code === 'TP14') return { state: 'otp' };
   if (code === 'TP13') return { state: 'duplicate' };
   if (code === 'TR099') return { state: 'started' };
   console.log('Moolre payment not started (HTTP ' + r.http + ', env ' + (cfg.sandbox ? 'sandbox' : 'live') + '): ' + r.text);
-  return { state: 'error', message: (j.message || 'Payment request could not be started.') + ' [' + (code || 'no code') + ']' };
+  var friendly = {
+    TP15: 'That verification code is not correct. Please check it and try again.',
+    TP16: 'That verification code has expired. Tap Pay Now to get a new one.'
+  };
+  return { state: 'error', message: friendly[code] || 'We could not start this payment. Please try again, or contact your admin if it keeps happening.' };
 }
 
 // Runs a request with an optional OTP; if the reference was already consumed by
