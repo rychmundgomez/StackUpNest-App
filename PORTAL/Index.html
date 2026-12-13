@@ -2758,7 +2758,7 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
               <span class="ms" style="font-size:18px;">bolt</span>
               Pay Now
             </button>
-            <button class="btn-cancel" onclick="toggleMomoForm()">Cancel</button>
+            <button class="btn-cancel" type="button" onclick="closeMomoForm()">Cancel</button>
           </div>
           <div class="form-msg" id="momo-msg"></div>
           <div id="momo-waiting" style="display:none;text-align:center;padding:20px 0 4px;">
@@ -5317,9 +5317,15 @@ function _momoResetOtp() {
   var g = document.getElementById('momo-otp-group'); if (g) g.style.display = 'none';
   var o = document.getElementById('momo-otp'); if (o) o.value = '';
 }
+var _momoReqId = 0;
+function closeMomoForm() {
+  var wrap = document.getElementById('momo-form-wrap');
+  if (wrap.classList.contains('open')) toggleMomoForm();
+}
 function toggleMomoForm() {
   var wrap = document.getElementById('momo-form-wrap');
   wrap.classList.toggle('open');
+  _momoReqId++;
   clearFormMsg('momo-msg');
   if (!wrap.classList.contains('open')) {
     _stopMomoPolling();
@@ -5341,12 +5347,14 @@ function startMomoPayment() {
   var otp = otpOpen ? document.getElementById('momo-otp').value.trim() : '';
   if (otpOpen && otp.length < 4) { showFormMsg('momo-msg', 'Enter the verification code we sent by SMS.', 'error'); return; }
   var network = document.getElementById('momo-network').value;
+  var myReq = ++_momoReqId;
   clearFormMsg('momo-msg');
   var btn = document.getElementById('btn-momo-pay');
   btn.disabled = true;
   btn.innerHTML = '<span class="ms" style="font-size:18px;animation:spin 0.7s linear infinite;">sync</span> Sending request…';
   google.script.run
     .withSuccessHandler(function(res) {
+      if (myReq !== _momoReqId) return; // form was cancelled meanwhile
       if (res.sessionExpired) { _handleSessionExpired(); return; }
       if (res.otpRequired) {
         _momoRef = res.referenceId || '';

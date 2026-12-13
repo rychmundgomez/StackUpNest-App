@@ -85,6 +85,7 @@ function _momoStart_(referenceId, phone, amount, otp, network, note) {
   var j = r.json;
   if (!j) { Logger.log('Moolre payment: bad response HTTP ' + r.http + ' ' + r.text); return { state: 'error', message: 'Payment request could not be started. Please try again.' }; }
   var code = String(j.code || '');
+  Logger.log('Moolre payment reply (HTTP ' + r.http + ', ' + channel + ', ref ' + referenceId + '): ' + r.text);
   if (code === 'TP14') return { state: 'otp' };
   if (code === 'TP13') return { state: 'duplicate' };
   if (String(j.status) === '1') return { state: 'started' };
