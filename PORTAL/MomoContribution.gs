@@ -260,7 +260,7 @@ function _writeMomoContribution_(memberId, amount) {
     if (String(membersData[m][0]).trim() === memberId) { memberName = membersData[m][1]; memberRow = m; break; }
   }
 
-  var contributionId = _autoGenerateId_(contribSheet, 'C-', 1);
+  var contributionId = _autoGenerateId_(contribSheet, 'CON-', 1);
   var now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
   contribSheet.appendRow([

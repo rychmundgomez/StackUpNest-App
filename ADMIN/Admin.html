@@ -3409,7 +3409,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
     <nav class="sidebar" id="sidebar" aria-label="Main navigation">
       <div class="sidebar-inner">
         <div class="side-brand"><img class="side-brand-mark" src="https://stackupnest-admin.pages.dev/icon-512.png" alt="StackUp Nest"/><div class="side-brand-text"><b>StackUp Nest</b><span>Admin</span></div>
-          <button type="button" class="side-collapse" id="side-collapse" aria-label="Collapse menu" title="Collapse menu" onclick="toggleSideCollapse()"><span class="material-symbols-rounded" aria-hidden="true">left_panel_close</span></button></div>
+          <button type="button" class="side-collapse" id="side-collapse" aria-label="Collapse menu" title="Collapse menu" onclick="toggleSideCollapse()"><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button></div>
         <div class="side-group" role="presentation"><span>Overview</span></div>
         <button class="side-tab active" data-tab="overview" onclick="switchAdminTab('overview');closeSidebarDrawer();"><span class="material-symbols-rounded side-tab-icon" aria-hidden="true">space_dashboard</span><span class="side-tab-label">Overview</span></button>
         <div class="side-group" role="presentation"><span>People</span></div>
@@ -5890,8 +5890,8 @@ function _visible(arr){
 }
 
 // ── Mobile sidebar drawer ─────────────────────────────────────────────────────
-function toggleSideCollapse(){ var c=document.body.classList.toggle('sb-collapsed'); try{localStorage.setItem('sn_sb_collapsed',c?'1':'0');}catch(e){} var ic=document.querySelector('#side-collapse .material-symbols-rounded'); if(ic) ic.textContent=c?'left_panel_open':'left_panel_close'; }
-(function(){ try{ if(localStorage.getItem('sn_sb_collapsed')==='1'){ document.body.classList.add('sb-collapsed'); var ic=document.querySelector('#side-collapse .material-symbols-rounded'); if(ic) ic.textContent='left_panel_open'; } }catch(e){} })();
+function toggleSideCollapse(){ var c=document.body.classList.toggle('sb-collapsed'); try{localStorage.setItem('sn_sb_collapsed',c?'1':'0');}catch(e){} var ic=document.querySelector('#side-collapse .material-symbols-rounded'); if(ic) ic.textContent=c?'chevron_right':'chevron_left'; }
+(function(){ try{ if(localStorage.getItem('sn_sb_collapsed')==='1'){ document.body.classList.add('sb-collapsed'); var ic=document.querySelector('#side-collapse .material-symbols-rounded'); if(ic) ic.textContent='chevron_right'; } }catch(e){} })();
 function openSidebarDrawer(){ document.getElementById('sidebar').classList.add('drawer-open'); document.getElementById('sidebar-scrim').classList.add('show'); }
 function closeSidebarDrawer(){ document.getElementById('sidebar').classList.remove('drawer-open'); document.getElementById('sidebar-scrim').classList.remove('show'); }
 
