@@ -88,9 +88,9 @@ function _momoStart_(referenceId, phone, amount, otp, network, note) {
   console.log('Moolre payment reply (HTTP ' + r.http + ', ' + channel + ', ref ' + referenceId + '): ' + r.text);
   if (code === 'TP14') return { state: 'otp' };
   if (code === 'TP13') return { state: 'duplicate' };
-  if (String(j.status) === '1') return { state: 'started' };
+  if (code === 'TR099') return { state: 'started' };
   console.log('Moolre payment not started (HTTP ' + r.http + ', env ' + (cfg.sandbox ? 'sandbox' : 'live') + '): ' + r.text);
-  return { state: 'error', message: j.message || 'Payment request could not be started. Please try again.' };
+  return { state: 'error', message: (j.message || 'Payment request could not be started.') + ' [' + (code || 'no code') + ']' };
 }
 
 // Runs a request with an optional OTP; if the reference was already consumed by
