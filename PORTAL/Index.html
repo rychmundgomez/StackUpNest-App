@@ -5335,6 +5335,7 @@ function toggleMomoForm() {
     document.getElementById('momo-waiting').style.display = 'none';
     document.getElementById('btn-momo-pay').style.display = '';
     document.getElementById('btn-momo-pay').disabled = false;
+    document.getElementById('btn-momo-pay').innerHTML = PAY_LABEL;
   }
 }
  
@@ -5453,6 +5454,7 @@ var _momoRepayMaxWaitSeconds = 90;
 var _momoRepayContext = null; // {loanId, scheduleId, amount}
 
 var _momoRepayRef = '';
+var _momoRepayReqId = 0;
 function openMomoRepayPrompt(loanId, scheduleId, amount, description) {
   _momoRepayContext = { loanId: loanId, scheduleId: scheduleId || '', amount: amount };
   document.getElementById('momo-repay-desc').textContent = description;
@@ -5472,6 +5474,9 @@ function openMomoRepayPrompt(loanId, scheduleId, amount, description) {
 
 function closeMomoRepayPrompt() {
   _stopMomoRepayPolling();
+  _momoRepayReqId++;
+  var rb = document.getElementById('btn-momo-repay-pay');
+  rb.disabled = false; rb.style.display = ''; rb.innerHTML = PAY_LABEL;
   document.getElementById('momo-repay-backdrop').style.display = 'none';
 }
 
@@ -5483,12 +5488,14 @@ function startMomoRepayment() {
   var otp = otpOpen ? document.getElementById('momo-repay-otp').value.trim() : '';
   if (otpOpen && otp.length < 4) { showFormMsg('momo-repay-msg', 'Enter the verification code we sent by SMS.', 'error'); return; }
   var network = document.getElementById('momo-repay-network').value;
+  var myRepayReq = ++_momoRepayReqId;
   clearFormMsg('momo-repay-msg');
   var btn = document.getElementById('btn-momo-repay-pay');
   btn.disabled = true;
   btn.innerHTML = '<span class="ms" style="font-size:18px;animation:spin 0.7s linear infinite;">sync</span> Sending request…';
   google.script.run
     .withSuccessHandler(function(res) {
+      if (myRepayReq !== _momoRepayReqId) return; // prompt was closed meanwhile
       if (res.sessionExpired) { _handleSessionExpired(); return; }
       if (res.otpRequired) {
         _momoRepayRef = res.referenceId || '';
