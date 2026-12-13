@@ -1,65 +1,120 @@
-// MoMo Contribution Payments — lets a member pay their savings
-// contribution directly via MTN MoMo from the portal.
-//   1. requestMomoContribution() triggers the MoMo prompt
-//   2. Frontend polls checkMomoContributionStatus() every few seconds
-//   3. On SUCCESSFUL, the contribution row is written automatically
+// MoMo collection via Moolre (MTN, Telecel and AT Money) — lets a member pay
+// a savings contribution or a loan repayment straight from the portal.
+//   1. requestMomoContribution() asks Moolre to send a USSD prompt to the phone
+//   2. The screen polls checkMomoContributionStatus() every few seconds
+//   3. On success the contribution row is written automatically
+// The hourly reconciler settles anything the member's screen missed.
+//
+// Script Properties (never put these in code or chat):
+//   MOOLRE_API_USER   your Moolre username
+//   MOOLRE_PUBKEY     your PUBLIC API key (X-API-PUBKEY, not the private key)
+//   MOOLRE_ACCOUNT    your Moolre wallet account number
+//   MOOLRE_ENV        optional; "sandbox" for testing, leave unset for live
 
-// ── CONFIG — pulled from Script Properties ──
-var _MOMO_SP = PropertiesService.getScriptProperties();
-var MOMO_SUBSCRIPTION_KEY = _MOMO_SP.getProperty('MOMO_SUBSCRIPTION_KEY') || '';
-var MOMO_API_USER         = _MOMO_SP.getProperty('MOMO_API_USER') || '';
-var MOMO_API_KEY          = _MOMO_SP.getProperty('MOMO_API_KEY') || '';
-var MOMO_BASE_URL = 'https://sandbox.momodeveloper.mtn.com'; // switch to https://proxy.momoapi.mtn.com when live
-var MOMO_TARGET_ENV = 'sandbox'; // change when live
+var MOOLRE_LIVE_BASE    = 'https://api.moolre.com';
+var MOOLRE_SANDBOX_BASE = 'https://sandbox.moolre.com';
 
-// MoMo needs the full MSISDN with country code (e.g. 233244123456) —
-// separate from _normalizePhone() elsewhere, which strips it for login.
-// Sandbox test numbers are used as-given, not reformatted.
-function _toMomoMsisdn_(phone) {
-  var p = String(phone).replace(/\D/g, '');
-  if (MOMO_TARGET_ENV === 'sandbox') return p;
-  if (p.indexOf('233') === 0) return p;
-  if (p.indexOf('0') === 0) return '233' + p.slice(1);
-  return '233' + p;
-}
-
-function _getMomoAccessToken_() {
-  // MTN tokens last about an hour; reuse one for 50 minutes instead of
-  // fetching a new token on every 3-second status poll.
-  var cache = CacheService.getScriptCache();
-  var cached = cache.get('MOMO_ACCESS_TOKEN');
-  if (cached) return cached;
-  var url = MOMO_BASE_URL + '/collection/token/';
-  var credentials = Utilities.base64Encode(MOMO_API_USER + ':' + MOMO_API_KEY);
-  var options = {
-    method: 'post',
-    headers: {
-      'Authorization': 'Basic ' + credentials,
-      'Ocp-Apim-Subscription-Key': MOMO_SUBSCRIPTION_KEY
-    },
-    muteHttpExceptions: true
+function _moolreCfg_() {
+  var p = PropertiesService.getScriptProperties();
+  var sandbox = String(p.getProperty('MOOLRE_ENV') || '').toLowerCase() === 'sandbox';
+  return {
+    user: p.getProperty('MOOLRE_API_USER') || '',
+    pubkey: p.getProperty('MOOLRE_PUBKEY') || '',
+    account: p.getProperty('MOOLRE_ACCOUNT') || '',
+    base: sandbox ? MOOLRE_SANDBOX_BASE : MOOLRE_LIVE_BASE,
+    sandbox: sandbox
   };
-  var response = UrlFetchApp.fetch(url, options);
-  var data = JSON.parse(response.getContentText());
-  if (!data.access_token) throw new Error('Failed to get MoMo token: ' + response.getContentText());
-  try { cache.put('MOMO_ACCESS_TOKEN', data.access_token, 3000); } catch (e) {}
-  return data.access_token;
 }
 
-// Status of one request-to-pay: 'SUCCESSFUL' | 'FAILED' | 'PENDING', plus reason.
-function _momoRequestStatus_(referenceId) {
-  var token = _getMomoAccessToken_();
-  var response = UrlFetchApp.fetch(MOMO_BASE_URL + '/collection/v1_0/requesttopay/' + referenceId, {
-    method: 'get',
-    headers: {
-      'Authorization': 'Bearer ' + token,
-      'X-Target-Environment': MOMO_TARGET_ENV,
-      'Ocp-Apim-Subscription-Key': MOMO_SUBSCRIPTION_KEY
-    },
-    muteHttpExceptions: true
+// Moolre wants the local 0-prefixed number (0244123456).
+function _toLocalPhone_(phone) {
+  var p = String(phone || '').replace(/\D/g, '');
+  if (p.indexOf('233') === 0 && p.length >= 12) p = p.slice(3);
+  if (p.charAt(0) !== '0') p = '0' + p;
+  return p;
+}
+
+// Network from the number's prefix; an explicit choice from the member wins.
+function _moolreChannel_(phone, network) {
+  var n = String(network || '').toUpperCase();
+  if (n === 'MTN' || n === 'TELECEL' || n === 'AT') return n;
+  var pre = _toLocalPhone_(phone).slice(1, 3);
+  if (['24', '25', '53', '54', '55', '59'].indexOf(pre) !== -1) return 'MTN';
+  if (['20', '50'].indexOf(pre) !== -1) return 'TELECEL';
+  if (['26', '27', '56', '57'].indexOf(pre) !== -1) return 'AT';
+  return '';
+}
+
+function _moolrePost_(path, body, idemKey) {
+  var cfg = _moolreCfg_();
+  var headers = { 'X-API-USER': cfg.user, 'X-API-PUBKEY': cfg.pubkey };
+  if (idemKey) headers['Idempotency-Key'] = String(idemKey).slice(0, 120);
+  var res = UrlFetchApp.fetch(cfg.base + path, {
+    method: 'post', contentType: 'application/json', headers: headers,
+    payload: JSON.stringify(body), muteHttpExceptions: true
   });
-  var data = JSON.parse(response.getContentText());
-  return { status: data.status || 'PENDING', reason: data.reason ? data.reason.message : '' };
+  var text = res.getContentText();
+  var json = null;
+  try { json = JSON.parse(text); } catch (e) {}
+  return { http: res.getResponseCode(), json: json, text: text };
+}
+
+// Starts a collection. Returns one of
+//   { state:'started' }              prompt sent to the payer's phone
+//   { state:'otp' }                  first payment from this number: an SMS code must be entered
+//   { state:'duplicate' }            reference already used (retry with a new one)
+//   { state:'error', message }       anything else
+function _momoStart_(referenceId, phone, amount, otp, network, note) {
+  var cfg = _moolreCfg_();
+  if (!cfg.user || !cfg.pubkey || !cfg.account) {
+    Logger.log('Moolre collection: MOOLRE_API_USER / MOOLRE_PUBKEY / MOOLRE_ACCOUNT not set.');
+    return { state: 'error', message: 'Mobile Money payments are not set up yet. Please contact your admin.' };
+  }
+  var channel = _moolreChannel_(phone, network);
+  if (!channel) return { state: 'error', message: 'Choose the network for this number (MTN, Telecel or AT).' };
+  var body = {
+    type: 1, channel: channel, currency: 'GHS',
+    payer: _toLocalPhone_(phone),
+    amount: (Math.round(parseFloat(amount) * 100) / 100).toFixed(2),
+    externalref: referenceId,
+    reference: String(note || 'StackUp Nest').slice(0, 60),
+    accountnumber: cfg.account
+  };
+  if (otp) body.otpcode = String(otp).trim();
+  var r = _moolrePost_('/open/transact/payment', body, referenceId + (otp ? '-otp' : ''));
+  var j = r.json;
+  if (!j) { Logger.log('Moolre payment: bad response HTTP ' + r.http + ' ' + r.text); return { state: 'error', message: 'Payment request could not be started. Please try again.' }; }
+  var code = String(j.code || '');
+  if (code === 'TP14') return { state: 'otp' };
+  if (code === 'TP13') return { state: 'duplicate' };
+  if (String(j.status) === '1') return { state: 'started' };
+  Logger.log('Moolre payment not started: ' + r.text);
+  return { state: 'error', message: j.message || 'Payment request could not be started. Please try again.' };
+}
+
+// Runs a request with an optional OTP; if the reference was already consumed by
+// the OTP-triggering call, retries once with a fresh one.
+// Returns { state, referenceId, message }.
+function _momoStartWithOtp_(refIn, phone, amount, otp, network, note) {
+  var ref = refIn || Utilities.getUuid();
+  var r = _momoStart_(ref, phone, amount, otp, network, note);
+  if (r.state === 'duplicate') { ref = Utilities.getUuid(); r = _momoStart_(ref, phone, amount, otp, network, note); }
+  r.referenceId = ref;
+  return r;
+}
+
+// Status of one collection: 'SUCCESSFUL' | 'FAILED' | 'PENDING', plus reason.
+// Anything unclear stays PENDING so a slow confirmation is never lost.
+function _momoRequestStatus_(referenceId) {
+  var cfg = _moolreCfg_();
+  var r = _moolrePost_('/open/transact/status', { type: 1, idtype: 1, id: referenceId, accountnumber: cfg.account });
+  var j = r.json, d = j && j.data;
+  if (!d || d.txstatus === undefined || d.txstatus === null) return { status: 'PENDING', reason: '' };
+  if (d.externalref && String(d.externalref) !== String(referenceId)) return { status: 'PENDING', reason: '' };
+  var t = Number(d.txstatus);
+  if (t === 1) return { status: 'SUCCESSFUL', reason: '', amount: parseFloat(d.amount) || 0 };
+  if (t === 2) return { status: 'FAILED', reason: j.message || 'The payment was declined or cancelled.' };
+  return { status: 'PENDING', reason: '' };
 }
 
 // Writes a confirmed contribution exactly once. The pending record is
@@ -76,7 +131,7 @@ function _settleMomoContribution_(referenceId) {
       _writeMomoContribution_(pending.memberId, pending.amount);
     } catch (e) {
       _logMomoWriteFailure_('MoMo Contribution', pending.memberId, '', parseFloat(pending.amount) || 0,
-        'Confirmed by MTN (ref ' + referenceId + ') but could not be recorded: ' + e.message + '. Record it manually.');
+        'Confirmed by Moolre (ref ' + referenceId + ') but could not be recorded: ' + e.message + '. Record it manually.');
     }
     return true;
   } finally {
@@ -132,55 +187,26 @@ function _cleanupStaleMomoPending_(props) {
 // ── Step 1: trigger MoMo payment prompt ──
 // Called from the Savings tab. Does NOT write to CONTRIBUTIONS yet —
 // only after checkMomoContributionStatus() confirms SUCCESSFUL.
-function requestMomoContribution(sessionToken, memberId, amount, phone) {
+// otp / network / refId are filled in by the screen on the second call when
+// Moolre asks the payer to verify their number first.
+function requestMomoContribution(sessionToken, memberId, amount, phone, otp, network, refId) {
   try {
     var verifiedId = _verifyMemberSession_(sessionToken);
     if (!verifiedId) return { success: false, sessionExpired: true };
     if (verifiedId !== memberId) return { success: false, error: 'Unauthorised.' };
-
     if (!amount || parseFloat(amount) <= 0) return { success: false, error: 'Enter a valid amount.' };
     if (!phone || phone.replace(/\D/g, '').length < 9) return { success: false, error: 'Enter a valid MoMo number.' };
 
-    var token = _getMomoAccessToken_();
-    var referenceId = Utilities.getUuid();
-
-    var url = MOMO_BASE_URL + '/collection/v1_0/requesttopay';
-    var payload = {
-      amount: String(amount),
-      currency: MOMO_TARGET_ENV === 'sandbox' ? 'EUR' : 'GHS',
-      externalId: referenceId,
-      payer: { partyIdType: 'MSISDN', partyId: _toMomoMsisdn_(phone) },
-      payerMessage: 'StackUp Nest savings contribution',
-      payeeNote: 'Savings contribution - ' + memberId
-    };
-
-    var options = {
-      method: 'post',
-      contentType: 'application/json',
-      headers: {
-        'Authorization': 'Bearer ' + token,
-        'X-Reference-Id': referenceId,
-        'X-Target-Environment': MOMO_TARGET_ENV,
-        'Ocp-Apim-Subscription-Key': MOMO_SUBSCRIPTION_KEY
-      },
-      payload: JSON.stringify(payload),
-      muteHttpExceptions: true
-    };
-
-    var response = UrlFetchApp.fetch(url, options);
-    var code = response.getResponseCode();
-    if (code !== 202) {
-      Logger.log('MoMo request failed. Code: ' + code + ' Body: ' + response.getContentText());
-      return { success: false, error: 'Payment request could not be started. Please try again or contact support.' };
-    }
+    var r = _momoStartWithOtp_(refId, phone, amount, otp, network, 'Savings ' + memberId);
+    if (r.state === 'otp') return { success: false, otpRequired: true, referenceId: r.referenceId };
+    if (r.state !== 'started') return { success: false, error: r.message || 'Payment request could not be started. Please try again or contact support.' };
 
     // Save pending payment details so we can write the row once confirmed.
-    var stored = _setMomoPending_('MOMO_PENDING_' + referenceId, { memberId: memberId, amount: amount, phone: phone });
+    var stored = _setMomoPending_('MOMO_PENDING_' + r.referenceId, { memberId: memberId, amount: amount, phone: phone });
     if (!stored) {
       return { success: false, error: 'Could not save the pending payment record. Please try again — do not complete the MoMo prompt if you see this.' };
     }
-
-    return { success: true, referenceId: referenceId };
+    return { success: true, referenceId: r.referenceId };
   } catch (err) {
     return { success: false, error: err.message };
   }

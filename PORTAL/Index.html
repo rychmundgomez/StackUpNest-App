@@ -2739,6 +2739,20 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
             <input type="tel" class="field-input" id="momo-phone" placeholder="e.g. 024XXXXXXX" maxlength="12" />
             <div class="field-hint">You'll get a prompt on this phone to approve the payment.</div>
           </div>
+          <div class="field-group">
+            <label class="field-label" for="momo-network">Network</label>
+            <select class="field-input" id="momo-network" aria-label="Mobile money network">
+              <option value="">Network: detect automatically</option>
+              <option value="MTN">MTN MoMo</option>
+              <option value="TELECEL">Telecel Cash</option>
+              <option value="AT">AT Money</option>
+            </select>
+          </div>
+          <div class="field-group" id="momo-otp-group" style="display:none;">
+            <label class="field-label" for="momo-otp">Verification code</label>
+            <input type="text" inputmode="numeric" autocomplete="one-time-code" class="field-input" id="momo-otp" placeholder="6-digit code" maxlength="8" />
+            <div class="field-hint">We sent a code by SMS to this number. Enter it, then tap Verify &amp; pay.</div>
+          </div>
           <div class="form-btns">
             <button class="btn-submit" id="btn-momo-pay" onclick="startMomoPayment()">
               <span class="ms" style="font-size:18px;">bolt</span>
@@ -4698,9 +4712,14 @@ function closeLoanDetail() {
 
 var _memberAppCache = null;
 var _memberLoanCache = null;
-// Disabled pending end-to-end testing of "Pay via MoMo" repayment — flip
-// to true once verified. No other code needs to change.
-var MOMO_REPAYMENT_ENABLED = false;
+// MoMo payments run through Moolre. Set either flag to false to hide that
+// Pay button again; no other code needs to change.
+var MOMO_REPAYMENT_ENABLED = true;
+var MOMO_CONTRIBUTION_ENABLED = true;
+(function(){
+  function showSavingsMomo(){ var b=document.getElementById('btn-savings-momo'); if (b && MOMO_CONTRIBUTION_ENABLED) b.style.display=''; }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showSavingsMomo); else showSavingsMomo();
+})();
 
 function openLoanDetailById(loanId) {
   if (!_memberLoanCache) return;
@@ -5290,12 +5309,21 @@ var _momoPollInterval = null;
 var _momoPollSeconds = 0;
 var _momoMaxWaitSeconds = 90;
  
+var _momoRef = '';
+var PAY_LABEL = '<span class="ms" style="font-size:18px;">bolt</span> Pay Now';
+var VERIFY_LABEL = '<span class="ms" style="font-size:18px;">verified_user</span> Verify &amp; pay';
+function _momoResetOtp() {
+  _momoRef = '';
+  var g = document.getElementById('momo-otp-group'); if (g) g.style.display = 'none';
+  var o = document.getElementById('momo-otp'); if (o) o.value = '';
+}
 function toggleMomoForm() {
   var wrap = document.getElementById('momo-form-wrap');
   wrap.classList.toggle('open');
   clearFormMsg('momo-msg');
   if (!wrap.classList.contains('open')) {
     _stopMomoPolling();
+    _momoResetOtp();
     document.getElementById('momo-amount').value = '';
     document.getElementById('momo-phone').value = '';
     document.getElementById('momo-waiting').style.display = 'none';
@@ -5309,6 +5337,10 @@ function startMomoPayment() {
   var phone  = document.getElementById('momo-phone').value.trim();
   if (!amount || parseFloat(amount) <= 0) { showFormMsg('momo-msg', 'Please enter a valid amount.', 'error'); return; }
   if (!phone || phone.replace(/\D/g,'').length < 9) { showFormMsg('momo-msg', 'Please enter a valid MoMo number.', 'error'); return; }
+  var otpOpen = document.getElementById('momo-otp-group').style.display !== 'none';
+  var otp = otpOpen ? document.getElementById('momo-otp').value.trim() : '';
+  if (otpOpen && otp.length < 4) { showFormMsg('momo-msg', 'Enter the verification code we sent by SMS.', 'error'); return; }
+  var network = document.getElementById('momo-network').value;
   clearFormMsg('momo-msg');
   var btn = document.getElementById('btn-momo-pay');
   btn.disabled = true;
@@ -5316,12 +5348,21 @@ function startMomoPayment() {
   google.script.run
     .withSuccessHandler(function(res) {
       if (res.sessionExpired) { _handleSessionExpired(); return; }
+      if (res.otpRequired) {
+        _momoRef = res.referenceId || '';
+        document.getElementById('momo-otp-group').style.display = '';
+        btn.disabled = false; btn.innerHTML = VERIFY_LABEL;
+        showFormMsg('momo-msg', 'Check your SMS for a verification code to confirm this number.', 'success');
+        document.getElementById('momo-otp').focus();
+        return;
+      }
       if (!res.success) {
         btn.disabled = false;
-        btn.innerHTML = '<span class="ms" style="font-size:18px;">bolt</span> Pay Now';
+        btn.innerHTML = otpOpen ? VERIFY_LABEL : PAY_LABEL;
         showFormMsg('momo-msg', res.error || 'Payment request failed.', 'error');
         return;
       }
+      _momoResetOtp();
       btn.style.display = 'none';
       document.getElementById('momo-waiting').style.display = 'block';
       _momoPollSeconds = 0;
@@ -5332,7 +5373,7 @@ function startMomoPayment() {
       btn.innerHTML = '<span class="ms" style="font-size:18px;">bolt</span> Pay Now';
       showFormMsg('momo-msg', 'Connection error. Please try again.', 'error');
     })
-    .requestMomoContribution(currentSession, currentMember.memberId, amount, phone);
+    .requestMomoContribution(currentSession, currentMember.memberId, amount, phone, otp, network, _momoRef);
 }
  
 var _momoPollBusy = false, _momoRepayPollBusy = false;
@@ -5403,11 +5444,15 @@ var _momoRepayPollSeconds = 0;
 var _momoRepayMaxWaitSeconds = 90;
 var _momoRepayContext = null; // {loanId, scheduleId, amount}
 
+var _momoRepayRef = '';
 function openMomoRepayPrompt(loanId, scheduleId, amount, description) {
   _momoRepayContext = { loanId: loanId, scheduleId: scheduleId || '', amount: amount };
   document.getElementById('momo-repay-desc').textContent = description;
   document.getElementById('momo-repay-amount-display').value = _fmt(amount);
   document.getElementById('momo-repay-phone').value = '';
+  _momoRepayRef = '';
+  document.getElementById('momo-repay-otp-group').style.display = 'none';
+  document.getElementById('momo-repay-otp').value = '';
   clearFormMsg('momo-repay-msg');
   document.getElementById('momo-repay-form').style.display = 'block';
   document.getElementById('momo-repay-waiting').style.display = 'none';
@@ -5426,6 +5471,10 @@ function startMomoRepayment() {
   if (!_momoRepayContext) return;
   var phone = document.getElementById('momo-repay-phone').value.trim();
   if (!phone || phone.replace(/\D/g,'').length < 9) { showFormMsg('momo-repay-msg', 'Please enter a valid MoMo number.', 'error'); return; }
+  var otpOpen = document.getElementById('momo-repay-otp-group').style.display !== 'none';
+  var otp = otpOpen ? document.getElementById('momo-repay-otp').value.trim() : '';
+  if (otpOpen && otp.length < 4) { showFormMsg('momo-repay-msg', 'Enter the verification code we sent by SMS.', 'error'); return; }
+  var network = document.getElementById('momo-repay-network').value;
   clearFormMsg('momo-repay-msg');
   var btn = document.getElementById('btn-momo-repay-pay');
   btn.disabled = true;
@@ -5433,12 +5482,21 @@ function startMomoRepayment() {
   google.script.run
     .withSuccessHandler(function(res) {
       if (res.sessionExpired) { _handleSessionExpired(); return; }
+      if (res.otpRequired) {
+        _momoRepayRef = res.referenceId || '';
+        document.getElementById('momo-repay-otp-group').style.display = '';
+        btn.disabled = false; btn.innerHTML = VERIFY_LABEL;
+        showFormMsg('momo-repay-msg', 'Check your SMS for a verification code to confirm this number.', 'success');
+        document.getElementById('momo-repay-otp').focus();
+        return;
+      }
       if (!res.success) {
         btn.disabled = false;
-        btn.innerHTML = '<span class="ms" style="font-size:18px;">bolt</span> Pay Now';
+        btn.innerHTML = otpOpen ? VERIFY_LABEL : PAY_LABEL;
         showFormMsg('momo-repay-msg', res.error || 'Payment request failed.', 'error');
         return;
       }
+      _momoRepayRef = '';
       btn.style.display = 'none';
       document.getElementById('momo-repay-form').style.display = 'none';
       document.getElementById('momo-repay-waiting').style.display = 'block';
@@ -5450,7 +5508,7 @@ function startMomoRepayment() {
       btn.innerHTML = '<span class="ms" style="font-size:18px;">bolt</span> Pay Now';
       showFormMsg('momo-repay-msg', 'Connection error. Please try again.', 'error');
     })
-    .requestMomoRepayment(currentSession, currentMember.memberId, _momoRepayContext.loanId, _momoRepayContext.scheduleId, phone);
+    .requestMomoRepayment(currentSession, currentMember.memberId, _momoRepayContext.loanId, _momoRepayContext.scheduleId, phone, otp, network, _momoRepayRef);
 }
 
 function _pollMomoRepayStatus(referenceId) {
@@ -5638,6 +5696,20 @@ function clearFormMsg(id) {
           <input type="tel" class="field-input" id="momo-repay-phone" placeholder="e.g. 024XXXXXXX" maxlength="12" />
           <div class="field-hint">You'll get a prompt on this phone to approve the payment.</div>
         </div>
+        <div class="field-group">
+          <label class="field-label" for="momo-repay-network">Network</label>
+          <select class="field-input" id="momo-repay-network" aria-label="Mobile money network">
+              <option value="">Network: detect automatically</option>
+              <option value="MTN">MTN MoMo</option>
+              <option value="TELECEL">Telecel Cash</option>
+              <option value="AT">AT Money</option>
+            </select>
+        </div>
+        <div class="field-group" id="momo-repay-otp-group" style="display:none;">
+            <label class="field-label" for="momo-repay-otp">Verification code</label>
+            <input type="text" inputmode="numeric" autocomplete="one-time-code" class="field-input" id="momo-repay-otp" placeholder="6-digit code" maxlength="8" />
+            <div class="field-hint">We sent a code by SMS to this number. Enter it, then tap Verify &amp; pay.</div>
+          </div>
         <div class="form-btns">
           <button class="btn-submit" id="btn-momo-repay-pay" onclick="startMomoRepayment()">
             <span class="ms" style="font-size:18px;">bolt</span>

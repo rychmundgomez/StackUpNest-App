@@ -26,7 +26,21 @@ const A = load('ADMIN/AdminPortal_01_Core.gs', ['_normalizePhone_', '_safeDate_'
 const L = load('ADMIN/AdminPortal_05_Contributions_Loans.gs', ['_addMonths_']);
 const S = load('ADMIN/AdminPortal_07_Repayments_Installments_Penalties.gs', ['_loanStatusAfter_']);
 const E = load('ADMIN/AdminEmailService.gs', ['_e_', '_html_', '_infoRow_']);
+const M = load('PORTAL/MomoContribution.gs', ['_toLocalPhone_', '_moolreChannel_']);
 const P = load('PORTAL/MemberPortal.gs', ['_addMonths_', '_normalizePhone_']);
+
+t('moolre: phone to local 0-prefixed format', () => {
+  assert.strictEqual(M._toLocalPhone_('+233 24 412 3456'), '0244123456');
+  assert.strictEqual(M._toLocalPhone_('244123456'), '0244123456');
+  assert.strictEqual(M._toLocalPhone_('0244123456'), '0244123456');
+});
+t('moolre: network detected from prefix, override wins', () => {
+  assert.strictEqual(M._moolreChannel_('0244123456'), 'MTN');
+  assert.strictEqual(M._moolreChannel_('0201234567'), 'TELECEL');
+  assert.strictEqual(M._moolreChannel_('0261234567'), 'AT');
+  assert.strictEqual(M._moolreChannel_('0244123456', 'telecel'), 'TELECEL');
+  assert.strictEqual(M._moolreChannel_('0301234567'), '');
+});
 
 t('money: plain and comma figures', () => {
   assert.strictEqual(A._money_('1,250.505', 'x'), 1250.51);

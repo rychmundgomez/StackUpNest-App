@@ -11,7 +11,7 @@
 // scheduleId is required for a Monthly Split installment, omitted for a
 // One-Time loan (full balance) — a split loan can't be paid as a lump
 // sum here.
-function requestMomoRepayment(sessionToken, memberId, loanId, scheduleId, phone) {
+function requestMomoRepayment(sessionToken, memberId, loanId, scheduleId, phone, otp, network, refId) {
   try {
     var verifiedId = _verifyMemberSession_(sessionToken);
     if (!verifiedId) return { success: false, sessionExpired: true };
@@ -51,41 +51,11 @@ function requestMomoRepayment(sessionToken, memberId, loanId, scheduleId, phone)
     }
     if (amount <= 0) return { success: false, error: 'Nothing outstanding to pay.' };
 
-    var token = _getMomoAccessToken_();
-    var referenceId = Utilities.getUuid();
+    var r = _momoStartWithOtp_(refId, phone, amount, otp, network, description + ' ' + memberId);
+    if (r.state === 'otp') return { success: false, otpRequired: true, referenceId: r.referenceId };
+    if (r.state !== 'started') return { success: false, error: r.message || 'Payment request could not be started. Please try again or contact support.' };
+    var referenceId = r.referenceId;
 
-    var url = MOMO_BASE_URL + '/collection/v1_0/requesttopay';
-    var payload = {
-      amount: String(amount),
-      currency: MOMO_TARGET_ENV === 'sandbox' ? 'EUR' : 'GHS',
-      externalId: referenceId,
-      payer: { partyIdType: 'MSISDN', partyId: _toMomoMsisdn_(phone) },
-      payerMessage: 'StackUp Nest loan repayment',
-      payeeNote: description + ' - ' + memberId
-    };
-
-    var options = {
-      method: 'post',
-      contentType: 'application/json',
-      headers: {
-        'Authorization': 'Bearer ' + token,
-        'X-Reference-Id': referenceId,
-        'X-Target-Environment': MOMO_TARGET_ENV,
-        'Ocp-Apim-Subscription-Key': MOMO_SUBSCRIPTION_KEY
-      },
-      payload: JSON.stringify(payload),
-      muteHttpExceptions: true
-    };
-
-    var response = UrlFetchApp.fetch(url, options);
-    var code = response.getResponseCode();
-    if (code !== 202) {
-      Logger.log('MoMo repayment request failed. Code: ' + code + ' Body: ' + response.getContentText());
-      return { success: false, error: 'Payment request could not be started. Please try again or contact support.' };
-    }
-
-    // Save pending payment details so we can write the row once confirmed.
-    // Amount is server-computed — never trust a client-supplied repayment amount.
     var stored = _setMomoPending_('MOMOREP_PENDING_' + referenceId, {
       memberId: memberId, loanId: loanId, scheduleId: scheduleId || '', amount: amount
     });
@@ -138,7 +108,7 @@ function _settleMomoRepayment_(referenceId) {
       return _writeMomoRepayment_(pending.memberId, pending.loanId, pending.scheduleId, pending.amount) || true;
     } catch (e) {
       _logMomoWriteFailure_('MoMo Repayment', pending.memberId, pending.loanId, parseFloat(pending.amount) || 0,
-        'Confirmed by MTN (ref ' + referenceId + ') but could not be recorded: ' + e.message + '. Record it manually.');
+        'Confirmed by Moolre (ref ' + referenceId + ') but could not be recorded: ' + e.message + '. Record it manually.');
       return true;
     }
   } finally {
@@ -189,7 +159,7 @@ function _writeMomoRepayment_(memberId, loanId, scheduleId, amount) {
   if (amount > outstanding + 0.004) {
     var excess = Math.round((amount - outstanding) * 100) / 100;
     _logMomoWriteFailure_('MoMo Repayment', memberId, loanId, excess,
-      'Overpayment: MTN confirmed GHS ' + amount.toFixed(2) + ' but only GHS ' + outstanding.toFixed(2) +
+      'Overpayment: Moolre confirmed GHS ' + amount.toFixed(2) + ' but only GHS ' + outstanding.toFixed(2) +
       ' was still owed. Refund the GHS ' + excess.toFixed(2) + ' excess or record it as a contribution.');
     amount = outstanding;
     if (!(amount > 0)) return null;
