@@ -290,6 +290,28 @@ function _writeMomoContribution_(memberId, amount) {
   }
 
   _logMemberAction_(memberId, memberName, 'MoMo Contribution', contributionId + ' — GHS ' + parseFloat(amount).toFixed(2));
+
+  // Confirmation to the member, same as an admin-recorded contribution.
+  // Never lets a messaging problem undo a payment that is already recorded.
+  if (memberRow !== -1) {
+    var amt = parseFloat(amount);
+    var mPhone = membersData[memberRow][2], mEmail = membersData[memberRow][4];
+    try {
+      if (mPhone) {
+        _sendSms_(mPhone, _pickVariant_([
+          'Contribution of GHS ' + amt.toFixed(2) + ' received via MoMo on ' + now + ' (Ref: ' + contributionId + '). Thank you!',
+          'We\'ve received your GHS ' + amt.toFixed(2) + ' contribution (MoMo, ' + now + '). Ref: ' + contributionId + '. Thanks for saving with us!'
+        ]), 'MoMo Contribution Confirmation', memberId, 'Member (self-service)');
+      }
+    } catch (e) { console.log('MoMo contribution SMS failed: ' + e.message); }
+    try {
+      if (mEmail) {
+        sendContributionReceiptEmail_({ email: mEmail, name: memberName, memberId: memberId,
+          contributionId: contributionId, date: now, amount: amt, paymentMethod: 'Mobile Money',
+          notes: 'Paid via Member Portal' });
+      }
+    } catch (e2) { console.log('MoMo contribution email failed: ' + e2.message); }
+  }
 }
 
 // Live total of a member's non-voided contributions — mirrors
