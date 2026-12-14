@@ -3361,7 +3361,6 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
         <button class="btn-pin" id="btn-pin" onclick="submitPin()">Sign in</button>
         <div class="pin-links pin-links-col">
           <button type="button" class="pin-link" onclick="acctStart('forgot')">Forgot your PIN or password?</button>
-          <button type="button" class="pin-link pin-link-soft" onclick="acctStart('first')">First time here? Activate your account</button>
         </div>
       </div>
       <div class="pin-view" id="pv-phone" hidden>
@@ -11081,7 +11080,7 @@ function addAdminUi() {
     .withSuccessHandler(function(res) {
       btn.disabled = false; btn.textContent = '+ Add Admin';
       if (!res.success) { showMsg('adm-add-msg', res.error || 'Could not add admin.', 'error'); return; }
-      showMsg('adm-add-msg', name + ' added. ' + (res.smsSent ? 'They have been texted how to activate their account.' : 'The text did not send, so tell them to tap "First time here?" on the login screen.'), res.smsSent ? 'success' : 'error');
+      showMsg('adm-add-msg', name + ' added. ' + (res.smsSent ? 'They have been texted how to activate their account.' : 'The text did not send, so let them know their account is ready.'), res.smsSent ? 'success' : 'error');
       setVal('adm-new-name', ''); setVal('adm-new-phone', '');
       _renderPermChecklist('adm-new-permissions', {});
       // Not calling loadAdmins() — "Manage Admins" is a separate modal that
