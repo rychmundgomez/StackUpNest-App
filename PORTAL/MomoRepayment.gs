@@ -52,13 +52,16 @@ function requestMomoRepayment(sessionToken, memberId, loanId, scheduleId, phone,
     if (amount <= 0) return { success: false, error: 'Nothing outstanding to pay.' };
 
     var r = _momoStartWithOtp_(refId, phone, amount, otp, network, description + ' ' + memberId);
-    if (r.state === 'otp') return { success: false, otpRequired: true, referenceId: r.referenceId };
+    var lg = { memberId: memberId, type: 'Repayment ' + loanId, amount: amount, phone: _maskPhone_(phone), network: _moolreChannel_(phone, network) };
+    if (r.state === 'otp') { lg.status = 'OTP_REQUIRED'; lg.detail = 'Verification code sent to payer'; _momoLog_(r.referenceId, lg); return { success: false, otpRequired: true, referenceId: r.referenceId }; }
+    if (r.state !== 'started') { lg.status = 'ERROR'; lg.detail = (r.code || '') + ' ' + (r.raw || r.message || ''); _momoLog_(r.referenceId, lg); }
     if (r.state !== 'started') return { success: false, error: r.message || 'Payment request could not be started. Please try again or contact support.' };
     var referenceId = r.referenceId;
 
     var stored = _setMomoPending_('MOMOREP_PENDING_' + referenceId, {
       memberId: memberId, loanId: loanId, scheduleId: scheduleId || '', amount: amount
     });
+    lg.status = stored ? 'PENDING' : 'ERROR'; lg.detail = stored ? 'Prompt sent; waiting for approval' : 'Could not save pending record'; _momoLog_(referenceId, lg);
     if (!stored) {
       return { success: false, error: 'Could not save the pending payment record. Please try again — do not complete the MoMo prompt if you see this.' };
     }
@@ -87,6 +90,7 @@ function checkMomoRepaymentStatus(sessionToken, memberId, referenceId) {
 
     if (st.status === 'FAILED') {
       _getAndClearMomoPending_('MOMOREP_PENDING_' + referenceId);
+      _momoLog_(referenceId, { status: 'FAILED', detail: st.reason || 'Declined or cancelled' });
       return { success: true, status: 'FAILED', reason: st.reason || 'Payment failed.' };
     }
 
@@ -105,8 +109,11 @@ function _settleMomoRepayment_(referenceId) {
     var pending = _getAndClearMomoPending_('MOMOREP_PENDING_' + referenceId);
     if (!pending) return false;
     try {
-      return _writeMomoRepayment_(pending.memberId, pending.loanId, pending.scheduleId, pending.amount) || true;
+      var wr = _writeMomoRepayment_(pending.memberId, pending.loanId, pending.scheduleId, pending.amount) || true;
+      _momoLog_(referenceId, { status: 'SUCCESSFUL', detail: 'Paid and recorded in REPAYMENTS' });
+      return wr;
     } catch (e) {
+      _momoLog_(referenceId, { status: 'PAID_NOT_RECORDED', detail: 'Paid at Moolre but not recorded: ' + e.message });
       _logMomoWriteFailure_('MoMo Repayment', pending.memberId, pending.loanId, parseFloat(pending.amount) || 0,
         'Confirmed by Moolre (ref ' + referenceId + ') but could not be recorded: ' + e.message + '. Record it manually.');
       return true;

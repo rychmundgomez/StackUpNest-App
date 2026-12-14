@@ -95,7 +95,7 @@ function _momoStart_(referenceId, phone, amount, otp, network, note) {
     TP15: 'That verification code is not correct. Please check it and try again.',
     TP16: 'That verification code has expired. Tap Pay Now to get a new one.'
   };
-  return { state: 'error', message: friendly[code] || 'We could not start this payment. Please try again, or contact your admin if it keeps happening.' };
+  return { state: 'error', code: code, raw: String(j.message || ''), message: friendly[code] || 'We could not start this payment. Please try again, or contact your admin if it keeps happening.' };
 }
 
 // Runs a request with an optional OTP; if the reference was already consumed by
@@ -107,6 +107,43 @@ function _momoStartWithOtp_(refIn, phone, amount, otp, network, note) {
   if (r.state === 'duplicate') { ref = Utilities.getUuid(); r = _momoStart_(ref, phone, amount, otp, network, note); }
   r.referenceId = ref;
   return r;
+}
+
+// ── Payment log ──────────────────────────────────────────────────────────
+// One row per payment attempt in the MOMO_LOG sheet, updated in place as the
+// payment moves: OTP_REQUIRED → PENDING → SUCCESSFUL / FAILED / EXPIRED /
+// ERROR / PAID_NOT_RECORDED. Logging must never break a payment, so every
+// failure here is swallowed.
+var MOMO_LOG_HEADERS = ['Updated', 'Reference', 'Member ID', 'Type', 'Amount (GHS)', 'Phone', 'Network', 'Status', 'Detail', 'Started'];
+function _maskPhone_(phone) {
+  var p = _toLocalPhone_(phone);
+  return p.length >= 8 ? p.slice(0, 3) + '****' + p.slice(-3) : '';
+}
+function _momoLog_(ref, f) {
+  try {
+    if (!ref) return;
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName('MOMO_LOG');
+    if (!sh) {
+      sh = ss.insertSheet('MOMO_LOG');
+      sh.appendRow(MOMO_LOG_HEADERS);
+      sh.setFrozenRows(1);
+      sh.getRange(1, 1, 1, MOMO_LOG_HEADERS.length).setFontWeight('bold');
+    }
+    var now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+    var hit = sh.getLastRow() > 1
+      ? sh.getRange(2, 2, sh.getLastRow() - 1, 1).createTextFinder(String(ref)).matchEntireCell(true).findNext() : null;
+    var map = { memberId: 2, type: 3, amount: 4, phone: 5, network: 6, status: 7, detail: 8 };
+    if (hit) {
+      var row = hit.getRow();
+      var cur = sh.getRange(row, 1, 1, MOMO_LOG_HEADERS.length).getValues()[0];
+      cur[0] = now;
+      for (var k in map) if (f[k] !== undefined && f[k] !== '') cur[map[k]] = f[k];
+      sh.getRange(row, 1, 1, MOMO_LOG_HEADERS.length).setValues([cur]);
+    } else {
+      sh.appendRow([now, String(ref), f.memberId || '', f.type || '', f.amount || '', f.phone || '', f.network || '', f.status || '', f.detail || '', now]);
+    }
+  } catch (e) { console.log('_momoLog_: ' + e.message); }
 }
 
 // Status of one collection: 'SUCCESSFUL' | 'FAILED' | 'PENDING', plus reason.
@@ -138,7 +175,9 @@ function _settleMomoContribution_(referenceId) {
     if (!pending) return false;
     try {
       _writeMomoContribution_(pending.memberId, pending.amount);
+      _momoLog_(referenceId, { status: 'SUCCESSFUL', detail: 'Paid and recorded in CONTRIBUTIONS' });
     } catch (e) {
+      _momoLog_(referenceId, { status: 'PAID_NOT_RECORDED', detail: 'Paid at Moolre but not recorded: ' + e.message });
       _logMomoWriteFailure_('MoMo Contribution', pending.memberId, '', parseFloat(pending.amount) || 0,
         'Confirmed by Moolre (ref ' + referenceId + ') but could not be recorded: ' + e.message + '. Record it manually.');
     }
@@ -187,7 +226,10 @@ function _cleanupStaleMomoPending_(props) {
       if (k.indexOf('MOMO_PENDING_') !== 0 && k.indexOf('MOMOREP_PENDING_') !== 0) continue;
       try {
         var d = JSON.parse(all[k]);
-        if (!d.createdAt || (now - d.createdAt) > MOMO_PENDING_MAX_AGE_MS) props.deleteProperty(k);
+        if (!d.createdAt || (now - d.createdAt) > MOMO_PENDING_MAX_AGE_MS) {
+          _momoLog_(k.replace('MOMOREP_PENDING_', '').replace('MOMO_PENDING_', ''), { status: 'EXPIRED', detail: 'No confirmation from Moolre within 24 hours' });
+          props.deleteProperty(k);
+        }
       } catch (e) { props.deleteProperty(k); }
     }
   } catch (e) { Logger.log('_cleanupStaleMomoPending: ' + e.message); }
@@ -207,11 +249,14 @@ function requestMomoContribution(sessionToken, memberId, amount, phone, otp, net
     if (!phone || phone.replace(/\D/g, '').length < 9) return { success: false, error: 'Enter a valid MoMo number.' };
 
     var r = _momoStartWithOtp_(refId, phone, amount, otp, network, 'Savings ' + memberId);
-    if (r.state === 'otp') return { success: false, otpRequired: true, referenceId: r.referenceId };
+    var lg = { memberId: memberId, type: 'Savings', amount: parseFloat(amount), phone: _maskPhone_(phone), network: _moolreChannel_(phone, network) };
+    if (r.state === 'otp') { lg.status = 'OTP_REQUIRED'; lg.detail = 'Verification code sent to payer'; _momoLog_(r.referenceId, lg); return { success: false, otpRequired: true, referenceId: r.referenceId }; }
+    if (r.state !== 'started') { lg.status = 'ERROR'; lg.detail = (r.code || '') + ' ' + (r.raw || r.message || ''); _momoLog_(r.referenceId, lg); }
     if (r.state !== 'started') return { success: false, error: r.message || 'Payment request could not be started. Please try again or contact support.' };
 
     // Save pending payment details so we can write the row once confirmed.
     var stored = _setMomoPending_('MOMO_PENDING_' + r.referenceId, { memberId: memberId, amount: amount, phone: phone });
+    lg.status = stored ? 'PENDING' : 'ERROR'; lg.detail = stored ? 'Prompt sent; waiting for approval' : 'Could not save pending record'; _momoLog_(r.referenceId, lg);
     if (!stored) {
       return { success: false, error: 'Could not save the pending payment record. Please try again — do not complete the MoMo prompt if you see this.' };
     }
@@ -239,6 +284,7 @@ function checkMomoContributionStatus(sessionToken, memberId, referenceId) {
 
     if (st.status === 'FAILED') {
       _getAndClearMomoPending_('MOMO_PENDING_' + referenceId);
+      _momoLog_(referenceId, { status: 'FAILED', detail: st.reason || 'Declined or cancelled' });
       return { success: true, status: 'FAILED', reason: st.reason || 'Payment failed.' };
     }
 
@@ -345,6 +391,7 @@ function reconcileMomoPayments(e) {
         if (isContrib) { if (_settleMomoContribution_(ref)) done++; }
         else if (_settleMomoRepayment_(ref)) done++;
       } else if (st.status === 'FAILED') {
+        _momoLog_(ref, { status: 'FAILED', detail: st.reason || 'Declined or cancelled' });
         props.deleteProperty(k);
       }
     } catch (err) { Logger.log('reconcileMomoPayments ' + k + ': ' + err.message); }
