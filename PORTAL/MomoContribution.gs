@@ -146,6 +146,32 @@ function _momoLog_(ref, f) {
   } catch (e) { console.log('_momoLog_: ' + e.message); }
 }
 
+// ── Admin email on each MoMo payment ─────────────────────────────────────
+// Goes to ADMIN_EMAIL. Never blocks or undoes a payment if sending fails.
+function _momoMemberName_(memberId) {
+  try {
+    var d = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('MEMBERS').getDataRange().getValues();
+    for (var i = 1; i < d.length; i++) if (String(d[i][0]).trim() === String(memberId).trim()) return String(d[i][1] || '');
+  } catch (e) {}
+  return '';
+}
+function _notifyAdminMomo_(ok, type, memberId, amount, ref, note) {
+  try {
+    var name = _momoMemberName_(memberId);
+    var amt = 'GHS ' + (parseFloat(amount) || 0).toFixed(2);
+    var when = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd MMM yyyy, HH:mm');
+    var subject = (ok ? 'MoMo payment received – ' : 'ACTION NEEDED: MoMo payment not recorded – ') + amt + ' from ' + (name || memberId);
+    var body = (ok ? 'A member just paid through the portal.' : 'Moolre took this payment but it could not be written to the sheet. Please record it manually.') +
+      '\n\nMember: ' + (name ? name + ' (' + memberId + ')' : memberId) +
+      '\nFor: ' + type +
+      '\nAmount: ' + amt +
+      '\nTime: ' + when +
+      '\nReference: ' + ref + (note ? '\n\n' + note : '') +
+      '\n\nFull history is in the MOMO_LOG sheet.';
+    GmailApp.sendEmail(ADMIN_EMAIL, subject, body, { name: 'StackUp Nest' });
+  } catch (e) { console.log('_notifyAdminMomo_: ' + e.message); }
+}
+
 // Status of one collection: 'SUCCESSFUL' | 'FAILED' | 'PENDING', plus reason.
 // Anything unclear stays PENDING so a slow confirmation is never lost.
 function _momoRequestStatus_(referenceId) {
@@ -176,8 +202,10 @@ function _settleMomoContribution_(referenceId) {
     try {
       _writeMomoContribution_(pending.memberId, pending.amount);
       _momoLog_(referenceId, { status: 'SUCCESSFUL', detail: 'Paid and recorded in CONTRIBUTIONS' });
+      _notifyAdminMomo_(true, 'Savings contribution', pending.memberId, pending.amount, referenceId, '');
     } catch (e) {
       _momoLog_(referenceId, { status: 'PAID_NOT_RECORDED', detail: 'Paid at Moolre but not recorded: ' + e.message });
+      _notifyAdminMomo_(false, 'Savings contribution', pending.memberId, pending.amount, referenceId, 'Error: ' + e.message);
       _logMomoWriteFailure_('MoMo Contribution', pending.memberId, '', parseFloat(pending.amount) || 0,
         'Confirmed by Moolre (ref ' + referenceId + ') but could not be recorded: ' + e.message + '. Record it manually.');
     }

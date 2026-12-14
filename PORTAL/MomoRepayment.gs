@@ -111,9 +111,11 @@ function _settleMomoRepayment_(referenceId) {
     try {
       var wr = _writeMomoRepayment_(pending.memberId, pending.loanId, pending.scheduleId, pending.amount) || true;
       _momoLog_(referenceId, { status: 'SUCCESSFUL', detail: 'Paid and recorded in REPAYMENTS' });
+      _notifyAdminMomo_(true, 'Loan repayment (' + pending.loanId + ')', pending.memberId, pending.amount, referenceId, '');
       return wr;
     } catch (e) {
       _momoLog_(referenceId, { status: 'PAID_NOT_RECORDED', detail: 'Paid at Moolre but not recorded: ' + e.message });
+      _notifyAdminMomo_(false, 'Loan repayment (' + pending.loanId + ')', pending.memberId, pending.amount, referenceId, 'Error: ' + e.message);
       _logMomoWriteFailure_('MoMo Repayment', pending.memberId, pending.loanId, parseFloat(pending.amount) || 0,
         'Confirmed by Moolre (ref ' + referenceId + ') but could not be recorded: ' + e.message + '. Record it manually.');
       return true;
