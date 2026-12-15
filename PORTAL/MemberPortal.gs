@@ -992,7 +992,7 @@ function _pinSheet_(ss, create) {
   if (!sh && create) {
     sh = ss.insertSheet('MEMBER_PINS');
     sh.getRange(1, 1, 1, 4).setValues([['Member ID', 'Salt', 'Hash', 'Updated At']]).setFontWeight('bold');
-    sh.getRange('B:C').setNumberFormat('@');
+    try { sh.getRange('B:C').setNumberFormat('@'); } catch (fmtErr) {}
     sh.setFrozenRows(1);
   }
   return sh;
@@ -1232,7 +1232,7 @@ function setMemberPin(sessionToken, memberId, newPin, currentPin) {
       var hash = _hashPinV2_(salt, newNorm);
       var sh = _pinSheet_(ss, true);
       if (rec) sh.getRange(rec.row, 1, 1, 4).setValues([[verifiedId, salt, hash, new Date()]]);
-      else { sh.appendRow([verifiedId, salt, hash, new Date()]); sh.getRange(sh.getLastRow(), 2, 1, 2).setNumberFormat('@').setValues([[salt, hash]]); }
+      else { sh.appendRow([verifiedId, salt, hash, new Date()]); try { sh.getRange(sh.getLastRow(), 2, 1, 2).setNumberFormat('@'); } catch (fmtErr) {} sh.getRange(sh.getLastRow(), 2, 1, 2).setValues([[salt, hash]]); }
       _clearMemberLockout_(ss, verifiedId);
       _revokeDeviceTokens_(ss, verifiedId);
       // The PIN is set, so this session is now a full one.
