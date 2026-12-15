@@ -1107,7 +1107,7 @@ function _deviceSheet_(ss, create) {
   if (!sh && create) {
     sh = ss.insertSheet('MEMBER_DEVICES');
     sh.getRange(1, 1, 1, 3).setValues([['Member ID', 'Token Hash', 'Created']]).setFontWeight('bold');
-    sh.getRange('B:B').setNumberFormat('@');
+    try { sh.getRange('B:B').setNumberFormat('@'); } catch (fmtErr) {}
     sh.setFrozenRows(1);
   }
   return sh;
@@ -1134,7 +1134,9 @@ function createDeviceLogin(sessionToken, memberId) {
       rows.forEach(function(r, i) { if (String(r[0]).trim() === verifiedId) mine.push(i + 2); });
       while (mine.length >= 5) { sh.deleteRow(mine.shift()); mine = mine.map(function(x) { return x - 1; }); }
       sh.appendRow([verifiedId, _tokenHash_(token), new Date()]);
-      sh.getRange(sh.getLastRow(), 2).setNumberFormat('@').setValue(_tokenHash_(token));
+      // Some sheets turn column B into a typed column, which refuses number formats; the hash is stored as text either way.
+      try { sh.getRange(sh.getLastRow(), 2).setNumberFormat('@'); } catch (fmtErr) {}
+      sh.getRange(sh.getLastRow(), 2).setValue(_tokenHash_(token));
       return { success: true, token: token };
     });
   } catch (err) { return { success: false, error: err.message }; }
