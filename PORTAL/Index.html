@@ -2391,6 +2391,9 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
 .topbar-mobile img.app-logo-main { width:38px; height:38px; flex:none; border-radius:11px; object-fit:contain; background:#fff; padding:3px; opacity:1 !important; visibility:visible !important; box-shadow:0 1px 3px rgba(0,0,0,.18); }
 .tb-brand-name { font-family:'Figtree','DM Sans',sans-serif; font-weight:700; font-size:16px; letter-spacing:-.01em; color:var(--text); white-space:nowrap; }
 @media (max-width:359px){ .tb-brand-name { display:none; } }
+
+/* The older '.sidebar-top img { height:26px }' squashed the brand mark; size it explicitly. */
+.sidebar-top img.side-brand-mark { width:38px !important; height:38px !important; object-fit:contain; background:#fff; border-radius:11px; padding:3px; box-sizing:border-box; }
 </style>
 </head>
 <body>
@@ -6115,7 +6118,7 @@ function stBioToggle(cb) {
         });
       });
     })
-    .withFailureHandler(function() { fail('Connection error. Try again.'); })
+    .withFailureHandler(function(err) { try { console.log('createDeviceLogin failed:', err && err.message); } catch (e) {} fail('Connection error. Try again.' + (err && err.message ? ' (' + String(err.message).slice(0, 80) + ')' : '')); })
     .createDeviceLogin(currentSession, currentMember.memberId);
 }
 function stRememberToggle(cb) { try { if (cb.checked) localStorage.setItem('sn_phone', String((currentMember && currentMember.phone) || '').trim()); else localStorage.removeItem('sn_phone'); } catch (e) {} }
