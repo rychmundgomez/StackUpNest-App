@@ -1133,10 +1133,8 @@ function createDeviceLogin(sessionToken, memberId) {
       var mine = [];
       rows.forEach(function(r, i) { if (String(r[0]).trim() === verifiedId) mine.push(i + 2); });
       while (mine.length >= 5) { sh.deleteRow(mine.shift()); mine = mine.map(function(x) { return x - 1; }); }
+      // appendRow is the only write: typed table columns refuse any follow-up format or value write on the row.
       sh.appendRow([verifiedId, _tokenHash_(token), new Date()]);
-      // Some sheets turn column B into a typed column, which refuses number formats; the hash is stored as text either way.
-      try { sh.getRange(sh.getLastRow(), 2).setNumberFormat('@'); } catch (fmtErr) {}
-      sh.getRange(sh.getLastRow(), 2).setValue(_tokenHash_(token));
       return { success: true, token: token };
     });
   } catch (err) { return { success: false, error: err.message }; }
@@ -1232,7 +1230,7 @@ function setMemberPin(sessionToken, memberId, newPin, currentPin) {
       var hash = _hashPinV2_(salt, newNorm);
       var sh = _pinSheet_(ss, true);
       if (rec) sh.getRange(rec.row, 1, 1, 4).setValues([[verifiedId, salt, hash, new Date()]]);
-      else { sh.appendRow([verifiedId, salt, hash, new Date()]); try { sh.getRange(sh.getLastRow(), 2, 1, 2).setNumberFormat('@'); } catch (fmtErr) {} sh.getRange(sh.getLastRow(), 2, 1, 2).setValues([[salt, hash]]); }
+      else { sh.appendRow([verifiedId, salt, hash, new Date()]); }
       _clearMemberLockout_(ss, verifiedId);
       _revokeDeviceTokens_(ss, verifiedId);
       // The PIN is set, so this session is now a full one.
