@@ -407,6 +407,36 @@ function addAdmin(sessionToken, name, phone, permissions) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
+// A manager sets a new admin's first PIN (the self-activation link is gone). Username is kept if set, else made from the first name.
+function setAdminPinByManager(sessionToken, row, pin) {
+  try {
+    var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('ADMIN_MANAGEMENT') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    var sheet = _ss_().getSheetByName('ADMINS');
+    if (!sheet) return { success: false, error: 'ADMINS sheet not found.' };
+    row = parseInt(row, 10);
+    var name = String(sheet.getRange(row, 1).getValue() || '').trim();
+    if (!name) return { success: false, error: 'Admin not found.' };
+    if (name === _admin.name) return { success: false, error: 'You can\'t set your own PIN here.' };
+    _adminSheetReady_(sheet);
+    var uc = _adminUserCol_(sheet, true);
+    var uname = String(sheet.getRange(row, uc).getValue() || '').trim();
+    if (!uname) {
+      var data = sheet.getDataRange().getValues();
+      var base = _firstName_(name).toLowerCase().replace(/[^a-z0-9]/g, '') || 'admin';
+      if (base.length < 3) base += 'admin';
+      uname = base;
+      for (var i = 2; _adminUsernameTaken_(data, uc, uname, row - 1) && i < 100; i++) uname = base + i;
+    }
+    var err = _applyAdminCredentials_(sheet, row, uname, 'PIN', pin, true);
+    if (err) return { success: false, error: err };
+    _revokeAdminSessions_(name);
+    _logAction_('ADMIN_PIN_SET', _admin.name + ' set a PIN for ' + name, _admin.name);
+    return { success: true, username: String(sheet.getRange(row, uc).getValue() || '').trim() };
+  } catch (err) { return { success: false, error: err.message }; }
+}
+
 function resetAdminPin(sessionToken, row) {
   try {
     var _admin = _requirePermission_(sessionToken, 'ADMIN_MANAGEMENT');

@@ -313,7 +313,7 @@ function sms_adminOtp_(p) {
   return 'StackUp Nest admin code: ' + p.code + '. It expires in 10 minutes. Never share this code with anyone. If you did not ask for it, ignore this message.';
 }
 function sms_adminInvite_(p) {
-  return 'Hi ' + p.first + ', you have been added as a StackUp Nest admin. Open the Admin Dashboard, tap "First time here? Activate your account" and enter this number to create your login.';
+  return 'Hi ' + p.first + ', you have been added as a StackUp Nest admin. The admin who added you will give you your username and PIN for the Admin Dashboard.';
 }
 function sms_adminReset_(p) {
   return 'Hi ' + p.first + ', ' + p.by + ' reset your StackUp Nest admin PIN. Open the Admin Dashboard and tap "Forgot your PIN or password?" to set a new one. If this is unexpected, tell another admin.';

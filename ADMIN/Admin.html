@@ -10953,6 +10953,7 @@ function loadAdmins() {
               + '<td><span class="badge ' + (a.status === 'Active' ? 'badge-active' : 'badge-rejected') + '">' + esc(a.status) + '</span>' + (a.pending ? '<div style="color:var(--muted);font-size:11.5px;margin-top:4px;">Setup pending</div>' : '') + '</td>'
               + '<td style="white-space:nowrap;"><div style="display:flex;gap:6px;justify-content:flex-end;">'
                 + '<button class="btn btn-grey btn-sm" onclick="editAdminPermissionsUi(' + a.row + ')">Edit Permissions</button>'
+                + (isSelf ? '' : '<button class="btn btn-grey btn-sm" onclick="setAdminPinUi(' + a.row + ')">' + (a.pending ? 'Set PIN' : 'New PIN') + '</button>')
                 + (isSelf ? '' : '<button class="btn btn-grey btn-sm" onclick="resetAdminPinUi(' + a.row + ')">Reset PIN</button>')
                 + '<button class="btn btn-grey btn-sm" onclick="setAdminPhoneUi(' + a.row + ')">' + (a.phone ? 'Phone' : 'Add phone') + '</button>'
                 + '<button class="btn ' + (a.status === 'Active' ? 'btn-grey' : 'btn-green') + ' btn-sm" onclick="toggleAdminStatusUi(' + a.row + ')">' + (a.status === 'Active' ? 'Deactivate' : 'Activate') + '</button>'
@@ -11036,6 +11037,22 @@ function toggleAdminStatusUi(row) {
   });
 }
 
+function setAdminPinUi(row) {
+  var a = _adminByRow(row);
+  if (!a) return;
+  showConfirm('PIN for ' + a.name + ' (6 to 8 digits). Give them their username and this PIN yourself. Any current sign-in stops working.', function(pin) {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (!res.success) { toast(res.error || 'Could not set the PIN.', 'error'); return; }
+        toast('PIN set. ' + a.name + ' signs in with username "' + res.username + '".', 'success');
+        loadAdmins();
+      })
+      .withFailureHandler(function(err) { toast('Connection error: ' + (err && err.message || ''), 'error'); })
+      .setAdminPinByManager(currentAdminSessionToken, row, pin);
+  }, { okLabel: 'Set PIN', input: { type: 'tel', inputmode: 'numeric', placeholder: '6 to 8 digits', value: '', required: true,
+       validate: function(v) { return /^\d{6,8}$/.test(v) ? '' : 'Use 6 to 8 digits.'; } } });
+}
+
 function resetAdminPinUi(row) {
   var a = _adminByRow(row);
   if (!a) return;
@@ -11080,7 +11097,7 @@ function addAdminUi() {
     .withSuccessHandler(function(res) {
       btn.disabled = false; btn.textContent = '+ Add Admin';
       if (!res.success) { showMsg('adm-add-msg', res.error || 'Could not add admin.', 'error'); return; }
-      showMsg('adm-add-msg', name + ' added. ' + (res.smsSent ? 'They have been texted how to activate their account.' : 'The text did not send, so let them know their account is ready.'), res.smsSent ? 'success' : 'error');
+      showMsg('adm-add-msg', name + ' added. ' + 'Open Manage Admins and tap Set PIN to give them their login.', res.smsSent ? 'success' : 'error');
       setVal('adm-new-name', ''); setVal('adm-new-phone', '');
       _renderPermChecklist('adm-new-permissions', {});
       // Not calling loadAdmins() — "Manage Admins" is a separate modal that
