@@ -544,6 +544,31 @@ function _voidExpense_unlocked_(sessionToken, expenseId, reason) {
   } catch (err) { return { success: false, error: err.message }; }
 }
 
+// Delete an expense for good (for entries made by mistake). The row is removed, so the amount
+// stops counting as money out and the group fund balance goes back up by the same amount.
+// The full row and the reason go to the log, so the deletion stays traceable.
+function deleteExpense() { return _locked_(_deleteExpense_unlocked_, arguments); }
+function _deleteExpense_unlocked_(sessionToken, expenseId, reason) {
+  try {
+    var _admin = _requirePermission_(sessionToken, 'EXPENSES');
+    if (_admin === 'FORBIDDEN') return { success: false, error: _forbiddenMsg_('EXPENSES') };
+    if (!_admin) return { success: false, sessionExpired: true };
+    reason = String(reason || '').trim();
+    if (!reason) return { success: false, error: 'A reason is required to delete an expense.' };
+    var sh = _expensesSheet_(), data = sh.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === expenseId) {
+        var amt = parseFloat(data[i][4]) || 0, voided = _isVoidFlag_(data[i][10]);
+        sh.deleteRow(i + 1);
+        _logAction_('EXPENSE_DELETED', expenseId + ' — ' + _isoDayValue_(data[i][1]) + ' | ' + data[i][2] + ' | ' + data[i][3] + ' | GHS ' + amt.toFixed(2) +
+          ' | ' + (data[i][6] || '') + (voided ? ' | was voided' : '') + ' | Reason: ' + reason, _admin.name);
+        return { success: true, amount: Math.round(amt * 100) / 100, wasVoided: voided };
+      }
+    }
+    return { success: false, error: 'Expense not found. It may already have been deleted.' };
+  } catch (err) { return { success: false, error: _expErr_(err) }; }
+}
+
 // Clears a member's own PIN so their Member ID works as the login again (they are asked to set a new PIN).
 function resetMemberPin(sessionToken, memberId) {
   try {

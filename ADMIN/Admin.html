@@ -5688,7 +5688,8 @@ function renderExpenseList(){
   var rows=_expFiltered();
   if(!rows.length){box.innerHTML='<div class="at-empty">'+(_exp.d&&_exp.d.items.length?'No expenses match.':'No expenses recorded for '+(_exp.d?_exp.d.year:'this year')+'. Use “+ Add expense” to record one.')+'</div>';return;}
   var tot=rows.filter(function(x){return !x.voided;}).reduce(function(a,x){return a+x.amount;},0);
-  function act(x){return x.voided?'<span class="badge badge-voided" title="'+esc(x.voidReason)+'">Voided</span>':'<a href="#" onclick="event.preventDefault();editExpenseUi(\''+escJs(x.id)+'\')" class="exp-edit" title="Edit this expense"><span class="material-symbols-rounded" aria-hidden="true">edit</span>Edit</a> <a href="#" onclick="event.preventDefault();voidExpenseUi(\''+escJs(x.id)+'\')" style="color:var(--red,#d64545);font-size:12px;margin-left:8px;">Void</a>';}
+  function act(x){var del=' <a href="#" onclick="event.preventDefault();deleteExpenseUi(\''+escJs(x.id)+'\')" style="color:var(--red,#d64545);font-size:12px;margin-left:8px;font-weight:600;" title="Remove this expense for good">Delete</a>';
+    return x.voided?'<span class="badge badge-voided" title="'+esc(x.voidReason)+'">Voided</span>'+del:'<a href="#" onclick="event.preventDefault();editExpenseUi(\''+escJs(x.id)+'\')" class="exp-edit" title="Edit this expense"><span class="material-symbols-rounded" aria-hidden="true">edit</span>Edit</a> <a href="#" onclick="event.preventDefault();voidExpenseUi(\''+escJs(x.id)+'\')" style="color:var(--red,#d64545);font-size:12px;margin-left:8px;">Void</a>'+del;}
   function sub(x){return [x.paidTo,x.reference&&('Ref '+x.reference),x.id].filter(Boolean).map(esc).join(' &middot; ');}
   var h='<div class="table-wrap responsiveCards"><table><thead><tr><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Description</th><th scope="col">Paid by</th><th scope="col" style="text-align:right">Amount</th><th scope="col"></th></tr></thead><tbody>'
     +rows.map(function(x){return '<tr'+(x.voided?' class="exp-void"':'')+'><td>'+esc(x.date)+'</td><td><span class="exp-chip">'+esc(x.category)+'</span></td><td style="font-weight:600;">'+esc(x.description)+'<br><span style="font-size:11px;color:var(--muted);font-weight:400;">'+sub(x)+'</span></td><td>'+esc(x.method)+'</td><td class="exp-amt" style="text-align:right;font-variant-numeric:tabular-nums;font-weight:600;">'+_fmt(x.amount)+'</td><td>'+act(x)+'</td></tr>';}).join('')
@@ -5721,6 +5722,16 @@ function submitExpense(btn,confirmDup){
     ['ex-amt','ex-desc','ex-to','ex-ref'].forEach(function(i){setVal(i,'');});
     showMsg('ex-msg','','');toast('Expense saved ('+res.expenseId+').','success');loadExpenses();try{refreshUndoBar();}catch(e){}
   }).withFailureHandler(function(){btn.disabled=false;showMsg('ex-msg','Connection error.','error');}).recordExpense(currentAdminSessionToken,body);
+}
+function deleteExpenseUi(id){
+  var x=(_exp.d&&_exp.d.items||[]).filter(function(e){return e.id===id;})[0];if(!x)return;
+  var msg='Delete expense '+id+' ('+x.description+', '+_fmt(x.amount)+') permanently? '+(x.voided?'It is already voided, so totals do not change.':_fmt(x.amount)+' goes back into the group fund balance.')+' Give a reason for the log.';
+  showConfirm(msg,function(reason){
+    google.script.run.withSuccessHandler(function(res){
+      if(!res||!res.success){toast((res&&res.error)||(res&&res.sessionExpired?'Your session expired. Sign in again.':'Could not delete the expense.'),'error');return;}
+      toast('Expense '+id+' deleted.'+(res.wasVoided?'':' '+_fmt(res.amount)+' is back in the fund balance.'),'success');loadExpenses();
+    }).withFailureHandler(function(){toast('Connection error.','error');}).deleteExpense(currentAdminSessionToken,id,reason);
+  },{okLabel:'Delete',danger:true,input:{type:'text',placeholder:'Reason, e.g. recorded twice',value:'',required:true}});
 }
 function voidExpenseUi(id){
   showVoidModal('Void expense '+id+'? It will stop counting in the totals but stays in the history.',function(reason){
