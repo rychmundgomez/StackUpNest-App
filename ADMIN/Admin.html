@@ -6326,14 +6326,16 @@ function renderSummaryCards(){
   document.getElementById('ledger-revenue-caption').textContent = _fmt(D.penaltiesPaid) + ' in penalties collected';
   _renderLedgerBar('revenue', [
     {value:D.interestCollected,   label:'Interest collected', cls:'seg-green'},
+    {value:D.defaultInterestPaid||0, label:'Default interest paid', cls:'seg-violet'},
     {value:D.penaltiesPaid,       label:'Penalties paid',     cls:'seg-blue'},
     {value:D.penaltiesOutstanding,label:'Penalties pending',  cls:'seg-amber'}
   ], true);
   document.getElementById('ledger-revenue-metrics').innerHTML = [
     {label:'Total Revenue', value:_fmt(D.totalCollected), sub:'Interest, penalties + default interest paid'},
     {label:'Interest', value:_fmt(D.interestCollected), sub:'Collected on active loans'},
-    {label:'Penalties Due', value:_fmt(D.penaltiesOutstanding), sub:'Not yet collected'},
+    {label:'Default Interest Paid', value:_fmt(D.defaultInterestPaid||0), sub:'All goes to StackUp Nest'},
     {label:'Penalties Paid', value:_fmt(D.penaltiesPaid), sub:'Of '+_fmt(D.penaltiesIssued)+' issued'},
+    {label:'Penalties Due', value:_fmt(D.penaltiesOutstanding), sub:'Not yet collected'},
     {label:'Penalties Waived', value:_fmt(D.penaltiesWaived), sub:'Forgiven, not collected'}
   ].map(_finStatHtml).join('');
 }
