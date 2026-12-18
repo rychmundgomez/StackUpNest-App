@@ -5519,7 +5519,2377 @@ function loadDividends(){
       +card('StackUp Nest keeps',_fmt(kept),_fmt(half)+' half + '+_fmt(di)+' default interest')
       +card('Shared with members',_fmt(res.pool),'half of interest + penalties')
       +card('Paid out ('+res.year+')',_fmt(res.totalPaid),'')+card('Still to pay',_fmt(left),'')+'</div>';
-    h+='<p class="dvx-note">Loan interest and paid penalties ('+_fmt(split)+') are split in half: '+_fmt(half)+' to StackUp Nest and '+_fmt(res.pool)+' shared by members in proportion to their savings. Paid default interest ('+_fmt(di)+') is never split; all of it goes to StackUp Nest.</p>';return;}
+    h+='<p class="dvx-note">Loan interest and paid penalties ('+_fmt(split)+') are split in half: '+_fmt(half)+' to StackUp Nest and '+_fmt(res.pool)+' shared by members in proportion to their savings. Paid default interest ('+_fmt(di)+') is never split; all of it goes to StackUp Nest.</p>';
+    h+='<div class="gs-seg dvx-seg" id="dv-seg" role="group" aria-label="Dividend views">'
+      +'<button type="button" data-v="shares" onclick="dvView(\'shares\')">Member shares</button>'
+      +'<button type="button" data-v="pay" onclick="dvView(\'pay\')">Record payouts</button>'
+      +'<button type="button" data-v="hist" onclick="dvView(\'hist\')">Payout history ('+res.history.length+')</button></div>';
+    // 1) Member shares: what each member has earned, been paid and is still owed
+    h+='<div class="dvx-pane" data-v="shares">';
+    if(!res.members.length)h+='<div class="at-empty">No members with recognised savings yet.</div>';
+    else{
+      h+='<div class="table-wrap responsiveCards"><table><thead><tr><th scope="col">Member</th><th scope="col">Saved</th><th scope="col">Share</th><th scope="col">Earned</th><th scope="col">Paid</th><th scope="col">Still owed</th></tr></thead><tbody>'
+        +res.members.map(function(m){
+          var sh=totSav>0?(m.savings/totSav*100):0,pct=m.earning>0?Math.min(100,Math.round(m.paid/m.earning*100)):0;
+          return '<tr><td style="font-weight:600;">'+esc(m.name)+'<br><span style="font-size:11px;color:var(--muted)">'+esc(m.memberId)+'</span></td><td>'+_fmt(m.savings)+'</td><td>'+sh.toFixed(1)+'%</td><td class="amount-pos">'+_fmt(m.earning)+'</td><td>'+_fmt(m.paid)+'<div class="dvx-bar" title="'+pct+'% paid"><i style="width:'+pct+'%"></i></div></td><td><b>'+_fmt(m.remaining)+'</b></td></tr>';
+        }).join('')+'</tbody></table></div>'
+        +'<div class="cardList">'+res.members.map(function(m){
+          var sh=totSav>0?(m.savings/totSav*100):0;
+          return '<div class="recordCard"><div class="rcTop"><span class="rcTitle">'+esc(m.name)+'</span></div><div class="rcSub"><span class="mono">'+esc(m.memberId)+'</span></div>'
+            +'<div class="rcRow"><span>Saved</span><b>'+_fmt(m.savings)+'</b></div><div class="rcRow"><span>Share</span><b>'+sh.toFixed(1)+'%</b></div>'
+            +'<div class="rcRow"><span>Earned</span><b>'+_fmt(m.earning)+'</b></div><div class="rcRow"><span>Paid</span><b>'+_fmt(m.paid)+'</b></div><div class="rcRow"><span>Still owed</span><b>'+_fmt(m.remaining)+'</b></div></div>';
+        }).join('')+'</div>';
+    }
+    h+='</div>';
+    // 2) Record payouts
+    h+='<div class="dvx-pane" data-v="pay" hidden>';
+    h+='<div class="form-row triple"><div class="field"><label for="dv-date">Payout date *</label><input type="date" id="dv-date" value="'+new Date().toISOString().slice(0,10)+'"/></div>'
+      +'<div class="field"><label for="dv-method">Method *</label><select id="dv-method"><option>Cash</option><option>Mobile Money</option><option>Bank Transfer</option></select></div>'
+      +'<div class="field"><label for="dv-notes">Notes</label><input type="text" id="dv-notes"/></div></div>'
+      +'<div class="r3-actions" style="margin:6px 0 10px;"><button type="button" class="btn btn-grey btn-sm" onclick="_dvFill()">Fill what is still owed</button><button type="button" class="btn btn-grey btn-sm" onclick="_dvClear()">Clear</button></div>';
+    h+='<div class="r3-list">'+res.members.map(function(m){
+      return '<div class="r3-row"><div class="r3-who">'+esc(m.name)+'<small>'+esc(m.memberId)+' &middot; share '+_fmt(m.earning)+' &middot; paid '+_fmt(m.paid)+' &middot; owed '+_fmt(m.remaining)+'</small></div><input type="number" class="r3-input" min="0" step="0.01" inputmode="decimal" placeholder="0.00" data-mid="'+esc(m.memberId)+'" data-owed="'+m.remaining+'"/></div>';
+    }).join('')+'</div>'
+      +'<div class="form-actions"><button class="btn btn-green" onclick="submitDividends(this)">Record payouts</button></div><div class="form-msg" id="dv-msg"></div></div>';
+    // 3) History
+    h+='<div class="dvx-pane" data-v="hist" hidden>';
+    if(!res.history.length)h+='<div class="at-empty">No payouts recorded yet.</div>';
+    res.history.forEach(function(d){
+      h+='<div class="at-card"><div class="at-top"><div><div class="at-name">'+esc(d.memberName)+(d.voided?' <span class="badge badge-voided">Voided</span>':'')+'</div><div class="at-sub">'+esc(d.date)+' &middot; '+esc(d.dividendId)+' &middot; '+esc(d.method||'')+' &middot; '+esc(String(d.year))+'</div></div>'
+        +'<div class="at-total" style="'+(d.voided?'text-decoration:line-through;color:var(--muted)':'')+'">'+_fmt(d.amount)+(d.voided?'':'<small><a href="#" onclick="event.preventDefault();voidDividendUi(\''+escJs(d.dividendId)+'\')" style="color:var(--red)">Void</a></small>')+'</div></div></div>';
+    });
+    h+='</div>';
+    box.innerHTML=h;dvView(_dvView);
+  }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getDividendOverview(currentAdminSessionToken,parseInt(sel.value||new Date().getFullYear(),10));
+}
+
+// ── Expenses ──
+var _exp={d:null,q:'',cat:'',voided:false,editing:null};
+var _EXP_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function _expToday(){return new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function _expMode(id){
+  _exp.editing=id||null;
+  var t=document.getElementById('ex-title'),b=document.getElementById('ex-save');
+  if(t)t.textContent=id?('Edit expense '+id):'New expense';
+  if(b)b.textContent=id?'Save changes':'Save expense';
+}
+function cancelExpenseForm(){_expMode(null);['ex-amt','ex-desc','ex-to','ex-ref'].forEach(function(i){setVal(i,'');});showMsg('ex-msg','','');toggleExpenseForm(false);}
+function editExpenseUi(id){
+  var x=(_exp.d?_exp.d.items:[]).filter(function(i){return i.id===id;})[0];if(!x)return;
+  _expMode(id);
+  var f=document.getElementById('exp-form');f.hidden=false;
+  setVal('ex-date',x.date);setVal('ex-cat',x.category);setVal('ex-amt',x.amount);setVal('ex-desc',x.description);setVal('ex-to',x.paidTo);setVal('ex-method',x.method);setVal('ex-ref',x.reference);
+  var d=document.getElementById('ex-date');if(d)d.max=_expToday();
+  showMsg('ex-msg','','');
+  f.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function toggleExpenseForm(show){
+  var f=document.getElementById('exp-form');if(!f)return;
+  var open=(show===undefined)?f.hidden:!!show;
+  if(open&&_exp.editing&&show===undefined){_expMode(null);}
+  f.hidden=!open;
+  if(open){if(!val('ex-date'))setVal('ex-date',_expToday());var d=document.getElementById('ex-date');if(d)d.max=_expToday();var a=document.getElementById('ex-amt');if(a)a.focus();}
+}
+var _refAdm={d:null};
+function loadReferralAdmin(){
+  var box=document.getElementById('ref-body');if(!box)return;
+  box.innerHTML=_skeletonRows(5);
+  google.script.run.withSuccessHandler(function(res){
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load referrals.')+'</div>';return;}
+    _refAdm.d=res;renderReferralAdmin();
+  }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getReferralOverview(currentAdminSessionToken);
+}
+function _refBadge(st){
+  var cls=st==='Points earned'?'badge-approved':(st==='Declined'||st==='Blocked')?'badge-voided':'badge-pending';
+  return '<span class="badge '+cls+'">'+esc(st)+'</span>';
+}
+function renderReferralAdmin(){
+  var r=_refAdm.d,box=document.getElementById('ref-body');if(!r||!box)return;
+  var t=r.totals;
+  function card(k,v,sub){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
+  var h='<div class="r3-grid">'+card('Referred applicants',t.applications,t.applied+' still applying')
+    +card('Points issued',t.issued,t.earned+' referral'+(t.earned===1?'':'s')+' paid')
+    +card('Pending points',t.pending,t.waiting+' awaiting first contribution')
+    +card('Blocked or declined',t.blocked+t.declined,t.blocked+' blocked, '+t.declined+' declined')+'</div>';
+  h+='<h3 style="font-size:14px;margin:22px 0 8px;">Top referrers</h3>';
+  h+=r.leaders.length?'<div class="table-wrap responsiveCards"><table><thead><tr><th scope="col">Member</th><th scope="col">Code</th><th scope="col" style="text-align:right">Referred</th><th scope="col" style="text-align:right">Waiting</th><th scope="col" style="text-align:right">Points</th></tr></thead><tbody>'
+    +r.leaders.map(function(x){return '<tr><td style="font-weight:600;">'+esc(x.name)+'<br><span style="font-size:11px;color:var(--muted);font-weight:400;">'+esc(x.id)+'</span></td><td>'+esc(x.code)+'</td><td style="text-align:right">'+x.referred+'</td><td style="text-align:right">'+x.waiting+'</td><td style="text-align:right;font-weight:700;">'+x.points+'</td></tr>';}).join('')+'</tbody></table></div>'
+    +'<div class="cardList">'+r.leaders.map(function(x){return '<div class="recordCard"><div class="rcTop"><span class="rcTitle">'+esc(x.name)+'</span><b>'+x.points+' pts</b></div><div class="rcSub">'+esc(x.id)+' &middot; '+esc(x.code)+'</div><div class="rcRow"><span>Referred / waiting</span><b>'+x.referred+' / '+x.waiting+'</b></div></div>';}).join('')+'</div>'
+    :'<div class="at-empty">No referrals yet.</div>';
+  h+='<h3 style="font-size:14px;margin:22px 0 8px;">Referred applicants</h3>';
+  function act(x){
+    if(!x.refId)return '';
+    if(x.refStatus==='Void')return '<a href="#" onclick="event.preventDefault();refRestore(\''+escJs(x.refId)+'\')">Restore</a>';
+    return '<a href="#" onclick="event.preventDefault();refVoid(\''+escJs(x.refId)+'\',\''+escJs(x.applicant)+'\')">Void</a>';
+  }
+  h+=r.items.length?'<div class="table-wrap responsiveCards"><table><thead><tr><th scope="col">Date</th><th scope="col">Applicant</th><th scope="col">Referred by</th><th scope="col">Status</th><th scope="col" style="text-align:right">Points</th><th scope="col"></th></tr></thead><tbody>'
+    +r.items.map(function(x){return '<tr><td>'+esc(x.date)+'</td><td style="font-weight:600;">'+esc(x.applicant)+'<br><span style="font-size:11px;color:var(--muted);font-weight:400;">'+esc(x.appId)+(x.note?' &middot; '+esc(x.note):'')+'</span></td><td>'+esc(x.referrer)+'</td><td>'+_refBadge(x.status)+'</td><td style="text-align:right">'+(x.points||'')+'</td><td>'+act(x)+'</td></tr>';}).join('')+'</tbody></table></div>'
+    +'<div class="cardList">'+r.items.map(function(x){return '<div class="recordCard"><div class="rcTop"><span class="rcTitle">'+esc(x.applicant)+'</span>'+_refBadge(x.status)+'</div><div class="rcSub">'+esc(x.date)+' &middot; '+esc(x.appId)+'</div><div class="rcRow"><span>Referred by</span><b>'+esc(x.referrer)+'</b></div>'+(x.note?'<div class="rcRow"><span>Note</span><b>'+esc(x.note)+'</b></div>':'')+(x.refId?'<div class="rcRow"><span>'+esc(x.refId)+' &middot; '+x.points+' pts</span><b>'+act(x)+'</b></div>':'')+'</div>';}).join('')+'</div>'
+    :'<div class="at-empty">No applicant has used a referral code yet.</div>';
+  h+='<h3 style="font-size:14px;margin:22px 0 8px;">Adjust points</h3>'
+    +'<div class="form-row triple"><div class="field"><label for="ra-id">Member ID</label><input type="text" id="ra-id" maxlength="12" placeholder="SUN-1234"/></div>'
+    +'<div class="field"><label for="ra-pts">Points (use - to remove)</label><input type="number" id="ra-pts" step="1" placeholder="10"/></div>'
+    +'<div class="field"><label for="ra-note">Reason</label><input type="text" id="ra-note" maxlength="120" placeholder="e.g. Correction for REF-004"/></div></div>'
+    +'<div class="form-actions"><button class="btn btn-green btn-sm" type="button" id="ra-btn" onclick="refAdjust(this)">Save adjustment</button></div><div class="form-msg" id="ra-msg"></div>';
+  if(r.adjustments.length){
+    h+='<div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th scope="col">Date</th><th scope="col">Member</th><th scope="col">Reason</th><th scope="col" style="text-align:right">Points</th><th scope="col"></th></tr></thead><tbody>'
+      +r.adjustments.map(function(x){return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.member)+' <span style="font-size:11px;color:var(--muted);">'+esc(x.memberId)+'</span></td><td>'+esc(x.note)+'</td><td style="text-align:right;font-weight:700;">'+(x.points>0?'+':'')+x.points+'</td><td>'+(x.status==='Void'?'<a href="#" onclick="event.preventDefault();refRestore(\''+escJs(x.refId)+'\')">Restore</a>':'<a href="#" onclick="event.preventDefault();refVoid(\''+escJs(x.refId)+'\',\'this adjustment\')">Void</a>')+'</td></tr>';}).join('')+'</tbody></table></div>';
+  }
+  box.innerHTML=h;
+}
+function refVoid(id,who){
+  showVoidModal('Void the referral for '+who+'? Its points are removed from the balance.',function(reason){
+    google.script.run.withSuccessHandler(function(res){if(res&&res.success){toast('Referral voided.','success');loadReferralAdmin();}else toast((res&&res.error)||'Failed.','error');})
+    .withFailureHandler(function(){toast('Connection error.','error');}).setReferralVoid(currentAdminSessionToken,id,true,reason);
+  });
+}
+function refRestore(id){
+  google.script.run.withSuccessHandler(function(res){if(res&&res.success){toast('Referral restored.','success');loadReferralAdmin();}else toast((res&&res.error)||'Failed.','error');})
+  .withFailureHandler(function(){toast('Connection error.','error');}).setReferralVoid(currentAdminSessionToken,id,false,'');
+}
+function refAdjust(btn){
+  var id=document.getElementById('ra-id').value.trim().toUpperCase(),pts=document.getElementById('ra-pts').value,note=document.getElementById('ra-note').value.trim();
+  if(!id||!pts||!note){showMsg('ra-msg','Member ID, points and a reason are required.','error');return;}
+  btn.disabled=true;
+  google.script.run.withSuccessHandler(function(res){btn.disabled=false;if(res&&res.success){toast('Points adjusted.','success');loadReferralAdmin();}else showMsg('ra-msg',(res&&res.error)||'Failed.','error');})
+  .withFailureHandler(function(){btn.disabled=false;showMsg('ra-msg','Connection error.','error');}).adjustReferralPoints(currentAdminSessionToken,id,pts,note);
+}
+function loadExpenses(){
+  var box=document.getElementById('expenses-body'),sel=document.getElementById('exp-year');if(!box)return;
+  box.innerHTML=_skeletonRows(5);
+  google.script.run.withSuccessHandler(function(res){
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load expenses.')+'</div>';return;}
+    _exp.d=res;
+    sel.innerHTML=res.years.map(function(y){return '<option value="'+y+'">'+y+'</option>';}).join('');sel.value=res.year;
+    var c=document.getElementById('ex-cat');if(c&&!c.options.length)c.innerHTML=res.categories.map(function(x){return '<option>'+esc(x)+'</option>';}).join('');
+    var m=document.getElementById('ex-method');if(m&&!m.options.length)m.innerHTML=res.methods.map(function(x){return '<option>'+esc(x)+'</option>';}).join('');
+    renderExpenses();
+  }).withFailureHandler(function(){box.innerHTML='<div class="at-empty">Connection error.</div>';}).getExpenseOverview(currentAdminSessionToken,sel.value||'');
+}
+function renderExpenses(){
+  var r=_exp.d,box=document.getElementById('expenses-body');if(!r||!box)return;
+  function card(k,v,sub){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
+  var top=r.byCategory[0],now=new Date(),curM=(r.year===now.getFullYear())?now.getMonth():-1;
+  var h='<div class="r3-grid">'+card('This month',_fmt(r.monthTotal),_EXP_MON[now.getMonth()]+' '+now.getFullYear())
+    +card('In '+r.year,_fmt(r.yearTotal),r.count+' expense'+(r.count===1?'':'s'))
+    +card('Biggest category',top?esc(top.name):'None yet',top?_fmt(top.total):'')
+    +'</div>';
+  var maxM=Math.max.apply(null,r.byMonth.concat([1])),maxC=top?top.total:1;
+  h+='<div class="exp-split"><div class="exp-box"><h3>Spending by month, '+r.year+'</h3><div class="exp-months">'
+    +r.byMonth.map(function(v,i){return '<div class="exp-m'+(i===curM?' cur':'')+'" title="'+_EXP_MON[i]+': '+_fmt(v)+'"><i style="height:'+Math.round(v/maxM*100)+'%"></i><span>'+_EXP_MON[i].charAt(0)+'</span></div>';}).join('')+'</div></div>'
+    +'<div class="exp-box"><h3>By category</h3>'+(r.byCategory.length?r.byCategory.slice(0,6).map(function(c){return '<div class="exp-cat"><span>'+esc(c.name)+'</span><b>'+_fmt(c.total)+'</b><div class="tr"><i style="width:'+Math.max(3,Math.round(c.total/maxC*100))+'%"></i></div></div>';}).join(''):'<div class="at-empty">No spending recorded for '+r.year+'.</div>')+'</div></div>';
+  h+='<div class="exp-bar"><label class="exp-search"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="search" id="exs-q" placeholder="Search expenses" oninput="_exp.q=this.value;renderExpenseList()" aria-label="Search expenses"/></label>'
+    +'<div class="exp-chips" id="exs-chips" role="group" aria-label="Filter by category"><button type="button" class="on" onclick="expCat(\'\',this)">All</button>'+r.byCategory.map(function(c){return '<button type="button" onclick="expCat(\''+escJs(c.name)+'\',this)">'+esc(c.name)+'</button>';}).join('')+'</div>'
+    +'<div class="exp-tools"><label class="exp-sw"><input type="checkbox" id="exs-v" onchange="_exp.voided=this.checked;renderExpenseList()"/><span class="tg" aria-hidden="true"></span>Show voided</label>'
+    +'<button class="exp-export" type="button" onclick="exportExpenses()"><span class="material-symbols-rounded" aria-hidden="true">download</span>Export CSV</button></div></div>';
+  h+='<div id="exp-list"></div>';
+  box.innerHTML=h;
+  _exp.q='';_exp.cat='';_exp.voided=false;
+  renderExpenseList();
+}
+function expCat(c,btn){_exp.cat=c;document.querySelectorAll('#exs-chips button').forEach(function(b){b.classList.toggle('on',b===btn);});renderExpenseList();}
+function _expFiltered(){
+  var q=_exp.q.trim().toLowerCase();
+  return (_exp.d?_exp.d.items:[]).filter(function(x){
+    if(x.voided&&!_exp.voided)return false;
+    if(_exp.cat&&x.category!==_exp.cat)return false;
+    if(q&&(x.description+' '+x.paidTo+' '+x.reference+' '+x.id).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+}
+function renderExpenseList(){
+  var box=document.getElementById('exp-list');if(!box)return;
+  var rows=_expFiltered();
+  if(!rows.length){box.innerHTML='<div class="at-empty">'+(_exp.d&&_exp.d.items.length?'No expenses match.':'No expenses recorded for '+(_exp.d?_exp.d.year:'this year')+'. Use “+ Add expense” to record one.')+'</div>';return;}
+  var tot=rows.filter(function(x){return !x.voided;}).reduce(function(a,x){return a+x.amount;},0);
+  function act(x){
+    var id=escJs(x.id);
+    var del='<a href="#" class="exp-act del" onclick="event.preventDefault();deleteExpenseUi(\''+id+'\')" title="Remove this expense for good">Delete</a>';
+    if(x.voided)return '<div class="exp-acts"><span class="badge badge-voided" title="'+esc(x.voidReason)+'">Voided</span>'+del+'</div>';
+    return '<div class="exp-acts"><a href="#" class="exp-act" onclick="event.preventDefault();editExpenseUi(\''+id+'\')" title="Edit this expense">Edit</a>'
+      +'<a href="#" class="exp-act warn" onclick="event.preventDefault();voidExpenseUi(\''+id+'\')" title="Keep it in history but stop counting it">Void</a>'+del+'</div>';}
+  function sub(x){return [x.paidTo,x.reference&&('Ref '+x.reference),x.id].filter(Boolean).map(esc).join(' &middot; ');}
+  var h='<div class="table-wrap responsiveCards"><table class="exp-table"><thead><tr><th scope="col" class="c-date">Date</th><th scope="col" class="c-cat">Category</th><th scope="col" class="c-desc">Description</th><th scope="col" class="c-by">Paid by</th><th scope="col" class="c-amt">Amount</th><th scope="col" class="c-act"><span class="sr-only">Actions</span></th></tr></thead><tbody>'
+    +rows.map(function(x){return '<tr'+(x.voided?' class="exp-void"':'')+'><td class="c-date">'+esc(x.date)+'</td><td class="c-cat"><span class="exp-chip">'+esc(x.category)+'</span></td><td class="c-desc" style="font-weight:600;">'+esc(x.description)+'<br><span style="font-size:11px;color:var(--muted);font-weight:400;">'+sub(x)+'</span></td><td class="c-by">'+esc(x.method)+'</td><td class="exp-amt c-amt" style="font-weight:600;">'+_fmt(x.amount)+'</td><td class="c-act">'+act(x)+'</td></tr>';}).join('')
+    +'</tbody><tfoot><tr><td colspan="4" style="font-weight:600;">Total shown (excluding voided)</td><td class="c-amt" style="font-weight:700;">'+_fmt(tot)+'</td><td class="c-act"></td></tr></tfoot></table>'
+    +'<div class="cardList">'+rows.map(function(x){return '<div class="recordCard'+(x.voided?' exp-void':'')+'"><div class="rcTop"><span class="rcTitle">'+esc(x.description)+'</span><span class="exp-amt" style="font-weight:700;">'+_fmt(x.amount)+'</span></div>'
+      +'<div class="rcSub"><span class="exp-chip">'+esc(x.category)+'</span> '+esc(x.date)+'</div><div class="rcRow"><span>Paid by</span><b>'+esc(x.method)+'</b></div>'
+      +(x.paidTo?'<div class="rcRow"><span>Paid to</span><b>'+esc(x.paidTo)+'</b></div>':'')+(x.reference?'<div class="rcRow"><span>Reference</span><b>'+esc(x.reference)+'</b></div>':'')+'<div class="rcRow"><span>'+esc(x.id)+'</span></div><div style="margin-top:8px">'+act(x)+'</div></div>';}).join('')
+    +'<div class="recordCard"><div class="rcRow"><span>Total shown (excluding voided)</span><b>'+_fmt(tot)+'</b></div></div></div></div>';
+  box.innerHTML=h;
+}
+function submitExpense(btn,confirmDup){
+  var body={date:val('ex-date'),category:val('ex-cat'),amount:val('ex-amt'),description:val('ex-desc'),paidTo:val('ex-to'),method:val('ex-method'),reference:val('ex-ref'),confirmDuplicate:!!confirmDup};
+  if(!body.date||!body.description.trim()||!(parseFloat(body.amount)>0)){showMsg('ex-msg','Enter a date, an amount and what it was for.','error');return;}
+  btn.disabled=true;
+  if(_exp.editing){
+    var eid=_exp.editing;
+    google.script.run.withSuccessHandler(function(res){
+      btn.disabled=false;
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){showMsg('ex-msg',(res&&res.error)||'Could not save.','error');return;}
+      cancelExpenseForm();toast('Expense updated ('+eid+').','success');loadExpenses();
+    }).withFailureHandler(function(){btn.disabled=false;showMsg('ex-msg','Connection error.','error');}).editExpense(currentAdminSessionToken,eid,body);
+    return;
+  }
+  google.script.run.withSuccessHandler(function(res){
+    btn.disabled=false;
+    if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+    if(res&&res.duplicate){showConfirm(res.error+' Record it anyway?',function(){submitExpense(btn,true);});return;}
+    if(!res||!res.success){showMsg('ex-msg',(res&&res.error)||'Could not save.','error');return;}
+    ['ex-amt','ex-desc','ex-to','ex-ref'].forEach(function(i){setVal(i,'');});
+    showMsg('ex-msg','','');toast('Expense saved ('+res.expenseId+').','success');loadExpenses();try{refreshUndoBar();}catch(e){}
+  }).withFailureHandler(function(){btn.disabled=false;showMsg('ex-msg','Connection error.','error');}).recordExpense(currentAdminSessionToken,body);
+}
+function deleteExpenseUi(id){
+  var x=(_exp.d&&_exp.d.items||[]).filter(function(e){return e.id===id;})[0];if(!x)return;
+  var msg='Delete expense '+id+' ('+x.description+', '+_fmt(x.amount)+') permanently? '+(x.voided?'It is already voided, so totals do not change.':_fmt(x.amount)+' goes back into the group fund balance.')+' Give a reason for the log.';
+  showConfirm(msg,function(reason){
+    google.script.run.withSuccessHandler(function(res){
+      if(!res||!res.success){toast((res&&res.error)||(res&&res.sessionExpired?'Your session expired. Sign in again.':'Could not delete the expense.'),'error');return;}
+      toast('Expense '+id+' deleted.'+(res.wasVoided?'':' '+_fmt(res.amount)+' is back in the fund balance.'),'success');loadExpenses();
+    }).withFailureHandler(function(){toast('Connection error.','error');}).deleteExpense(currentAdminSessionToken,id,reason);
+  },{okLabel:'Delete',danger:true,input:{type:'text',placeholder:'Reason, e.g. recorded twice',value:'',required:true}});
+}
+function voidExpenseUi(id){
+  showVoidModal('Void expense '+id+'? It will stop counting in the totals but stays in the history.',function(reason){
+    google.script.run.withSuccessHandler(function(res){if(res&&res.success){toast('Expense voided.','success');loadExpenses();}else toast((res&&res.error)||'Failed.','error');})
+    .withFailureHandler(function(){toast('Connection error.','error');}).voidExpense(currentAdminSessionToken,id,reason);
+  });
+}
+function exportExpenses(){
+  var rows=_expFiltered();if(!rows.length){toast('Nothing to export.','error');return;}
+  downloadCSV('expenses-'+_exp.d.year+'.csv',['ID','Date','Category','Description','Amount (GHS)','Paid to','Paid by','Reference','Recorded by','Status','Void reason'],
+    rows.map(function(x){return [x.id,x.date,x.category,x.description,x.amount.toFixed(2),x.paidTo,x.method,x.reference,x.by,x.voided?'Voided':'Active',x.voidReason];}));
+}
+function _dvFill(){document.querySelectorAll('#dividends-body input[data-mid]').forEach(function(i){var o=parseFloat(i.getAttribute('data-owed'))||0;i.value=o>0?o.toFixed(2):'';});}
+function _dvClear(){document.querySelectorAll('#dividends-body input[data-mid]').forEach(function(i){i.value='';});}
+function submitDividends(btn){
+  var rows=[];document.querySelectorAll('#dividends-body input[data-mid]').forEach(function(i){var v=parseFloat(i.value);if(v>0)rows.push({memberId:i.getAttribute('data-mid'),amount:v});});
+  if(!rows.length){showMsg('dv-msg','Enter an amount for at least one member.','error');return;}
+  var total=rows.reduce(function(a,r){return a+r.amount;},0);
+  showConfirm('Record '+rows.length+' payout'+(rows.length===1?'':'s')+' totalling '+_fmt(total)+'? Each member will get an SMS.',function(){
+    btn.disabled=true;
+    google.script.run.withSuccessHandler(function(res){
+      btn.disabled=false;
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){showMsg('dv-msg',(res&&res.error)||'Failed.','error');return;}
+      var m='Recorded '+res.recorded+' ('+_fmt(res.total)+').'+(res.skipped.length?' Skipped as duplicates: '+res.skipped.join(', ')+'.':'')+(res.errors.length?' Problems: '+res.errors.join('; '):'');
+      toast(m,(res.errors.length||res.skipped.length)?'error':'success');loadDividends();refreshUndoBar();
+    }).withFailureHandler(function(){btn.disabled=false;showMsg('dv-msg','Connection error.','error');})
+    .recordDividendPayouts(currentAdminSessionToken,{date:val('dv-date'),method:val('dv-method'),notes:val('dv-notes'),year:parseInt(val('div-year'),10),rows:rows});
+  });
+}
+function voidDividendUi(id){
+  showVoidModal('Void dividend payout '+id+'? It will no longer count as paid.',function(reason){
+    google.script.run.withSuccessHandler(function(res){if(res&&res.success){toast('Payout voided.','success');loadDividends();}else toast((res&&res.error)||'Failed.','error');})
+    .withFailureHandler(function(){toast('Connection error.','error');}).voidDividend(currentAdminSessionToken,id,reason);
+  });
+}
+
+// Due-soon reminders (shown at the top of Attention)
+function loadDueSoon(){
+  var box=document.getElementById('due-soon-box');if(!box||!hasPerm('COMMUNICATIONS'))return;
+  google.script.run.withSuccessHandler(function(res){
+    if(!res||!res.success){return;}
+    if(!res.items.length){box.innerHTML='<div class="due-box"><h4>Due in the next 3 days</h4><div class="at-sub">Nothing waiting. Reminders go out automatically 3 days and 1 day before a due date.</div></div>';return;}
+    box.innerHTML='<div class="due-box"><h4>Reminders waiting to go out ('+res.items.length+')</h4>'
+      +res.items.slice(0,8).map(function(i){return '<div class="due-line"><span>'+esc(i.name)+' &middot; '+esc(i.what)+(i.hasPhone?'':' (no phone)')+'</span><span>'+_fmt(i.amount)+' &middot; '+esc(i.due)+'</span></div>';}).join('')
+      +(res.items.length>8?'<div class="at-sub">and '+(res.items.length-8)+' more</div>':'')
+      +'<div class="at-actions"><button class="btn btn-sm btn-green" onclick="sendDueNow(this)">Send these now</button></div><div class="at-sub" style="margin-top:6px;">They also go out by themselves each morning.</div></div>';
+  }).withFailureHandler(function(){}).previewDueReminders(currentAdminSessionToken);
+}
+function sendDueNow(btn){
+  btn.disabled=true;
+  google.script.run.withSuccessHandler(function(res){btn.disabled=false;if(res&&res.success){toast(res.sent+' reminder(s) sent.','success');loadDueSoon();}else toast((res&&res.error)||'Failed.','error');})
+  .withFailureHandler(function(){btn.disabled=false;toast('Connection error.','error');}).sendDueRemindersNow(currentAdminSessionToken);
+}
+
+// ── Attention tab ─────────────────────────────────────────────────────────────
+function loadAttention(){
+  var box=document.getElementById('attention-body');
+  if(!box)return;
+  box.innerHTML=_skeletonRows(5);
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){box.innerHTML='<div class="at-empty">'+esc((res&&res.error)||'Could not load this report.')+'</div>';return;}
+      box.innerHTML='<div id="due-soon-box"></div>'+renderAttentionReport(res);loadDueSoon();
+    })
+    .withFailureHandler(function(err){box.innerHTML='<div class="at-empty">Connection error: '+esc(err&&err.message?err.message:'please retry')+'</div>';})
+    .getAttentionReport(currentAdminSessionToken);
+}
+function renderAttentionReport(r){
+  var pf=r.profiles||{complete:0,total:0,incomplete:[]};
+  var pct=pf.total?Math.round(pf.complete/pf.total*100):0;
+  var h='<div class="at-stats">'
+    +'<div class="at-stat"><div class="at-stat-k">Total owed on overdue loans</div><div class="at-stat-v'+(r.overdueTotal>0?' bad':'')+'">'+_fmt(r.overdueTotal)+'</div></div>'
+    +'<div class="at-stat"><div class="at-stat-k">Default interest incurred</div><div class="at-stat-v'+(r.interestIncurredTotal>0?' bad':'')+'">'+_fmt(r.interestIncurredTotal||0)+'</div></div>'
+    +'<div class="at-stat"><div class="at-stat-k">Inactive savers (60+ days)</div><div class="at-stat-v">'+(r.inactive||[]).length+'</div></div>'
+    +'<div class="at-stat"><div class="at-stat-k">Profiles completed</div><div class="at-stat-v">'+pf.complete+' of '+pf.total+'</div><div class="at-bar"><i style="width:'+pct+'%"></i></div></div>'
+    +'</div>';
+  function call(phone){return phone?'<div class="at-actions"><a class="at-call" href="tel:'+esc(String(phone).replace(/[^+\d]/g,''))+'">Call '+esc(phone)+'</a></div>':'';}
+  h+='<div class="at-h">Overdue loans <small>highest first</small></div>';
+  if(!(r.overdue||[]).length)h+='<div class="at-empty">No overdue loans right now.</div>';
+  (r.overdue||[]).forEach(function(o){
+    h+='<div class="at-card late"><div class="at-top"><div><div class="at-name">'+esc(o.memberName)+'</div><div class="at-sub">'+esc(o.loanId)+' · due '+esc(o.dueDate)+' · '+o.daysOverdue+' day'+(o.daysOverdue===1?'':'s')+' overdue</div></div>'
+      +'<div class="at-total">'+_fmt(o.total)+'<small>total owed</small></div></div>'
+      +'<div class="at-rows">'
+      +(o.isSplit
+        ?'<div class="at-row"><span>Overdue installment'+((o.installments||[]).length===1?'':'s')+' ('+(o.installments||[]).map(function(x){return '#'+x.n;}).join(', ')+')</span><b>'+_fmt(o.dueNow)+'</b></div>'
+          +'<div class="at-row"><span>Remaining loan balance</span><b>'+_fmt(o.balance)+'</b></div>'
+        :'<div class="at-row"><span>Loan balance</span><b>'+_fmt(o.balance)+'</b></div>')
+      +(o.penalty>0?'<div class="at-row bad"><span>Late penalty</span><b>'+_fmt(o.penalty)+'</b></div>':'')
+      +(o.interest>0?'<div class="at-row bad"><span>Unpaid default interest</span><b>'+_fmt(o.interest)+'</b></div>':'')
+      +(o.interestIncurred>0?'<div class="at-row"><span>Default interest incurred so far</span><b>'+_fmt(o.interestIncurred)+'</b></div>':'')
+      +((o.isSplit&&(o.installments||[]).length>1)?(o.installments||[]).map(function(x){return '<div class="at-row"><span>Installment #'+x.n+' · due '+esc(x.due)+'</span><b>'+_fmt(x.amount)+(x.interest>0?' + '+_fmt(x.interest)+' interest':'')+'</b></div>';}).join(''):'')
+      +'</div>'
+      +(o.nextInterestDate?'<div class="at-next">Next interest of '+_fmt(o.nextInterestAmount)+' lands on '+esc(o.nextInterestDate)+'</div>':'')
+      +call(o.phone)+'</div>';
+  });
+  h+='<div class="at-h">Inactive savers <small>no contribution in 60+ days</small></div>';
+  if(!(r.inactive||[]).length)h+='<div class="at-empty">Everyone has contributed recently.</div>';
+  (r.inactive||[]).forEach(function(m){
+    h+='<div class="at-card"><div class="at-top"><div><div class="at-name">'+esc(m.memberName)+'</div><div class="at-sub">'+esc(m.memberId)+' · last contribution: '+esc(m.lastContribution)+'</div></div>'
+      +'<div class="at-total">'+m.daysSince+'<small>days ago</small></div></div>'+call(m.phone)+'</div>';
+  });
+  h+='<div class="at-h">Incomplete profiles <small>most missing first</small></div>';
+  if(!(pf.incomplete||[]).length)h+='<div class="at-empty">Every active member has completed their profile.</div>';
+  (pf.incomplete||[]).forEach(function(m){
+    h+='<div class="at-card"><div class="at-top"><div><div class="at-name">'+esc(m.memberName)+'</div><div class="at-sub">'+esc(m.memberId)+'</div></div>'
+      +'<div class="at-total">'+m.missing+'<small>field'+(m.missing===1?'':'s')+' missing</small></div></div></div>';
+  });
+  return h;
+}
+
+// ── Status filter chips (Members / Contributions / Loans) ────────────────────
+var _chipFilter={members:'All',contributions:'All',loans:'All'};
+function _chipsHTML(tk,rows,keyFn){
+  var counts={},order=[];
+  rows.forEach(function(r){var k=keyFn(r);if(!k)return;if(!(k in counts)){counts[k]=0;order.push(k);}counts[k]++;});
+  if(order.length<2)return '';
+  var cur=_chipFilter[tk]||'All';
+  var h='<div class="fchips" role="group" aria-label="Filter">';
+  [['All',rows.length]].concat(order.map(function(k){return [k,counts[k]];})).forEach(function(o){
+    h+='<button type="button" class="fchip'+(cur===o[0]?' on':'')+'" aria-pressed="'+(cur===o[0])+'" onclick="_setChip(\''+tk+'\',\''+escJs(o[0])+'\')">'+esc(o[0])+' <i>'+o[1]+'</i></button>';
+  });
+  return h+'</div>';
+}
+var _sortBy={};
+var _SORTS={
+  members:[['name','Name'],['loan','Loan balance'],['saved','Contributions']],
+  loans:[['balance','Balance'],['due','Due date'],['name','Member']]
+};
+function _dnum(v){var t=new Date(v).getTime();return isNaN(t)?0:t;}
+var _SORTFN={
+  members:{name:function(a,b){return String(a.name).localeCompare(String(b.name));},loan:function(a,b){return (b.loanBalance||0)-(a.loanBalance||0);},saved:function(a,b){return (b.totalContributions||0)-(a.totalContributions||0);}},
+  loans:{balance:function(a,b){return (b.balance||0)-(a.balance||0);},due:function(a,b){return (_dnum(a.dueDate)||9e15)-(_dnum(b.dueDate)||9e15);},name:function(a,b){return String(a.memberName).localeCompare(String(b.memberName));}}
+};
+function _sortHTML(tk){
+  var o=_SORTS[tk];if(!o)return '';
+  var cur=_sortBy[tk]||'';
+  return '<div class="sortbar"><label>Sort by</label><select onchange="_setSort(\''+tk+'\',this.value)" aria-label="Sort"><option value="">Default</option>'
+    +o.map(function(x){return '<option value="'+x[0]+'"'+(cur===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></div>';
+}
+function _setSort(tk,v){_sortBy[tk]=v;_pages[tk]=1;if(_dataRenderers[tk])_dataRenderers[tk]();}
+function _applySort(tk,rows){
+  var f=_sortBy[tk]&&_SORTFN[tk]&&_SORTFN[tk][_sortBy[tk]];
+  return f?rows.slice().sort(f):rows;
+}
+function _setChip(tk,v){_chipFilter[tk]=v;_pages[tk]=1;if(_dataRenderers[tk])_dataRenderers[tk]();}
+function _applyChip(tk,rows,keyFn){
+  var cur=_chipFilter[tk]||'All';
+  if(cur==='All')return rows;
+  var out=rows.filter(function(r){return keyFn(r)===cur;});
+  if(!out.length){_chipFilter[tk]='All';return rows;} // filter value vanished after a refresh
+  return out;
+}
+function _visible(arr){
+  if(!_searchTerm)return arr;
+  return arr.filter(function(row){
+    for(var key in row){
+      if(!Object.prototype.hasOwnProperty.call(row,key))continue;
+      var v=row[key];
+      if(v===null||v===undefined)continue;
+      if(String(v).toLowerCase().indexOf(_searchTerm)!==-1)return true;
+    }
+    return false;
+  });
+}
+
+// ── Mobile sidebar drawer ─────────────────────────────────────────────────────
+function toggleSideCollapse(){ var c=document.body.classList.toggle('sb-collapsed'); try{localStorage.setItem('sn_sb_collapsed',c?'1':'0');}catch(e){} var ic=document.querySelector('#side-collapse .material-symbols-rounded'); if(ic) ic.textContent=c?'chevron_right':'chevron_left'; }
+(function(){ try{ if(localStorage.getItem('sn_sb_collapsed')==='1'){ document.body.classList.add('sb-collapsed'); var ic=document.querySelector('#side-collapse .material-symbols-rounded'); if(ic) ic.textContent='chevron_right'; } }catch(e){} })();
+function openSidebarDrawer(){ document.getElementById('sidebar').classList.add('drawer-open'); document.getElementById('sidebar-scrim').classList.add('show'); }
+function closeSidebarDrawer(){ document.getElementById('sidebar').classList.remove('drawer-open'); document.getElementById('sidebar-scrim').classList.remove('show'); }
+
+window.onload=function(){
+  setTimeout(function(){
+    document.getElementById('loading-screen').style.opacity='0';
+    setTimeout(function(){
+      document.getElementById('loading-screen').style.display='none';
+      document.getElementById('pin-screen').classList.add('show');
+      var _u=document.getElementById('pin-user');
+      try{ _u.value=localStorage.getItem('sn_admin_user')||''; }catch(e){}
+      (_u.value?document.getElementById('pin-input'):_u).focus();
+    },200);
+  },60);
+  var today=new Date().toISOString().slice(0,10);
+  var firstDay=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);
+  ['c-date','l-date','r-date','m-joindate','p-date','l-nm-date','r-nm-date'].forEach(function(id){setVal(id,today);});
+  setVal('cashout-year',new Date().getFullYear());
+  document.getElementById('chart-year').textContent=new Date().getFullYear();
+  document.addEventListener('scroll', function(){
+    var header = document.querySelector('.admin-header');
+    if(!header)return;
+    header.style.boxShadow = window.scrollY > 4
+      ? '0 1px 0 var(--glass-border-soft), 0 16px 44px -16px rgba(0,0,0,0.55)'
+      : 'var(--shadow-ambient), var(--highlight-top)';
+  }, { passive: true });
+};
+
+function _adminLoggedIn(res){
+  pinAttempts=0;
+  currentAdminName=res.adminName||'';
+  currentAdminPermissions=res.adminPermissions||{};
+  try{ applyPermissionsToUi(); }catch(e){}
+  currentAdminSessionToken=res.sessionToken||'';
+  _currentGreeting=_randomGreeting(currentAdminName?currentAdminName.split(' ')[0]:'');
+  document.getElementById('pin-screen').classList.remove('show');
+  document.getElementById('app').classList.add('ready');
+  loadDashboard();
+}
+
+function submitPin(){
+  var user=document.getElementById('pin-user').value.trim();
+  var pin=document.getElementById('pin-input').value.trim();
+  if(!user){document.getElementById('pin-error').textContent='Enter your username.';document.getElementById('pin-user').focus();return;}
+  if(!pin){document.getElementById('pin-error').textContent='Enter your PIN or password.';return;}
+  var btn=document.getElementById('btn-pin'); btn.disabled=true; btn.textContent='Checking…';
+  google.script.run
+    .withSuccessHandler(function(res){
+      btn.disabled=false; btn.textContent='Unlock Dashboard';
+      if(res.success){
+        try{ localStorage.setItem('sn_admin_user',user); }catch(e){}
+        document.getElementById('pin-input').value='';
+        if(res.setupRequired){
+          // Admin from before usernames: confirm a phone, then create a username and a new PIN or password.
+          _acct={mode:'setup',token:res.sessionToken,session:res,needsUsername:!res.hasUsername,phoneHint:''};
+          document.getElementById('acct-user').value=user.replace(/\s+/g,'').toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,30);
+          _pv(res.hasPhone?'new':'phone');
+          return;
+        }
+        _adminLoggedIn(res);
+      } else if(res.lockedOut){
+        // Server-side lockout is the real, persistent limit — button stays
+        // disabled until the server's cooldown passes.
+        document.getElementById('pin-error').textContent=''+res.error;
+        document.getElementById('btn-pin').disabled=true;
+        document.getElementById('pin-input').disabled=true;
+        document.getElementById('pin-input').value='';
+      } else {
+        if(res.error){document.getElementById('pin-error').textContent=' '+res.error; document.getElementById('pin-input').value='';return;}
+        // Soft visual nudge only, resets on refresh — the real lockout
+        // lives on the server (res.lockedOut).
+        pinAttempts++;
+        document.getElementById('pin-error').textContent='Incorrect username or PIN. If you forgot it, use the link below.';
+        document.getElementById('pin-input').value=''; document.getElementById('pin-input').focus();
+      }
+    })
+    .withFailureHandler(function(err){btn.disabled=false;btn.textContent='Unlock Dashboard';document.getElementById('pin-error').textContent=' Connection error: '+(err.message||'Try refreshing.');})
+    .verifyAdminPin(pin,user);
+}
+
+// ── Account steps: first-time activation, forgot PIN/password, and the one-time setup for older admins ──
+// mode: 'forgot' and 'first' (signed out, identified by phone) or 'setup' (signed in with an old PIN).
+var _acct={mode:'',challenge:'',setupToken:'',token:'',session:null,needsUsername:true,phoneHint:'',type:'PIN'};
+var _acctTimer=null;
+function _$(id){return document.getElementById(id);}
+function _pv(v){
+  ['login','phone','code','new'].forEach(function(x){_$('pv-'+x).hidden=(x!==v);});
+  var m=_acct.mode,t='Admin Dashboard',s='Sign in to continue';
+  if(v==='phone'){
+    if(m==='setup'){t='Add your phone number';s='We\'ll text you a code to confirm it. You can also use it to reset your PIN or password later.';}
+    else if(m==='first'){t='Activate your account';s='Enter the phone number your admin added for you.';}
+    else{t='Reset your PIN or password';s='Enter the phone number on your admin account and we\'ll text you a code.';}
+  }else if(v==='code'){t='Enter your code';s='We sent a 6-digit code to '+(_acct.phoneHint||'your phone')+'.';}
+  else if(v==='new'){
+    t=m==='setup'?'Finish setting up your account':m==='first'?'Create your sign-in':'Create a new PIN or password';
+    s=_acct.needsUsername?'Choose a username and a PIN or password.':'Choose a new PIN or password.';
+    _$('acct-user').hidden=!_acct.needsUsername;
+    acctType(_acct.type||'PIN');
+  }
+  document.querySelector('#pin-screen .pin-title').textContent=t;
+  _$('pin-sub').textContent=s;
+  _$('pin-error').textContent='';
+  var first={login:'pin-user',phone:'acct-phone',code:'acct-code',new:_acct.needsUsername?'acct-user':'acct-secret'}[v];
+  setTimeout(function(){var e=_$(first);if(e)e.focus();},40);
+}
+function acctStart(mode){_acct={mode:mode,challenge:'',setupToken:'',token:'',session:null,needsUsername:true,phoneHint:'',type:'PIN'};_$('acct-phone').value='';_pv('phone');}
+function acctBack(){
+  clearInterval(_acctTimer);
+  if(_acct.mode==='setup'){ // can't skip setup: go back to the sign-in screen and drop the half-open session
+    try{google.script.run.endAdminSession(_acct.token);}catch(e){}
+  }
+  _acct={mode:'',challenge:'',setupToken:'',token:'',session:null,needsUsername:true,phoneHint:'',type:'PIN'};
+  _pv('login');
+}
+function _acctBusy(id,on,label,idle){var b=_$(id);b.disabled=on;b.textContent=on?label:idle;}
+function acctSendCode(){
+  var phone=_$('acct-phone').value.trim();
+  if(phone.replace(/\D/g,'').length<9){_$('pin-error').textContent='Enter a full phone number, for example 024 123 4567.';return;}
+  _acctBusy('btn-acct-send',true,'Sending…','Send code');
+  var run=google.script.run
+    .withSuccessHandler(function(res){
+      _acctBusy('btn-acct-send',false,'','Send code');
+      if(res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res.success){_$('pin-error').textContent=res.error||'Could not send the code.';return;}
+      _acct.challenge=res.challenge;_acct.phoneHint=res.phoneHint||'';
+      _$('acct-code').value='';_pv('code');_acctCooldown(30);
+    })
+    .withFailureHandler(function(err){_acctBusy('btn-acct-send',false,'','Send code');_$('pin-error').textContent='Connection error: '+(err.message||'Try again.');});
+  if(_acct.mode==='setup')run.adminPhoneStart(_acct.token,phone);else run.adminForgotStart(phone);
+}
+function _acctCooldown(sec){
+  clearInterval(_acctTimer);
+  var b=_$('acct-resend');b.disabled=true;
+  function tick(){if(sec<=0){clearInterval(_acctTimer);b.disabled=false;b.textContent='Resend code';return;}b.textContent='Resend code in '+sec+'s';sec--;}
+  tick();_acctTimer=setInterval(tick,1000);
+}
+function acctChangeNumber(){clearInterval(_acctTimer);_pv('phone');}
+function acctResend(){
+  var run=google.script.run
+    .withSuccessHandler(function(res){
+      if(res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(res.success){_$('pin-error').textContent='';toast('New code sent.','success');_acctCooldown(30);return;}
+      if(res.restart)_pv('phone');
+      _$('pin-error').textContent=res.error||'Could not resend.';
+    })
+    .withFailureHandler(function(err){_$('pin-error').textContent='Connection error: '+(err.message||'Try again.');});
+  if(_acct.mode==='setup')run.adminPhoneResend(_acct.token,_acct.challenge);else run.adminForgotResend(_acct.challenge);
+}
+function acctVerifyCode(){
+  var code=_$('acct-code').value.replace(/\D/g,'');
+  if(code.length!==6){_$('pin-error').textContent='Enter the 6-digit code.';return;}
+  _acctBusy('btn-acct-verify',true,'Checking…','Verify code');
+  var run=google.script.run
+    .withSuccessHandler(function(res){
+      _acctBusy('btn-acct-verify',false,'','Verify code');
+      if(res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res.success){
+        if(res.restart){_pv('phone');}
+        _$('pin-error').textContent=res.error||'That code is not right.';
+        _$('acct-code').value='';return;
+      }
+      clearInterval(_acctTimer);
+      if(_acct.mode==='setup'){_acct.session.hasPhone=true;}
+      else{_acct.setupToken=res.setupToken;_acct.needsUsername=!!res.needsUsername;if(res.username)_$('acct-user').value=res.username;}
+      _pv('new');
+    })
+    .withFailureHandler(function(err){_acctBusy('btn-acct-verify',false,'','Verify code');_$('pin-error').textContent='Connection error: '+(err.message||'Try again.');});
+  if(_acct.mode==='setup')run.adminPhoneVerify(_acct.token,_acct.challenge,code);else run.adminForgotVerify(_acct.challenge,code);
+}
+function acctType(t){
+  _acct.type=t;
+  var pin=t==='PIN';
+  _$('seg-pin').classList.toggle('on',pin);_$('seg-pw').classList.toggle('on',!pin);
+  _$('seg-pin').setAttribute('aria-checked',pin);_$('seg-pw').setAttribute('aria-checked',!pin);
+  ['acct-secret','acct-secret2'].forEach(function(id,i){
+    var e=_$(id);e.value='';e.maxLength=pin?8:64;e.setAttribute('inputmode',pin?'numeric':'text');
+    e.placeholder=i?(pin?'Confirm PIN':'Confirm password'):(pin?'6 to 8 digits':'At least 8 characters');
+    e.setAttribute('aria-label',(i?'Confirm ':'New ')+(pin?'PIN':'password'));
+  });
+  _$('acct-hint').textContent=pin?'6 to 8 digits. Avoid easy ones like 123456.':'At least 8 characters with a letter and a number.';
+}
+function acctToggleShow(){
+  var show=_$('acct-secret').type==='password';
+  ['acct-secret','acct-secret2'].forEach(function(id){_$(id).type=show?'text':'password';});
+  _$('acct-show').textContent=show?'Hide':'Show';
+}
+function _acctCheckSecret(type,s,user){
+  if(type==='PIN'){
+    if(!/^\d{6,8}$/.test(s))return 'A PIN must be 6 to 8 digits.';
+    if(/^(\d)\1+$/.test(s)||'01234567890123456789'.indexOf(s)!==-1||'98765432109876543210'.indexOf(s)!==-1)return 'That PIN is too easy to guess. Pick another.';
+    return '';
+  }
+  if(s.length<8||s.length>64)return 'A password must be 8 to 64 characters.';
+  if(!/[A-Za-z]/.test(s)||!/\d/.test(s))return 'A password needs at least one letter and one number.';
+  if(user&&s.toLowerCase()===user.toLowerCase())return 'Your password can\'t be the same as your username.';
+  return '';
+}
+function acctSave(){
+  var user=_$('acct-user').value.trim(),s=_$('acct-secret').value,s2=_$('acct-secret2').value,err=_$('pin-error');
+  if(_acct.needsUsername&&!/^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$/.test(user)){err.textContent='Username must be 3 to 30 letters, numbers, dots, dashes or underscores.';_$('acct-user').focus();return;}
+  var bad=_acctCheckSecret(_acct.type,s,user);
+  if(bad){err.textContent=bad;_$('acct-secret').focus();return;}
+  if(s!==s2){err.textContent=(_acct.type==='PIN'?'The PINs':'The passwords')+' don\'t match.';_$('acct-secret2').focus();return;}
+  _acctBusy('btn-acct-save',true,'Saving…','Save and sign in');
+  var run=google.script.run
+    .withSuccessHandler(function(res){
+      _acctBusy('btn-acct-save',false,'','Save and sign in');
+      if(res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res.success){
+        if(res.restart){_acct.mode=_acct.mode==='setup'?'setup':'forgot';_pv('phone');}
+        err.textContent=res.error||'Could not save. Try again.';return;
+      }
+      if(user){try{localStorage.setItem('sn_admin_user',user);}catch(e){}}
+      var out=_acct.mode==='setup'?_acct.session:res;
+      ['acct-secret','acct-secret2','acct-phone','acct-code'].forEach(function(id){_$(id).value='';});
+      _acct={mode:'',challenge:'',setupToken:'',token:'',session:null,needsUsername:true,phoneHint:'',type:'PIN'};
+      _adminLoggedIn(out);
+      toast('Your sign-in is set.','success');
+    })
+    .withFailureHandler(function(e){_acctBusy('btn-acct-save',false,'','Save and sign in');err.textContent='Connection error: '+(e.message||'Try again.');});
+  if(_acct.mode==='setup')run.adminAccountSetCredentials(_acct.token,user,_acct.type,s);else run.adminSetupComplete(_acct.setupToken,user,_acct.type,s);
+}
+
+var _dashSlowT=null;
+function loadDashboard(){
+  clearTimeout(_dashSlowT);
+  _dashSlowT=setTimeout(function(){
+    var l=document.getElementById('dash-loading');
+    if(l&&l.style.display!=='none'&&!D)_showDashLoadError('This is taking longer than usual. Check your connection, then retry.');
+  },30000);
+  google.script.run
+    .withSuccessHandler(onDashboardLoaded)
+    .withFailureHandler(function(err){_showDashLoadError(err&&err.message);})
+    .getAdminData(currentAdminSessionToken);
+}
+
+function onDashboardLoaded(data){
+  clearTimeout(_dashSlowT);
+  document.getElementById('dash-loading').style.display='none';
+  var _de=document.getElementById('dash-error');if(_de&&data&&data.success)_de.style.display='none';
+  if(data.sessionExpired){_handleAdminSessionExpired();return;}
+  if(!data.success){_showDashLoadError(data.error);return;}
+  D=data;
+  var wh=document.getElementById('welcome-heading');
+  if(wh)wh.textContent='Overview';
+  var ws=document.getElementById('welcome-sub');
+  if(ws){var _n=new Date();ws.textContent=_n.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' \u00b7 updated '+_n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
+  updateEmailFailureBanner(data.emailFailureCount||0);
+  renderSummaryCards();renderCharts();
+  populateMemberDropdowns();
+  _tabRendered={};_ensureTab(_activeTab);
+  try{renderAttention();}catch(e){}
+  document.getElementById('dash-content').style.display='block';
+  // Pre-load applications so the badge shows without waiting for tab click
+  _refreshMemberAppsBadge();
+  try{refreshUndoBar();}catch(e){}
+}
+
+// Tracks whether the admin dismissed the banner this session — reappears
+// if the failure count rises again afterward.
+var _emailBannerDismissedAtCount = -1;
+
+function updateEmailFailureBanner(count){
+  var banner = document.getElementById('email-failure-banner');
+  if(!banner) return;
+  if(count > 0 && count !== _emailBannerDismissedAtCount){
+    document.getElementById('email-failure-text').textContent =
+      ' ' + count + ' email' + (count>1?'s':'') + ' failed to send in the last 7 days. ' +
+      'Contributions, loans, and other actions were still recorded normally — only the notification email failed.';
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+function dismissEmailBanner(){
+  _emailBannerDismissedAtCount = D ? (D.emailFailureCount||0) : 0;
+  document.getElementById('email-failure-banner').classList.remove('show');
+}
+
+function renderSummaryCards(){
+  var target=D.monthlyTarget||0;
+  var pct=target>0?Math.min(100,(D.thisMonth/target)*100):0;
+
+  // Hero ring
+  var ring=document.getElementById('hero-ring-fill');
+  var circumference=358;
+  var offset=circumference-(circumference*Math.min(100,pct)/100);
+  setTimeout(function(){ ring.style.strokeDashoffset=offset; },80);
+  document.getElementById('hero-ring-pct').textContent=Math.round(pct)+'%';
+
+  _countUp('hero-value', D.thisMonth, true);
+
+  var lastPeriod = (typeof D.thisMonthLastPeriod === 'number') ? D.thisMonthLastPeriod : null;
+  var trendBadge = document.getElementById('hero-trend-badge');
+  var trendSub   = document.getElementById('hero-trend-sub');
+  if(lastPeriod !== null){
+    if(lastPeriod <= 0 && D.thisMonth > 0){
+      trendBadge.textContent = 'New activity'; trendBadge.className = 'hero-trend-badge up';
+    } else if(lastPeriod > 0){
+      var deltaPct = ((D.thisMonth - lastPeriod) / lastPeriod) * 100;
+      var up = deltaPct >= 0;
+      trendBadge.textContent = (up?'Up ':'Down ') + Math.abs(deltaPct).toFixed(1) + '%';
+      trendBadge.className = 'hero-trend-badge ' + (up?'up':'down');
+    } else {
+      trendBadge.textContent = '— 0%'; trendBadge.className = 'hero-trend-badge up';
+    }
+    var _pm = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString('en-GB', { month: 'short' });
+    trendSub.textContent = 'vs ' + _fmt(lastPeriod) + ' by ' + (D.thisMonthCompareDay || new Date().getDate()) + ' ' + _pm
+      + (typeof D.prevMonthFull === 'number' ? ' (' + _fmt(D.prevMonthFull) + ' for the full month)' : '');
+  } else {
+    trendBadge.textContent = '';
+    trendSub.textContent = target>0 ? 'Target: ' + _fmt(target) : '';
+  }
+
+  var spark = (D.savingsSparkline && D.savingsSparkline.length) ? D.savingsSparkline : null;
+  _renderSparkline(spark);
+
+  // Savings year-over-year delta — feeds the collapsed Savings row's detail card.
+  var syDeltaSub = '', syDeltaCls = '';
+  if(typeof D.totalSavingsYearLastPeriod === 'number' && D.totalSavingsYearLastPeriod > 0){
+    var syDelta = ((D.totalSavingsYear - D.totalSavingsYearLastPeriod) / D.totalSavingsYearLastPeriod) * 100;
+    var syUp = syDelta >= 0;
+    syDeltaSub = (syUp?'':'') + Math.abs(syDelta).toFixed(0) + '% vs last year';
+    syDeltaCls = syUp ? 'up' : 'down';
+  }
+
+  // Loans outstanding delta — feeds the Loan Recovery detail card. Divides by
+  // the true prior value, not max(prior,1) — flooring at 1 GHS previously
+  // inflated percentages like "214%" when the prior balance was genuinely small.
+  var loansOutstandingDeltaSub = '', loansOutstandingDeltaCls = '';
+  var loansOutstanding30 = typeof D.loansOutstanding30dAgo === 'number' ? D.loansOutstanding30dAgo : -1;
+  var loansDiff = D.loansOutstanding - loansOutstanding30;
+  if(loansOutstanding30 < 0 || Math.abs(loansDiff) <= 0.01){
+    // No prior data, or effectively unchanged — show nothing rather than a misleading "0%".
+  } else if(loansOutstanding30 < 1){
+    // Prior balance was ~zero: a percentage is meaningless (division by ~0).
+    // Show the actual amount of new debt instead, which is the meaningful number.
+    loansOutstandingDeltaSub = _fmt(Math.abs(loansDiff));
+    loansOutstandingDeltaCls = loansDiff <= 0 ? 'up' : 'down';
+  } else {
+    var loDelta = (loansDiff / loansOutstanding30) * 100;
+    // For loans outstanding, a DECREASE is healthy (green), an INCREASE is risk (red)
+    loansOutstandingDeltaSub = Math.abs(loDelta).toFixed(0) + '%';
+    loansOutstandingDeltaCls = loDelta <= 0 ? 'up' : 'down';
+  }
+
+  // Overall Financial Health = All-time Savings + Total Revenue − Loan Principal
+  // Outstanding. Principal-only, not the full loan balance — that balance includes
+  // interest nobody has paid yet, which isn't cash that's actually left the pool.
+  // A stricter version using the FULL Loans Outstanding figure (incl. unpaid
+  // interest) is shown as the secondary fh-alt-card, for a worst-case check.
+  // Uses ALL-TIME savings, not this-calendar-year savings — a year-to-date inflow
+  // compared against an all-time outstanding balance would reset every 1 January.
+  var _fhSavings = (typeof D.totalSavingsAllTime === 'number') ? D.totalSavingsAllTime : (D.totalSavingsYear||0);
+  var financialHealth = _fhSavings + (D.totalCollected||0) - (D.principalOutstanding||0);
+  var fhValueEl = document.getElementById('fh-value');
+  var fhBadgeEl = document.getElementById('fh-badge');
+  var fhPositive = financialHealth >= 0;
+  fhValueEl.textContent = _fmt(financialHealth);
+  fhValueEl.className = 'fh-value ' + (fhPositive ? 'positive' : 'negative');
+  fhBadgeEl.className = 'fh-badge ' + (fhPositive ? 'positive' : 'negative');
+  fhBadgeEl.innerHTML = (fhPositive ? 'Healthy position' : 'Attention needed');
+
+  var altFinancialHealth = _fhSavings + (D.totalCollected||0) - (D.loansOutstanding||0);
+  var fhAltValueEl = document.getElementById('fh-alt-value');
+  if(fhAltValueEl){
+    fhAltValueEl.textContent = _fmt(altFinancialHealth);
+    fhAltValueEl.className = 'fh-alt-value ' + (altFinancialHealth >= 0 ? 'positive' : 'negative');
+  }
+
+  // ── Ledger cards (Savings / Loan Recovery / Revenue) ────────────────────
+  // Each card's composition bar is real data, not decoration: Savings shows
+  // the active/inactive membership split, Loan Recovery shows how much of
+  // what's owed is principal vs unpaid interest (the exact distinction the
+  // two Financial Health cards above are built from), and Revenue shows how
+  // much of potential earnings has actually been collected.
+
+  document.getElementById('ledger-savings-headline').textContent = _fmt(D.totalSavingsAllTime);
+  document.getElementById('ledger-savings-caption').textContent = _fmt(D.totalSavingsYear) + ' saved this year';
+  _renderLedgerBar('savings', [
+    {value:D.activeMembers,   label:'Active',   cls:'seg-blue'},
+    {value:D.inactiveMembers, label:'Inactive', cls:'seg-muted'}
+  ], false);
+  document.getElementById('ledger-savings-metrics').innerHTML = [
+    {label:'This Year', value:_fmt(D.totalSavingsYear), sub:syDeltaSub, subCls:syDeltaCls},
+    {label:'All-Time', value:_fmt(D.totalSavingsAllTime), sub:'Used in Financial Health'},
+    {label:'This Month', value:_fmt(D.thisMonth), sub: target>0 ? (Math.round(pct)+'% of target') : 'Savings booked this month'},
+    {label:'Members', value:String(D.activeMembers), sub:D.inactiveMembers+' inactive'}
+  ].map(_finStatHtml).join('');
+
+  document.getElementById('ledger-loanRecovery-headline').textContent = _fmt(D.loansOutstanding);
+  document.getElementById('ledger-loanRecovery-caption').textContent = _fmt(D.totalLoansIssued) + ' issued in total';
+  var interestOutstanding = Math.max(0, (D.loansOutstanding||0) - (D.principalOutstanding||0));
+  _renderLedgerBar('loanRecovery', [
+    {value:D.principalOutstanding, label:'Principal', cls:'seg-violet'},
+    {value:interestOutstanding,    label:'Interest',  cls:'seg-amber'}
+  ], true);
+  document.getElementById('ledger-loanRecovery-metrics').innerHTML = [
+    {label:'Issued', value:_fmt(D.totalLoansIssued), sub:'Credit extended to members'},
+    {label:'Outstanding', value:_fmt(D.loansOutstanding), sub:(loansOutstandingDeltaSub?loansOutstandingDeltaSub+' vs 30 days ago':'Principal + unpaid interest'), subCls:loansOutstandingDeltaCls},
+    {label:'Principal Outstanding', value:_fmt(D.principalOutstanding), sub:'Used in Financial Health'},
+  ].map(_finStatHtml).join('');
+
+  document.getElementById('ledger-revenue-headline').textContent = _fmt(D.totalCollected);
+  document.getElementById('ledger-revenue-caption').textContent = _fmt(D.penaltiesPaid) + ' in penalties collected';
+  _renderLedgerBar('revenue', [
+    {value:D.interestCollected,   label:'Interest collected', cls:'seg-green'},
+    {value:D.defaultInterestPaid||0, label:'Default interest paid', cls:'seg-violet'},
+    {value:D.penaltiesPaid,       label:'Penalties paid',     cls:'seg-blue'},
+    {value:D.penaltiesOutstanding,label:'Penalties pending',  cls:'seg-amber'}
+  ], true);
+  document.getElementById('ledger-revenue-metrics').innerHTML = [
+    {label:'Total Revenue', value:_fmt(D.totalCollected), sub:'Interest, penalties + default interest paid'},
+    {label:'Interest', value:_fmt(D.interestCollected), sub:'Collected on active loans'},
+    {label:'Default Interest Paid', value:_fmt(D.defaultInterestPaid||0), sub:'All goes to StackUp Nest'},
+    {label:'Penalties Paid', value:_fmt(D.penaltiesPaid), sub:'Of '+_fmt(D.penaltiesIssued)+' issued'},
+    {label:'Penalties Due', value:_fmt(D.penaltiesOutstanding), sub:'Not yet collected'},
+    {label:'Penalties Waived', value:_fmt(D.penaltiesWaived), sub:'Forgiven, not collected'}
+  ].map(_finStatHtml).join('');
+}
+
+// Plain label / value / caption stack — deliberately no card background or
+// border. Boxing every single figure reads as templated; whitespace and a
+// shared top hairline (see .fin-stat-row) do the same separating job.
+function _finStatHtml(c){
+  return '<div class="fin-stat"><div class="fin-stat-label">'+esc(c.label)+'</div><div class="fin-stat-value">'+c.value+'</div>'+(c.sub?'<div class="fin-stat-sub'+(c.subCls?' '+c.subCls:'')+'">'+esc(c.sub)+'</div>':'')+'</div>';
+}
+
+// Renders a segmented composition bar + legend under a ledger card header.
+// `segments`: [{value, label, cls}], where cls picks a seg-* color. `isCurrency`
+// controls whether legend values format as GHS or as plain counts.
+function _renderLedgerBar(key, segments, isCurrency){
+  var barWrap = document.getElementById('ledger-'+key+'-bar');
+  if(!barWrap) return;
+  var total = segments.reduce(function(sum,s){ return sum + Math.max(0, s.value||0); }, 0);
+  if(total <= 0){
+    barWrap.innerHTML = '<div class="ledger-bar"><div class="ledger-bar-seg seg-empty" style="flex:1;"></div></div>'
+      + '<div class="ledger-legend"><span class="ledger-legend-item"><span class="ledger-dot seg-empty"></span>No activity yet</span></div>';
+    return;
+  }
+  var barHtml = segments.map(function(s){
+    var v = Math.max(0, s.value||0);
+    return '<div class="ledger-bar-seg '+s.cls+'" style="flex:'+(v>0?v:0.0001)+';" title="'+esc(s.label)+'"></div>';
+  }).join('');
+  var legendHtml = segments.map(function(s){
+    var v = Math.max(0, s.value||0);
+    var valStr = isCurrency ? _fmt(v) : Math.round(v).toLocaleString('en-GH');
+    return '<span class="ledger-legend-item"><span class="ledger-dot '+s.cls+'"></span>'+esc(s.label)+' <b>'+valStr+'</b></span>';
+  }).join('');
+  barWrap.innerHTML = '<div class="ledger-bar">'+barHtml+'</div><div class="ledger-legend">'+legendHtml+'</div>';
+}
+
+function toggleLedger(key){
+  var panel = document.getElementById('ledger-'+key+'-panel');
+  var header = document.getElementById('ledger-'+key+'-header');
+  if(!panel || !header) return;
+  var open = panel.classList.toggle('open');
+  header.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+
+function _countUp(elId, target, isCurrency){
+  var el=document.getElementById(elId); if(!el)return;
+  var duration=850; var startTime=null;
+  function step(ts){
+    if(!startTime)startTime=ts;
+    var progress=Math.min(1,(ts-startTime)/duration);
+    var eased=1-Math.pow(1-progress,3);
+    var current=0+(target-0)*eased;
+    el.textContent = isCurrency ? _fmt(current) : Math.round(current).toLocaleString('en-GH');
+    if(progress<1)requestAnimationFrame(step);
+    else el.textContent = isCurrency ? _fmt(target) : Math.round(target).toLocaleString('en-GH');
+  }
+  requestAnimationFrame(step);
+}
+
+function _renderSparkline(values){
+  var svg=document.getElementById('hero-sparkline');
+  if(!values||values.length<2){svg.innerHTML='';return;}
+  var w=320,h=44,pad=3;
+  var max=Math.max.apply(null,values),min=Math.min.apply(null,values);
+  var range=(max-min)||1;
+  var stepX=(w-pad*2)/(values.length-1);
+  var pts=values.map(function(v,i){ var x=pad+i*stepX; var y=pad+(h-pad*2)*(1-((v-min)/range)); return [x,y]; });
+  var linePath=pts.map(function(p,i){return (i===0?'M':'L')+p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ');
+  var areaPath=linePath+' L'+pts[pts.length-1][0].toFixed(1)+','+(h-pad)+' L'+pts[0][0].toFixed(1)+','+(h-pad)+' Z';
+  var sparkColor=getComputedStyle(document.documentElement).getPropertyValue('--green-2').trim()||'#34c77b';
+  svg.innerHTML='<defs><linearGradient id="sparkFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+sparkColor+'" stop-opacity="0.35"/><stop offset="100%" stop-color="'+sparkColor+'" stop-opacity="0"/></linearGradient></defs>'+
+    '<path d="'+areaPath+'" fill="url(#sparkFade)" stroke="none"/>'+
+    '<path d="'+linePath+'" fill="none" stroke="'+sparkColor+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<circle cx="'+pts[pts.length-1][0].toFixed(1)+'" cy="'+pts[pts.length-1][1].toFixed(1)+'" r="3.5" fill="'+sparkColor+'"/>';
+}
+
+function renderCharts(){
+  if(_barChart)_barChart.destroy();
+  if(_doughnutChart)_doughnutChart.destroy();
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  // Reads live CSS variables so charts follow light/dark mode like the
+  // rest of the page, instead of a hardcoded palette.
+  var _cs=getComputedStyle(document.documentElement);
+  var _cvar=function(name,fallback){var v=_cs.getPropertyValue(name);return v&&v.trim()?v.trim():fallback;};
+  var isDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var colGreen2=_cvar('--green-2','#34c77b'), colBlue2=_cvar('--blue-2','#5ac8fa'), colOrange=_cvar('--orange','#ff9f0a'), colRed=_cvar('--red','#ff4d4f');
+  var colTextSecondary=_cvar('--text-secondary','#5b6478'), colGlassStrong=_cvar('--glass-fill-strong','rgba(255,255,255,0.72)');
+  var gridColor=isDark?'rgba(255,255,255,0.06)':'rgba(20,20,50,0.07)', tickColor=colTextSecondary;
+  var customTooltip={enabled:false,external:function(context){
+    var chart=context.chart;
+    var tooltipEl=chart.canvas.parentNode.querySelector('.chartjs-glass-tooltip');
+    if(!tooltipEl){tooltipEl=document.createElement('div');tooltipEl.className='chartjs-glass-tooltip';tooltipEl.style.cssText='position:absolute;pointer-events:none;opacity:0;transition:opacity .12s ease;background:rgba(26,26,46,0.92);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 12px;font-family:"DM Sans",sans-serif;font-size:12px;color:#f3f4f8;box-shadow:0 12px 28px -8px rgba(0,0,0,0.5);z-index:50;white-space:nowrap;';chart.canvas.parentNode.appendChild(tooltipEl);}
+    var tp=context.tooltip;
+    if(tp.opacity===0){tooltipEl.style.opacity='0';return;}
+    if(tp.body){var titleLines=tp.title||[];var bodyLines=tp.body.map(function(b){return b.lines;});var html=titleLines.map(function(t){return '<div style="font-weight:700;margin-bottom:3px;">'+t+'</div>';}).join('');bodyLines.forEach(function(lines){lines.forEach(function(line){html+='<div style="color:#aab0c4;">'+line+'</div>';});});tooltipEl.innerHTML=html;}
+    var par=chart.canvas.parentNode,cr=chart.canvas.getBoundingClientRect(),pr=par.getBoundingClientRect();
+    tooltipEl.style.left='0px';tooltipEl.style.top='0px';
+    var tw=tooltipEl.offsetWidth,th=tooltipEl.offsetHeight;
+    var x=(cr.left-pr.left)+tp.caretX-tw/2,y=(cr.top-pr.top)+tp.caretY-th-10;
+    x=Math.max(0,Math.min(x,par.clientWidth-tw));if(y<0)y=(cr.top-pr.top)+tp.caretY+14;
+    tooltipEl.style.opacity='1';tooltipEl.style.left=x+'px';tooltipEl.style.top=y+'px';
+  }};
+  var barGrad=document.getElementById('chartBar').getContext('2d').createLinearGradient(0,0,0,300);
+  barGrad.addColorStop(0,colGreen2);barGrad.addColorStop(1,colBlue2);
+  var barGradHover=document.getElementById('chartBar').getContext('2d').createLinearGradient(0,0,0,300);
+  barGradHover.addColorStop(0,'#5CEFA0');barGradHover.addColorStop(1,'#8AA3FF');
+  _barChart=new Chart(document.getElementById('chartBar'),{type:'bar',data:{labels:months,datasets:[{data:D.monthlyChart,backgroundColor:colGreen2,hoverBackgroundColor:colGreen2,borderRadius:4,borderSkipped:false}]},options:{plugins:{legend:{display:false},tooltip:customTooltip},scales:{y:{ticks:{callback:function(v){return 'GHS '+_num(v);},color:tickColor},grid:{color:gridColor}},x:{ticks:{color:tickColor},grid:{display:false}}},responsive:true,maintainAspectRatio:false,animation:{duration:900,easing:'easeOutQuart'}}});
+  _doughnutChart=new Chart(document.getElementById('chartDoughnut'),{type:'doughnut',data:{labels:['Savings','Loans','Penalties'],datasets:[{data:[(typeof D.totalSavingsAllTime==='number'?D.totalSavingsAllTime:D.totalSavingsYear),D.loansOutstanding,D.penaltiesOutstanding],backgroundColor:[colGreen2,colBlue2,colRed],borderWidth:2,borderColor:colGlassStrong,hoverOffset:6}]},options:{plugins:{legend:{position:(window.innerWidth<=760?'bottom':'right'),labels:{font:{size:12},padding:14,color:tickColor,usePointStyle:true,pointStyle:'rectRounded',boxWidth:9,boxHeight:9,generateLabels:function(ch){var ds=ch.data.datasets[0];return ch.data.labels.map(function(l,i){return {text:l+'  GHS '+_num(ds.data[i]),fillStyle:ds.backgroundColor[i],strokeStyle:ds.backgroundColor[i],fontColor:tickColor,pointStyle:'rectRounded',hidden:!ch.getDataVisibility(i),index:i};});}}},tooltip:customTooltip},cutout:'68%',responsive:true,maintainAspectRatio:false,animation:{duration:900,easing:'easeOutQuart'}}});
+  // ── Trend charts (Phase 5) ──
+  var _yr=new Date().getFullYear();
+  function _mBuckets(arr,df,af){var b=[0,0,0,0,0,0,0,0,0,0,0,0];(arr||[]).forEach(function(x){var d=_parseLogDate(x[df]);if(d&&d.getFullYear()===_yr){b[d.getMonth()]+=(af?(parseFloat(x[af])||0):1);}});return b;}
+  var _nowM=(new Date()).getMonth();function _cut(a){return a.map(function(v,i){return i>_nowM?null:v;});}
+  var _loanByMonth=_cut(_mBuckets(D.loans,'dateIssued','principal'));
+  var _repayByMonth=_cut(_mBuckets(D.repayments,'date','amountPaid'));
+  if(_trendContribChart)_trendContribChart.destroy();
+  if(_trendLoanChart)_trendLoanChart.destroy();
+  var _elC=document.getElementById('chartTrendContrib');
+  if(_elC){_trendContribChart=new Chart(_elC,{type:'line',data:{labels:months,datasets:[{label:'Contributions',segment:{borderDash:function(c){return c.p1DataIndex===_nowM?[5,4]:undefined;}},data:_cut(D.monthlyChart),borderColor:colGreen2,backgroundColor:_hexToRgba(colGreen2,0.12),fill:true,tension:0.35,pointRadius:2,borderWidth:2}]},options:{plugins:{legend:{display:false},tooltip:customTooltip},scales:{y:{ticks:{callback:function(v){return _num(v);},color:tickColor},grid:{color:gridColor}},x:{ticks:{color:tickColor},grid:{display:false}}},responsive:true,maintainAspectRatio:false,animation:{duration:700,easing:'easeOutQuart'}}});}
+  _chartMeta(D,_loanByMonth,_repayByMonth);
+  var _elL=document.getElementById('chartTrendLoans');
+  if(_elL){_trendLoanChart=new Chart(_elL,{type:'line',data:{labels:months,datasets:[{label:'Loans issued',segment:{borderDash:function(c){return c.p1DataIndex===_nowM?[5,4]:undefined;}},data:_loanByMonth,borderColor:colBlue2,backgroundColor:_hexToRgba(colBlue2,0.10),fill:true,tension:0.35,pointRadius:2,borderWidth:2},{label:'Repayments',segment:{borderDash:function(c){return c.p1DataIndex===_nowM?[5,4]:undefined;}},data:_repayByMonth,borderColor:colOrange,backgroundColor:_hexToRgba(colOrange,0.08),fill:true,tension:0.35,pointRadius:2,borderWidth:2}]},options:{plugins:{legend:{display:false},tooltip:customTooltip},scales:{y:{beginAtZero:true,suggestedMax:1000,ticks:{callback:function(v){return _num(v);},color:tickColor,maxTicksLimit:5,precision:0},grid:{color:gridColor},border:{display:false}},x:{ticks:{color:tickColor,maxRotation:0,minRotation:0,autoSkip:true,maxTicksLimit:7},grid:{display:false}}},responsive:true,maintainAspectRatio:false,animation:{duration:700,easing:'easeOutQuart'}}});}
+}
+function _chartMeta(D,loanArr,repArr){
+  var sum=function(a){return (a||[]).reduce(function(s,v){return s+(parseFloat(v)||0);},0);};
+  var set=function(id,t){var e=document.getElementById(id);if(e)e.textContent=t;};
+  var mc=D.monthlyChart||[],mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],best=0;
+  mc.forEach(function(v,i){if((parseFloat(v)||0)>(parseFloat(mc[best])||0))best=i;});
+  set('chart-meta-bar','Total GHS '+_num(sum(mc)));
+  set('chart-meta-trend',sum(mc)>0?'Peak '+mo[best]+' \u00b7 GHS '+_num(mc[best]):'');
+  var lm=document.getElementById('chart-meta-loans');if(lm)lm.innerHTML='<span class="chart-key"><i style="background:var(--blue-2)"></i>Issued '+_num(sum(loanArr))+'</span><span class="chart-key"><i style="background:var(--orange)"></i>Repaid '+_num(sum(repArr))+'</span>';
+}
+function _hexToRgba(hex,alpha){
+  hex=String(hex).trim();
+  if(hex.charAt(0)!=='#'){return hex;} // already rgba()/named — pass through
+  var h=hex.replace('#','');
+  if(h.length===3){h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];}
+  var r=parseInt(h.substring(0,2),16),g=parseInt(h.substring(2,4),16),b=parseInt(h.substring(4,6),16);
+  return 'rgba('+r+','+g+','+b+','+alpha+')';
+}
+
+function renderMembersTab(){
+  var _mKey=function(m){return m.status;};
+  var _allM=_visible(D.members);
+  var _chips=_chipsHTML('members',_allM,_mKey);
+  var rows=_applySort('members',_applyChip('members',_allM,_mKey));_chips+=_sortHTML('members');
+  var _cEl=document.getElementById('members-search-count'); if(_cEl)_cEl.innerHTML=_searchCountHTML(rows.length,D.members.length);
+  var _tk='members',_pg=_pages[_tk]||1,_tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages[_tk]=_pg;var _pgRows=rows.slice((_pg-1)*_PAGE_SIZE,_pg*_PAGE_SIZE);
+  var html='';
+  if(!rows.length){
+    html='<div style="text-align:center;padding:32px;color:var(--muted)">'+(D.members.length?_noMatchHTML(_tk):'No members yet. <span style="color:var(--blue-2);cursor:pointer;font-weight:600;" onclick="toggleForm(\'add-member-form\')">+ Add your first member</span>')+'</div>';
+  } else {
+    html='<table><thead><tr><th scope="col">ID</th><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Status</th><th scope="col">Contributions</th><th scope="col">Loan Balance</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>';
+    _pgRows.forEach(function(m){
+      html+='<tr class="clickable-row" onclick="openMemberDetail(\''+escJs(m.memberId)+'\')">'
+        +'<td class="id-cell">'+esc(m.memberId)+'</td>'
+        +'<td style="font-weight:600;">'+esc(m.name)+'</td>'
+        +'<td>'+esc(m.phone)+'</td>'
+        +'<td>'+(m.status==='Active'?'<span class="muted-status">Active</span>':badge(m.status))+'</td>'
+        +'<td class="amount-pos">'+_fmt(m.totalContributions)+'</td>'
+        +'<td class="amount-neg">'+_fmt(m.loanBalance)+'</td>'
+        +'<td>'+_kebab(m)+'</td>'
+        +'</tr>';
+    });
+    html+='</tbody></table>';
+    html+='<div class="cardList">'+_pgRows.map(function(m){
+      return '<div class="sw-wrap"><div class="sw-actions">'
+        +'<button type="button" class="sw-b sw-a" onclick="_swDo(\'contribute\',\''+escJs(m.memberId)+'\')"><span class="material-symbols-rounded" aria-hidden="true">savings</span>Save</button>'
+        +'<button type="button" class="sw-b" onclick="_swDo(\'more\',\''+escJs(m.memberId)+'\')"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span>More</button></div>'
+        +'<div class="recordCard sw-card" role="button" tabindex="0" onclick="openMemberDetail(\''+escJs(m.memberId)+'\')" onkeypress="if(event.key===\'Enter\')openMemberDetail(\''+escJs(m.memberId)+'\')">'
+        +'<div class="rcTop"><span class="rcTitle">'+esc(m.name)+'</span>'+(m.status==='Active'?'':badge(m.status))+_kebab(m)+'</div>'
+        +'<div class="rcSub">'+esc(m.phone)+' · <span class="mono">'+esc(m.memberId)+'</span></div>'
+        +'<div class="rcRow"><span>Contributions</span><b>'+_fmt(m.totalContributions)+'</b></div>'
+        +'<div class="rcRow"><span>Loan Balance</span><b>'+_fmt(m.loanBalance)+'</b></div>'
+        +'</div></div>';
+    }).join('')+'</div>';
+  }
+  html=_chips+html+_pagerHTML(_tk,rows.length,_pg,_tp);
+  document.getElementById('members-table-wrap').innerHTML=html;
+}
+
+function openEditMember(memberId){
+  var m=D.members.find(function(x){return x.memberId===memberId;});
+  if(!m)return;
+  setVal('em-name',m.name);setVal('em-phone',m.phone);setVal('em-whatsapp',m.whatsapp);setVal('em-email',m.email);setVal('em-status',m.status);setVal('em-contrib-type',m.contribType||'');
+  document.getElementById('editing-member-id').textContent=memberId;
+  document.getElementById('edit-member-panel').dataset.memberId=memberId;
+  setVal('bc-value',m.totalContributions);setVal('bc-field','totalContributions');
+  _photoBase64=null;_photoMime=null;
+  document.getElementById('em-photo-input').value='';
+  document.getElementById('em-photo-filename').textContent='';
+  document.getElementById('btn-upload-photo').disabled=true;
+  _setPhotoPreview(m.photoUrl||'',_memberInitials(m.name));
+  openEditPanel('edit-member-panel');clearMsg('edit-member-msg');clearMsg('bc-msg');clearMsg('photo-msg');
+}
+
+// ── Add Member helpers ──────────────────────────────────────
+var _addMemberPhotoB64 = null, _addMemberPhotoMime = null;
+
+function updateAddMemberTarget(){
+  var type = val('m-contrib-type');
+  var amt  = parseFloat(val('m-contrib-amount')) || 0;
+  var target = type === 'Weekly' ? amt * 4 : amt;
+  if(type && amt) setVal('m-monthly-target', target.toFixed(2));
+}
+
+function onAddMemberPhotoSelected(){
+  var input = document.getElementById('m-photo-input');
+  if(!input.files||!input.files[0]) return;
+  var file = input.files[0];
+  document.getElementById('m-photo-filename').textContent = file.name;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    var img = new Image();
+    img.onload = function(){
+      var MAX=300, w=img.width, h=img.height;
+      if(w>h){if(w>MAX){h=Math.round(h*MAX/w);w=MAX;}}else{if(h>MAX){w=Math.round(w*MAX/h);h=MAX;}}
+      var canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      var dataUrl=canvas.toDataURL('image/jpeg',0.82);
+      _addMemberPhotoB64=dataUrl.split(',')[1]; _addMemberPhotoMime='image/jpeg';
+      document.getElementById('m-photo-preview').innerHTML='<img src="'+esc(dataUrl)+'" alt="Selected member photo preview" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>';
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetAddMemberForm(){
+  ['m-name','m-phone','m-whatsapp','m-email','m-contrib-amount','m-monthly-target','m-ghana-card'].forEach(function(id){ setVal(id,''); });
+  setVal('m-contrib-type',''); setVal('m-status','Active');
+  _addMemberPhotoB64=null; _addMemberPhotoMime=null;
+  document.getElementById('m-photo-input').value='';
+  document.getElementById('m-photo-filename').textContent='';
+  document.getElementById('m-photo-preview').innerHTML='';
+}
+
+function submitAddMember(){
+  var name=val('m-name').trim(), phone=val('m-phone').trim();
+  if(!name||!phone){showMsg('add-member-msg','Name and phone are required.','error');return;}
+  var monthlyTarget = parseFloat(val('m-monthly-target')) || 0;
+  var btn=event.target; btn.disabled=true; btn.textContent='Saving…';
+  // Photo passed as base64; addMember() handles the Drive upload.
+  google.script.run
+    .withSuccessHandler(function(res){
+      btn.disabled=false; btn.textContent='Save Member';
+      if(res.success){
+        showMsg('add-member-msg','Member added: '+res.memberId,'success');
+        resetAddMemberForm();
+        refreshDashboard();
+      } else showMsg('add-member-msg',res.error,'error');
+    })
+    .withFailureHandler(function(){
+      btn.disabled=false; btn.textContent='Save Member';
+      showMsg('add-member-msg','Connection error.','error');
+    })
+    .addMember(currentAdminSessionToken,{
+      name:           val('m-name'),
+      phone:          val('m-phone'),
+      whatsapp:       val('m-whatsapp'),
+      email:          val('m-email'),
+      joinDate:       val('m-joindate'),
+      status:         val('m-status'),
+      monthlyTarget:  monthlyTarget,
+      contribType:    val('m-contrib-type'),
+      contribAmount:  parseFloat(val('m-contrib-amount')) || 0,
+      ghanaCard:      val('m-ghana-card'),
+      photoBase64:    _addMemberPhotoB64  || '',
+      photoMime:      _addMemberPhotoMime || ''
+    });
+}
+
+
+
+function submitEditMember(){
+  var memberId=document.getElementById('edit-member-panel').dataset.memberId;
+  var btn=event.target;btn.disabled=true;btn.textContent='Saving…';
+  google.script.run
+    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Save Changes';if(res.success){showMsg('edit-member-msg','Member updated.','success');refreshDashboard();}else showMsg('edit-member-msg',res.error,'error');})
+    .withFailureHandler(function(){btn.disabled=false;btn.textContent='Save Changes';showMsg('edit-member-msg','Connection error.','error');})
+    .updateMember(currentAdminSessionToken,memberId,{name:val('em-name'),phone:val('em-phone'),whatsapp:val('em-whatsapp'),email:val('em-email'),status:val('em-status'),contribType:val('em-contrib-type')});
+}
+
+function submitBalanceCorrection(){
+  var memberId=document.getElementById('edit-member-panel').dataset.memberId;
+  var field=val('bc-field'),newValue=val('bc-value'),reason=val('bc-reason').trim();
+  if(!newValue||isNaN(parseFloat(newValue))){showMsg('bc-msg','Please enter a valid new value.','error');return;}
+  if(!reason){showMsg('bc-msg','Please enter a reason.','error');return;}
+  var btn=event.target;btn.disabled=true;btn.textContent='Applying…';
+  google.script.run
+    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Apply Correction';if(res.success){showMsg('bc-msg','Balance corrected.','success');setVal('bc-reason','');refreshDashboard();}else showMsg('bc-msg',res.error,'error');})
+    .withFailureHandler(function(){btn.disabled=false;btn.textContent='Apply Correction';showMsg('bc-msg','Connection error.','error');})
+    .correctMemberBalance(currentAdminSessionToken,memberId,field,newValue,reason);
+}
+
+var _photoBase64=null, _photoMime=null;
+function _memberInitials(name){ return String(name||'').split(' ').map(function(w){return w[0]||'';}).join('').slice(0,2).toUpperCase(); }
+function _setPhotoPreview(src,fallbackInitials){
+  var el=document.getElementById('em-photo-preview');
+  if(src){el.innerHTML='<img src="'+esc(src)+'" alt="" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentNode.textContent=\''+escJs(fallbackInitials)+'\'" />';}
+  else{el.textContent=fallbackInitials;}
+}
+function onPhotoSelected(){
+  var input=document.getElementById('em-photo-input');
+  if(!input.files||!input.files[0])return;
+  var file=input.files[0];
+  document.getElementById('em-photo-filename').textContent=file.name;
+  document.getElementById('btn-upload-photo').disabled=true;
+  clearMsg('photo-msg');
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var img=new Image();
+    img.onload=function(){
+      var MAX=300,w=img.width,h=img.height;
+      if(w>h){if(w>MAX){h=Math.round(h*MAX/w);w=MAX;}}else{if(h>MAX){w=Math.round(w*MAX/h);h=MAX;}}
+      var canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      var dataUrl=canvas.toDataURL('image/jpeg',0.82);
+      _photoBase64=dataUrl.split(',')[1];_photoMime='image/jpeg';
+      _setPhotoPreview(dataUrl,_memberInitials(val('em-name')));
+      document.getElementById('btn-upload-photo').disabled=false;
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function uploadMemberPhotoAdmin(){
+  if(!_photoBase64)return;
+  var memberId=document.getElementById('edit-member-panel').dataset.memberId;
+  var btn=document.getElementById('btn-upload-photo');
+  btn.disabled=true;btn.textContent='Uploading…';
+  google.script.run
+    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Upload';if(res.success){showMsg('photo-msg','Photo saved.','success');_photoBase64=null;_photoMime=null;document.getElementById('em-photo-input').value='';document.getElementById('em-photo-filename').textContent='';refreshDashboard();}else showMsg('photo-msg',res.error,'error');})
+    .withFailureHandler(function(){btn.disabled=false;btn.textContent='Upload';showMsg('photo-msg','Upload failed. Try again.','error');})
+    .uploadMemberPhoto(currentAdminSessionToken,memberId,_photoBase64,_photoMime);
+}
+
+function renderContributionsTab(){
+  var _cKey=function(c){return c.voided?'Voided':c.paymentMethod;};
+  var _allC=_visible(D.contributions);
+  var _chips=_chipsHTML('contributions',_allC,_cKey);
+  var rows=_applyChip('contributions',_allC,_cKey);
+  var _cEl=document.getElementById('contribs-search-count'); if(_cEl)_cEl.innerHTML=_searchCountHTML(rows.length,D.contributions.length);
+  var _tk='contributions',_pg=_pages[_tk]||1,_tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages[_tk]=_pg;var _pgRows=rows.slice((_pg-1)*_PAGE_SIZE,_pg*_PAGE_SIZE);
+  var html='';
+  if(!rows.length){
+    html='<div style="text-align:center;padding:32px;color:var(--muted)">'+(D.contributions.length?_noMatchHTML(_tk):'No contributions yet. <span style="color:var(--blue-2);cursor:pointer;font-weight:600;" onclick="toggleForm(\'add-contrib-form\')">+ Record one</span>')+'</div>';
+  } else {
+    function actionFor(c){
+      return c.voided
+        ? '<span class="voided-badge" title="'+esc(c.voidReason||'')+'">Voided</span>'
+        : '<button class="row-void-btn" onclick="confirmVoidContribution(\''+escJs(c.contributionId)+'\',\''+escJs(c.memberName)+'\')">Void</button>';
+    }
+    html='<table><thead><tr><th scope="col">ID</th><th scope="col">Date</th><th scope="col">Member</th><th scope="col">Amount</th><th scope="col">Method</th><th scope="col">Notes</th><th scope="col" class="col-action"></th></tr></thead><tbody>';
+    _pgRows.forEach(function(c){
+      var voidedStyle = c.voided ? 'opacity:0.5;text-decoration:line-through;' : '';
+      html+='<tr style="'+voidedStyle+'"><td class="id-cell">'+esc(c.contributionId)+'</td><td>'+esc(c.date)+'</td><td><strong>'+esc(c.memberName)+'</strong><br><span style="font-size:11px;color:var(--muted)">'+esc(c.memberId)+'</span></td><td class="amount-pos">'+_fmt(c.amount)+'</td><td>'+esc(c.paymentMethod)+'</td><td class="col-notes" style="color:var(--muted);font-size:12px;">'+esc(c.notes||'—')+'</td><td class="col-action">'+actionFor(c)+'</td></tr>';
+    });
+    html+='</tbody></table>';
+    html+='<div class="cardList">'+_pgRows.map(function(c){
+      return '<div class="recordCard"'+(c.voided?' style="opacity:0.6;"':'')+'>'
+        +'<div class="rcTop"><span class="rcTitle">'+esc(c.memberName)+'</span>'+(c.voided?'<span class="voided-badge">Voided</span>':'')+'</div>'
+        +'<div class="rcSub">'+esc(c.date)+' · '+esc(c.paymentMethod)+' · <span class="mono">'+esc(c.contributionId)+'</span></div>'
+        +'<div class="rcRow"><span>Amount</span><b>'+_fmt(c.amount)+'</b></div>'
+        +(c.notes?'<div class="rcRow"><span>Notes</span><b style="font-weight:500;">'+esc(c.notes)+'</b></div>':'')
+        +(c.voided?'':'<div style="margin-top:6px;">'+actionFor(c)+'</div>')
+        +'</div>';
+    }).join('')+'</div>';
+  }
+  html=_chips+html+_pagerHTML(_tk,rows.length,_pg,_tp);document.getElementById('contribs-table-wrap').innerHTML=html;
+}
+
+function confirmVoidContribution(contributionId, memberName){
+  showVoidModal('Void contribution '+contributionId+' for '+memberName+'? This will remove the amount from their total savings. The record stays in the system, marked as voided.', function(reason){
+    google.script.run
+      .withSuccessHandler(function(res){
+        if(res.success){refreshDashboard();}
+        else toast(res.error||'Something went wrong.','error');
+      })
+      .withFailureHandler(function(err){toast('Connection error: '+(err&&err.message?err.message:'please retry'),'error');})
+      .voidContribution(currentAdminSessionToken, contributionId, reason);
+  });
+}
+
+function submitContribution(){
+  // memberName was derived by parsing the <option>'s DISPLAY TEXT and splitting on
+  // " (" - so any member whose name contains " (" was written into the ledger
+  // truncated. Read it from the option's data attribute instead.
+  var memberId=val('c-member'),amount=val('c-amount'),date=val('c-date');
+  var memberName=_selectedMemberName('c-member');
+  if(!memberId||!date){showMsg('add-contrib-msg','Member and date are required.','error');return;}
+  // The repayment form already validated its amount; this one only checked
+  // presence, so a negative or non-numeric contribution passed straight through.
+  var amtNum=parseFloat(amount);
+  if(!amount||isNaN(amtNum)||amtNum<=0){showMsg('add-contrib-msg','Enter a contribution amount greater than zero.','error');return;}
+  if(amtNum>10000000){showMsg('add-contrib-msg','That amount looks wrong \u2014 please check it.','error');return;}
+  if(_isFutureDate(date)){showMsg('add-contrib-msg','The contribution date cannot be in the future.','error');return;}
+  var btn=_forcedBtn||event.target;btn.disabled=true;btn.textContent='Saving…';
+  google.script.run
+    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Save Contribution';if(res.success){showMsg('add-contrib-msg','Recorded: '+res.contributionId,'success');['c-amount','c-notes'].forEach(function(id){document.getElementById(id).value='';});refreshDashboard();}else if(res.duplicate){_askDuplicate(res.error,btn,submitContribution,'add-contrib-msg');}else showMsg('add-contrib-msg',res.error,'error');})
+    .withFailureHandler(function(){btn.disabled=false;btn.textContent='Save Contribution';showMsg('add-contrib-msg','Connection error.','error');})
+    .recordContribution(currentAdminSessionToken,{memberId:memberId,memberName:memberName,date:date,amount:amount,paymentMethod:val('c-method'),notes:val('c-notes'),confirmDuplicate:_takeDup()});
+}
+
+function renderLoansTab(){
+  var _lKey=function(l){return l.status;};
+  var _allL=_visible(D.loans);
+  var _chips=_chipsHTML('loans',_allL,_lKey);
+  var rows=_applySort('loans',_applyChip('loans',_allL,_lKey));_chips+=_sortHTML('loans');
+  var _cEl=document.getElementById('loans-search-count'); if(_cEl)_cEl.innerHTML=_searchCountHTML(rows.length,D.loans.length);
+  var _tk='loans',_pg=_pages[_tk]||1,_tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages[_tk]=_pg;var _pgRows=rows.slice((_pg-1)*_PAGE_SIZE,_pg*_PAGE_SIZE);
+  var html='';
+  if(!rows.length){
+    html='<div style="text-align:center;padding:32px;color:var(--muted)">'+(D.loans.length?_noMatchHTML(_tk):'No active loans. <span style="color:var(--blue-2);cursor:pointer;font-weight:600;" onclick="toggleForm(\'add-loan-form\')">+ Issue one</span>')+'</div>';
+  } else {
+    function quickActionFor(l){
+      if(l.status==='Voided') return '';
+      if((l.amountRepaid||0) > 0) return '';
+      return '<button class="row-void-btn" onclick="event.stopPropagation();confirmVoidLoan(\''+escJs(l.loanId)+'\',\''+escJs(l.memberName)+'\')">Void</button>';
+    }
+    html='<table><thead><tr><th scope="col">Member</th><th scope="col">Principal</th><th scope="col">Balance</th><th scope="col">Due Date</th><th scope="col">Status</th><th scope="col" class="col-action"></th></tr></thead><tbody>';
+    _pgRows.forEach(function(l){
+      html+='<tr class="clickable-row" onclick="openLoanDetailModal(\''+escJs(l.loanId)+'\')">'
+        +'<td style="font-weight:600;">'+esc(l.memberName)+'<br><span style="font-size:11px;color:var(--muted)">'+esc(l.loanId)+'</span></td>'
+        +'<td>'+_fmt(l.principal)+'</td>'
+        +'<td class="amount-neg">'+_fmt(l.balance)+'</td>'
+        +'<td>'+esc(l.dueDate)+'</td>'
+        +'<td>'+badge(l.status)+'</td>'
+        +'<td class="col-action" onclick="event.stopPropagation()">'+quickActionFor(l)+'</td>'
+        +'</tr>';
+    });
+    html+='</tbody></table>';
+    html+='<div class="cardList">'+_pgRows.map(function(l){
+      var _canRepay=(l.status==='Active'||l.status==='Partial'||l.status==='Overdue')&&String(l.memberId).indexOf('NM-')!==0&&l.method!=='Monthly Split';
+      return '<div class="sw-wrap"><div class="sw-actions">'
+        +(_canRepay?'<button type="button" class="sw-b sw-a" onclick="_swDo(\'repay\',\''+escJs(l.loanId)+'\')"><span class="material-symbols-rounded" aria-hidden="true">payments</span>Repay</button>':'')
+        +'<button type="button" class="sw-b" onclick="_swDo(\'loan\',\''+escJs(l.loanId)+'\')"><span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>Open</button></div>'
+        +'<div class="recordCard sw-card" role="button" tabindex="0" onclick="openLoanDetailModal(\''+escJs(l.loanId)+'\')" onkeypress="if(event.key===\'Enter\')openLoanDetailModal(\''+escJs(l.loanId)+'\')">'
+        +'<div class="rcTop"><span class="rcTitle">'+esc(l.memberName)+'</span>'+badge(l.status)+'</div>'
+        +'<div class="rcSub"><span class="mono">'+esc(l.loanId)+'</span></div>'
+        +'<div class="rcRow"><span>Outstanding</span><b>'+_fmt(l.balance)+'</b></div>'
+        +'<div class="rcRow"><span>Next due</span><b>'+esc(l.dueDate)+'</b></div>'
+        +(quickActionFor(l) ? '<div style="margin-top:6px;" onclick="event.stopPropagation()">'+quickActionFor(l)+'</div>' : '')
+        +'</div></div>';
+    }).join('')+'</div>';
+  }
+  html=_chips+html+_pagerHTML(_tk,rows.length,_pg,_tp);document.getElementById('loans-table-wrap').innerHTML=html;
+  google.script.run.withSuccessHandler(function(res){setVal('l-rate',res.rate);}).withFailureHandler(function(err){console.warn('rate load failed',err);}).getDefaultInterestRate(currentAdminSessionToken);
+}
+
+function confirmVoidLoan(loanId, memberName){
+  showVoidModal('Void loan '+loanId+' for '+memberName+'? This is only possible because no repayments have been made on it yet — it will be fully removed from outstanding balances.', function(reason){
+    google.script.run
+      .withSuccessHandler(function(res){
+        if(res.success){refreshDashboard();}
+        else toast(res.error||'Something went wrong.','error');
+      })
+      .withFailureHandler(function(err){toast('Connection error: '+(err&&err.message?err.message:'please retry'),'error');})
+      .voidLoan(currentAdminSessionToken, loanId, reason);
+  });
+}
+
+// ── Reschedule / top up a loan ─────────────────────────────────────────────
+var _la={loanId:'',mode:'resched',loan:null};
+function openLoanAdj(loanId,mode){
+  var l=(D.loans||[]).find(function(x){return x.loanId===loanId;});if(!l)return;
+  _la={loanId:loanId,mode:mode||'resched',loan:l};
+  closeLoanDetailModalBtn();
+  document.getElementById('loanadj-title').textContent=l.memberName+' · '+l.loanId+' · balance '+_fmt(l.balance)+' · due '+l.dueDate;
+  setVal('la-amount','');setVal('la-rate',l.interestRate||'');setVal('la-reason','');
+  var d=_safeIso(l.dueDate);setVal('la-due',d);
+  document.getElementById('loanadj-error').textContent='';
+  setLoanAdjMode(_la.mode);
+  setTimeout(function(){document.getElementById('loanadj-backdrop').classList.add('show');},60);
+}
+function _safeIso(txt){var d=new Date(txt);return isNaN(d)?'':new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function closeLoanAdj(){document.getElementById('loanadj-backdrop').classList.remove('show');}
+function setLoanAdjMode(m){
+  _la.mode=m;
+  document.getElementById('la-mode-resched').classList.toggle('active',m==='resched');
+  document.getElementById('la-mode-topup').classList.toggle('active',m==='topup');
+  document.getElementById('la-topup-wrap').style.display=m==='topup'?'block':'none';
+  var _od=_la.loan&&_la.loan.status==='Overdue';
+  document.getElementById('la-due-label').textContent=m==='topup'?(_od?'New due date * (loan is overdue)':'New due date (optional)'):'New due date *';
+  if(m==='topup')setVal('la-due','');
+  if(m==='resched'&&_la.loan&&!val('la-due'))setVal('la-due',_safeIso(_la.loan.dueDate));
+  _laPreview();
+}
+function _laPreview(){
+  var el=document.getElementById('la-preview');
+  if(_la.mode!=='topup'||!_la.loan){el.textContent='Interest and penalties already charged stay as they are.';return;}
+  var a=parseFloat(val('la-amount'))||0,r=parseFloat(val('la-rate'));if(isNaN(r))r=parseFloat(_la.loan.interestRate)||0;
+  var add=Math.round(a*(1+r/100)*100)/100;
+  el.textContent=a>0?('Adds '+_fmt(add)+' to what is owed. New balance: '+_fmt((_la.loan.balance||0)+add)+'.'):'';
+}
+function submitLoanAdj(){
+  var err=document.getElementById('loanadj-error'),btn=document.getElementById('la-save');
+  var why=val('la-reason').trim(),due=val('la-due');
+  if(!why){err.textContent='Give a short reason.';return;}
+  if(_la.mode==='resched'&&!due){err.textContent='Pick the new due date.';return;}
+  var amt=parseFloat(val('la-amount'));
+  if(_la.mode==='topup'&&!(amt>0)){err.textContent='Enter the extra amount.';return;}
+  if(_la.mode==='topup'&&_la.loan.status==='Overdue'&&!due){err.textContent='This loan is overdue. Pick a new due date.';return;}
+  err.textContent='';
+  var msg=_la.mode==='resched'?('Move the due date of '+_la.loanId+' to '+due+'?'):('Add '+_fmt(amt)+' to loan '+_la.loanId+'?');
+  showConfirm(msg,function(){
+    btn.disabled=true;
+    function done(res){
+      btn.disabled=false;
+      if(res&&res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(!res||!res.success){err.textContent=(res&&res.error)||'Could not save.';return;}
+      closeLoanAdj();toast(_la.mode==='resched'?'Due date moved.':'Top-up added.'+'','success');
+      if(res.note)toast(res.note,'info');
+      refreshDashboard();
+    }
+    var run=google.script.run.withSuccessHandler(done).withFailureHandler(function(e){btn.disabled=false;err.textContent='Connection error: '+(e&&e.message||'');});
+    if(_la.mode==='resched')run.rescheduleLoan(currentAdminSessionToken,_la.loanId,due,why);
+    else run.topUpLoan(currentAdminSessionToken,_la.loanId,amt,val('la-rate'),due,why);
+  });
+}
+
+// ── Add Guarantor (for loans issued with "Add Later") ───────────────────────
+var _gmLoanId = null;
+var _gmType = 'member';
+
+function setGuarantorModalType(type){
+  _gmType = type;
+  document.getElementById('gm-type-member').classList.toggle('active', type==='member');
+  document.getElementById('gm-type-custom').classList.toggle('active', type==='custom');
+  document.getElementById('gm-member-wrap').style.display = type==='member' ? 'block' : 'none';
+  document.getElementById('gm-custom-wrap').style.display = type==='custom' ? 'block' : 'none';
+}
+
+function openAddGuarantorModal(loanId, memberName){
+  _gmLoanId = loanId;
+  setGuarantorModalType('member');
+  document.getElementById('guarantor-modal-msg').textContent = 'Add a guarantor for ' + memberName + '\u2019s loan (' + loanId + ')';
+  document.getElementById('guarantor-modal-error').textContent = '';
+  setVal('gm-guarantor',''); setVal('gm-custom-name',''); setVal('gm-custom-phone','');
+  var srcSel = document.getElementById('l-guarantor');
+  if (srcSel) document.getElementById('gm-guarantor').innerHTML = srcSel.innerHTML;
+  document.getElementById('guarantor-modal-backdrop').classList.add('show');
+}
+
+function closeAddGuarantorModal(){
+  document.getElementById('guarantor-modal-backdrop').classList.remove('show');
+}
+
+function submitAddGuarantor(){
+  var errEl = document.getElementById('guarantor-modal-error');
+  var idOrName, phone = '';
+  if (_gmType === 'member') {
+    idOrName = val('gm-guarantor');
+    if (!idOrName) { errEl.textContent = 'Please select a guarantor.'; return; }
+  } else {
+    idOrName = val('gm-custom-name').trim();
+    phone = val('gm-custom-phone').trim();
+    if (!idOrName || !phone) { errEl.textContent = 'Name and phone are required.'; return; }
+  }
+  errEl.textContent = '';
+  google.script.run
+    .withSuccessHandler(function(res){
+      if (res.sessionExpired) { _handleAdminSessionExpired(); return; }
+      if (res.success) { closeAddGuarantorModal(); refreshDashboard(); }
+      else errEl.textContent = res.error || 'Failed to save guarantor.';
+    })
+    .withFailureHandler(function(err){ errEl.textContent = 'Connection error: ' + (err.message||''); })
+    .setLoanGuarantor(currentAdminSessionToken, _gmLoanId, _gmType, idOrName, phone);
+}
+
+var _guarantorType = 'member';
+
+function setLoanType(isNM){
+  document.getElementById('l-nonmember').checked = isNM;
+  document.getElementById('l-type-member').classList.toggle('active', !isNM);
+  document.getElementById('l-type-nonmember').classList.toggle('active', isNM);
+  document.getElementById('l-member-fields').style.display=isNM?'none':'block';
+  document.getElementById('l-nonmember-fields').style.display=isNM?'block':'none';
+  document.getElementById('l-agreement-trigger').style.display=isNM?'inline-flex':'none';
+  if(isNM) prefillAgreementModal();
+  recalcLoanSummary();
+}
+
+function setGuarantorType(type){
+  _guarantorType = type;
+  ['member','custom','later'].forEach(function(t){
+    document.getElementById('l-gtype-'+t).classList.toggle('active', t===type);
+  });
+  document.getElementById('l-guarantor-member-wrap').style.display = type==='member' ? 'grid' : 'none';
+  document.getElementById('l-guarantor-custom-wrap').style.display = type==='custom' ? 'grid' : 'none';
+  document.getElementById('l-guarantor-later-note').style.display = type==='later' ? 'block' : 'none';
+}
+
+var _loanRepaymentType = 'One-Time';
+var _generatedLoanSchedule = null;
+
+function setLoanRepaymentType(type){
+  _loanRepaymentType = type;
+  _generatedLoanSchedule = null;
+  document.getElementById('l-rtype-onetime').classList.toggle('active', type==='One-Time');
+  document.getElementById('l-rtype-split').classList.toggle('active', type==='Monthly Split');
+  document.getElementById('l-split-fields').style.display = type==='Monthly Split' ? 'block' : 'none';
+  document.getElementById('l-due-field').style.display = type==='Monthly Split' ? 'none' : 'block';
+  document.getElementById('l-schedule-preview').innerHTML = '';
+  document.getElementById('loan-calc-summary').innerHTML = '';
+}
+
+function generateLoanSchedule(){
+  var isNM=document.getElementById('l-nonmember').checked;
+  var principal=isNM?val('l-nm-principal'):val('l-principal');
+  var dateIssued=isNM?val('l-nm-date'):val('l-date');
+  var tenure=val('l-tenure');
+  var area=document.getElementById('l-schedule-preview');
+  if(!principal||parseFloat(principal)<=0){showMsg('add-loan-msg','Enter the principal amount first.','error');return;}
+  if(!dateIssued){showMsg('add-loan-msg','Enter the date issued first.','error');return;}
+  clearMsg('add-loan-msg');
+  area.innerHTML='<div style="padding:12px 0;color:var(--muted);font-size:13px;">Calculating…</div>';
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(!res.success){area.innerHTML='';showMsg('add-loan-msg',res.error||'Could not generate schedule.','error');return;}
+      _generatedLoanSchedule=res.data;
+      var d=res.data;
+      var html='<div class="ag-calc" style="margin-top:10px;">'+
+        '<div class="calc-row"><span>Total Interest</span><span>'+_fmt(d.totalInterest)+'</span></div>'+
+        '<div class="calc-row" style="font-weight:700;color:var(--blue-2);"><span>Total Repayment</span><span>'+_fmt(d.totalRepayment)+'</span></div>'+
+        '<div class="calc-row"><span>Final Due Date</span><span>'+d.schedule[d.schedule.length-1].dueDate+'</span></div>'+
+      '</div><div class="table-wrap"><table><thead><tr>'+
+        '<th scope="col">#</th><th scope="col">Due Date</th><th scope="col">Interest</th><th scope="col">Principal</th><th scope="col">Total</th><th scope="col">Balance</th>'+
+      '</tr></thead><tbody>'+
+      d.schedule.map(function(s){
+        return '<tr><td>'+esc(s.installment)+'</td><td>'+esc(s.dueDate)+'</td><td>'+_fmt(s.interest)+'</td>'+
+          '<td>'+_fmt(s.principal)+'</td><td>'+_fmt(s.totalPayable)+'</td><td>'+_fmt(s.remainingBalance)+'</td></tr>';
+      }).join('')+'</tbody></table></div>';
+      area.innerHTML=html;
+    })
+    .withFailureHandler(function(){area.innerHTML='';showMsg('add-loan-msg','Connection error generating schedule.','error');})
+    .calculateRepaymentScheduleAdmin(currentAdminSessionToken,principal,tenure,dateIssued);
+}
+
+// Live "what will this loan actually cost" preview, recalculated on every
+// relevant input across both Member and Non-Member field sets.
+function recalcLoanSummary(){
+  if (_loanRepaymentType === 'Monthly Split') return; // schedule preview handles this instead
+  var isNM = document.getElementById('l-nonmember').checked;
+  var principal = parseFloat(isNM ? val('l-nm-principal') : val('l-principal')) || 0;
+  var rate = parseFloat(val('l-rate')) || 0;
+  var dateIssued = isNM ? val('l-nm-date') : val('l-date');
+  var dueDate = val('l-due');
+  var box = document.getElementById('loan-calc-summary');
+
+  if (!principal) {
+    box.innerHTML = '<div style="font-size:12px;color:var(--muted);">Enter a principal amount to see the repayment summary.</div>';
+    return;
+  }
+
+  var interestAmount = principal * (rate/100);
+  var totalRepayable = principal + interestAmount;
+  var termText = '';
+  if (dateIssued && dueDate) {
+    var days = Math.round((new Date(dueDate) - new Date(dateIssued)) / 86400000);
+    if (!isNaN(days) && days > 0) termText = days + ' day' + (days!==1?'s':'') + ' term';
+    else if (!isNaN(days) && days <= 0) termText = 'Due date must be after the date issued';
+  }
+
+  box.innerHTML =
+    '<div class="calc-row"><span>Principal</span><span>'+_fmt(principal)+'</span></div>'+
+    '<div class="calc-row"><span>Interest ('+rate+'%)</span><span>'+_fmt(interestAmount)+'</span></div>'+
+    '<div class="calc-row" style="font-weight:700;color:var(--blue-2);"><span>Total Repayable</span><span>'+_fmt(totalRepayable)+'</span></div>'+
+    (termText ? '<div class="calc-row"><span>Loan Term</span><span>'+termText+'</span></div>' : '');
+}
+
+// Shared by openAgreementModal() and _agBuildData() so guarantor-name
+// logic lives in one place across all three modes.
+function _agGetGuarantorName(){
+  if (_guarantorType === 'member') {
+    var sel = document.getElementById('l-guarantor');
+    return sel && sel.value ? sel.options[sel.selectedIndex].text.split(' (')[0] : '';
+  }
+  if (_guarantorType === 'custom') return val('l-guarantor-custom-name').trim();
+  return 'To be confirmed';
+}
+
+// Companion to _agGetGuarantorName() for phone numbers. Returns '' for
+// 'later' (left blank for the admin to fill in by hand).
+function _agGetGuarantorPhone(){
+  if (_guarantorType === 'member') {
+    var sel = document.getElementById('l-guarantor');
+    if (!sel || !sel.value) return '';
+    var mem = (D.members || []).find(function(m){ return m.memberId === sel.value; });
+    return mem ? mem.phone : '';
+  }
+  if (_guarantorType === 'custom') return val('l-guarantor-custom-phone').trim();
+  return '';
+}
+
+// ── Loan Agreement Generator (in-page) ───────────────────────────────────────
+// Runs inside Admin.html's own JS scope — no iframe/popup, which both hit
+// real Apps Script limitations (auth redirects refusing to be framed,
+// fragile cross-window handoffs).
+//
+// Doesn't re-collect borrower/amount/rate/dates/guarantor — read live from
+// the Loan Issue form. Only what that form doesn't ask for lives here:
+// Ghana Card, address, occupation, penalty rate, witness, lender name.
+
+var _agDefaultPenaltyRate = null;
+var _agHasGenerated = false;
+
+function prefillAgreementModal(){
+  // Pre-fetch the org's configured penalty rate default so the field isn't
+  // empty the first time the modal opens.
+  if (_agDefaultPenaltyRate !== null) return;
+  google.script.run
+    .withSuccessHandler(function(res){ _agDefaultPenaltyRate = res.rate; })
+    .withFailureHandler(function(){ _agDefaultPenaltyRate = 15; })
+    .getDefaultPenaltyRate(currentAdminSessionToken);
+}
+
+function openAgreementModal(){
+  var borrowerName = val('l-nm-name').trim();
+  var borrowerPhone = val('l-nm-phone').trim();
+  var loanAmount = val('l-nm-principal');
+  var dateGiven = val('l-nm-date');
+  var dueDate = val('l-due');
+  var rate = val('l-rate');
+  var guarantorName = _agGetGuarantorName();
+
+  if (!borrowerName || !borrowerPhone || !loanAmount || !dateGiven || !dueDate) {
+    showMsg('add-loan-msg', 'Fill in the borrower name, phone, principal, date issued and due date above first — the agreement pulls those in automatically.', 'error');
+    return;
+  }
+  if (_guarantorType !== 'later' && !guarantorName) {
+    showMsg('add-loan-msg', 'Select or enter a guarantor above first, or switch to "Add Later".', 'error');
+    return;
+  }
+
+  document.getElementById('ag-summary').innerHTML =
+    '<div class="ag-summary-row"><span>Borrower</span><strong>' + esc(borrowerName) + ' — ' + esc(borrowerPhone) + '</strong></div>' +
+    '<div class="ag-summary-row"><span>Loan Amount</span><strong>' + _fmt(loanAmount) + '</strong></div>' +
+    '<div class="ag-summary-row"><span>Interest Rate</span><strong>' + esc(rate || '0') + '%</strong></div>' +
+    '<div class="ag-summary-row"><span>Date Given \u2192 Due</span><strong>' + esc(dateGiven) + ' \u2192 ' + esc(dueDate) + '</strong></div>' +
+    '<div class="ag-summary-row"><span>Guarantor</span><strong>' + esc(guarantorName) + '</strong></div>';
+
+  if (!val('ag-lender')) setVal('ag-lender', 'Richmond Makafui Gamor');
+  if (!val('ag-lender-phone')) setVal('ag-lender-phone', '0540281796');
+  if (!val('ag-witness-name')) setVal('ag-witness-name', 'Blessing Sromawuda Agbozo');
+  if (!val('ag-witness-phone')) setVal('ag-witness-phone', '0240501707');
+  if (!val('ag-penalty') && _agDefaultPenaltyRate !== null) setVal('ag-penalty', _agDefaultPenaltyRate);
+
+  _agHasGenerated = false;
+  document.getElementById('ag-use-btn').style.display = 'none';
+  document.getElementById('ag-msg').textContent = '';
+  recalcAgreementPreview();
+
+  document.getElementById('agreement-modal-backdrop').classList.add('show');
+}
+
+function closeAgreementModal(){
+  document.getElementById('agreement-modal-backdrop').classList.remove('show');
+}
+
+function recalcAgreementPreview(){
+  var principal = parseFloat(val('l-nm-principal')) || 0;
+  var rate = parseFloat(val('l-rate')) || 0;
+  var penalty = parseFloat(val('ag-penalty')) || 0;
+
+  var interestAmount = principal * (rate / 100);
+  var totalRepayment = principal + interestAmount;
+  var penaltyAmount = totalRepayment * (penalty / 100);
+  var amountAfterPenalty = totalRepayment + penaltyAmount;
+
+  document.getElementById('ag-calc').innerHTML =
+    '<div class="calc-row"><span>Principal</span><span>' + _fmt(principal) + '</span></div>' +
+    '<div class="calc-row"><span>Interest (' + rate + '%)</span><span>' + _fmt(interestAmount) + '</span></div>' +
+    '<div class="calc-row" style="font-weight:700;"><span>Total Repayment</span><span>' + _fmt(totalRepayment) + '</span></div>' +
+    '<div class="calc-row"><span>Penalty (' + penalty + '%)</span><span>' + _fmt(penaltyAmount) + '</span></div>' +
+    '<div class="calc-row" style="font-weight:700;color:var(--blue-2);"><span>Amount After Penalty</span><span>' + _fmt(amountAfterPenalty) + '</span></div>';
+}
+
+function _agValidate(){
+  var required = ['ag-lender','ag-lender-phone','ag-ghana-card','ag-address','ag-occupation','ag-penalty','ag-witness-name','ag-witness-phone','ag-witness-address'];
+  for (var i = 0; i < required.length; i++) {
+    if (!val(required[i]).trim()) {
+      document.getElementById('ag-msg').textContent = 'Please fill in all agreement fields — every field here is required for a valid contract.';
+      document.getElementById('ag-msg').style.color = 'var(--risk)';
+      return false;
+    }
+  }
+  return true;
+}
+
+function _agDefaultInterestClause(a){
+  var d=a.cycleDaysLabel||'period';
+  return 'In addition to the one-time penalty above, for as long as any part of the loan remains unpaid after the due date, a further '+a.interestRate+' interest shall be charged on the outstanding principal balance for every additional '+d+' (the same interval between the date the loan was given and the due date) that it remains unpaid, calculated only on the principal amount still owed at that time and not on interest already charged.'
+    +' The first such charge applies once one full interval has passed after the due date, and a further charge applies at the end of each following interval until the loan is fully repaid.';
+}
+function _agCycleLabel(a,b){
+  try{var n=Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);if(n>0)return n===1?'1 day':n+' days';}catch(e){}
+  return 'interval';
+}
+function _agBuildData(){
+  var principal = parseFloat(val('l-nm-principal')) || 0;
+  var rate = parseFloat(val('l-rate')) || 0;
+  var penalty = parseFloat(val('ag-penalty')) || 0;
+  var interestAmount = principal * (rate / 100);
+  var totalRepayment = principal + interestAmount;
+  var penaltyAmount = totalRepayment * (penalty / 100);
+  var amountAfterPenalty = totalRepayment + penaltyAmount;
+  var guarantorName = _agGetGuarantorName();
+
+  var today = new Date();
+  var dateStr = today.toISOString().slice(0,10).replace(/-/g,'');
+  var seqKey = 'lag_seq_' + dateStr;
+  var seq = parseInt(localStorage.getItem(seqKey) || '0', 10) + 1;
+  localStorage.setItem(seqKey, String(seq));
+  var agreementNumber = 'LAG-' + dateStr + '-' + String(seq).padStart(3,'0');
+
+  return {
+    agreementNumber: agreementNumber,
+    generatedDate: _agFmtDate(today.toISOString().slice(0,10)),
+    lenderName: val('ag-lender'),
+    lenderPhone: val('ag-lender-phone'),
+    lenderAddress: '',
+    borrowerName: val('l-nm-name'),
+    borrowerPhone: val('l-nm-phone'),
+    borrowerGhanaCard: val('ag-ghana-card'),
+    borrowerAddress: val('ag-address'),
+    borrowerOccupation: val('ag-occupation'),
+    loanAmount: _fmt(principal),
+    interestRate: rate + '%',
+    interestAmount: _fmt(interestAmount),
+    totalRepayment: _fmt(totalRepayment),
+    penaltyRate: penalty + '%',
+    penaltyAmount: _fmt(penaltyAmount),
+    amountAfterPenalty: _fmt(amountAfterPenalty),
+    dateLoanGiven: _agFmtDate(val('l-nm-date')),
+    dueDate: _agFmtDate(val('l-due')),
+    cycleDaysLabel: _agCycleLabel(val('l-nm-date'),val('l-due')),
+    witnessName: val('ag-witness-name'),
+    witnessPhone: val('ag-witness-phone'),
+    witnessAddress: val('ag-witness-address'),
+    guarantorName: guarantorName,
+    guarantorPhone: _agGetGuarantorPhone()
+  };
+}
+
+function _agFmtDate(dateStr){
+  if (!dateStr) return '___________';
+  try {
+    var d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-GH', { day: 'numeric', month: 'long', year: 'numeric' });
+  } catch (e) { return dateStr; }
+}
+
+function _agOnGenerated(a){
+  _agHasGenerated = true;
+  document.getElementById('ag-use-btn').style.display = 'inline-flex';
+  document.getElementById('ag-msg').style.color = 'var(--good)';
+  document.getElementById('ag-msg').textContent = 'Agreement ' + a.agreementNumber + ' generated. Click "Use for This Loan" to attach it, or generate PDF/DOCX again with the same reference number.';
+  window._agLast = a;
+  _agSave(a);
+}
+var _agSaved = {};
+function _agSave(a){
+  if (!a || _agSaved[a.agreementNumber]) return;
+  google.script.run.withSuccessHandler(function(res){
+    if (res && res.success) {
+      _agSaved[a.agreementNumber] = true;
+      var m = document.getElementById('ag-msg');
+      if (m) m.textContent += ' Saved to the agreement archive.';
+    }
+  }).withFailureHandler(function(){}).saveLoanAgreement(currentAdminSessionToken, {
+    agreementNumber: a.agreementNumber, borrowerName: a.borrowerName,
+    principal: parseFloat(val('l-nm-principal')) || 0, data: a
+  });
+}
+
+// Loads an export library on first use, with the same integrity check as a
+// <script> tag. cb runs once it's ready; a failed load leaves the caller's
+// own "did not load" message to explain.
+var _LIBS = {
+  jspdf: { src: 'https://stackupnest-admin.pages.dev/vendor/jspdf-3.0.4.umd.min.js',
+           sri: 'sha384-5D+9rOA7QhIVVlbglgjfeZ3vcuDz3a+TTrJbV3qiZqHpkTOTowdlTqQXF8E8pw/j',
+           ok: function(){ return !!(window.jspdf && window.jspdf.jsPDF); } },
+  docx:  { src: 'https://stackupnest-admin.pages.dev/vendor/docx-8.5.0.umd.min.js',
+           sri: 'sha384-9bHzQFJ7H0OuECqIkODDdbW4lKmsVVbMqYdh3Dkl1JBLYnT1WpLm7LSpX2Hzqk6B',
+           ok: function(){ return !!(window.docx && window.docx.Document); } }
+};
+function _needLib(key, cb) {
+  var L = _LIBS[key];
+  if (L.ok() || L.failed) { cb(); return; }
+  if (L.waiting) { L.waiting.push(cb); return; }
+  L.waiting = [cb];
+  var s = document.createElement('script');
+  s.src = L.src; s.integrity = L.sri; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer';
+  function done(){ var w = L.waiting; L.waiting = null; w.forEach(function(f){ f(); }); }
+  s.onload = done;
+  s.onerror = function(){ L.failed = true; done(); setTimeout(function(){ L.failed = false; }, 5000); };
+  document.head.appendChild(s);
+}
+
+function generateAgreementPDF(){
+  if (!_LIBS.jspdf.ok()) { _needLib('jspdf', generateAgreementPDF); return; }
+  if (!_agValidate()) return;
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    document.getElementById('ag-msg').style.color = 'var(--risk)';
+    document.getElementById('ag-msg').textContent = 'PDF library did not load. Try refreshing the page, or check for a browser extension blocking script loading.';
+    return;
+  }
+  var a = window._agLast && _agHasGenerated ? window._agLast : _agBuildData();
+  _loadLenderSig(function(){
+    try {
+      _agRenderPDF(a, _lenderMerge(null, a));
+      _agOnGenerated(a);
+    } catch (e) {
+      document.getElementById('ag-msg').style.color = 'var(--risk)';
+      document.getElementById('ag-msg').textContent = 'Failed to generate PDF: ' + e.message;
+    }
+  });
+}
+
+function generateAgreementDOCX(){
+  if (!_LIBS.docx.ok()) { _needLib('docx', generateAgreementDOCX); return; }
+  if (!_agValidate()) return;
+  if (!window.docx || !window.docx.Document || !window.docx.Packer) {
+    document.getElementById('ag-msg').style.color = 'var(--risk)';
+    document.getElementById('ag-msg').textContent = 'DOCX library did not load. Try refreshing the page, or use PDF instead.';
+    return;
+  }
+  var a = window._agLast && _agHasGenerated ? window._agLast : _agBuildData();
+  _loadLenderSig(function(){
+    _agRenderDOCX(a, _lenderMerge(null, a)).then(function(){
+      _agOnGenerated(a);
+    }).catch(function(e){
+      document.getElementById('ag-msg').style.color = 'var(--risk)';
+      document.getElementById('ag-msg').textContent = 'Failed to generate DOCX: ' + e.message;
+    });
+  });
+}
+
+function copyAgreementText(){
+  if (!_agValidate()) return;
+  var a = window._agLast && _agHasGenerated ? window._agLast : _agBuildData();
+  _loadLenderSig(function(){
+    navigator.clipboard.writeText(_agBodyText(a, _lenderMerge(null, a))).then(function(){
+      _agOnGenerated(a);
+      document.getElementById('ag-msg').style.color = 'var(--good)';
+      document.getElementById('ag-msg').textContent = 'Agreement text copied to clipboard.';
+    }).catch(function(){
+      document.getElementById('ag-msg').style.color = 'var(--risk)';
+      document.getElementById('ag-msg').textContent = 'Copy failed — your browser may be blocking clipboard access.';
+    });
+  });
+}
+
+function useAgreementForLoan(){
+  if (!window._agLast) return;
+  setVal('l-nm-agreement-ref', window._agLast.agreementNumber);
+  var badge = document.getElementById('l-agreement-badge');
+  document.getElementById('l-agreement-badge-text').textContent = 'Agreement ' + window._agLast.agreementNumber + ' attached';
+  badge.style.display = 'inline-flex';
+  showMsg('add-loan-msg', 'Agreement attached. Review the fields below, then Issue Loan.', 'success');
+  closeAgreementModal();
+}
+
+function _agSigLines(sigs, role){
+  var g = sigs && sigs[role];
+  return g ? 'Signature: [' + (role === 'Lender' ? 'Signed by the Lender' : 'Signed electronically by ' + g.typed) + ']\nDate: ' + g.signedAt
+           : 'Signature: ___________________________\nDate: ___________________________';
+}
+function _agBodyText(a, sigs){
+  return 'LOAN AGREEMENT\n\n' +
+    'Agreement Number: ' + a.agreementNumber + '\n' +
+    'Date: ' + a.generatedDate + '\n\n' +
+    'This Agreement is made on ' + a.generatedDate + ', between:\n\n' +
+    'LENDER\nName: ' + a.lenderName + '\nPhone: ' + a.lenderPhone + '\n\n' +
+    'BORROWER\nName: ' + a.borrowerName + '\nPhone Number: ' + a.borrowerPhone +
+    '\nGhana Card Number: ' + a.borrowerGhanaCard + '\nAddress: ' + a.borrowerAddress +
+    '\nOccupation: ' + a.borrowerOccupation + '\n\n' +
+    'GUARANTOR\n' + (_guarantorType === 'later'
+      ? 'Name: ______________________________\nNumber: ______________________________\n\n'
+      : 'Name: ' + a.guarantorName + '\nNumber: ' + (a.guarantorPhone || '\u2014') + ' (recorded as a contact of record only)\n\n') +
+    'The Lender agrees to lend the Borrower the sum of ' + a.loanAmount + ' on ' + a.dateLoanGiven + '.\n\n' +
+    'The Borrower agrees to repay the loan together with ' + a.interestRate + ' interest, making a total repayment amount of ' + a.totalRepayment + '.\n\n' +
+    'The repayment shall be made in full on or before ' + a.dueDate + '.\n\n' +
+    'If the Borrower fails to repay the amount due by the agreed date, a ' + a.penaltyRate + ' penalty shall be applied to the outstanding amount.\n\n' +
+    'The revised total amount payable after the penalty shall be ' + a.amountAfterPenalty + '.\n\n' +
+    _agDefaultInterestClause(a) + '\n\n' +
+    'Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.\n\n' +
+    'Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.\n\n' +
+    'LENDER\nName: ' + a.lenderName + '\n' + _agSigLines(sigs, 'Lender') + '\n\n' +
+    'BORROWER\nName: ' + a.borrowerName + '\n' + _agSigLines(sigs, 'Borrower') + '\n\n' +
+    ((_guarantorType === 'later' || a.guarantorName || (sigs && sigs.Guarantor)) ? 'GUARANTOR\nName: ' + (a.guarantorName || '____________') + '\nNumber: ' + (a.guarantorPhone || '____________') + '\n' + _agSigLines(sigs, 'Guarantor') + '\n\n' : '') +
+    'WITNESS\nName: ' + a.witnessName + '\nPhone: ' + a.witnessPhone + '\nAddress: ' + a.witnessAddress +
+    '\n' + _agSigLines(sigs, 'Witness');
+}
+
+function _agRenderPDF(a, sigs){
+  var jsPDF = window.jspdf.jsPDF;
+  var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  var pageW = doc.internal.pageSize.getWidth();
+  var pageH = doc.internal.pageSize.getHeight();
+  var margin = 20;
+  var contentW = pageW - margin * 2;
+  var y = margin;
+  var pageNum = { current: 1 };
+
+  function addHeader(){
+    doc.setFillColor(22,160,107); doc.rect(0,0,pageW,12,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(10); doc.setFont('helvetica','normal');
+    doc.text('LOAN AGREEMENT  |  Ref: ' + a.agreementNumber, margin, 8);
+    doc.text('Page ' + pageNum.current, pageW - margin, 8, { align: 'right' });
+    doc.setTextColor(0,0,0);
+  }
+  function addPage(){ doc.addPage(); pageNum.current++; y = margin; addHeader(); }
+  function checkPageBreak(needed){ if (y + (needed||10) > pageH - 20) addPage(); }
+  function line(x1,y1,x2,y2,color){ color=color||[200,200,200]; doc.setDrawColor(color[0],color[1],color[2]); doc.line(x1,y1,x2,y2); doc.setDrawColor(0,0,0); }
+  function sectionTitle(title, need){
+    checkPageBreak(need || 14);
+    doc.setFillColor(238,248,243); doc.roundedRect(margin,y,contentW,8,1,1,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(22,160,107);
+    doc.text(title.toUpperCase(), margin+3, y+5.5);
+    doc.setTextColor(0,0,0); y += 11;
+  }
+  function field(label,value,indent){
+    indent = indent||0; checkPageBreak(8);
+    doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(120,120,140);
+    doc.text(label, margin+indent, y);
+    doc.setFont('helvetica','normal'); doc.setTextColor(30,30,50);
+    var lines = doc.splitTextToSize(value || '\u2014', contentW - indent - 52);
+    doc.text(lines, margin+indent+52, y);
+    y += lines.length * 6 + 1.2;
+  }
+  function bodyText(text){
+    doc.setFont('times','normal'); doc.setFontSize(13); doc.setTextColor(40,40,60);
+    var lines = doc.splitTextToSize(text, contentW);
+    lines.forEach(function(l){ checkPageBreak(7); doc.text(l, margin, y); y += 6.5; });
+  }
+  function signatureBlock(role,name,sig,num){
+    checkPageBreak((sig?46:30)+(num!==undefined?7:0));
+    doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(22,160,107);
+    doc.text(role, margin, y); y += 5;
+    doc.setFont('helvetica','normal'); doc.setFontSize(12); doc.setTextColor(40,40,60);
+    doc.text('Name: ' + (name || '____________________________'), margin, y); y += (num!==undefined?6.5:8);
+    if (num!==undefined){ doc.text('Number: ' + (num || '____________________________'), margin, y); y += 8; }
+    if (sig && sig.img) {
+      var h = 15, w = 25;
+      try { var pr = doc.getImageProperties(sig.img); w = h * pr.width / pr.height; } catch (e) {}
+      if (w > 60) { w = 60; }
+      y += h - 2;
+      try { doc.addImage(sig.img, 'PNG', margin + 22, y - h + 1, w, h); } catch (e) {}
+    }
+    doc.text('Signature:', margin, y); line(margin+22,y,margin+90,y,[80,80,80]); y += 7;
+    doc.text('Date:', margin, y);
+    if (sig) { doc.text(String(sig.signedAt || ''), margin + 15, y - 0.8); }
+    line(margin+14,y,margin+70,y,[80,80,80]); y += 4;
+    if (sig) {
+      doc.setFont('helvetica','italic'); doc.setFontSize(9); doc.setTextColor(120,130,125);
+      doc.text(role === 'LENDER' ? 'Signed by the Lender (saved signature)' : 'Signed electronically by ' + sig.typed + ' (phone verified by one-time code)', margin, y + 2); doc.setTextColor(40,40,60);
+      y += 4;
+    }
+    y += 6;
+  }
+
+  addHeader(); y = 20;
+  doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(22,160,107);
+  doc.text('LOAN AGREEMENT', pageW/2, y, { align: 'center' }); y += 7;
+  doc.setFontSize(11); doc.setFont('helvetica','normal'); doc.setTextColor(120,120,140);
+  doc.text('Reference: ' + a.agreementNumber, pageW/2, y, { align: 'center' }); y += 4;
+  doc.text('Generated: ' + a.generatedDate, pageW/2, y, { align: 'center' }); y += 8;
+  line(margin,y,pageW-margin,y,[22,160,107]); y += 8;
+
+  bodyText('This Agreement is made on ' + a.generatedDate + ', between:'); y += 3;
+
+  sectionTitle('Lender');
+  field('Name:', a.lenderName); field('Phone:', a.lenderPhone); y += 3;
+
+  sectionTitle('Borrower', 62);
+  field('Name:', a.borrowerName); field('Phone:', a.borrowerPhone);
+  field('Ghana Card No:', a.borrowerGhanaCard); field('Address:', a.borrowerAddress);
+  field('Occupation:', a.borrowerOccupation); y += 3;
+
+  sectionTitle('Loan Details', 90);
+  field('Loan Amount:', a.loanAmount); field('Interest Rate:', a.interestRate);
+  field('Interest Amount:', a.interestAmount); field('Total Repayment:', a.totalRepayment);
+  field('Date Funds Given:', a.dateLoanGiven); field('Due Date:', a.dueDate);
+  field('Penalty Rate:', a.penaltyRate); field('Penalty Amount:', a.penaltyAmount);
+  field('Amount After Penalty:', a.amountAfterPenalty); y += 3;
+
+  sectionTitle('Witness', 44);
+  field('Name:', a.witnessName); field('Phone:', a.witnessPhone); field('Address:', a.witnessAddress);
+  y += 6;
+
+  sectionTitle('Terms and Conditions', 50);
+  bodyText('The Lender agrees to lend the Borrower the sum of ' + a.loanAmount + ' on ' + a.dateLoanGiven + '.'); y += 2;
+  bodyText('The Borrower agrees to repay the loan together with ' + a.interestRate + ' interest, making a total repayment amount of ' + a.totalRepayment + '.'); y += 2;
+  bodyText('The repayment shall be made in full on or before ' + a.dueDate + '.'); y += 2;
+  bodyText('If the Borrower fails to repay the amount due by the agreed date, a ' + a.penaltyRate + ' penalty shall be applied to the outstanding amount. The revised total amount payable after the penalty shall be ' + a.amountAfterPenalty + '.'); y += 2;
+  bodyText(_agDefaultInterestClause(a)); y += 2;
+  bodyText('Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.'); y += 2;
+  bodyText('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'); y += 6;
+
+  addPage();
+  doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(22,160,107);
+  doc.text('SIGNATURES', pageW/2, y, { align: 'center' }); y += 8;
+
+  signatureBlock('LENDER', a.lenderName, sigs && sigs.Lender); y += 2;
+  signatureBlock('BORROWER', a.borrowerName, sigs && sigs.Borrower); y += 2;
+  if (_guarantorType === 'later' || a.guarantorName || (sigs && sigs.Guarantor)) { signatureBlock('GUARANTOR', a.guarantorName, sigs && sigs.Guarantor, a.guarantorPhone); y += 2; }
+  signatureBlock('WITNESS', a.witnessName, sigs && sigs.Witness);
+
+  var totalPages = pageNum.current;
+  for (var i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setFillColor(22,160,107); doc.rect(0,pageH-10,pageW,10,'F');
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(180,200,230);
+    doc.text('CONFIDENTIAL \u2014 For authorized parties only', margin, pageH-4);
+    doc.text(a.agreementNumber, pageW-margin, pageH-4, { align: 'right' });
+  }
+
+  doc.save(a.agreementNumber + '.pdf');
+}
+
+function _agRenderDOCX(a, sigs){
+  var d = window.docx;
+  var navy = '1E3A5F', lightBlue = 'EBF2FF';
+
+  function subheading(text){
+    return new d.Paragraph({
+      children: [new d.TextRun({ text: text.toUpperCase(), bold: true, size: 18, color: navy })],
+      shading: { type: d.ShadingType.SOLID, color: lightBlue, fill: lightBlue },
+      spacing: { before: 200, after: 80 },
+      border: { left: { style: d.BorderStyle.THICK, size: 6, color: navy } },
+      indent: { left: 100 }
+    });
+  }
+  function fieldRow(label, value){
+    return new d.Paragraph({
+      children: [
+        new d.TextRun({ text: label + '  ', bold: true, size: 18, color: '888888' }),
+        new d.TextRun({ text: value || '\u2014', size: 18 })
+      ],
+      spacing: { after: 40 }, indent: { left: 200 }
+    });
+  }
+  function bodyPara(text){
+    return new d.Paragraph({
+      children: [new d.TextRun({ text: text, size: 24 })],
+      spacing: { after: 120, line: 360 }, alignment: d.AlignmentType.JUSTIFIED
+    });
+  }
+  function divider(){
+    return new d.Paragraph({ border: { bottom: { style: d.BorderStyle.SINGLE, size: 1, color: 'CCCCCC' } }, spacing: { before: 100, after: 100 } });
+  }
+  function signBlock(role, name, sig, num){
+    var out = [
+      new d.Paragraph({ children: [new d.TextRun({ text: role, bold: true, size: 24, color: navy })], spacing: { before: 200, after: 60 } }),
+      new d.Paragraph({ children: [new d.TextRun({ text: 'Name:  ' + (name || '____________________________'), size: 22 })], spacing: { after: 80 } })
+    ];
+    if (num !== undefined) out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Number:  ' + (num || '____________________________'), size: 22 })], spacing: { after: 80 } }));
+    if (sig && sig.img) {
+      try {
+        var bin = atob(String(sig.img).split(',')[1]), arr = new Uint8Array(bin.length);
+        for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+        out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Signature:  ', size: 22 }), new d.ImageRun({ data: arr, type: 'png', transformation: { width: 150, height: 90 } })], spacing: { after: 40 } }));
+      } catch (e) { out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Signature:  [Signed electronically]', size: 22 })], spacing: { after: 80 } })); }
+      out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Date:  ', size: 20 }), new d.TextRun({ text: String(sig.signedAt || ''), size: 20 })], spacing: { after: 40 } }));
+      out.push(new d.Paragraph({ children: [new d.TextRun({ text: role === 'LENDER' ? 'Signed by the Lender (saved signature)' : 'Signed electronically by ' + sig.typed + ' (phone verified by one-time code)', italics: true, size: 16, color: '888888' })], spacing: { after: 120 } }));
+      return out;
+    }
+    out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Signature:  ', size: 22 }), new d.TextRun({ text: '___________________________________', size: 20, color: 'AAAAAA' })], spacing: { after: 80 } }));
+    out.push(new d.Paragraph({ children: [new d.TextRun({ text: 'Date:  ', size: 20 }), new d.TextRun({ text: '___________________________________', size: 20, color: 'AAAAAA' })], spacing: { after: 120 } }));
+    return out;
+  }
+
+
+  var children = [
+    new d.Paragraph({ children: [new d.TextRun({ text: 'LOAN AGREEMENT', bold: true, size: 36, color: navy, allCaps: true })], alignment: d.AlignmentType.CENTER, spacing: { after: 80 } }),
+    new d.Paragraph({ children: [new d.TextRun({ text: 'Reference: ' + a.agreementNumber, size: 20, color: '666666' })], alignment: d.AlignmentType.CENTER, spacing: { after: 40 } }),
+    new d.Paragraph({ children: [new d.TextRun({ text: 'Generated: ' + a.generatedDate, size: 20, color: '666666' })], alignment: d.AlignmentType.CENTER, spacing: { after: 200 } }),
+    divider(),
+    bodyPara('This Agreement is made on ' + a.generatedDate + ', between:'),
+    subheading('Lender'), fieldRow('Name:', a.lenderName), fieldRow('Phone:', a.lenderPhone),
+    subheading('Borrower'), fieldRow('Name:', a.borrowerName), fieldRow('Phone:', a.borrowerPhone),
+    fieldRow('Ghana Card No:', a.borrowerGhanaCard), fieldRow('Address:', a.borrowerAddress), fieldRow('Occupation:', a.borrowerOccupation),
+    subheading('Loan Details'),
+    fieldRow('Loan Amount:', a.loanAmount), fieldRow('Interest Rate:', a.interestRate), fieldRow('Interest Amount:', a.interestAmount),
+    fieldRow('Total Repayment:', a.totalRepayment), fieldRow('Date Funds Given:', a.dateLoanGiven), fieldRow('Due Date:', a.dueDate),
+    fieldRow('Penalty Rate:', a.penaltyRate), fieldRow('Penalty Amount:', a.penaltyAmount), fieldRow('Amount After Penalty:', a.amountAfterPenalty),
+    subheading('Witness'), fieldRow('Name:', a.witnessName), fieldRow('Phone:', a.witnessPhone), fieldRow('Address:', a.witnessAddress),
+    divider(),
+    subheading('Terms and Conditions'),
+    bodyPara('The Lender agrees to lend the Borrower the sum of ' + a.loanAmount + ' on ' + a.dateLoanGiven + '.'),
+    bodyPara('The Borrower agrees to repay the loan together with ' + a.interestRate + ' interest, making a total repayment amount of ' + a.totalRepayment + '.'),
+    bodyPara('The repayment shall be made in full on or before ' + a.dueDate + '.'),
+    bodyPara('If the Borrower fails to repay the amount due by the agreed date, a ' + a.penaltyRate + ' penalty shall be applied to the outstanding amount. The revised total amount payable after the penalty shall be ' + a.amountAfterPenalty + '.'),
+    bodyPara(_agDefaultInterestClause(a)),
+    bodyPara('Should the Borrower fail to settle the outstanding amount after the due date, the Borrower agrees that the Lender may take lawful legal action to recover the debt, including any associated legal and recovery costs.'),
+    bodyPara('Both parties confirm that they have read, understood, and agreed to the terms of this Agreement.'),
+    new d.Paragraph({ children: [new d.PageBreak()] }),
+    new d.Paragraph({ children: [new d.TextRun({ text: 'SIGNATURES', bold: true, size: 26, color: navy })], alignment: d.AlignmentType.CENTER, spacing: { before: 200, after: 120 } })
+  ].concat(signBlock('LENDER', a.lenderName, sigs && sigs.Lender), signBlock('BORROWER', a.borrowerName, sigs && sigs.Borrower), (_guarantorType === 'later' || a.guarantorName || (sigs && sigs.Guarantor)) ? signBlock('GUARANTOR', a.guarantorName, sigs && sigs.Guarantor, a.guarantorPhone) : [], signBlock('WITNESS', a.witnessName, sigs && sigs.Witness));
+
+  var doc = new d.Document({ sections: [{ properties: { page: { margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children: children }] });
+
+  return d.Packer.toBlob(doc).then(function(blob){
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url; link.download = a.agreementNumber + '.docx';
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  });
+}
+
+function submitLoan(){
+  var isNM=document.getElementById('l-nonmember').checked;
+  var dateIssued=isNM?val('l-nm-date'):val('l-date'),principal=isNM?val('l-nm-principal'):val('l-principal'),dueDate=val('l-due'),rate=val('l-rate')||10;
+  var isSplit=_loanRepaymentType==='Monthly Split';
+  if(!dateIssued||!principal){showMsg('add-loan-msg','Date issued and principal required.','error');return;}
+  if(!isSplit && !dueDate){showMsg('add-loan-msg','Due date required.','error');return;}
+  if(isSplit && !_generatedLoanSchedule){showMsg('add-loan-msg','Please generate the payment schedule first.','error');return;}
+  var payload={dateIssued:dateIssued,principal:principal,interestRate:rate,dueDate:dueDate,isNonMember:isNM,appId:_pendingLoanAppId||null,
+    repaymentMethod:_loanRepaymentType,tenureMonths:isSplit?val('l-tenure'):null};
+  if(isNM){
+    var nmName=val('l-nm-name').trim(),nmPhone=val('l-nm-phone').trim();
+    if(!nmName){showMsg('add-loan-msg','Non-member name required.','error');return;}
+    if(!nmPhone){showMsg('add-loan-msg','Non-member phone required.','error');return;}
+
+    payload.guarantorType=_guarantorType;
+    if(_guarantorType==='member'){
+      var guarantorId=val('l-guarantor');
+      if(!guarantorId){showMsg('add-loan-msg','Please select a guarantor, or switch to "Custom Guarantor" / "Add Later".','error');return;}
+      payload.guarantorId=guarantorId;
+    } else if(_guarantorType==='custom'){
+      var gName=val('l-guarantor-custom-name').trim(),gPhone=val('l-guarantor-custom-phone').trim();
+      if(!gName||!gPhone){showMsg('add-loan-msg','Custom guarantor name and phone are required.','error');return;}
+      payload.guarantorName=gName;payload.guarantorPhone=gPhone;
+    }
+    // 'later' needs nothing further — issueLoan() records "not yet added".
+
+    payload.nonMemberName=nmName;payload.nonMemberPhone=nmPhone;
+    var agreementRef=val('l-nm-agreement-ref');
+    if(agreementRef) payload.agreementRef=agreementRef;
+  } else {
+    var memberId=val('l-member');
+    if(!memberId){showMsg('add-loan-msg','Please select a member.','error');return;}
+    payload.memberId=memberId;
+    payload.memberName=document.getElementById('l-member').options[document.getElementById('l-member').selectedIndex].text.split(' (')[0];
+  }
+  var btn=event.target;btn.disabled=true;btn.textContent='Issuing…';
+  google.script.run
+    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Issue Loan';if(res.success){showMsg('add-loan-msg','Loan issued: '+res.loanId+(isNM?' (Non-Member ID: '+esc(res.memberId)+')':''),'success');['l-principal','l-nm-name','l-nm-phone','l-nm-principal','l-nm-agreement-ref','l-guarantor-custom-name','l-guarantor-custom-phone'].forEach(function(id){setVal(id,'');});document.getElementById('l-agreement-badge').style.display='none';setLoanType(false);setGuarantorType('member');setLoanRepaymentType('One-Time');_pendingLoanAppId=null;refreshDashboard();}else showMsg('add-loan-msg',res.error,'error');})
+    .withFailureHandler(function(){btn.disabled=false;btn.textContent='Issue Loan';showMsg('add-loan-msg','Connection error.','error');})
+    .issueLoan(currentAdminSessionToken,payload);
+}
+
+function renderRepaymentsTab(){
+  var rows=_visible(D.repayments);
+  var _cEl=document.getElementById('repay-search-count'); if(_cEl)_cEl.innerHTML=_searchCountHTML(rows.length,D.repayments.length);
+  var _tk='repayments',_pg=_pages[_tk]||1,_tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages[_tk]=_pg;var _pgRows=rows.slice((_pg-1)*_PAGE_SIZE,_pg*_PAGE_SIZE);
+  var html='';
+  if(!rows.length){
+    html='<div style="text-align:center;padding:32px;color:var(--muted)">'+(D.repayments.length?_noMatchHTML(_tk):'No repayments yet. <span style="color:var(--blue-2);cursor:pointer;font-weight:600;" onclick="toggleForm(\'add-repay-form\')">+ Record one</span>')+'</div>';
+  } else {
+    function actionFor(r){
+      return r.voided
+        ? '<span class="voided-badge" title="'+esc(r.voidReason||'')+'">Voided</span>'
+        : '<button class="row-void-btn" onclick="confirmVoidRepayment(\''+escJs(r.repaymentId)+'\',\''+escJs(r.memberName)+'\')">Void</button>';
+    }
+    html='<table><thead><tr><th scope="col">ID</th><th scope="col">Date</th><th scope="col">Loan ID</th><th scope="col">Member</th><th scope="col">Amount Paid</th><th scope="col">Method</th><th scope="col" class="col-action"></th></tr></thead><tbody>';
+    _pgRows.forEach(function(r){
+      var voidedStyle = r.voided ? 'opacity:0.5;text-decoration:line-through;' : '';
+      html+='<tr style="'+voidedStyle+'"><td class="id-cell">'+esc(r.repaymentId)+'</td><td>'+esc(r.date)+'</td><td class="id-cell">'+esc(r.loanId)+'</td><td>'+esc(r.memberName)+'</td><td class="amount-pos">'+_fmt(r.amountPaid)+'</td><td>'+esc(r.paymentMethod)+'</td><td class="col-action">'+actionFor(r)+'</td></tr>';
+    });
+    html+='</tbody></table>';
+    html+='<div class="cardList">'+_pgRows.map(function(r){
+      return '<div class="recordCard"'+(r.voided?' style="opacity:0.6;"':'')+'>'
+        +'<div class="rcTop"><span class="rcTitle">'+esc(r.memberName)+'</span>'+(r.voided?'<span class="voided-badge">Voided</span>':'')+'</div>'
+        +'<div class="rcSub">'+esc(r.date)+' · '+esc(r.paymentMethod)+' · <span class="mono">'+esc(r.loanId)+'</span></div>'
+        +'<div class="rcRow"><span>Amount Paid</span><b>'+_fmt(r.amountPaid)+'</b></div>'
+        +(r.voided?'':'<div style="margin-top:6px;">'+actionFor(r)+'</div>')
+        +'</div>';
+    }).join('')+'</div>';
+  }
+  html+=_pagerHTML(_tk,rows.length,_pg,_tp);document.getElementById('repay-table-wrap').innerHTML=html;
+}
+
+function confirmVoidRepayment(repaymentId, memberName){
+  showVoidModal('Void repayment '+repaymentId+' for '+memberName+'? This adds the amount back onto the loan balance and the member\'s outstanding loan total, exactly as if the repayment had never been recorded.', function(reason){
+    google.script.run
+      .withSuccessHandler(function(res){
+        if(res.success){refreshDashboard();}
+        else toast(res.error||'Something went wrong.','error');
+      })
+      .withFailureHandler(function(err){toast('Connection error: '+(err&&err.message?err.message:'please retry'),'error');})
+      .voidRepayment(currentAdminSessionToken, repaymentId, reason);
+  });
+}
+
+function toggleNonMemberRepay(){
+  var isNM=document.getElementById('r-nonmember').checked;
+  document.getElementById('r-member-fields').style.display=isNM?'none':'block';
+  document.getElementById('r-nonmember-fields').style.display=isNM?'block':'none';
+  if(isNM){
+    var sel=document.getElementById('r-nm-loan');sel.innerHTML='<option value="">Loading…</option>';
+    google.script.run.withSuccessHandler(function(res){
+      if(res.sessionExpired){_handleAdminSessionExpired();return;}
+      if(res.success&&res.loans.length){
+        sel.innerHTML='<option value="">— Select loan —</option>'+res.loans.map(function(l){
+          var phoneMatch=l.notes?l.notes.match(/Phone:\s*([^.]+)/):null;
+          var phone=phoneMatch?phoneMatch[1].trim():'N/A';
+          return '<option value="'+esc(l.loanId)+'" data-bal="'+esc(l.balance)+'" data-name="'+esc(l.memberName)+'" data-id="'+esc(l.memberId)+'">'+esc(l.loanId)+' — '+esc(l.memberName)+' | '+esc(phone)+' (Bal: '+_fmt(l.balance)+')</option>';
+        }).join('');
+      } else sel.innerHTML='<option value="">No active non-member loans</option>';
+    }).withFailureHandler(function(){toast('Couldn\'t load non-member loans.','error');}).getNonMemberLoans(currentAdminSessionToken);
+  }
+}
+
+function onNonMemberLoanSelect(){
+  var sel=document.getElementById('r-nm-loan'),opt=sel.options[sel.selectedIndex];
+  document.getElementById('r-nm-name').value=opt?(opt.dataset.name||''):'';
+  _repayPrefill();
+}
+
+// Fills Amount Paid with the selected loan's outstanding balance, unless the admin has typed their own figure.
+function _repayPrefill(){
+  var a=document.getElementById('r-amount');if(!a||a.dataset.touched==='1')return;
+  var nm=document.getElementById('r-nonmember')&&document.getElementById('r-nonmember').checked;
+  var sel=document.getElementById(nm?'r-nm-loan':'r-loan'),opt=sel&&sel.options[sel.selectedIndex];
+  var bal=opt?parseFloat(opt.dataset.bal):NaN;
+  a.value=(bal>0)?bal.toFixed(2):'';
+}
+
+function loadMemberLoansForRepay(){
+  var memberId=val('r-member'),target=document.getElementById('r-loan');
+  if(!memberId||!target)return;
+  target.innerHTML='<option value="">Loading…</option>';
+  google.script.run.withSuccessHandler(function(res){
+    if(res.sessionExpired){_handleAdminSessionExpired();return;}
+    target.innerHTML=res.success&&res.loans.length?res.loans.map(function(l){return '<option value="'+esc(l.loanId)+'" data-bal="'+esc(l.balance)+'">'+esc(l.loanId)+' (Balance: '+_fmt(l.balance)+')</option>';}).join(''):'<option value="">No active loans</option>';
+    _repayPrefill();
+  }).withFailureHandler(function(){toast('Couldn\'t load member loans.','error');}).getMemberActiveLoans(currentAdminSessionToken,memberId);
+}
+
+function submitRepayment(){
+  var isNM=document.getElementById('r-nonmember').checked,memberId,memberName,loanId,date;
+  if(isNM){
+    var nmSel=document.getElementById('r-nm-loan'),nmOpt=nmSel.options[nmSel.selectedIndex];
+    loanId=val('r-nm-loan');memberId=nmOpt&&nmOpt.dataset.id?nmOpt.dataset.id:'';memberName=val('r-nm-name');date=val('r-nm-date');
+    if(!loanId){showMsg('add-repay-msg','Select a non-member loan.','error');return;}
+    if(!date){showMsg('add-repay-msg','Date required.','error');return;}
+  } else {
+    memberId=val('r-member');loanId=val('r-loan');date=val('r-date');
+    memberName=_selectedMemberName('r-member');
+    if(!memberId||!loanId){showMsg('add-repay-msg','Member and loan required.','error');return;}
+    if(!date){showMsg('add-repay-msg','Date required.','error');return;}
+  }
+  if(!val('r-amount')||parseFloat(val('r-amount'))<=0){showMsg('add-repay-msg','Valid amount required.','error');return;}
+  var btn=_forcedBtn||event.target;btn.disabled=true;btn.textContent='Saving…';
+  google.script.run
+    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Save Repayment';if(res.success){showMsg('add-repay-msg','Repayment recorded: '+res.repaymentId,'success');setVal('r-amount','');document.getElementById('r-amount').dataset.touched='';setVal('r-notes','');refreshDashboard();}else if(res.duplicate){_askDuplicate(res.error,btn,submitRepayment,'add-repay-msg');}else showMsg('add-repay-msg',res.error,'error');})
+    .withFailureHandler(function(){btn.disabled=false;btn.textContent='Save Repayment';showMsg('add-repay-msg','Connection error.','error');})
+    .recordRepayment(currentAdminSessionToken,{memberId:memberId,memberName:memberName,loanId:loanId,date:date,amountPaid:val('r-amount'),paymentMethod:val('r-method'),notes:val('r-notes'),confirmDuplicate:_takeDup()});
+}
+
+function renderPenaltiesTab(){
+  var rows=_visible(D.penalties||[]);
+  var _cEl=document.getElementById('penalties-search-count'); if(_cEl)_cEl.innerHTML=_searchCountHTML(rows.length,(D.penalties||[]).length);
+  var _tk='penalties',_pg=_pages[_tk]||1,_tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages[_tk]=_pg;var _pgRows=rows.slice((_pg-1)*_PAGE_SIZE,_pg*_PAGE_SIZE);
+  var html='';
+  if(!rows.length){
+    html='<div style="text-align:center;padding:32px;color:var(--muted)">'+((D.penalties&&D.penalties.length)?_noMatchHTML(_tk):'No penalties recorded. <span style="color:var(--green-2);">Nice — keep it that way.</span>')+'</div>';
+  } else {
+    function actionsFor(p){
+      if(p.status==='Unpaid')return '<div class="action-btns"><button class="btn btn-sm btn-green" onclick="confirmMarkPenaltyPaid(\''+escJs(p.penaltyId)+'\',\''+escJs(p.memberName)+'\',this)">Mark Paid</button><button class="btn btn-sm btn-grey" onclick="waivePenaltyPrompt(\''+escJs(p.penaltyId)+'\',this)">Waive</button><button class="row-void-btn" onclick="confirmVoidPenalty(\''+escJs(p.penaltyId)+'\',\''+escJs(p.memberName)+'\')">Void</button></div>';
+      if(p.status==='Voided')return '<span class="voided-badge" title="'+esc(p.voidReason||'')+'">Voided</span>';
+      return '<span class="done-tag">'+esc(p.status)+'</span>';
+    }
+    html='<table><thead><tr><th scope="col">ID</th><th scope="col">Date</th><th scope="col">Member</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col" class="col-action">Actions</th></tr></thead><tbody>';
+    _pgRows.forEach(function(p){
+      html+='<tr><td class="id-cell">'+esc(p.penaltyId)+'</td><td>'+esc(p.date)+'</td><td>'+esc(p.memberName)+'</td><td>'+esc(p.penaltyType)+'</td><td class="amount-neg">'+_fmt(p.amount)+'</td><td>'+badge(p.status)+'</td><td class="col-action">'+actionsFor(p)+'</td></tr>';
+    });
+    html+='</tbody></table>';
+    html+='<div class="cardList">'+_pgRows.map(function(p){
+      return '<div class="recordCard">'
+        +'<div class="rcTop"><span class="rcTitle">'+esc(p.memberName)+'</span>'+badge(p.status)+'</div>'
+        +'<div class="rcSub">'+esc(p.date)+' · '+esc(p.penaltyType)+' · <span class="mono">'+esc(p.penaltyId)+'</span></div>'
+        +'<div class="rcRow"><span>Amount</span><b>'+_fmt(p.amount)+'</b></div>'
+        +'<div style="margin-top:6px;">'+actionsFor(p)+'</div>'
+        +'</div>';
+    }).join('')+'</div>';
+  }
+  html+=_pagerHTML(_tk,rows.length,_pg,_tp);document.getElementById('penalties-table-wrap').innerHTML=html;
+}
+
+function confirmVoidPenalty(penaltyId, memberName){
+  showVoidModal('Void penalty '+penaltyId+' for '+memberName+'? Use this for data-entry mistakes — a penalty that should never have been issued. For penalties that were correctly issued but you want to forgive, use Waive instead.', function(reason){
+    google.script.run
+      .withSuccessHandler(function(res){
+        if(res.success){refreshDashboard();}
+        else toast(res.error||'Something went wrong.','error');
+      })
+      .withFailureHandler(function(err){toast('Connection error: '+(err&&err.message?err.message:'please retry'),'error');})
+      .voidPenalty(currentAdminSessionToken, penaltyId, reason);
+  });
+}
+
+function confirmMarkPenaltyPaid(penaltyId,memberName,btn){
+  showConfirm('Mark this penalty as paid for '+memberName+'? This records it as settled and can\'t easily be undone.', function(){
+    markPenaltyPaid(penaltyId,btn);
+  });
+}
+function markPenaltyPaid(penaltyId,btn){btn.disabled=true;btn.textContent='Saving…';google.script.run.withSuccessHandler(function(res){if(res.success)refreshDashboard();else{btn.disabled=false;btn.textContent='Mark Paid';toast(res.error||'Something went wrong.','error');}}).withFailureHandler(function(){btn.disabled=false;btn.textContent='Mark Paid';}).markPenaltyPaid(currentAdminSessionToken,penaltyId);}
+
+function waivePenaltyPrompt(penaltyId,btn){
+  showConfirm('Waive penalty '+penaltyId+'? The member will no longer owe it. Give the reason; it is kept on the record.',function(reason){
+    btn.disabled=true;btn.textContent='Waiving…';
+    google.script.run.withSuccessHandler(function(res){if(res.success)refreshDashboard();else{btn.disabled=false;btn.textContent='Waive';toast(res.error||'Something went wrong.','error');}}).withFailureHandler(function(){btn.disabled=false;btn.textContent='Waive';}).waivePenalty(currentAdminSessionToken,penaltyId,reason);
+  },{okLabel:'Waive penalty',input:{placeholder:'Reason for waiving',required:true}});
+}
+
+function submitPenalty(){
+  var memberId=val('p-member'),memberName=document.getElementById('p-member').options[document.getElementById('p-member').selectedIndex].text.split(' (')[0],date=val('p-date'),type=val('p-type'),amount=val('p-amount');
+  if(!memberId||!date||!amount||parseFloat(amount)<=0){showMsg('add-penalty-msg','Member, date and amount required.','error');return;}
+  var btn=_forcedBtn||event.target;btn.disabled=true;btn.textContent='Saving…';
+  google.script.run
+    .withSuccessHandler(function(res){btn.disabled=false;btn.textContent='Record Penalty';if(res.success){showMsg('add-penalty-msg','Penalty recorded: '+res.penaltyId,'success');document.getElementById('p-amount').value='';document.getElementById('p-notes').value='';refreshDashboard();}else if(res.duplicate){_askDuplicate(res.error,btn,submitPenalty,'add-penalty-msg');}else showMsg('add-penalty-msg',res.error,'error');})
+    .withFailureHandler(function(){btn.disabled=false;btn.textContent='Record Penalty';showMsg('add-penalty-msg','Connection error.','error');})
+    .recordPenalty(currentAdminSessionToken,{memberId:memberId,memberName:memberName,date:date,penaltyType:type,amount:amount,notes:val('p-notes'),confirmDuplicate:_takeDup()});
+}
+
+function renderRequestsTab(){
+  var rows=_visible(D.applications||[]);
+  var _tk='requests',_pg=_pages[_tk]||1,_tp=Math.max(1,Math.ceil(rows.length/_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages[_tk]=_pg;var _pgRows=rows.slice((_pg-1)*_PAGE_SIZE,_pg*_PAGE_SIZE);
+  var html='';
+  if(!rows.length){
+    html='<div style="text-align:center;padding:32px;color:var(--muted)">'+((D.applications&&D.applications.length)?_noMatchHTML(_tk):'No applications yet.')+'</div>';
+  } else {
+    function actionFor(a){
+      var isPending=a.status==='Pending', isPaid=a.status==='Paid';
+      if(isPending)return '<div class="action-btns"><button class="btn btn-sm btn-green" onclick="event.stopPropagation();reviewApp(\''+escJs(a.appId)+'\',\'Approved\',this)">Approve</button><button class="btn btn-sm btn-red" onclick="event.stopPropagation();reviewApp(\''+escJs(a.appId)+'\',\'Rejected\',this)">Reject</button></div>';
+      if(a.status==='Approved')return '<button class="btn btn-sm btn-blue" onclick="event.stopPropagation();quickIssueLoan(\''+escJs(a.appId)+'\')">Issue Loan</button>';
+      if(a.status==='Issued')return '<span class="done-tag" style="color:var(--green-2);font-weight:600;">Loan Issued</span>';
+      if(isPaid)return '<span class="done-tag">Fully repaid</span>';
+      return '<span class="done-tag">'+esc(a.reviewedBy||'—')+'</span>';
+    }
+    html='<table><thead><tr><th scope="col">ID</th><th scope="col">Date</th><th scope="col">Member</th><th scope="col">Amount</th><th scope="col">Repayment</th><th scope="col">Status</th><th scope="col" class="col-action">Action</th></tr></thead><tbody>';
+    _pgRows.forEach(function(a){
+      var isPaid=a.status==='Paid';
+      var badgeCls=isPaid?'badge-paid-app':'badge-'+a.status.toLowerCase();
+      html+='<tr class="clickable-row" onclick="openLoanReqDetail(\''+escJs(a.appId)+'\')">'
+        +'<td class="id-cell">'+esc(a.appId)+'</td>'
+        +'<td>'+esc(a.dateApplied)+'</td>'
+        +'<td>'+esc(a.memberName)+'</td>'
+        +'<td class="mono">'+_fmt(a.amount)+'</td>'
+        +'<td>'+esc(a.repaymentDate)+'</td>'
+        +'<td><span class="badge '+badgeCls+'">'+(isPaid?'Loan Repaid':esc(a.status))+'</span></td>'
+        +'<td class="col-action" onclick="event.stopPropagation()">'+actionFor(a)+'</td>'
+        +'</tr>';
+    });
+    html+='</tbody></table>';
+    html+='<div class="cardList">'+_pgRows.map(function(a){
+      var isPaid=a.status==='Paid';
+      var badgeCls=isPaid?'badge-paid-app':'badge-'+a.status.toLowerCase();
+      return '<div class="recordCard" role="button" tabindex="0" onclick="openLoanReqDetail(\''+escJs(a.appId)+'\')" onkeypress="if(event.key===\'Enter\')openLoanReqDetail(\''+escJs(a.appId)+'\')">'
+        +'<div class="rcTop"><span class="rcTitle">'+esc(a.memberName)+'</span><span class="badge '+badgeCls+'">'+(isPaid?'Loan Repaid':esc(a.status))+'</span></div>'
+        +'<div class="rcSub">'+esc(a.dateApplied)+' · <span class="mono">'+esc(a.appId)+'</span></div>'
+        +'<div class="rcRow"><span>Amount</span><b>'+_fmt(a.amount)+'</b></div>'
+        +'<div class="rcRow"><span>Repayment</span><b>'+esc(a.repaymentDate)+'</b></div>'
+        +'<div style="margin-top:6px;" onclick="event.stopPropagation()">'+actionFor(a)+'</div>'
+        +'</div>';
+    }).join('')+'</div>';
+  }
+  html+=_pagerHTML(_tk,rows.length,_pg,_tp);
+  document.getElementById('requests-table-wrap').innerHTML=html;
+}
+
+function openLoanReqDetail(appId) {
+  var a = (D.applications||[]).find(function(x){ return x.appId === appId; });
+  if(!a) return;
+
+  // Parse disbursement details if stored as JSON string
+  var dis = null;
+  if(a.disbursement) {
+    try { dis = typeof a.disbursement === 'string' ? JSON.parse(a.disbursement) : a.disbursement; } catch(e) {}
+  }
+
+  function row(label, value) {
+    var cls = (!value || value === '—') ? 'lrd-value muted' : 'lrd-value';
+    return '<div><div class="lrd-label">'+label+'</div><div class="'+cls+'">'+(value ? esc(String(value)) : '—')+'</div></div>';
+  }
+
+  var html = ''
+    +'<div class="lrd-title">'+esc(a.memberName)+'</div>'
+    +'<div class="lrd-sub">'+esc(a.appId)+' · '+esc(a.dateApplied)+'</div>'
+
+    // Loan details
+    +'<div class="lrd-section">'
+      +'<div class="lrd-section-title">Loan Details</div>'
+      +'<div class="lrd-grid">'
+        +row('Member ID', a.memberId)
+        +row('Amount Requested', 'GHS '+parseFloat(a.amount||0).toLocaleString('en-GH',{minimumFractionDigits:2}))
+        +row('Repayment Date', a.repaymentDate)
+        +row('Status', a.status)
+      +'</div>'
+      +(a.reason ? '<div style="margin-top:10px;">'+row('Reason', a.reason)+'</div>' : '')
+    +'</div>'
+
+    // Disbursement details
+    +'<div class="lrd-section">'
+      +'<div class="lrd-section-title">Disbursement / Payment Details</div>'
+      +(dis ? (function(){
+          var html2 = '<div class="lrd-grid">'+row('Payment Method', dis.method);
+          if(dis.method === 'Mobile Money') {
+            html2 += row('Network', dis.network) + row('MoMo Number', dis.number) + row('Account Name', dis.accName);
+          } else {
+            html2 += row('Bank Name', dis.bankName) + row('Branch', dis.branch) + row('Account Number', dis.accNum) + row('Account Name', dis.accName);
+          }
+          return html2 + '</div>';
+        })()
+      : '<div class="lrd-value muted">No disbursement details provided.</div>')
+    +'</div>'
+
+    // Review info
+    +(a.reviewedBy ? ''
+      +'<div class="lrd-section">'
+        +'<div class="lrd-section-title">Review</div>'
+        +'<div class="lrd-grid">'
+          +row('Reviewed By', a.reviewedBy)
+          +row('Review Date', a.reviewDate||'—')
+        +'</div>'
+      +'</div>'
+    : '');
+
+  document.getElementById('loan-req-detail-inner').innerHTML = html;
+  var bd = document.getElementById('loan-req-detail-backdrop');
+  bd.style.display = 'flex';
+  requestAnimationFrame(function(){ bd.classList.add('show'); });
+}
+
+
+// ── Agreement archive ──
+var _aaItems = [], _aaFilter = null;
+function openAgreementArchive(filter){
+  _aaFilter = filter || null;
+  _goSub('loans','agreements');
+  var inner=document.getElementById('aa-inner');
+  inner.innerHTML='<div class="nbx-head"><div class="nbx-av doc"><span class="material-symbols-rounded">description</span></div><div><h3 class="nbx-title">Loan agreements</h3></div></div>'+_skeletonRows(3);
+  google.script.run.withSuccessHandler(function(res){
+    if(!res){inner.innerHTML='<p style="color:var(--muted);">Could not load agreements (empty response). Refresh the page and try again.</p>';return;}
+    if(res.sessionExpired){inner.innerHTML='<p style="color:var(--muted);">Your session expired. Log out and back in.</p>';return;}
+    if(!res.success){inner.innerHTML='<p style="color:var(--muted);">'+esc(res.error||'Could not load.')+'</p>';return;}
     _aaItems=res.agreements||[];_aaRender('');
   }).withFailureHandler(function(){inner.innerHTML='<p style="color:var(--muted);">Could not load agreements.</p>';})
     .getLoanAgreements(currentAdminSessionToken,_aaFilter||{});
