@@ -3459,7 +3459,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
           <span class="material-symbols-rounded" id="theme-toggle-icon" aria-hidden="true">dark_mode</span>
         </button>
         <div class="header-actions-cluster">
-          <a id="portal-link" href="#" class="header-portal-btn" target="_self" aria-label="Open member portal" onclick="return _confirmPortalNav(event)"><span class="material-symbols-rounded" aria-hidden="true">groups</span><span class="btn-label">Member portal</span></a>
+          <a id="portal-link" href="https://stackupnest-portal.pages.dev" class="header-portal-btn" target="_blank" rel="noopener" aria-label="Open member portal in a new tab"><span class="material-symbols-rounded" aria-hidden="true">groups</span><span class="btn-label">Member portal</span></a>
         </div>
       </div>
       <div class="wrap">
@@ -4956,17 +4956,6 @@ function showConfirm(message, onConfirm, opts){
   cancelBtn.addEventListener('click', onCancel);
   backdrop.addEventListener('click', onBackdropClick);
   input.addEventListener('keydown', onKey);
-}
-
-// The Portal link navigates away from the admin dashboard entirely (target=_self) —
-// a confirm step avoids losing an unsaved form to a stray tap.
-function _confirmPortalNav(e){
-  e.preventDefault();
-  var url = document.getElementById('portal-link').href;
-  showConfirm('Leave the admin dashboard and open the member portal?', function(){
-    window.location.href = url;
-  });
-  return false;
 }
 
 // Used by every void action. Requires a non-empty reason — mirrors what
