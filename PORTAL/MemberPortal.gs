@@ -2080,10 +2080,11 @@ function _peVisibleNow_(ss) {
 
 // ── Earnings model ───────────────────────────────────────────────────────
 // Revenue sharing by savings (ratio and proportion):
-//   1. Total revenue = interest on fully repaid loans + penalties paid. This is
-//      the same "Total Revenue" figure the Admin Dashboard shows.
-//   2. Revenue is split into two equal parts. One half is kept for other
-//      purposes; the other half is the pool shared among members.
+//   1. Total revenue = interest on fully repaid loans + penalties paid
+//      + default interest paid.
+//   2. Interest + penalties are split into two equal parts. One half is kept
+//      by StackUp Nest; the other half is the pool shared among members.
+//      Paid default interest is never split: it all goes to StackUp Nest.
 //   3. A member's earnings = (their savings / total savings of all members)
 //      x the shared half.
 // Savings = every non-voided contribution on record. Nothing else (time held,
@@ -2122,6 +2123,15 @@ function _peModel_(ss, year) {
   for (var p = 1; p < pens.length; p++) {
     if (pens[p][6] === 'Paid' && yr(pens[p][1]) === year) penalties += parseFloat(pens[p][5]) || 0;
   }
+  // Paid default interest goes wholly to StackUp Nest (see _peModelAdmin_).
+  var defaultInterest = 0;
+  var diSheet = ss.getSheetByName('LOAN_DEFAULT_INTEREST');
+  var dis = diSheet ? diSheet.getDataRange().getValues() : [];
+  for (var q = 1; q < dis.length; q++) {
+    if (!dis[q][0] || String(dis[q][10]) !== 'Paid') continue;
+    var sm = String(dis[q][11] || '').match(/settled .*? on (\d{4})-\d{2}-\d{2}/);
+    if ((sm ? parseInt(sm[1], 10) : yr(dis[q][1])) === year) defaultInterest += parseFloat(dis[q][9]) || 0;
+  }
   var cSheet = ss.getSheetByName('CONTRIBUTIONS');
   var data = cSheet ? cSheet.getDataRange().getValues() : [];
   var byMember = {}, total = 0;
@@ -2140,8 +2150,9 @@ function _peModel_(ss, year) {
     var dm = String(divs[v][2]).trim();
     divPaid[dm] = (divPaid[dm] || 0) + (parseFloat(divs[v][4]) || 0);
   }
-  var revenue = interest + penalties;
-  return { year: year, revenue: revenue, sharedPool: revenue * PE_SHARE_OF_REVENUE, byMember: byMember, total: total, dividendsPaid: divPaid };
+  var splitRevenue = interest + penalties;
+  var revenue = splitRevenue + defaultInterest;
+  return { year: year, revenue: revenue, defaultInterest: defaultInterest, sharedPool: splitRevenue * PE_SHARE_OF_REVENUE, byMember: byMember, total: total, dividendsPaid: divPaid };
 }
 
 function _peAccruedForMember_(ss, memberId, year) {

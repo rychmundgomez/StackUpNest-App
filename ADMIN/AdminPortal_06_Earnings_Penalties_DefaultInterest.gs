@@ -45,8 +45,10 @@ function getProjectedEarningsSettings(sessionToken) {
 // (_peRevenue / _peSavingsByMember) - separate Apps Script projects, no shared
 // library - keep both in sync if the rules ever change:
 //   total revenue = interest on fully repaid loans + penalties paid
-//   revenue is split in two equal halves: one kept for other purposes, one
-//   shared among members
+//                   + default interest paid
+//   interest + penalties are split in two equal halves: one kept for
+//   StackUp Nest, one shared among members. Paid default interest is never
+//   split: all of it goes to StackUp Nest's half.
 //   member earnings = (member savings / total savings of all members) x shared half
 var PE_SHARE_OF_REVENUE = 0.5;
 
@@ -79,6 +81,16 @@ function _peModelAdmin_(ss, year) {
   for (var p = 1; p < pens.length; p++) {
     if (pens[p][6] === 'Paid' && yr(pens[p][1]) === year) penalties += parseFloat(pens[p][5]) || 0;
   }
+  // Paid default interest, in the year it was settled (date from the
+  // settlement note, else the charge date). StackUp Nest keeps all of it.
+  var defaultInterest = 0;
+  var diSheet = ss.getSheetByName('LOAN_DEFAULT_INTEREST');
+  var dis = diSheet ? diSheet.getDataRange().getValues() : [];
+  for (var q = 1; q < dis.length; q++) {
+    if (!dis[q][0] || String(dis[q][10]) !== 'Paid') continue;
+    var sm = String(dis[q][11] || '').match(/settled .*? on (\d{4})-\d{2}-\d{2}/);
+    if ((sm ? parseInt(sm[1], 10) : yr(dis[q][1])) === year) defaultInterest += parseFloat(dis[q][9]) || 0;
+  }
   var contribSheet = ss.getSheetByName('CONTRIBUTIONS');
   var data = contribSheet ? contribSheet.getDataRange().getValues() : [];
   var byMember = {}, totalSavings = 0;
@@ -101,8 +113,11 @@ function _peModelAdmin_(ss, year) {
     var dm = String(divs[v][2]).trim();
     divPaid[dm] = (divPaid[dm] || 0) + (parseFloat(divs[v][4]) || 0);
   }
-  var revenue = Math.round((interest + penalties) * 100) / 100;
-  return { year: year, revenue: revenue, sharedPool: revenue * PE_SHARE_OF_REVENUE, byMember: byMember,
+  var splitRevenue = Math.round((interest + penalties) * 100) / 100;
+  defaultInterest = Math.round(defaultInterest * 100) / 100;
+  var revenue = Math.round((splitRevenue + defaultInterest) * 100) / 100;
+  return { year: year, revenue: revenue, splitRevenue: splitRevenue, defaultInterest: defaultInterest,
+           sharedPool: splitRevenue * PE_SHARE_OF_REVENUE, byMember: byMember,
            totalSavings: totalSavings, dividendsPaid: divPaid };
 }
 
@@ -157,6 +172,7 @@ function getProjectedEarningsLiabilityReport(sessionToken) {
       sharedPool:          Math.round(model.sharedPool * 100) / 100,
       year:                model.year,
       keptBack:            Math.round((model.revenue - model.sharedPool) * 100) / 100,
+      defaultInterest:     model.defaultInterest,
       memberCount:         rows.length,
       members:             rows,
       trend:               []

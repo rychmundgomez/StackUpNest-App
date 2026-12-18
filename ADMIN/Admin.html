@@ -5514,8 +5514,8 @@ function loadDividends(){
     function card(k,v,sub){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
     var left=Math.max(0,res.totalEarning-res.totalPaid),kept=Math.max(0,(res.revenue||0)-(res.pool||0));
     var totSav=res.members.reduce(function(a,m){return a+(parseFloat(m.savings)||0);},0);
-    var h='<div class="r3-grid">'+card('Revenue so far',_fmt(res.revenue),'interest + paid penalties')+card('Shared with members',_fmt(res.pool),'half of revenue')+card('Paid out ('+res.year+')',_fmt(res.totalPaid),'')+card('Still to pay',_fmt(left),'')+'</div>';
-    h+='<p class="dvx-note">Revenue (loan interest on fully repaid loans plus penalties paid) is split into two equal halves. One half, '+_fmt(kept)+', is kept for other purposes. The other half is shared by members in proportion to their savings.</p>';
+    var h='<div class="r3-grid">'+card('Revenue so far',_fmt(res.revenue),'interest, penalties + default interest')+card('Shared with members',_fmt(res.pool),'half of interest + penalties')+card('Paid out ('+res.year+')',_fmt(res.totalPaid),'')+card('Still to pay',_fmt(left),'')+'</div>';
+    h+='<p class="dvx-note">Loan interest on fully repaid loans and paid penalties are split into two equal halves: one for StackUp Nest, one shared by members in proportion to their savings. Paid default interest'+(res.defaultInterest?' ('+_fmt(res.defaultInterest)+')':'')+' is not split; it all goes to StackUp Nest. StackUp Nest keeps '+_fmt(kept)+' in total.</p>';
     h+='<div class="gs-seg dvx-seg" id="dv-seg" role="group" aria-label="Dividend views">'
       +'<button type="button" data-v="shares" onclick="dvView(\'shares\')">Member shares</button>'
       +'<button type="button" data-v="pay" onclick="dvView(\'pay\')">Record payouts</button>'
@@ -6330,7 +6330,7 @@ function renderSummaryCards(){
     {value:D.penaltiesOutstanding,label:'Penalties pending',  cls:'seg-amber'}
   ], true);
   document.getElementById('ledger-revenue-metrics').innerHTML = [
-    {label:'Total Revenue', value:_fmt(D.totalCollected), sub:'Interest + penalties paid'},
+    {label:'Total Revenue', value:_fmt(D.totalCollected), sub:'Interest, penalties + default interest paid'},
     {label:'Interest', value:_fmt(D.interestCollected), sub:'Collected on active loans'},
     {label:'Penalties Due', value:_fmt(D.penaltiesOutstanding), sub:'Not yet collected'},
     {label:'Penalties Paid', value:_fmt(D.penaltiesPaid), sub:'Of '+_fmt(D.penaltiesIssued)+' issued'},

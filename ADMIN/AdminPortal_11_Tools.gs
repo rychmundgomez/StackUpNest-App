@@ -338,7 +338,7 @@ function getDividendOverview(sessionToken, year) {
     });
     members.sort(function(a, b) { return String(a.name).localeCompare(String(b.name)); });
     history.sort(function(a, b) { return b.ts - a.ts; });
-    return { success: true, year: year, revenue: model.revenue, pool: model.sharedPool, totalEarning: Math.round(totEarn * 100) / 100,
+    return { success: true, year: year, revenue: model.revenue, defaultInterest: model.defaultInterest, pool: model.sharedPool, totalEarning: Math.round(totEarn * 100) / 100,
       totalPaid: Math.round(totPaid * 100) / 100, members: members, history: history.slice(0, 80) };
   } catch (err) { return { success: false, error: err.message }; }
 }

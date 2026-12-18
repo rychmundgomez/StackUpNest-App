@@ -369,7 +369,11 @@ function _buildDashboardData_(fromDate, toDate) {
 
     var emailStatus = _getEmailFailureStatusData_();
 
-    var totalCollected = interestCollected + penaltiesPaid;
+    // Paid default interest is revenue too (StackUp Nest's alone, never shared).
+    var defaultInterestPaid = 0;
+    _optSheetData_('LOAN_DEFAULT_INTEREST').forEach(function(r, i) { if (i && r[0] && String(r[10]) === 'Paid') defaultInterestPaid += parseFloat(r[9]) || 0; });
+    defaultInterestPaid = Math.round(defaultInterestPaid * 100) / 100;
+    var totalCollected = Math.round((interestCollected + penaltiesPaid + defaultInterestPaid) * 100) / 100;
     // Money that has left the pool for good: distributed cashouts, dividends
     // and group expenses. Without this the position still counted savings
     // already paid back to members.
@@ -414,6 +418,7 @@ function _buildDashboardData_(fromDate, toDate) {
       netPosition:          netPosition,
       paidOut:              Math.round(paidOut * 100) / 100,
       totalCollected:       totalCollected,
+      defaultInterestPaid:  defaultInterestPaid,
       members:              members.map(_mapMember_),
       contributions:        _contribSet.slice(-DASHBOARD_ROW_CAP).reverse().map(_mapContribution_),
       loans:                _loanSet.map(_mapLoan_),
