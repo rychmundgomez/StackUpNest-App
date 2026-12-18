@@ -2611,6 +2611,11 @@ try{var t=setTimeout(go,2500);document.fonts.load("20px 'Material Symbols Rounde
     .gs-tabs button[hidden], .gs-head-a[hidden], #gs-export[hidden], .gs-seg button[hidden] { display:none !important; }
     #tab-dividends .dvx-seg { margin:6px 0 14px; }
     #tab-dividends .dvx-note { font-size:12px; color:var(--muted); line-height:1.5; margin:0 0 6px; }
+    #tab-dividends .dvx-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    @media (max-width:1100px){
+      #tab-dividends .dvx-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #tab-dividends .dvx-grid > .r3-card:first-child { grid-column:1 / -1; }
+    }
     #tab-dividends .dvx-pane[hidden] { display:none; }
     #tab-dividends .dvx-bar { height:6px; border-radius:99px; background:var(--chip); overflow:hidden; margin-top:6px; }
     #tab-dividends .dvx-bar i { display:block; height:100%; border-radius:99px; background:var(--gold,#F0C233); }
@@ -3544,7 +3549,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
                   <span class="material-symbols-rounded fh-icon" aria-hidden="true">account_balance_wallet</span>
                   <div>
                     <div class="fh-title">Pool position</div>
-                    <div class="fh-formula">Savings + revenue − loan principal still out − cashouts, dividends and expenses paid</div>
+                    <div class="fh-formula">Savings + revenue − loans out − payouts</div>
                   </div>
                 </div>
                 <div class="fh-value" id="fh-value">GHS 0.00</div>
@@ -4020,7 +4025,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
                 <div>
                   <h2 class="sc-title">Default Interest</h2>
                   <div style="font-size:12px;color:var(--muted);margin-top:4px;">
-                    A separate charge from the one-time overdue penalty — it re-charges every cycle a loan (or a missed Monthly Split installment) stays unpaid past its due date, at that loan's own rate, on whatever principal is still outstanding. Members also get a 7-day and 3-day warning by SMS before each charge lands, the same way loan reminders work.
+                    Charged each cycle an overdue loan or instalment stays unpaid. Members get SMS warnings 7 and 3 days before each charge.
                   </div>
                 </div>
                 <button class="btn btn-blue" onclick="applyDefaultInterestNow()">Apply Default Interest</button>
@@ -4033,7 +4038,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
               <div class="form-msg" id="di-apply-msg"></div>
 
               <div style="font-size:12px;color:var(--muted);margin:-6px 0 12px;">
-                Every default-interest charge on a loan or installment, in order from its first default through to its next (Pending/Upcoming) charge.
+                Each charge, from the first default to the next one due.
               </div>
               <div class="chipbar" id="di-chipbar">
                 <button type="button" class="chip-filter" id="di-chip-member" onclick="toggleDiChip('member')">Member ID</button>
@@ -4065,7 +4070,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
               <header class="gs-head">
                 <div>
                   <h2 id="gs-h">Statements</h2>
-                  <p id="gs-period">Every recorded money in and out of the group, with the balance before and after each entry.</p>
+                  <p id="gs-period">Money in and out, with the running balance.</p>
                 </div>
                 <div class="gs-head-a" id="gs-head-a">
                   <button type="button" class="gs-act" id="btn-gs-xlsx" onclick="gsExportAct('xlsx')" disabled><span class="material-symbols-rounded">table_view</span>Excel</button>
@@ -4120,7 +4125,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
                 <div class="exq-ico"><span class="material-symbols-rounded">download</span></div>
                 <div>
                   <div class="sc-title">Export data</div>
-                  <p class="exq-sub">Pick what you need, narrow it to one member or a period, then download it as Excel, CSV or PDF. Everything comes straight from the sheet, including voided and corrected records, so it is complete for audits.</p>
+                  <p class="exq-sub">Download records as Excel, CSV or PDF. Includes voided and corrected entries.</p>
                 </div>
               </div>
               <div class="exq-grid">
@@ -4171,7 +4176,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
               <div class="sc-header">
                 <div>
                   <h2 class="sc-title">Meeting Attendance</h2>
-                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Past meetings. Tap one to correct who came. Absences can add a fine, and members see their own record.</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Tap a meeting to correct attendance.</div>
                 </div>
                 <button class="btn btn-green btn-sm" onclick="openGroupEntry({mode:'attendance'})">+ New meeting</button>
               </div>
@@ -4185,7 +4190,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
               <div class="sc-header">
                 <div>
                   <h2 class="sc-title">Dividends</h2>
-                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">What the group has earned, each member's share of it, and what has been paid out so far.</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Revenue, member shares and payouts.</div>
                 </div>
                 <select aria-label="Dividend year" id="div-year" class="r3-input" onchange="loadDividends()"></select>
               </div>
@@ -4199,7 +4204,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
               <div class="sc-header">
                 <div>
                   <h2 class="sc-title">Referrals</h2>
-                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">A referrer earns points once the new member is approved and makes a first contribution.</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Points are earned after the new member's first contribution.</div>
                 </div>
                 <button class="btn btn-grey btn-sm" type="button" onclick="loadReferralAdmin()">Refresh</button>
               </div>
@@ -4211,7 +4216,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
               <div class="sc-header">
                 <div>
                   <h2 class="sc-title">Expenses</h2>
-                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">What the group spends to run itself. Kept apart from member savings and dividends.</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Running costs, kept separate from savings.</div>
                 </div>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                   <select id="exp-year" class="r3-input" onchange="loadExpenses()" aria-label="Year"></select>
@@ -4246,7 +4251,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
               <div class="sc-header">
                 <div>
                   <h2 class="sc-title">Attention</h2>
-                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Overdue loans, members who have stopped saving, and profiles still to be completed.</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Overdue loans, inactive savers and incomplete profiles.</div>
                 </div>
                 <button class="btn btn-grey btn-sm" onclick="loadAttention()">Refresh</button>
               </div>
@@ -4283,7 +4288,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
               <div class="sc-header">
                 <div>
                   <h2 class="sc-title">Year-End Cashout</h2>
-                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Calculates each member's net payout: year contributions minus loan balance and unpaid penalties.</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">Each member's savings, minus loans and unpaid charges.</div>
                 </div>
               </div>
               <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
@@ -4516,7 +4521,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
             <div data-sp="st:group" hidden>
             <div class="section-card">
               <div class="sc-header"><h2 class="sc-title">Group rules</h2></div>
-              <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">These apply to everyone. Changes take effect straight away and are written to the log.</p>
+              <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">Changes apply immediately and are logged.</p>
               <div class="form-row">
                 <div class="field"><label for="gs-name">Group name</label><input type="text" id="gs-name"/></div>
                 <div class="field"><label for="gs-target">Monthly contribution target (GHS)</label><input type="number" id="gs-target" min="0" step="0.01"/></div>
@@ -4539,7 +4544,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
               <div class="sc-header">
                 <h2 class="sc-title">Member earnings page</h2>
               </div>
-              <div class="field-note" style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">Choose when members can see their projected earnings: always on, always off, or on a repeating 3-day cycle.</div>
+              <div class="field-note" style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">When members can see their projected earnings.</div>
               <div id="pe-settings-loading"><span class="sk-sr" role="status">Loading</span><div class="sk-list"><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div><div class="sk-row"><span class="skeleton sk-av"></span><span class="sk-col"><span class="skeleton sk-l1"></span><span class="skeleton sk-l2"></span></span><span class="skeleton sk-amt"></span></div></div></div>
               <div id="pe-settings-body" style="display:none;">
                 <div class="seg-toggle" role="tablist" aria-label="Projected Earnings visibility" style="margin-bottom:10px;">
@@ -4555,7 +4560,7 @@ body::after { background:var(--bg) !important; backdrop-filter:none !important; 
             <div data-sp="st:agree" hidden>
             <div class="section-card">
               <div class="sc-header"><h2 class="sc-title">Lender signature</h2></div>
-              <p class="st-note">Saved once and placed automatically on every loan agreement you generate where the lender is the same person. Signers sign separately by SMS.</p>
+              <p class="st-note">Added to every agreement you generate. Members sign separately by SMS.</p>
               <div class="ls-current" id="ls-current"><div class="ls-prev"><img id="ls-prev" alt="" style="display:none"><span id="ls-none">No signature saved yet</span></div><div class="ls-meta" id="ls-meta"></div></div>
               <div class="field" style="margin-top:14px;"><label for="ls-name">Lender full name</label><input type="text" id="ls-name" value="Richmond Makafui Gamor" autocomplete="off"/></div>
               <div class="field" style="margin-top:12px;"><label>Draw the signature</label><div class="ls-pad"><canvas id="ls-cv"></canvas><span class="ls-ph" id="ls-ph">Sign here</span></div></div>
@@ -5503,12 +5508,12 @@ function loadDividends(){
     function card(k,v,sub){return '<div class="r3-card"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
     var left=Math.max(0,res.totalEarning-res.totalPaid),kept=Math.max(0,(res.revenue||0)-(res.pool||0));
     var totSav=res.members.reduce(function(a,m){return a+(parseFloat(m.savings)||0);},0);
-    var di=res.defaultInterest||0,split=Math.max(0,(res.revenue||0)-di),half=Math.max(0,kept-di);
-    var h='<div class="r3-grid">'+card('Revenue so far',_fmt(res.revenue),_fmt(split)+' interest + penalties, '+_fmt(di)+' default interest')
-      +card('StackUp Nest keeps',_fmt(kept),_fmt(half)+' half + '+_fmt(di)+' default interest')
-      +card('Shared with members',_fmt(res.pool),'half of interest + penalties')
-      +card('Paid out ('+res.year+')',_fmt(res.totalPaid),'')+card('Still to pay',_fmt(left),'')+'</div>';
-    h+='<p class="dvx-note">Loan interest and paid penalties ('+_fmt(split)+') are split in half: '+_fmt(half)+' to StackUp Nest and '+_fmt(res.pool)+' shared by members in proportion to their savings. Paid default interest ('+_fmt(di)+') is never split; all of it goes to StackUp Nest.</p>';
+    var di=res.defaultInterest||0,half=Math.max(0,kept-di);
+    var h='<div class="r3-grid dvx-grid">'+card('Total revenue',_fmt(res.revenue),'Interest, penalties and default interest')
+      +card('StackUp Nest share',_fmt(kept),_fmt(half)+' half + '+_fmt(di)+' default interest')
+      +card('Members\' share',_fmt(res.pool),'Half of interest and penalties')
+      +card('Paid to members',_fmt(res.totalPaid),String(res.year))+card('Still to pay',_fmt(left),'To members')+'</div>';
+    h+='<p class="dvx-note">Default interest is not shared with members.</p>';
     h+='<div class="gs-seg dvx-seg" id="dv-seg" role="group" aria-label="Dividend views">'
       +'<button type="button" data-v="shares" onclick="dvView(\'shares\')">Member shares</button>'
       +'<button type="button" data-v="pay" onclick="dvView(\'pay\')">Record payouts</button>'
@@ -5783,11 +5788,11 @@ function loadDueSoon(){
   var box=document.getElementById('due-soon-box');if(!box||!hasPerm('COMMUNICATIONS'))return;
   google.script.run.withSuccessHandler(function(res){
     if(!res||!res.success){return;}
-    if(!res.items.length){box.innerHTML='<div class="due-box"><h4>Due in the next 3 days</h4><div class="at-sub">Nothing waiting. Reminders go out automatically 3 days and 1 day before a due date.</div></div>';return;}
+    if(!res.items.length){box.innerHTML='<div class="due-box"><h4>Due in the next 3 days</h4><div class="at-sub">Nothing due. Reminders go out 3 days and 1 day before each due date.</div></div>';return;}
     box.innerHTML='<div class="due-box"><h4>Reminders waiting to go out ('+res.items.length+')</h4>'
       +res.items.slice(0,8).map(function(i){return '<div class="due-line"><span>'+esc(i.name)+' &middot; '+esc(i.what)+(i.hasPhone?'':' (no phone)')+'</span><span>'+_fmt(i.amount)+' &middot; '+esc(i.due)+'</span></div>';}).join('')
       +(res.items.length>8?'<div class="at-sub">and '+(res.items.length-8)+' more</div>':'')
-      +'<div class="at-actions"><button class="btn btn-sm btn-green" onclick="sendDueNow(this)">Send these now</button></div><div class="at-sub" style="margin-top:6px;">They also go out by themselves each morning.</div></div>';
+      +'<div class="at-actions"><button class="btn btn-sm btn-green" onclick="sendDueNow(this)">Send these now</button></div><div class="at-sub" style="margin-top:6px;">Sent automatically each morning.</div></div>';
   }).withFailureHandler(function(){}).previewDueReminders(currentAdminSessionToken);
 }
 function sendDueNow(btn){
@@ -6179,7 +6184,7 @@ function updateEmailFailureBanner(count){
   if(count > 0 && count !== _emailBannerDismissedAtCount){
     document.getElementById('email-failure-text').textContent =
       ' ' + count + ' email' + (count>1?'s':'') + ' failed to send in the last 7 days. ' +
-      'Contributions, loans, and other actions were still recorded normally — only the notification email failed.';
+      'All records were saved; only the emails failed.';
     banner.classList.add('show');
   } else {
     banner.classList.remove('show');
@@ -7723,7 +7728,7 @@ function renderPenaltiesTab(){
 }
 
 function confirmVoidPenalty(penaltyId, memberName){
-  showVoidModal('Void penalty '+penaltyId+' for '+memberName+'? Use this for data-entry mistakes — a penalty that should never have been issued. For penalties that were correctly issued but you want to forgive, use Waive instead.', function(reason){
+  showVoidModal('Void penalty '+penaltyId+' for '+memberName+'? Use for entry mistakes only. To forgive a valid penalty, use Waive.', function(reason){
     google.script.run
       .withSuccessHandler(function(res){
         if(res.success){refreshDashboard();}
@@ -7940,7 +7945,7 @@ function _exOpen(){
   var opts=_exLoanOptions();
   document.getElementById('ex-title').textContent='Add existing agreement';
   document.getElementById('ex-body').innerHTML=
-    '<div style="color:var(--muted);font-size:13px;margin-bottom:12px;">For a loan whose agreement was signed on paper. Not signed yet? Generate it in the Loan Agreement Generator, then use <b>Attach to loan</b> on its card and send it for signing.</div>'
+    '<div style="color:var(--muted);font-size:13px;margin-bottom:12px;">For agreements signed on paper. To sign by SMS, use <b>Attach to loan</b> in the Loan Agreement Generator.</div>'
     +'<div class="field" style="margin-bottom:10px;"><label for="ex-loan">Loan</label><select id="ex-loan">'+opts.map(function(o){return '<option value="'+esc(o.l.loanId)+'">'+esc(o.l.loanId+' \u00b7 '+(o.l.memberName||o.l.memberId)+' \u00b7 '+_fmt(o.l.principal)+(o.has?' \u00b7 has agreement':''))+'</option>';}).join('')+'</select></div>'
     +'<div class="sg-fields" style="margin-top:0;"><div class="field"><label for="ex-no">Agreement no. (optional)</label><input type="text" id="ex-no" placeholder="Auto-named if blank"></div>'
     +'<div class="field"><label for="ex-date">Date signed (optional)</label><input type="date" id="ex-date"></div></div>'
@@ -8134,7 +8139,7 @@ function _sgOpen(i){
     {role:'Guarantor',name:(p.guarantorName||''),phone:p.guarantorPhone,on:!!(p.guarantorName&&p.guarantorPhone)},
     {role:'Witness',name:(p.witnessName||''),phone:p.witnessPhone,on:!!(p.witnessName&&p.witnessPhone)}
   ];
-  document.getElementById('sg-sub').textContent=(x.agreementNo||'Agreement')+' \u2014 each signer gets their own link by SMS and confirms with a code sent to their phone. The agreement text is frozen when you send.';
+  document.getElementById('sg-sub').textContent=(x.agreementNo||'Agreement')+' \u2014 each signer gets a link and code by SMS. The text is locked once sent.';
   document.getElementById('sg-body').innerHTML=rows.map(function(r,k){
     return '<div class="sg-card'+(r.on?'':' off')+'" id="sgr'+k+'"><div class="sg-top"><div><b>'+r.role+'</b><span class="sg-hint">'+(r.lock?'Always required':'Optional')+'</span></div>'
       +(r.lock?'<input type="checkbox" id="sgc'+k+'" checked hidden><span class="badge badge-active">Required</span>':'<input type="checkbox" id="sgc'+k+'" '+(r.on?'checked':'')+' onchange="_sgTog('+k+')" aria-label="Include '+r.role+'">')+'</div>'
@@ -9166,7 +9171,7 @@ function renderLogs(){
   var _pg=_pages.logs||1,_tp=Math.max(1,Math.ceil(rows.length/_LOGS_PAGE_SIZE));if(_pg>_tp)_pg=_tp;if(_pg<1)_pg=1;_pages.logs=_pg;
   var _pgRows=rows.slice((_pg-1)*_LOGS_PAGE_SIZE,_pg*_LOGS_PAGE_SIZE);
   var actorCol=_logsSource==='member'?'Member':(_logsSource==='admin'?'Admin':'By');
-  var emptyMsg=_logsSource==='member'?'No member activity recorded yet. Logins, logouts, and other member actions will appear here.':'No activity recorded yet. Actions taken from now on will appear here.';
+  var emptyMsg=_logsSource==='member'?'No member activity yet.':'No activity yet.';
   var html='<table><thead><tr><th scope="col">Time</th><th scope="col">'+actorCol+'</th><th scope="col">Action</th><th scope="col">Details</th></tr></thead><tbody>';
   if(!_allLogs.length){html+='<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--muted)">'+esc(emptyMsg)+'</td></tr>';}
   else if(!rows.length){html+='<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--muted)">No log entries match your filters.</td></tr>';}
@@ -9499,7 +9504,7 @@ function gsHeadSync(){
   }
   var st=_gsP[_gsTab],r=st.res;
   ['btn-gs-xlsx','btn-gs-csv','btn-gs-pdf'].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=!r;});
-  if(!r){setText('gs-period','Every recorded money in and out of the group, with the balance before and after each entry.');return;}
+  if(!r){setText('gs-period','Money in and out, with the running balance.');return;}
   var per=(!r.from&&!r.to)?'All time':((r.from?_gsDate(r.from):'the start')+' – '+(r.to?_gsDate(r.to):'today'));
   setText('gs-period',per+' · '+r.totalRows+' entr'+(r.totalRows===1?'y':'ies')+' · built '+(r.generatedAt||''));
 }
@@ -9598,7 +9603,7 @@ function renderGsEntries(){
   out.innerHTML=(r.truncated?'<div class="gs-foot" style="color:var(--orange);margin:0 0 10px;">This period has '+r.totalRows+' entries; only the latest '+r.rows.length+' are listed. The totals in Breakdown cover all of them.</div>':'')
     +'<div class="gs-lh" style="margin-top:4px"><h3>Entries</h3><span id="gs-tot"></span></div>'
     +'<div class="gs-panel gs-ledger" id="gs-list"></div>'
-    +'<p class="gs-foot">Penalties, default interest and cashouts count on the date they were marked paid, taken from the activity log (the charge date is used if the log has none). Voided, waived and unpaid items never change the balance.</p>';
+    +'<p class="gs-foot">Penalties, default interest and cashouts count from the date paid. Voided, waived and unpaid items are excluded.</p>';
   _pages.gs=1;renderGsTable();
 }
 function renderGsTable(){
@@ -10687,7 +10692,7 @@ function loadEmailFailures() {
         var low = res.quotaRemaining <= 5;
         quotaWrap.innerHTML = (low ? ' ' : '')
           + 'MailApp daily email quota remaining: <strong>' + res.quotaRemaining + '</strong>'
-          + (low ? ' — this is likely why sends are failing. Quota resets ~24h after first use each day, and is shared by every admin (there is no per-admin quota).' : '');
+          + (low ? ' — likely why sends are failing. Resets daily.' : '');
       } else {
         quotaWrap.innerHTML = '';
       }
@@ -10875,25 +10880,25 @@ var _adminToolBodies = {
     + '<div class="form-actions"><button class="btn btn-green btn-sm" id="btn-adm-add" onclick="addAdminUi()">+ Add Admin</button></div>'
     + '<div class="form-msg" id="adm-add-msg"></div>',
 
-  backup: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">Full copy of the entire spreadsheet, saved to Drive with a timestamped name. Use before any major change, or periodically for safekeeping.</p>'
+  backup: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">Saves a dated copy of the spreadsheet to Drive. Run before major changes.</p>'
     + '<button class="btn btn-grey btn-sm" id="btn-export-backup" onclick="exportBackup()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">download</span> Export Full Backup</button>'
     + '<div id="export-backup-msg" style="margin-top:10px;font-size:12.5px;"></div>',
 
-  recon: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">Checks each member\'s savings and loan balance, and each loan\'s repaid amount and balance, against the records they are built from. Read-only: nothing is changed.</p>'
+  recon: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">Checks savings and loan balances against their records. Nothing is changed.</p>'
     + '<button class="btn btn-grey btn-sm" id="btn-recon" onclick="runReconciliationUi()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">fact_check</span> Run check</button>'
     + '<div id="recon-out" style="margin-top:12px;font-size:13px;"></div>',
 
-  sms: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">Remaining SMS credit. Loan/penalty/application SMS notifications stop silently once this hits zero — worth checking periodically.</p>'
+  sms: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">SMS stop sending when credit runs out.</p>'
     + '<button class="btn btn-grey btn-sm" id="btn-sms-balance" onclick="checkSmsBalanceUi()" style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:16px;">sms</span> Check SMS Balance</button>'
     + '<div id="sms-balance-msg" style="margin-top:10px;font-size:12.5px;"></div>',
 
-  memberLockout: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">If a member calls saying they\'re locked out after too many failed login attempts, clear it here instead of making them wait out the cooldown.</p>'
+  memberLockout: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">Unlocks a member after too many failed sign-ins.</p>'
     + '<div class="lockout-row"><div class="field" style="flex:1;"><label for="lockout-member-id">Member ID</label><input type="text" id="lockout-member-id" placeholder="e.g. SUN-4827" style="text-transform:uppercase;"/></div>'
     +   '<button class="btn btn-grey btn-sm" onclick="checkMemberLockout()">Check</button>'
     +   '<button class="btn btn-grey btn-sm" onclick="clearMemberLockout()">Clear Lockout</button></div>'
     + '<div id="member-lockout-msg" style="margin-top:8px;font-size:12.5px;"></div>',
 
-  pinLockout: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">If another admin calls saying they are locked out after too many failed attempts, clear it here instead of making them wait out the cooldown.</p>'
+  pinLockout: '<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;">Unlocks an admin after too many failed sign-ins.</p>'
     + '<div class="lockout-row"><div class="field" style="flex:1;"><label for="lockout-pin">Admin username (locked one)</label><input type="text" id="lockout-pin" placeholder="The username that\'s locked out"/></div>'
     +   '<button class="btn btn-grey btn-sm" onclick="clearPinLockout()">Clear PIN Lockout</button></div>'
     + '<div id="pin-lockout-msg" style="margin-top:8px;font-size:12.5px;"></div>'
@@ -11062,7 +11067,7 @@ function toggleAdminStatusUi(row) {
 function setAdminPinUi(row) {
   var a = _adminByRow(row);
   if (!a) return;
-  showConfirm('PIN for ' + a.name + ' (6 to 8 digits). Give them their username and this PIN yourself. Any current sign-in stops working.', function(pin) {
+  showConfirm('PIN for ' + a.name + ' (6 to 8 digits). Share it with them directly. Their current sign-in stops working.', function(pin) {
     google.script.run
       .withSuccessHandler(function(res) {
         if (!res.success) { toast(res.error || 'Could not set the PIN.', 'error'); return; }
@@ -11079,7 +11084,7 @@ function resetAdminPinUi(row) {
   var a = _adminByRow(row);
   if (!a) return;
   var name = a.name;
-  showConfirm('Reset the sign-in for ' + name + '? Their current PIN or password stops working now. They get a text and set a new one themselves: Forgot your PIN or password? on the login screen.', function() {
+  showConfirm('Reset the sign-in for ' + name + '? Their current PIN stops working. They set a new one with Forgot PIN on the sign-in screen.', function() {
     google.script.run
       .withSuccessHandler(function(res) {
         if (!res.success) { toast(res.error || 'Could not reset PIN.', 'error'); return; }
@@ -11398,7 +11403,7 @@ function loadDefaultInterest() {
 
 // Runs the daily default-interest job on demand, right now, from the button.
 function applyDefaultInterestNow() {
-  showConfirm('Apply default interest now? Every loan or instalment a full cycle past its due date since the last check is charged, and 7-day and 3-day warnings go to anyone near their next charge.', _applyDefaultInterestNow, { okLabel: 'Apply now' });
+  showConfirm('Apply default interest now? Overdue loans past a full cycle are charged, and upcoming warnings are sent.', _applyDefaultInterestNow, { okLabel: 'Apply now' });
 }
 function _applyDefaultInterestNow() {
   var msgEl = document.getElementById('di-apply-msg');
@@ -11424,7 +11429,7 @@ function _applyDefaultInterestNow() {
 // touches a loan's own balance, so settling the interest here is a deliberate,
 // separate step once the member has actually paid it.
 function settleLoanDefaultInterest(loanId) {
-  showConfirm('Mark all unpaid default interest on loan ' + loanId + ' as paid? Only do this once the member has paid it. The loan balance itself is not changed.', function(method) {
+  showConfirm('Mark all unpaid default interest on loan ' + loanId + ' as paid? Only once the member has paid. The loan balance is not changed.', function(method) {
     google.script.run
       .withSuccessHandler(function(res) {
         if (res.sessionExpired) { _handleAdminSessionExpired(); return; }

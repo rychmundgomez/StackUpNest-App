@@ -2937,7 +2937,7 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
             </div>
             <div class="pe-share-txt">
               <div class="pe-share-title">Your slice of the pool</div>
-              <div class="pe-share-sub" id="earnings-rate-label">of everyone's savings is yours, so you receive that share of the amount set aside for members.</div>
+              <div class="pe-share-sub" id="earnings-rate-label">of all savings is yours. That is your share of members' earnings.</div>
             </div>
           </div>
 
@@ -2958,9 +2958,9 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
             </button>
             <div class="acc-panel" id="peacc-panel-how"><div class="acc-panel-inner"><div class="pf-sec-body">
               <div style="padding-top:6px;">
-                <div class="pe-eq"><b>1</b><span>The group earns revenue from loan interest and penalties that have been paid.</span></div>
-                <div class="pe-eq"><b>2</b><span>A portion of the revenue generated is distributed among members based on their respective savings.</span></div>
-                <div class="pe-eq"><b>3</b><span>Each member’s share is calculated proportionally, based on their individual savings relative to the total savings of all members.</span></div>
+                <div class="pe-eq"><b>1</b><span>The group earns interest and penalties on loans.</span></div>
+                <div class="pe-eq"><b>2</b><span>Half of it is shared among members.</span></div>
+                <div class="pe-eq"><b>3</b><span>Your share depends on your savings compared with everyone's.</span></div>
               </div>
             </div></div></div>
           </div>
@@ -2971,7 +2971,7 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
               <span class="ms pf-sec-chev">expand_more</span>
             </button>
             <div class="acc-panel" id="peacc-panel-change"><div class="acc-panel-inner"><div class="pf-sec-body">
-              <div class="pe-note">This is a projection, not a fixed amount. It <b>grows</b> when loans are repaid with interest, and your share <b>shifts</b> as you and other members save more or less. Saving steadily keeps your slice healthy.</div>
+              <div class="pe-note">It <b>grows</b> as loans are repaid, and your share <b>shifts</b> as members save more or less.</div>
             </div></div></div>
           </div>
           <div class="pf-sec" id="pesec-paid">
@@ -2981,7 +2981,7 @@ table th { background:var(--th-bg); color:var(--th-fg); font-size:12px; font-wei
               <span class="ms pf-sec-chev">expand_more</span>
             </button>
             <div class="acc-panel" id="peacc-panel-paid"><div class="acc-panel-inner"><div class="pf-sec-body">
-              <div class="pe-note">Earnings are paid together with your savings at the <b>year-end cashout</b>. Any outstanding loan balance is deducted from the total before you are paid, and your admin confirms the final figures first.</div>
+              <div class="pe-note">Paid with your savings at the <b>year-end cashout</b>, minus any loan balance.</div>
             </div></div></div>
           </div>
         </div>
@@ -3969,7 +3969,7 @@ function openPinModal(first) {
   function fld(id, label) { return '<label for="' + id + '">' + label + '</label><input class="pin-input" type="password" id="' + id + '" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">'; }
   document.getElementById('pin-card').innerHTML =
     '<h3 id="pin-title">' + (first ? 'Set your own PIN' : (has ? 'Change PIN' : 'Set a PIN')) + '</h3>' +
-    '<p>' + (first ? 'Your Member ID was sent to you by SMS. Choose a PIN only you know, exactly 4 letters or numbers. You will use it to sign in from now on.' : 'Choose a PIN only you know, exactly 4 letters or numbers.') + '</p>' +
+    '<p>' + (first ? 'Your Member ID was sent by SMS. Choose a 4-character PIN to sign in.' : 'Choose a 4-character PIN.') + '</p>' +
     (has ? fld('pin-cur', 'Current PIN') : '') + fld('pin-new', 'New PIN') + fld('pin-new2', 'Confirm new PIN') +
     '<div class="pin-err" id="pin-err" role="alert"></div>' +
     '<div class="pin-actions"><button type="button" class="r3-btn alt" onclick="' + (first ? '_pinSetupSignOut()' : 'closePinModal()') + '">' + (first ? 'Sign out' : 'Cancel') + '</button><button type="button" class="r3-btn" id="pin-save" onclick="savePin()">Save PIN</button></div>';
@@ -4730,7 +4730,7 @@ function openLoanDetail(l) {
       '<div style="border-top:1px solid var(--glass-border-soft);padding-top:14px;margin-bottom:14px;background:rgba(255,77,79,0.08);border-radius:12px;padding:12px 14px;">' +
         '<div style="font-size:11px;color:var(--red);font-weight:700;margin-bottom:3px;">DEFAULT INTEREST ACCRUED</div>' +
         '<div style="font-size:16px;font-weight:700;color:var(--red);">' + _fmt(l.defaultInterest) + '</div>' +
-        '<div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5;">This loan is overdue, so interest keeps being added on the outstanding principal for every full cycle it stays unpaid, on top of the balance above. Total owed: ' + _fmt(l.balance + l.defaultInterest) + '.</div>' +
+        '<div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5;">Overdue: interest is added each cycle until paid. Total owed: ' + _fmt(l.balance + l.defaultInterest) + '.</div>' +
       '</div>' : '') +
     '<div style="border-top:1px solid var(--glass-border-soft);padding-top:14px;">' +
       '<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Repayment Progress · ' + pct.toFixed(0) + '%</div>' +
@@ -5247,7 +5247,7 @@ function loadPenalties() {
             '</svg>' +
             '<div class="all-clear-icon"><span class="ms filled">verified_user</span></div>' +
             '<div class="all-clear-text">No penalties yet</div>' +
-            '<div class="all-clear-sub">Keep saving and attending meetings on time!</div>' +
+            '<div class="all-clear-sub">Keep saving and attending meetings.</div>' +
           '</div>';
         return;
       }
